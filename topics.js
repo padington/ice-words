@@ -121,3 +121,42 @@ window.topics = [
     ]
   }
 ];
+
+// Keep the first six topic indices stable: they are used by saved progress.
+const everyday = [
+  ['Животные', [
+    ['Кот','cat'],['Собака','dog'],['Рыба','fish'],['Птица','bird'],['Утка','duck'],['Лев','lion'],['Лягушка','frog'],['Медведь','bear'],['Лошадь','horse'],['Кролик','rabbit'],['Обезьяна','monkey'],['Слон','elephant'],['Моя собака','my dog'],['Два кота','two cats']
+  ]],
+  ['Семья и друзья', [
+    ['Папа (3 буквы)','dad'],['Мама (британский вариант)','mum'],['Сын','son'],['Малыш','baby'],['Мальчик','boy'],['Девочка','girl'],['Друг','friend'],['Сестра','sister'],['Брат','brother'],['Семья','family'],['Дядя','uncle'],['Тётя','aunt'],['Моя семья','my family'],['Мой лучший друг','my best friend']
+  ]],
+  ['Еда и напитки', [
+    ['Яйцо','egg'],['Молоко','milk'],['Чай','tea'],['Суп','soup'],['Рис','rice'],['Вода','water'],['Хлеб','bread'],['Сок','juice'],['Яблоко','apple'],['Банан','banana'],['Сыр','cheese'],['Морковь','carrot'],['Яблочный сок','apple juice'],['Я люблю пиццу','I love pizza']
+  ]],
+  ['Школа', [
+    ['Ручка для письма','pen'],['Книга','book'],['Парта','desk'],['Карта мира (одно слово)','map'],['Сумка','bag'],['Ластик (eras…)','eraser'],['Карандаш','pencil'],['Линейка','ruler'],['Школа','school'],['Учитель','teacher'],['Урок','lesson'],['Тетрадь (note…)','notebook'],['Моя книга','my book'],['Открой книгу','open the book']
+  ]],
+  ['Дом', [
+    ['Кровать','bed'],['Лампа','lamp'],['Дверь','door'],['Ключ','key'],['Комната','room'],['Стул','chair'],['Стол','table'],['Дом (здание)','house'],['Окно','window'],['Кухня','kitchen'],['Спальня','bedroom'],['Ванная комната','bathroom'],['Моя комната','my room'],['Закрой дверь (close…)','close the door']
+  ]],
+  ['Природа и погода', [
+    ['Солнце','sun'],['Небо','sky'],['Море','sea'],['Луна','moon'],['Звезда','star'],['Дождь','rain'],['Снег','snow'],['Ветер','wind'],['Дерево','tree'],['Облако','cloud'],['Река','river'],['Цветок','flower'],['Голубое небо','blue sky'],['Сегодня холодно (It…)','it is cold today']
+  ]],
+  ['Город и транспорт', [
+    ['Автобус','bus'],['Машина','car'],['Такси','taxi'],['Парк','park'],['Велосипед (коротко)','bike'],['Поезд','train'],['Лодка','boat'],['Улица','street'],['Мост','bridge'],['Большой город (4 буквы)','city'],['Самолёт (коротко)','plane'],['Станция','station'],['Красная машина','red car'],['На автобусе (by…)','by bus']
+  ]],
+  ['Что я делаю', [
+    ['Бежать','run'],['Есть (кушать)','eat'],['Сидеть','sit'],['Читать','read'],['Петь','sing'],['Плавать','swim'],['Пить','drink'],['Спать','sleep'],['Рисовать карандашом','draw'],['Писать','write'],['Танцевать','dance'],['Слушать','listen'],['Я умею плавать','I can swim'],['Я читаю книги','I read books']
+  ]],
+  ['Части тела', [
+    ['Глаз','eye'],['Ухо','ear'],['Нога (от бедра до стопы)','leg'],['Рука (от плеча до кисти)','arm'],['Кисть руки','hand'],['Нос','nose'],['Голова','head'],['Стопа','foot'],['Рот','mouth'],['Палец на руке','finger'],['Колено','knee'],['Плечо','shoulder'],['Голубые глаза','blue eyes'],['Мои руки (кисти)','my hands']
+  ]]
+];
+window.topics.push(...everyday.map(([name,items])=>({name,items})));
+// Easy words first, then longer words and phrases. Each group of four has one rink task.
+const mixed=[];
+for(let row=0;row<14;row++){
+  const cards=everyday.map(([,items])=>items[row]);
+  mixed.push(...cards.slice(0,2),topics[2].items[row],...cards.slice(2,5),topics[3].items[row],...cards.slice(5,8),topics[1].items[row],cards[8]);
+}
+window.topics.push({name:'Микс · на каждый день',items:mixed});

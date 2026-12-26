@@ -5,7 +5,7 @@ const modes = [
   ['4 паса','Четвёрка',4,5,passes],['6 пасов','Длинная комбинация',4,7,passes],
   ['Буллит','Один на один',1,5,solo],['Вратарь','Защита ворот',1,5,goalie]
 ];
-let mode=0, topic=0, current=0, typed='', step=0, total, busy=false, demo=false, queue=[], order=[], timers=[], actors={}, misses=new Set(), records={};
+let mode=0, topic=topics.length-1, current=0, typed='', step=0, total, busy=false, demo=false, queue=[], order=[], timers=[], actors={}, misses=new Set(), records={};
 try { records=JSON.parse(localStorage.iceSeason2||'{}') || {}; } catch {}
 const recordKey=()=>`${mode}:${topic}`;
 function move(ms,fn){timers.push(setTimeout(fn,ms))}
@@ -98,7 +98,14 @@ function type(c){
 $('help').onclick=()=>{if(busy)return;misses.add(current);$('feedback').textContent='Набери: '+queue[current][1]};
 $('preview').onclick=()=>start(mode,!demo);$('repeat').onclick=$('restart').onclick=()=>start();$('next').onclick=()=>start((mode+1)%modes.length);
 modes.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>start(i);$('modes').append(b)});
-topics.forEach((t,i)=>$('topic').add(new Option(t.name,i)));$('topic').onchange=()=>{topic=+$('topic').value;$('topic').blur();start()};
+for(const [label,first,last] of [['На каждый день',6,topics.length-1],['На льду',0,6]]){
+  const group=document.createElement('optgroup');group.label=label;
+  for(let i=first;i<last;i++)group.append(new Option(topics[i].name,i));
+  $('topic').append(group);
+}
+$('topic').add(new Option(topics[topic].name,topic),0);
+$('topic').value=String(topic);
+$('topic').onchange=()=>{topic=+$('topic').value;$('topic').blur();start()};
 for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
   const div=document.createElement('div');for(const c of row){const key=document.createElement('button');key.textContent=c===' '?'Пробел':c;key.id=c===' '?'space':'key'+c;if(c===' ')key.className='space';key.onclick=()=>type(c);div.append(key)}$('keys').append(div);
 }
