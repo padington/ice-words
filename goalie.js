@@ -1,0 +1,38 @@
+window.goalie = function ({ step, total = 5, order, player, puck, move, layer }) {
+  const lanes = [
+    { x: 310, y: 78, target: 108, number: '7' },
+    { x: 170, y: 140, target: 140, number: '10' },
+    { x: 310, y: 226, target: 172, number: '9' }
+  ];
+
+  const lane = i => lanes[order[i % order.length]];
+  const keeper = y => player('keeper', 705, y + 12, 'keeper', '1');
+
+  function prepare(shot) {
+    const x = shot.x + 34;
+    const y = shot.y + 4;
+    const angle = Math.atan2(shot.target - y, 675 - x) * 180 / Math.PI;
+    puck(x, y);
+    layer.innerHTML = `
+      <g fill="none" stroke="#1478bd" stroke-width="4" stroke-linecap="round">
+        <path d="M${x} ${y} L675 ${shot.target}" stroke-dasharray="9 11" opacity=".65"/>
+        <path transform="translate(675 ${shot.target}) rotate(${angle})" d="M-16 -9 L0 0 -16 9" stroke-linejoin="round"/>
+      </g>`;
+  }
+
+  if (step === 0) {
+    lanes.forEach(({ x, y, number }) => player('shot' + number, x, y, 'blue', number));
+    keeper(140);
+    prepare(lane(0));
+    return;
+  }
+
+  const { target } = lane(step - 1);
+  keeper(target);
+  puck(675, target);
+
+  if (step < total) move(620, () => {
+    keeper(140);
+    prepare(lane(step));
+  });
+};

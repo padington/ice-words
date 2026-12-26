@@ -1,0 +1,106 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const modes = [
+  ['2 паса','Двойка',2,3,passes],['3 паса','Тройка',3,4,passes],
+  ['4 паса','Четвёрка',4,5,passes],['6 пасов','Длинная комбинация',4,7,passes],
+  ['Буллит','Один на один',1,5,solo],['Вратарь','Защита ворот',1,5,goalie]
+];
+let mode=0, topic=0, current=0, typed='', step=0, total, busy=false, demo=false, queue=[], order=[], timers=[], actors={}, misses=new Set(), records={};
+try { records=JSON.parse(localStorage.iceSeason2||'{}') || {}; } catch {}
+const recordKey=()=>`${mode}:${topic}`;
+function move(ms,fn){timers.push(setTimeout(fn,ms))}
+function place(node,x,y){node.style.transform=`translate(${x}px,${y}px)`}
+function puck(x,y){place($('disk'),x,y)}
+function player(id,x,y,kind='blue',label=''){
+  if(!actors[id]){
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    const pads=kind==='keeper'?`<path d="M-23 -21H-4V3H-23ZM3 -19H23V4H3Z" fill="white" stroke="#1c3551" stroke-width="3"/><path d="M-21 -10H-5M4 -9H21" stroke="#ed5736" stroke-width="5"/><circle cx="-29" cy="-15" r="12" fill="#ffb445" stroke="#182f48" stroke-width="4"/>`:'';
+    g.innerHTML=`<use href="#skater" color="${kind==='blue'?'#146be1':'#f14b38'}" transform="scale(${kind==='blue'?1:-1},1)"/>${pads}<text y="-23" text-anchor="middle" fill="white" stroke="#102e51" stroke-width="3" paint-order="stroke" font-size="17" font-weight="900">${label}</text>`;
+    place(g,x,y);$('figures').append(g);actors[id]=g;
+  }
+  place(actors[id],x,y);
+}
+for(const x of [146,650])for(const y of [80,200])$('dots').innerHTML+=`<g opacity=".55" stroke="#e37480"><circle cx="${x}" cy="${y}" r="42" fill="none" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6" fill="#e37480"/></g>`;
+function draw(){
+  $('layer').replaceChildren();
+  modes[mode][4]({step,total,n:modes[mode][2],order,player,puck,move,layer:$('layer')});
+  $('progress').innerHTML=Array.from({length:total},(_,i)=>`<i class="${i<step?'hit':i===step?'current':''}"></i>`).join('');
+  $('count').textContent=mode===5?`Сейвы: ${step}/5`:mode===4?`Шаги: ${step}/${total}`:`Пасы: ${Math.min(step,total-1)}/${total-1}`;
+  $('status').textContent=step===total?(mode===5?'Ворота на замке!':'Бросок!'):mode===5?['Верхний угол','По центру','Нижний угол'][order[step]]:step===total-1?'Бросок по воротам':mode===4?'Выход к воротам':`Пас № ${step+1}`;
+}
+function start(m=mode,preview=false){
+  timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
+  mode=m;demo=preview;busy=demo;current=step=0;typed='';misses.clear();
+  const [,title,n,size]=modes[m];
+  const items=topics[topic].items, offset=((records[recordKey()]||0)*size)%items.length;
+  queue=Array.from({length:size},(_,i)=>items[(offset+i)%items.length]);
+  total=m===4?queue.reduce((sum,t)=>sum+t[1].split(' ').length,0):size;
+  order=queue.map((t,i)=>(t[1].length+i)%3);
+  for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
+  $('title').textContent=title;
+  $('explain').textContent=m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Каждое слово — шаг к воротам. Нажми пробел между словами. Последнее слово — бросок!':`Игроков: ${n}. Каждый ответ — пас. После ${size-1} пасов набери последний ответ для броска.`;
+  $('summary').hidden=true;$('keys').hidden=demo;$('help').disabled=demo;
+  $('preview').textContent=demo?'■ Играть':'▷ Показать';$('banner').textContent='';
+  updateNav();$('disk').style.transition='none';draw();$('disk').getBoundingClientRect();$('disk').style.transition='';
+  ask();if(demo)move(850,auto);
+}
+function updateNav(){[...$('modes').children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===mode);b.classList.toggle('done',!!records[`${i}:${topic}`])})}
+function ask(){
+  typed='';busy=demo;
+  $('action').textContent=demo?'ПОКАЗ · БЕЗ ОЧКОВ':'НАПЕЧАТАЙ ПО-АНГЛИЙСКИ';
+  $('number').textContent=`${current+1} / ${queue.length}`;
+  $('question').textContent=queue[current][0];$('feedback').textContent=demo?'Нажми «Играть», чтобы попробовать самому.':'Набирай по буквам — ход сработает сам.';
+  $('space').hidden=!queue[current][1].includes(' ');renderAnswer();
+}
+function renderAnswer(){
+  const target=queue[current][1];
+  $('answer').textContent=target.slice(0,typed.length).replaceAll(' ','\u00a0');
+  const rest=document.createElement('span');rest.textContent=target.slice(typed.length).replace(/[a-z]/gi,'_').replaceAll(' ','\u00a0');$('answer').append(rest);
+}
+function auto(){
+  const a=queue[current][1];
+  const next=mode===4?a.indexOf(' ',typed.length):-1;
+  typed=a.slice(0,next<0?a.length:next+1);renderAnswer();advance(next<0);
+}
+function advance(complete){
+  busy=true;step++;draw();
+  const final=step===total;
+  if(!complete&&!demo){busy=false;$('feedback').textContent='Следующее слово!';return}
+  $('feedback').textContent=mode===5?'Лови!':final?'Бросок!':mode===4?'Ближе к воротам!':'Точный пас!';
+  if(mode===5||final)move(mode===5?380:mode===4?800:550,()=>{$('banner').textContent=mode===5?'СЕЙВ!':'ГОЛ!'});
+  move(final?1450:mode===5?1080:complete?800:400,()=>{
+    $('banner').textContent='';
+    if(final){finish();return}
+    if(complete){current++;ask()}else{busy=demo;$('feedback').textContent='Следующее слово!'}
+    if(demo)move(450,auto);
+  });
+}
+function finish(){
+  if(!demo){records[recordKey()]=(records[recordKey()]||0)+1;try{localStorage.iceSeason2=JSON.stringify(records)}catch{}updateNav()}
+  $('summary').hidden=false;$('keys').hidden=true;$('help').disabled=true;
+  $('result').textContent=mode===5?'Пять сейвов!':'Гол за «Север»!';
+  $('report').textContent=demo?'Показ завершён. Теперь твоя очередь!':`Без ошибок и подсказок: ${queue.length-misses.size} из ${queue.length}`;
+  $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К двойке →':'Дальше →';
+}
+function type(c){
+  if(busy)return;
+  const a=queue[current][1].toLowerCase();
+  if(c==='⌫'){
+    if(!typed.endsWith(' ')||mode!==4)typed=typed.slice(0,-1);
+    renderAnswer();return;
+  }
+  const ok=a[typed.length]===c.toLowerCase(), key=$(c===' '?'space':'key'+c.toUpperCase());
+  if(key){key.classList.add(ok?'flash':'bad');setTimeout(()=>key.classList.remove('flash','bad'),160)}
+  if(!ok){misses.add(current);$('feedback').textContent=a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.';return}
+  typed+=c.toLowerCase();renderAnswer();$('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Верно!';
+  if(typed===a)advance(true);else if(c===' '&&mode===4)advance(false);
+}
+$('help').onclick=()=>{if(busy)return;misses.add(current);$('feedback').textContent='Набери: '+queue[current][1]};
+$('preview').onclick=()=>start(mode,!demo);$('repeat').onclick=$('restart').onclick=()=>start();$('next').onclick=()=>start((mode+1)%modes.length);
+modes.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>start(i);$('modes').append(b)});
+topics.forEach((t,i)=>$('topic').add(new Option(t.name,i)));$('topic').onchange=()=>{topic=+$('topic').value;$('topic').blur();start()};
+for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
+  const div=document.createElement('div');for(const c of row){const key=document.createElement('button');key.textContent=c===' '?'Пробел':c;key.id=c===' '?'space':'key'+c;if(c===' ')key.className='space';key.onclick=()=>type(c);div.append(key)}$('keys').append(div);
+}
+document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic'))return;const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
+start();
