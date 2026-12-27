@@ -44,6 +44,10 @@ jobs:
           }
           NODE
           node --test tests/*.cjs
+          mkdir "$site/training"
+          node --check training/tasks.js
+          node --check training/game.js
+          cp training/{game.js,tasks.js,1.mp3,2.mp3,3.mp3,4.mp3,5.mp3} "$site/training/"
           cp animations.html index.html season.html arena.css layout.css shop.css "${scripts[@]}" "$site/"
           node .github/scripts/asset-index.cjs "$site"
           # Bust asset caches as a unit and stamp the HTML served to players.

@@ -110,3 +110,28 @@ main #summary[open] {display:block}
  header #topic{min-width:76px}
  header strong{font-size:15px}
 }
+#rail #action {font-size:clamp(16px,2.2vw,24px);font-weight:800;letter-spacing:0;color:#90e2ff;line-height:1.05}
+@media(max-width:660px){footer{flex-wrap:wrap}footer #explain{order:3;width:100%}#rail #action{font-size:15px}}
+#rail[data-kind] #action {background:#ffe08a;color:#102644;padding:3px 12px;border-radius:9px}
+#rail[data-kind="0"] #action{background:#92e1ff}
+#rail[data-kind="4"] #action{background:#d0bcff}
+#rail[data-kind="5"] #action{background:#94f2c8}
+#rail[data-kind="5"] + #challenge:not([hidden]){grid-template-columns:1fr}
+#activities:not([hidden]){display:flex;flex-wrap:wrap;gap:9px;justify-content:center;align-items:center}
+#activities button,.listen,.wordGhost{font-size:clamp(18px,2.3vw,26px);padding:10px 15px;min-height:50px;min-width:58px;line-height:1.15;background:#f0f8ff;color:#12324d;border-radius:14px;touch-action:manipulation}
+#activities .audioPicture{font-size:clamp(23px,3vw,35px);padding:10px}
+#activities .tile{touch-action:none;user-select:none;-webkit-user-select:none}
+#activities .correct,.listen{background:#90edcf}
+#activities .wrong{background:#ffb69c}
+#activities button:disabled{opacity:.45}
+#answer.dropZone{border:2px dashed #d0bcff;min-height:52px;padding:8px;border-radius:12px;font:700 clamp(17px,2vw,24px) system-ui;letter-spacing:0;color:#e5daff}
+#answer.over{background:#524485}
+.wordGhost{position:fixed;pointer-events:none;translate:-50% -60%;z-index:40;background:#d0bcff}
+#question.illustrated{display:flex;align-items:center;flex-wrap:wrap;gap:9px;font-size:clamp(20px,2.3vw,28px)}
+.activityPicture{font-size:clamp(36px,4.2vw,52px);line-height:1.15}
+.drawing{vertical-align:middle;width:100px;height:66px}
+#passTargets g{cursor:pointer;touch-action:manipulation}
+#passTargets .nameTag{fill:#ffde79;stroke:#153651;stroke-width:2px}
+#passTargets text{font:800 23px system-ui;fill:#132e46}
+#passTargets .wrong .nameTag{fill:#ff916d}
+@media(max-width:680px){#rail[data-kind] #action{font-size:15px;padding:4px 6px}#activities button{padding:8px 10px}.drawing{width:82px}}

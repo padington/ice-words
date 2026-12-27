@@ -1,0 +1,44 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {runInNewContext}=require('node:vm');
+const fs=require('node:fs');
+function game(){
+  const g={Audio:class {},performance:{now:()=>0},decks:{},demo:false,shuffle:a=>a,
+    modes:[[0,0,2],[0,0,3],[0,0,4],[0,0,4],[0,0,1],[0,0,1]],
+    deal:n=>g.topics[g.topic].items.slice(0,n)};
+  g.window=g;
+  for(const file of ['topics.js','passes.js','training/tasks.js','training/game.js','scoring.js'])
+    runInNewContext(fs.readFileSync(require.resolve('../'+file),'utf8'),g);
+  g.topic=g.topics.length-1;return g;
+}
+test('mixed cards follow the actual pass route and survive saving without SVG in the ledger',()=>{
+  const g=game();
+  for(const [mode,size] of [3,4,5,7,5,5].entries()){
+    g.mode=mode;
+    for(let j=0;j<15;j++){
+      const cards=g.Activities.dealSeries(size);
+      assert.equal(cards.length,size);assert(!JSON.stringify(cards).includes('<svg'));
+      if(mode===3)assert.equal(new Set(cards.map(t=>t[3]?.kind)).size,7);
+      cards.forEach(([,answer,,m],i)=>{
+        if(m?.kind===5){assert(mode<4&&i<size-1);assert.equal(m.names[g.passes.carriers[size][i+1]],answer)}
+        if(m?.kind===3){const c=g.IceLessons.rounds[m.lesson][3];assert(c[4].includes(c[2]));assert(fs.statSync(require.resolve(`../training/${m.lesson+1}.mp3`)).size>0)}
+      });
+    }
+  }
+});
+test('topic tasks stay in the selected deck and one choice is one shootout step',()=>{
+  const g=game();
+  for(g.topic=0;g.topic<g.topics.length-1;g.topic++){
+    const cards=g.Activities.dealSeries(7);
+    cards.forEach((t,i)=>{assert.equal(t[1],g.topics[g.topic].items[i][1]);if(t[3]?.kind===1)assert(t[3].options.includes(t[1]))});
+  }
+  assert.equal(g.Activities.strides(['','On the table.',null,{kind:2}]),1);
+  assert.equal(g.Activities.strides(['','I have two cats',null,{kind:4}]),4);
+});
+test('slow choices and repeated hints do not affect the next typing bonus',()=>{
+  const g=game();let clock=0;g.performance.now=()=>clock;
+  const s=g.Scoring.create();s.begin('two',true);s.hint();s.hint();clock=60000;s.key(true);s.finish();
+  assert.equal(s.summary().speed,0);assert.equal(s.summary().total,12);
+  const resumed=g.Scoring.create(s.snapshot());resumed.begin('cat');clock+=700;resumed.key(true);resumed.finish();
+  assert.equal(resumed.summary().activeMs,700);assert.equal(resumed.summary().timeBonus,2);
+});

@@ -153,7 +153,7 @@ function stopPressure(){
 }
 function watchPossession(){
   stopPressure();
-  if(!rush || demo || $('profile').open)return;
+  if(!rush || demo || Activities.interactive() || $('profile').open)return;
   const id=passes.carriers[total][step], red=actors['red-'+id];
   const startTime=performance.now();
   meter.hidden=false;
@@ -216,18 +216,19 @@ function start(m=mode,preview=false,fresh=false){
   const [,title,n,size]=modes[m];
   rush=m<4?makeRush(n,size):null;
   const saved=(!preview&&!fresh)?club.matches[recordKey()]:null;
-  queue=saved?.queue||deal(size);
+  queue=saved?.queue||Activities.dealSeries(size);
   if(saved){
     current=saved.current;step=saved.step;misses=new Set(saved.misses);
     scoring=Scoring.create(saved.score);points=saved.score.stats.total;
     $('points').textContent=`★ ${points}`;
     if(saved.rush)rush=Object.assign(saved.rush,{markers:saved.markers});
   }
-  total=m===4?queue.reduce((sum,t)=>sum+t[1].split(' ').length,0):size;
+  total=m===4?queue.reduce((sum,t)=>sum+Activities.strides(t),0):size;
   order=queue.map((t,i)=>(t[1].length+i)%3);
   for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
   $('title').textContent=title;
   $('explain').textContent=topic===0?'Смотри, о ком речь. Один предмет — it, даже если по-русски это «он» или «она». Несколько людей или предметов — they.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Каждое слово — шаг к воротам. Нажми пробел между словами. Последнее слово — бросок!':`Игроков: ${n}. Каждый ответ — пас. После ${size-1} пасов набери последний ответ для броска.`;
+  if(queue.some(t=>t[3]))$('explain').textContent='Смотри на крупную команду. Слова можно перетащить или нажать по порядку. Повтор звука — бесплатно.';
   $('keys').hidden=demo;$('help').disabled=demo;
   $('preview').textContent=demo?'■ Играть':'▷ Показать';$('banner').textContent='';
   updateNav();$('disk').style.transition='none';draw(!!saved);$('disk').getBoundingClientRect();$('disk').style.transition='';
@@ -237,12 +238,13 @@ function updateNav(){[...$('modes').children].forEach((b,i)=>{b.setAttribute('ar
 function ask(saved){
   typed=saved?.typed||'';busy=demo;wordStart=performance.now();
   watchPossession();
-  if(!demo&&!saved?.score.round)scoring.begin(queue[current][1]);
-  $('action').textContent=demo?'ПОКАЗ · БЕЗ ОЧКОВ':queue[current][2]?'ЗАМЕНИ МЕСТОИМЕНИЕМ':'НАПЕЧАТАЙ ПО-АНГЛИЙСКИ';
+  if(!demo&&!saved?.score.round)scoring.begin(queue[current][1],Activities.interactive());
+  $('action').textContent=demo?'ПОКАЗ · БЕЗ ОЧКОВ':queue[current][2]?'Печатай местоимение':'Печатай по-английски';
   $('number').textContent=`${current+1} / ${queue.length}`;
   drawPicture(queue[current]);
   $('question').textContent=queue[current][0];$('feedback').textContent=demo?'Нажми «Играть», чтобы попробовать самому.':'Набирай по буквам — ход сработает сам.';
   renderAnswer();
+  Activities.show();
   if(saved&&(typed||step||misses.size))$('feedback').textContent='Продолжаем с места остановки!';
   saveMatch();
 }
@@ -261,11 +263,13 @@ function respond(){
   visuals.letter({mode,step,total,actors,order,count,fraction:count/size});
 }
 function auto(){
+  if(Activities.interactive()){Activities.auto();return}
   const a=queue[current][1];
   typed=a.slice(0,typed.length+1);renderAnswer();respond();
   if(typed.length<a.length&&!(mode===4&&typed.endsWith(' ')))move(185,auto);
 }
 function advance(complete){
+  if(complete)Activities.release();
   stopPressure();
   busy=true;step++;
   let power;
@@ -316,6 +320,7 @@ function playAction(complete,power){
 function finish(){
   if(!demo)updateNav();
   $('challenge').hidden=true;
+  Activities.clear();
   $('action').textContent=demo?'ПОКАЗ ЗАВЕРШЁН':'СЕРИЯ ЗАВЕРШЕНА';
   $('number').textContent='';
   $('showResults').hidden=false;
@@ -327,7 +332,7 @@ function finish(){
   if(!demo)Rewards.tally($('breakdown'),scoring.summary());
 }
 function type(c){
-  if(busy)return;
+  if(busy||Activities.interactive())return;
   const a=queue[current][1].toLowerCase();
   if(c==='⌫'){
     if(!typed.endsWith(' ')||mode!==4)typed=typed.slice(0,-1);
@@ -352,13 +357,13 @@ for(const [label,first,last] of [['На каждый день',6,topics.length-1
   for(let i=first;i<last;i++)group.append(new Option(topics[i].name,i));
   $('topic').append(group);
 }
-$('topic').add(new Option(topics[topic].name,topic),0);
+$('topic').add(new Option(topics.at(-1).name,topics.length-1),0);
 $('topic').value=String(topic);
 $('topic').onchange=()=>{topic=+$('topic').value;$('topic').blur();start()};
 for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
   const div=document.createElement('div');for(const c of row){const key=document.createElement('button');key.textContent=c===' '?'Пробел':c;key.id=c===' '?'space':'key'+c;if(c===' ')key.className='space';key.onclick=()=>type(c);div.append(key)}$('keys').append(div);
 }
-document.addEventListener('keydown',e=>{if($('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic'))return;const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
+document.addEventListener('keydown',e=>{if($('summary').open||$('profile').open||Activities.interactive()||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic'))return;const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
 $('size').onclick=()=>{
   const large=$('guide').classList.toggle('large');
   $('size').setAttribute('aria-pressed',String(large));

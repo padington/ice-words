@@ -11,9 +11,9 @@
     }
     let round=saved?.round?{...saved.round,previous:performance.now()}:null, last = { power: 0, points: 0 };
 
-    function begin(answer) {
+    function begin(answer, interactive=false) {
       const words = String(answer).trim().split(/\s+/);
-      round = { letters: Array.from(words.join('')).length, spaces: words.length - 1,
+      round = { interactive, letters: Array.from(words.join('')).length, spaces: words.length - 1,
         mistakes: 0, helped: false, ms: 0, previous: performance.now() };
     }
 
@@ -28,19 +28,19 @@
 
     function finish() {
       if (!round) return { ...last };
-      const { letters, spaces, mistakes, helped, ms } = round;
+      const { letters, spaces, mistakes, helped, ms, interactive } = round;
       round = null;
       // Only required characters earn credit. Two neutral keystrokes smooth
       // reaction-time noise on short answers, especially single letters.
       const size = Math.max(1, letters + spaces);
       const pace = (ms + 2400) / (size + 2);
-      const quick = Math.max(0, Math.min(1, (2200 - pace) / 1600));
+      const quick = interactive ? 0.6 : Math.max(0, Math.min(1, (2200 - pace) / 1600));
       const precision = size / (size + mistakes * 2);
       const bonus = {
         base: 15,
         difficulty: 2 * Math.max(0, letters - 1) + 5 * spaces,
         accuracy: mistakes ? 0 : 5,
-        speed: Math.round(5 * quick * precision)
+        speed: interactive ? 0 : Math.round(5 * quick * precision)
       };
       let points = 0;
       for (const [name, value] of Object.entries(bonus)) {
@@ -58,7 +58,11 @@
       stats.spaces += spaces;
       stats.clean += Number(!mistakes);
       stats.independent += Number(!helped);
-      stats.activeMs += ms;
+      if(interactive){
+        stats.untimed=(stats.untimed||0)+1;
+        stats.untimedLetters=(stats.untimedLetters||0)+letters;
+        stats.untimedHints=(stats.untimedHints||0)+Number(helped);
+      }else stats.activeMs += ms;
       stats.total += points;
       const power = 0.10 * precision + (helped ? 0 : 0.05) + 0.85 * quick;
       last = { power: Math.min(1, power), points };
@@ -73,9 +77,10 @@
       snapshot(){return {stats:{...stats},round:round?{...round,previous:0}:null}}, hint() { if (round) round.helped = true; }, finish,
       summary() {
         // The round clock runs only between prompts and their final keystrokes.
-        const limit = 3 * stats.answers + 2 * stats.letters;
+        const timed = stats.answers-(stats.untimed||0);
+        const limit = 3 * timed + 2 * (stats.letters-(stats.untimedLetters||0));
         const seconds = Math.ceil(stats.activeMs / 1000);
-        const timeBonus = seconds <= limit ? 2 * stats.answers - stats.hinted : 0;
+        const timeBonus = seconds <= limit ? 2 * timed - stats.hinted + (stats.untimedHints||0) : 0;
         return { ...stats, limit, seconds, timeBonus, total:stats.total + timeBonus };
       } };
   }
@@ -87,7 +92,7 @@
       [`Без ошибок: ${stats.clean} × 5`,stats.accuracy],
       ['За быстрый набор',stats.speed],
       ...(stats.hinted ? [[`С подсказкой: ${stats.hinted} · половина очков`,-stats.hintCost]] : []),
-      [`Раунд до ${stats.limit} с`+(stats.hinted?' · с подсказкой +1 вместо +2':' · по 2 за ответ'),stats.timeBonus]
+      [`Набор до ${stats.limit} с`+(stats.hinted?' · с подсказкой +1 вместо +2':' · по 2 за ответ'),stats.timeBonus]
     ];
   }
 

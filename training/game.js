@@ -1,0 +1,193 @@
+// Card layout stays compatible with the arena: [prompt, answer, hint, optional activity].
+// Store identifiers, never markup, in the match snapshot.
+window.Activities=(()=>{
+  'use strict';
+  const {rounds,formats}=IceLessons;
+  const meta=()=>queue[current]?.[3];
+  const interactive=()=>!!meta()?.kind;
+  const strides=card=>card[3]?.kind && card[3].kind!==4 ? 1 : card[1].split(' ').length;
+  const audio=new Audio();
+  let generation=0, heard=false;
+
+  function topicCard(card,i){
+    const [prompt,answer,hint]=card;
+    if(i%3===0)return card;
+    if(answer.includes(' ')){
+      const options=shuffle(answer.split(' '));
+      if(options.join(' ')===answer)options.push(options.shift());
+      return [prompt,answer,hint,{kind:4,options}];
+    }
+    const pool=topic===0?['I','you','he','she','it','we','they']:topics[topic].items.map(t=>t[1]);
+    const wrong=shuffle([...new Set(pool)].filter(a=>a!==answer&&!a.includes(' '))).slice(0,2);
+    return wrong.length?[prompt,answer,hint,{kind:1,options:shuffle([answer,...wrong]),pronoun:!!hint}]:card;
+  }
+  function dealSeries(size){
+    if(topic!==topics.length-1)return deal(size).map(topicCard);
+    const sequence=decks.lessonTurn||0;
+    if(!demo)decks.lessonTurn=sequence+1;
+    const lesson=sequence%rounds.length;
+    // -1 draws from the original deck. A player command must precede a real pass.
+    const layouts=[[-1,1,4],[0,3,-1],[-1,5,2]];
+    const layout=size===3?layouts[sequence%3]:size===4?[-1,3,5,4]:
+      size===7?[0,1,-1,2,3,5,4]:mode<4?[-1,1,3,5,4]:[-1,2,3,1,4];
+    const original=deal(layout.filter(k=>k===-1).length);
+    return layout.map((kind,i)=>{
+      if(kind===-1)return original.shift();
+      const [prompt,,answer,hint,options,transcript]=rounds[lesson][kind];
+      if(kind===5){
+        const receiver=passes.carriers[size][i+1];
+        const names=['Max','Anna','Leo','Sofia'].slice(0,modes[mode][2]);
+        const target=names.indexOf(answer);
+        [names[receiver],names[target]]=[names[target],names[receiver]];
+        return [`Pass to ${answer}!`,answer,`Отдай пас: ${answer}.`,{kind,names}];
+      }
+      const target=kind===3?transcript.replace(/\.$/,''):kind===0?answer.toLowerCase():answer;
+      return [prompt,target,hint,{kind,lesson,order:options?shuffle(options.map((_,j)=>j)):[]}];
+    });
+  }
+  function release(){
+    generation++;audio.pause();audio.onerror=null;
+    $('ice').querySelector('#passTargets')?.remove();
+    document.querySelector('.wordGhost')?.remove();
+  }
+  function clear(){
+    release();heard=false;
+    $('activities').replaceChildren();$('activities').hidden=true;
+    $('print').style.visibility='';$('answer').classList.remove('dropZone','over');
+    $('answer').hidden=false;delete $('rail').dataset.kind;
+    $('question').classList.remove('illustrated');
+  }
+  function show(){
+    clear();const card=queue[current],m=meta();
+    const kind=m?.kind||0;
+    $('keys').hidden=demo||!!kind;
+    $('rail').dataset.kind=kind;
+    const label=m?.pronoun?'Выбери местоимение':!m&&card[2]?'Печатай местоимение':formats[kind];
+    $('action').textContent=(demo?'Показ · ':'')+label;
+    if(!m)return;
+    const source=rounds[m.lesson]?.[kind];
+    $('print').style.visibility='hidden';
+    if(source?.[1]){
+      const image=document.createElement('span');image.className='activityPicture';
+      image.innerHTML=source[1];$('question').prepend(image);$('question').classList.add('illustrated');
+    }
+    if(!kind)return;
+    const box=$('activities');box.hidden=false;
+    $('answer').hidden=kind!==4;
+    $('feedback').textContent=demo?'Показ без очков.':kind===4?'Перетащи в рамку или нажимай слова по порядку.':kind===3?'Звук можно повторить бесплатно.':kind===5?'Нажми на имя игрока на льду.':'Нажми на верный вариант.';
+    if(kind===5){drawTargets(m.names);box.hidden=true;return}
+    if(kind===3){
+      audio.src=`training/${m.lesson+1}.mp3`;
+      const listen=document.createElement('button');listen.className='listen';listen.textContent='▶ Послушать';
+      listen.onclick=play;$('question').append(listen);
+    }
+    const options=m.options||m.order.map(i=>source[4][i]);
+    for(const value of options){
+      const b=document.createElement('button');
+      if(kind===3){b.innerHTML=value;b.disabled=true;b.className='audioPicture';b.setAttribute('aria-label','Картинка '+(box.children.length+1))}
+      else b.textContent=value;
+      b.onclick=()=>check(value,b);box.append(b);
+      if(kind===4)dragTile(b,value);
+    }
+    if(kind===4){$('answer').classList.add('dropZone');updateWords()}
+  }
+  function drawTargets(names){
+    const layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='passTargets';
+    names.forEach((name,id)=>{
+      const [x,y]=rush[step][id];
+      const tag=document.createElementNS(layer.namespaceURI,'g');
+      tag.setAttribute('transform',`translate(${x} ${y})`);
+      tag.setAttribute('role','button');tag.setAttribute('aria-label',name);tag.setAttribute('tabindex','0');
+      tag.innerHTML='<rect x="-47" y="-84" width="94" height="128" fill="transparent"/><rect class="nameTag" x="-46" y="-83" width="92" height="36" rx="12"/><text text-anchor="middle" y="-57"></text>';
+      tag.querySelector('text').textContent=name;
+      tag.onclick=()=>check(name,tag);
+      tag.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();check(name,tag)}};
+      layer.append(tag);
+    });
+    $('ice').append(layer);
+  }
+  function play(){
+    if(busy&&!demo)return;
+    const token=generation;
+    function enable(){
+      if(token!==generation)return;
+      heard=true;$('question').querySelector('button').textContent='▶ Ещё раз';
+      for(const b of $('activities').children)b.disabled=false;
+    }
+    function fail(){if(token===generation){enable();$('feedback').textContent='Нет звука. Прочитай: '+queue[current][1]}}
+    audio.onerror=fail;audio.currentTime=0;
+    audio.play().then(enable).catch(e=>{if(e.name!=='AbortError')fail()});
+  }
+  function updateWords(){
+    const used=typed.trim().toLowerCase().split(' ');
+    $('answer').textContent=typed.trim()||'Слова сюда';
+    for(const b of $('activities').children){
+      const i=used.indexOf(b.textContent.toLowerCase());
+      b.disabled=i>=0;if(i>=0)used.splice(i,1);
+    }
+  }
+  function check(value,b,automatic=false){
+    if((busy&&!automatic)||!b.isConnected||b.disabled&&!automatic||$('profile').open)return;
+    const kind=meta().kind, target=queue[current][1];
+    if(kind===3&&!heard&&!automatic)return;
+    const expected=kind===3?rounds[meta().lesson][3][2]:kind===4?target.slice(typed.length).split(' ')[0]:target;
+    const ok=value.toLowerCase()===expected.toLowerCase();
+    if(!demo)scoring.key(ok);
+    if(!ok){
+      misses.add(current);saveMatch();
+      $('feedback').textContent=kind===3?'Послушай ещё раз.':kind===4?'Попробуй другое слово.':'Попробуй ещё раз.';
+      b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),350);return;
+    }
+    if(kind===4){
+      typed+=expected;
+      if(typed!==target)typed+=' ';
+      updateWords();
+      if(typed!==target){
+        $('feedback').textContent='Верно! Дальше.';
+        if(mode===4)advance(false);
+        else if(demo)move(540,auto);
+        else saveMatch();
+        return;
+      }
+    }else{typed=target;b.classList.add('correct')}
+    advance(true);
+  }
+  function auto(){
+    const m=meta();
+    if(m.kind===3&&!heard){play();heard=true;move(1800,auto);return}
+    const target=queue[current][1];
+    const value=m.kind===3?rounds[m.lesson][3][2]:m.kind===4?target.slice(typed.length).split(' ')[0]:target;
+    const buttons=m.kind===5?$('passTargets').children:$('activities').children;
+    const b=m.kind===3 ? buttons[m.order.indexOf(rounds[m.lesson][3][4].indexOf(value))]
+      : [...buttons].find(b=>!b.disabled&&b.textContent.toLowerCase()===value.toLowerCase());
+    check(value,b,true);
+  }
+function dragTile(b,word){
+  const answer=$('answer');
+  b.className='tile';
+  let ghost,x,y,id;
+  const inside=e=>{const r=answer.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom};
+  b.onpointerdown=e=>{
+    if(!e.isPrimary||busy||e.button!==0)return;
+    id=e.pointerId; x=e.clientX; y=e.clientY; b.setPointerCapture(id);
+  };
+  b.onpointermove=e=>{
+    if(e.pointerId!==id)return;
+    if(!ghost){
+      if(Math.hypot(e.clientX-x,e.clientY-y)<8)return;
+      ghost=b.cloneNode(true); ghost.setAttribute('aria-hidden','true'); ghost.className='wordGhost'; document.body.append(ghost);
+    }
+    ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px';
+    answer.classList.toggle('over',inside(e));
+  };
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+    if(e.pointerId!==id)return;
+    id=null;
+    if(!ghost)return;
+    ghost.remove(); ghost=null; answer.classList.remove('over');
+    b.onclick=null; setTimeout(()=>b.onclick=()=>check(word,b),250);
+    if(e.type==='pointerup'&&inside(e))check(word,b);
+  };
+}
+  return {interactive,strides,dealSeries,show,auto,release,clear};
+})();
