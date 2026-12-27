@@ -37,3 +37,5 @@
 @keyframes warnPulse{50%{transform:scale(1.12)}}
 }
 @media(max-width:520px){#pressure span{display:none}}
+
+#figures>g.iw-skater:not(.charging){transition-timing-function:cubic-bezier(.33,0,.57,1)}

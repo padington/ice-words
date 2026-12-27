@@ -297,7 +297,7 @@
       <g class="iw-foot" style="transform-origin:-8px -21px">${art.foot}</g><g class="iw-lead" style="transform-origin:9px -21px">${art.lead}</g>
       ${art.legs}<g class="iw-core" style="transform-origin:0px -18px">
       ${art.shirt}<text class="iw-number" transform="scale(${sign} 1)" y="-24" text-anchor="middle" font-size="17" font-weight="1000" font-family="Arial,sans-serif" fill="white" paint-order="stroke" stroke-width="3"></text>
-      <g transform="translate(6 -55)">
+      <g class="iw-head" transform="translate(6 -55)">
       ${art.face}<g class="iw-helmet" style="transform-origin:0px -7px">
       ${art.helmet}</g></g>
       </g>
@@ -307,6 +307,7 @@
       <g class="iw-blade" style="transform-origin:33px 0px"><g class="iw-standard">${art.blade}</g><g class="iw-custom"></g></g><circle cx="-20" cy="-27" r="4" fill="url(#iw-skin)"/><g class="iw-glove" style="transform-origin:-20px -27px">${art.glove}</g>${art.hand}</g>
       ${keeper?`<g class="iw-mitt" style="transform-origin:20px -23px">${art.mitt}</g>`:''}
       </g></g></g>`;
+    g.classList.toggle('iw-skater',!keeper);
     g.querySelector('.iw-number').textContent = label || '★';
   }
 
@@ -325,7 +326,46 @@
     red.classList.add('warning');
     red.insertAdjacentHTML('beforeend','<g class="alert"><ellipse cx="0" cy="3" rx="34" ry="11" fill="none" stroke="#ff452d" stroke-width="4"/><circle cx="32" cy="-56" r="14" fill="#cf2437" stroke="white" stroke-width="3"/><path d="M32 -63v8m0 6v.2" stroke="white" stroke-width="5" stroke-linecap="round"/></g>');
   }
-  function glide(g,ms,delay=0,side=1) {
+  // One coordinate system for the workshop and the short in-game strides.
+  function skatePose({side,contact,lift,crouch,dip,sway,lean,rise,turn}) {
+    const hips=sway*2+turn*3-4*crouch;
+    const tilt=lean*(10-6*rise)+10*crouch+sway*3-turn*12;
+    const move=(x,y,a=0)=>`translate(${x}px,${y}px) rotate(${a}deg)`;
+    function knee(rear){
+      const drives=rear===(side>0);
+      const dx=drives?-contact*(rear?17:10):contact*side*3;
+      const dy=drives?-lift*7-contact*(rear?4:6):-contact;
+      const angle=drives?contact*(rear?26:18)+turn*13:contact*(side>0?-6:4)-turn*13;
+      const bend=(rear?13:7)*crouch;
+      return move(dx+(rear?-5:7)*crouch-hips,dy-dip,angle)+` skewX(${-bend}deg)`;
+    }
+    return {body:move(hips,dip),foot:knee(true),lead:knee(false),core:move(sway*2+turn*2,0,tilt),
+      head:move(6,-55,-tilt*.72),stick:move(lean*3-sway*3+5*crouch,-dip*.48,-dip*.7-lean*3+sway*4-turn*9)};
+  }
+  function glide(g,ms,delay=0,side=1,progress=0){
+    if(!g || reduced())return;
+    if(g.querySelector('.iw-mitt'))return classicGlide(g,ms,delay,side);
+    // Compress the 4.2 s rehearsal to one push, not a whole run per keystroke.
+    const rise=Math.min(1,progress*2);
+    const frames=[
+      // time, contact, lift, load, sway, lean, brake
+      [0,0,0,0,0,0,0],[.18,0,0,1,0,.65,0],[.38,.84,.1,.55,.84,1,0],
+      [.51,1,.65,.25,1,1,0],[.69,.55,1,.3,.78,.72,0],[.84,0,.15,.15,.3,.32,.34],[1,0,0,0,0,0,0]
+    ].map(([offset,contact,lift,load,sway,lean,turn])=>{
+      load*=1-.79*rise;
+      return {offset,...skatePose({side,contact,lift,crouch:.8*load,dip:10.2*load+4*turn,sway:sway*side,lean,rise,turn})};
+    });
+    for(const joint of ['body','core','foot','lead','head','stick']){
+      const keys=frames.map(f=>({offset:f.offset,transform:f[joint]}));
+      if(joint==='foot'||joint==='lead'){
+        const origin=joint==='foot'?'-17px 1px':'12px 4px';
+        for(const key of keys)key.transformOrigin=origin;
+      }
+      animate(g.querySelector('.iw-'+joint),keys,ms,delay);
+    }
+    animate(g.querySelector('.iw-spray'),{opacity:[0,0,.95,.38,0],transform:['translateX(0)','translateX(-24px)']},ms,delay);
+  }
+  function classicGlide(g,ms,delay=0,side=1) {
     turn(g,'foot',side===1?[0,34,6,0]:[0,5,23,0],ms,delay);
     turn(g,'lead',side===1?[0,-9,16,0]:[0,19,-8,0],ms,delay);
     turn(g,'core',[0,12,5,0],ms,delay);
@@ -432,7 +472,7 @@
     const offset=`translate(${dx}px,${dy}px)`;
     g.querySelector('.iw-stride').style.transform=offset;
     if(!defending)id('dribble').style.transform=offset;
-    glide(g,250,0,side);
+    glide(g,250,0,side,Math.max(0,fraction-fraction/count));
     if(defending)turn(g,'mitt',[0,-36,-10,0],280);
     else dribbleTurn(g,side*(shooting?19:14),240);
   }
@@ -523,5 +563,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {setSkin,fitStick,checkRig,warn,glide,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {setSkin,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();
