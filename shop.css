@@ -12,9 +12,12 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #shopGrid button:nth-child(n+7) svg{stroke:#93cdff}
 #shopGrid button:last-child svg{stroke:#ffdc84}
 #shopGrid small{font-size:12px;align-self:end;color:#c1ddf5;font-weight:500}
-#shopShelf{text-align:center;padding:32px 0}
-#shopBadge svg{width:84px;height:84px;margin-bottom:16px}
-#shopShelf b{display:block;font-size:22px;color:white}
+#shopShelf{text-align:center}
+#shopShelf a{display:inline-block;color:var(--mint);padding:12px}
+#collection{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(145px,44%),1fr))}
+#collection article{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;gap:6px;padding:10px 6px;border-radius:15px;border:1px solid #365674;background:radial-gradient(ellipse at top,#2b5476,#122941);font-size:15px;overflow-wrap:anywhere}
+#collection img{width:100%;height:clamp(95px,14vh,150px)}
+#profile #collection small{color:#ffe49d;font-weight:700}
 #shopBack{max-width:250px}
 @media(max-width:680px){#shopGrid{grid-template-columns:repeat(3,minmax(0,1fr))}header [data-shop]{font-size:13px;padding:5px 8px}}
 @media(max-width:520px){#shopGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#shopGrid button{font-size:14px}#shopTitle{font-size:19px}}
