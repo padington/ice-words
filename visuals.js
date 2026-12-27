@@ -93,6 +93,38 @@
   function setSkin(kind,paint) {
     if (paint) skins.set(kind,paint); else skins.delete(kind);
   }
+  // A second set of artwork on the same anchors as the original goalkeeper.
+  function goalieKit(base) {
+    const padShell=side=>`<g transform="translate(${side*13} 0) rotate(${-side*8}) scale(${side} 1)">
+      <path d="M-10 -25Q-2 -30 10 -26L12 -5L10 3L-10 4Z" fill="url(#iw-snow)"/>
+      <path d="M6 -25L9 -5L7 1H3L4 -25Z" fill="#88acce" stroke="none"/>
+      <path d="M-8 -22H5M-8 -18H5M-8 -3H6" stroke="#6789aa" stroke-width="1.4"/>
+      <path d="M-9 -16L1 -10L10 -15V-9L0 -5L-9 -10Z" fill="currentColor" stroke="none"/>
+      <path d="M-8 -8L0 -4L8 -8" fill="none" stroke="#203e65" stroke-width="1.5"/>
+      <path d="M-8 4H9" stroke="#d9f7ff" stroke-width="1.6"/></g>`;
+    return {
+      legs:padShell(-1)+padShell(1),
+      shirt:`<path d="M-30 -30L-31 -42Q-28 -50 -13 -50H13Q30 -50 31 -40L28 -27L17 -25L16 -19Q0 -15 -17 -19L-18 -25Z" fill="#183253"/>${base.shirt}
+        <path d="M-27 -40L-18 -45L-11 -43M13 -43L20 -45L27 -40" fill="none" stroke="#ffcd58" stroke-width="3"/>`,
+      helmet:`<path d="M-18 1Q-21 -20 0 -21Q19 -21 20 -6L22 -2L17 10L12 18H-2L-10 6L-17 7Z" fill="url(#iw-snow)"/>
+        <path d="M-17 -1Q-18 -17 0 -19L11 -17L-3 -13L-11 -1Z" fill="currentColor" stroke="none"/>
+        <path d="M-14 -8L-7 -14M-12 -3L-5 -9" stroke="white" stroke-width="1.8"/>
+        <path d="M-6 -5Q7 -10 19 -6L18 6L12 12H1L-5 6Z" fill="#11243c"/>
+        <path d="M-4 -2L17 -4L15 1L-2 2Z" stroke="none" fill="#77dcfa"/>
+        <path d="M-5 2H18M-2 7H16M0 -5L3 11M7 -6L8 11M14 -6L13 10" fill="none" stroke="#dff6ff" stroke-width="1.55"/>
+        <path d="M2 14H11" stroke="currentColor" stroke-width="2.5"/>
+        <path d="M1 -17L3 -14L7 -14L4 -12L5 -9L1 -11L-2 -9L-1 -12L-4 -14H-1Z" stroke="none" fill="#ffb42d"/>
+        <circle cx="-11" cy="2" r="2.6" fill="#304b65" stroke-width="1"/>`,
+      hand:`<g transform="rotate(-14 18 -13)"><rect x="7" y="-24" width="24" height="22" rx="5" fill="url(#iw-snow)"/>
+        <path d="M9 -20H29M9 -8H29" stroke="#7c98b0" stroke-width="1.3"/>
+        <path d="M9 -18L20 -12L29 -16V-11L20 -8L9 -13Z" fill="currentColor" stroke="none"/></g>`,
+      mitt:`<path d="M17 -9Q12 -18 17 -25Q21 -30 25 -25Q35 -37 45 -26Q54 -13 40 -5L26 -2Z" fill="#f4fbff"/>
+        <path d="M20 -19Q23 -29 27 -21Q40 -29 44 -20Q47 -10 32 -7L24 -8Z" fill="#a8582d" stroke-width="1.7"/>
+        <path d="M27 -18L37 -8M33 -22L42 -13M25 -12L36 -23M31 -9L42 -20" stroke="#ffd791" stroke-width="1.6"/>
+        <path d="M18 -10L25 -5L21 0L13 -5Z" fill="currentColor" stroke-width="1.7"/>
+        <path d="M27 -25L29 -28M34 -26L35 -30M41 -24L44 -26M44 -18L48 -19" stroke="#536c84" stroke-width="1.7"/>`
+    };
+  }
   function artwork(kind) {
     const blue = kind==='blue', keeper = kind==='keeper';
     const jersey = blue?'url(#iw-blue)':'url(#iw-red)';
@@ -112,9 +144,9 @@
       <circle cx="-12" cy="0" r="3" fill="#9abbda"/><path d="M-9 4L-3 14L6 16" fill="none" stroke-width="3"/>
       ${keeper?'<path d="M-5 -4L-2 10L5 16H14L19 5V-4ZM-4 2H18M-2 9H17M4 -4L7 15M12 -4V15" fill="none" stroke-width="2" stroke="#254562"/>':''}`,
       stick: `<path d="M-14 -31L-20 -27M16 -26L16 -10" fill="none" stroke-width="12"/><path d="M-14 -31L-20 -27M16 -26L16 -10" fill="none" stroke="${jersey}" stroke-width="8"/><path d="M12 -18H20" stroke="white" stroke-width="3"/>
-      <path d="M-26 -32L19 -5" stroke-width="6" fill="none"/><path d="M-26 -33L19 -6" stroke="#ffc653" stroke-width="2.5"/>
+      <path d="M-26 -32L19 -5" stroke-width="6" fill="none"/><path class="gear-stick" d="M-26 -33L19 -6" stroke="#ffc653" stroke-width="2.5"/>
       `,
-      blade: `<path d="M19 -5L30 2Q38 5 47 -1" stroke-width="6" fill="none"/><path d="M19 -6L26 -2" stroke="#ffc653" stroke-width="2.5"/><path d="M31 1L45 -1" stroke="white" stroke-width="2"/>
+      blade: `<path d="M19 -5L30 2Q38 5 47 -1" stroke-width="6" fill="none"/><path class="gear-stick" d="M19 -6L26 -2" stroke="#ffc653" stroke-width="2.5"/><path class="gear-tape" d="M31 1L45 -1" stroke="white" stroke-width="2"/>
       `,
       glove: `${glove(-20,-27)}`,
       hand: `${keeper?'<rect x="10" y="-21" width="20" height="17" rx="5" fill="url(#iw-snow)"/><path d="M14 -16H26" stroke="currentColor" stroke-width="4"/>':glove(16,-9)}`,
@@ -125,7 +157,9 @@
       lead: `${leg(12,2)}`,
       mitt: `<path d="M18 -12Q13 -27 24 -22C32 -34 46 -22 42 -11Q35 3 18 -12" fill="url(#iw-snow)"/><path d="M25 -16Q31 -25 38 -17Q36 -6 26 -10Z" fill="#d68942"/><path d="M23 -9L33 -5" stroke="currentColor" stroke-width="4"/>`
     };
-    return {...base,...skins.get(kind)?.({...base},kind)};
+    const kit=keeper ? {...base,...goalieKit(base)} : base;
+    const paint=skins.get(kind);
+    return paint ? {...kit,...paint({...kit},kind,base)} : kit;
   }
   const joints={stride:null,body:'stride',foot:'body',lead:'body',core:'body',helmet:'core',
     stick:'body',blade:'stick',glove:'stick',spray:'stride',snap:'stride',mitt:'body'};

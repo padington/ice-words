@@ -1,0 +1,37 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {runInNewContext}=require('node:vm');
+const window={};
+runInNewContext(readFileSync(require.resolve('../equipment.js'),'utf8'),{window});
+test('completed matches unlock levels at 1, 3, 6, 10 … 190, capped at 20',()=>{
+  assert.deepEqual([0,1,2,3,5,6,10,45,105,189,190,500].map(window.Equipment.levelFor),[1,2,2,3,3,4,5,10,15,19,20,20]);
+});
+const E=window.Equipment;
+test('first match affords any one starter, not two; one full pass cannot empty the store',()=>{
+  const payouts=[3,4,5,7,5,5].map(E.reward);
+  const total=E.prices.reduce((sum,n)=>sum+n,0)*2;
+  assert.equal(total,9600);
+  assert.equal(payouts.reduce((sum,n)=>sum+n,0),205);
+  assert.ok(16*205<total);
+  assert.ok(190*Math.max(...payouts)<total);
+  for(const coins of payouts){
+    for(const kind of ['sticks','pucks'])for(const i of [0,1]){
+      const w=E.select({...E.empty(),coins},2,kind,i);
+      assert.ok(w);assert.equal(E.select(w,2,kind,1-i),null);
+    }
+  }
+});
+test('buy once, restore default and re-equip for free; cannot overspend or buy early',()=>{
+  const w={...E.empty(),coins:25};
+  assert.equal(E.select({...w,coins:9999},1,'pucks',2),null);
+  assert.equal(E.select(w,20,'pucks',2),null);
+  const first=E.select(w,1,'sticks',0);
+  assert.equal(w.coins,25);assert.equal(first.coins,0);assert.equal(first.sticks,0);
+  const off=E.select(first,1,'sticks',-1);
+  assert.equal(off.sticks,-1);assert.equal(E.select(off,1,'sticks',0).coins,0);
+  const both=E.select({...first,coins:25},1,'pucks',1);
+  assert.equal(both.owned.length,2);assert.equal(both.pucks,1);assert.equal(both.sticks,0);
+  assert.equal(E.select(both,20,'pucks',10),null);
+  assert.equal(E.valid({...both,coins:-2}),false);
+});

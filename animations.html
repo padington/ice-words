@@ -1,19 +1,40 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Север · Каталог движений</title><link rel="stylesheet" href="arena.css?v=1">
+<link rel="stylesheet" href="shop.css?v=2">
 <style>
+.controls label{display:flex;gap:5px;align-items:center}
+.controls select{max-width:100%;min-width:0}
+@media(max-width:600px){.controls label{width:100%;justify-content:space-between}.controls select{width:73%}}
+
 main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,32px)}header{flex-wrap:wrap}header strong{font-size:17px}a{text-decoration:none}h1{font-size:clamp(23px,4vw,36px);margin:6px 0 16px}h2{font-size:14px;color:#a9c5dc;margin:19px 0 9px}p{margin:6px 0;color:#bdd7ec}#stage{position:sticky;top:0;background:#102740;padding:14px;border:1px solid #355977;border-radius:18px;z-index:4}#rink{position:relative}#ice{max-height:38vh;min-height:0}#bar,.controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap}#bar{margin-top:14px}#bar b{margin-right:auto}#info{font-size:14px}#check{font-size:13px;color:#99f4de}#check.bad{color:#ffc576}button,select{border:1px solid #42627e;border-radius:11px;font:600 15px system-ui;padding:9px 13px;background:#183651;color:#eef8ff;min-height:44px;cursor:pointer}button[aria-pressed=true],#replay{background:#99f4de;color:#0a2540}button:disabled,select:disabled{opacity:.5}#catalog{display:grid;grid-template-columns:repeat(2,1fr);gap:0 24px}#catalog section{display:block;background:none;border:none;padding:0}#catalog button{margin:0 5px 6px 0;text-align:left}.controls{margin-bottom:12px}label{font-size:14px}#skin{margin-left:4px}#loop{accent-color:#99f4de}#banner{font-size:clamp(16px,3vw,32px)}@media(max-width:690px){#catalog{grid-template-columns:1fr}#stage{padding:9px}#info{font-size:12px}button,select{font-size:13px;padding:7px}#bar{gap:4px}#bar b{flex-basis:100%}}
+
+.views{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.views input{flex:1 1 220px;min-width:0;border:1px solid #42627e;border-radius:10px;background:#102740;color:white;padding:12px;font:16px system-ui}.views input::placeholder{color:#aac8de}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(148px,43%),1fr));gap:10px}#tiles button{display:flex;flex-direction:column;align-items:center;justify-content:start;gap:5px;padding:9px;min-width:0;overflow-wrap:anywhere}#tiles button:hover{border-color:#99f4de}#tiles small,#countAssets{color:#adcee6;font-weight:500}
+.thumb,#large{display:grid;place-items:center;width:100%;height:98px;color:#99f4de;font-size:48px;background:linear-gradient(145deg,#234965,#0c2037);border-radius:9px;overflow:hidden}
+#large{font-size:94px;height:min(40vh,310px);margin:14px auto}#large img,#large svg,#large video,.thumb svg,.thumb img{width:100%;height:100%;object-fit:contain;min-height:0}#large audio{max-width:95%}#detail{width:min(94vw,460px);padding:17px;border:1px solid #5881a2;border-radius:18px;color:white;background:#102740;text-align:center}#detail::backdrop{background:#020d20bd}#detail h2{font-size:20px;color:white;margin:8px 44px 16px;overflow-wrap:anywhere}#detail form{float:right}#tryAsset{background:#99f4de;color:#102740;margin-top:10px}
 </style>
 <main><header><strong>❄ СЕВЕР　/　МАСТЕРСКАЯ</strong><a href="index.html">На лёд ↗</a></header>
-<h1>Каталог движений</h1>
-<div class="controls"><label>Форма <select id="skin"><option value="base">Игровая</option><option value="alt">Пробная · Полярная ночь</option></select></label><span id="check" role="status"></span></div>
+<div class="views"><button id="motions" aria-pressed="true">Движения</button><button id="library" aria-pressed="false">Все ассеты</button></div>
+<div id="assetPanel" hidden>
+<div class="views"><input type="search" id="search" placeholder="Найти предмет или движение" aria-label="Поиск"><select id="filter" aria-label="Категория"></select><span id="countAssets"></span></div>
+<div id="tiles"></div><p id="empty" hidden>Ничего не найдено. Измените запрос или категорию.</p>
+<dialog id="detail" aria-labelledby="assetName"><form method="dialog"><button aria-label="Закрыть">×</button></form><h2 id="assetName"></h2><div id="large"></div><p id="assetGroup"></p><button id="tryAsset">На лёд →</button></dialog>
+</div>
+<div id="motionView">
+<div class="controls"><label>Форма <select id="skin"><option value="base">Игровая</option><option value="classic">Вратарь · прежняя форма</option><option value="alt">Пробная · Полярная ночь</option></select></label>
+<label>Клюшка <select id="sticks"></select></label>
+<label>Шайба <select id="pucks"></select></label>
+<button id="resetKit">Сбросить</button>
+<span id="check" role="status"></span></div>
 <div id="stage"><div id="rink">
 <svg id="ice" viewBox="0 0 800 280" aria-label="Лёд для проверки движений">
 <defs><linearGradient id="snow" x2="0" y2="1"><stop stop-color="#b3d7f2"/><stop offset=".5" stop-color="#f2fcff"/><stop offset="1" stop-color="#bfdef7"/></linearGradient></defs>
 <rect x="4" y="6" width="792" height="269" rx="65" fill="url(#snow)" stroke="#72a3c4" stroke-width="8"/>
 <g fill="none" opacity=".48" stroke="#428ec6"><path stroke-width="7" d="M229 12V269M571 12V269"/><path stroke="#db5165" stroke-width="6" d="M400 12V269"/><circle cx="400" cy="140" r="67" stroke-width="4"/></g>
-<g id="dots"></g><g id="layer"></g><g id="figures"></g><g id="disk"><g id="dribble"><ellipse cy="5" rx="14" ry="7" fill="#081523"/><ellipse rx="14" ry="7" fill="#253650" stroke="#05172e" stroke-width="3"/></g></g>
+<g id="dots"></g><g id="layer"></g><g id="figures"></g><g id="disk"><g id="dribble"><ellipse cy="5" rx="14" ry="7" fill="#081523"/><ellipse class="gear-puck" rx="14" ry="7" fill="#253650" stroke="#05172e" stroke-width="3"/><ellipse class="gear-ring" rx="9" ry="4" fill="none" stroke="#99ffe2" stroke-width="1.5"/></g></g>
 </svg><div id="banner"></div></div>
 <div id="bar"><b id="title"></b><select id="role" aria-label="Кто ошибся" hidden><option value="blue">Полевой</option><option value="keeper">Вратарь</option></select><label><input type="checkbox" id="loop"> По кругу</label><button id="replay">↻ Повторить</button></div>
 <p id="info"></p></div><div id="catalog"></div>
-<p>Это тренировочный просмотр. Очки и прогресс не меняются.</p></main>
-<script src="passes.js?v=1"></script><script src="solo.js?v=1"></script><script src="goalie.js?v=1"></script><script src="visuals.js?v=1"></script><script src="rewards.js?v=1"></script><script src="animations.js?v=1"></script></html>
+</div><p>Это тренировочный просмотр. Очки и прогресс не меняются.</p></main>
+<!-- asset-index -->
+<script src="topics.js?v=1"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=1"></script><script src="passes.js?v=1"></script><script src="solo.js?v=1"></script><script src="goalie.js?v=1"></script><script src="visuals.js?v=2"></script><script src="rewards.js?v=7"></script><script src="animations.js?v=3"></script><script src="asset-gallery.js?v=1"></script></html>

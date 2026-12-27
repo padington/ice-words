@@ -37,10 +37,13 @@
     return {shirt:tint('shirt'),helmet:tint('helmet')+'<path d="M-13 -10L12 -10" stroke="#ffdc72" stroke-width="4"/>',
       stick:tint('stick'),mitt:'<path d="M19 -9Q10 -36 36 -29Q54 -18 39 -6L25 -4Z" fill="#ffdc72"/><path d="M22 -20L40 -10M24 -27L43 -16" stroke="#754921"/>'};
   }
+  function setKit(kind,kit){
+    visuals.setSkin(kind,kit==='alt'?polar:kit==='classic'&&kind==='keeper'?(_kit,_role,original)=>original:null);
+  }
   function changeSkin(){
     const issues=[];
     for(const kind of ['blue','red','keeper']){
-      visuals.setSkin(kind,$('skin').value==='alt'?polar:null);
+      setKit(kind,$('skin').value);
       const g=document.createElementNS($('ice').namespaceURI,'g');
       visuals.player(g,kind,'9');
       for(const joint of visuals.checkRig(g,kind)) issues.push(`${kind}: ${joint}`);
@@ -66,6 +69,7 @@
     function player(id,x,y,kind='blue',number=''){
       if(!actors[id]){
         const g=document.createElementNS($('ice').namespaceURI,'g');
+        if (kind===(keeper?'keeper':'blue')) g.classList.add('club-skater');
         visuals.player(g,kind,number);$('figures').append(g);actors[id]=g;
       }
       place(actors[id],x,y);
@@ -119,6 +123,31 @@
     disk.getBoundingClientRect();disk.style.transition='';disk.style.transitionDuration=flight+'ms';
     move(finish?3850:2600,()=>{if($('loop').checked)rehearse()});
   }
+  // Preview the same paints as the game without touching the club wallet.
+  function equip(){
+    Equipment.apply(Object.fromEntries(Object.keys(Equipment.stock).map(k=>[k,+$(k).value])),$('ice'));
+    rehearse();
+  }
+  for(const [kind,stock] of Object.entries(Equipment.stock)){
+    if(!$(kind)){
+      const label=document.createElement('label'),input=document.createElement('select');
+      input.id=kind;label.append(stock.label+' ',input);$('resetKit').before(label);
+    }
+    const select=$(kind);
+    select.add(new Option('Стандартная','-1'));
+    Equipment.stock[kind].names.forEach((name,i)=>select.add(new Option(name,String(i))));
+    select.onchange=equip;
+  }
+  $('resetKit').onclick=()=>{
+    for(const kind of Object.keys(Equipment.stock)) $(kind).value='-1';
+    $('skin').value='base';changeSkin();equip();
+  };
+  window.previewKit=kit=>{
+    const g=document.createElementNS($('ice').namespaceURI,'g');
+    setKit('keeper',kit);
+    try {visuals.player(g,'keeper','1');return g}
+    finally {setKit('keeper',$('skin').value)}
+  };
   visuals.init();changeSkin();
   const buttons=[];
   for(const [group,items] of Object.entries(groups)){
@@ -133,5 +162,6 @@
   $('skin').onchange=()=>{changeSkin();rehearse()};
   $('replay').onclick=$('role').onchange=rehearse;
   $('loop').onchange=()=>{if($('loop').checked)rehearse()};
-  buttons.find(b=>b.dataset.scene==='pass').click();
+  const scene=new URLSearchParams(location.search).get('scene')||'pass';
+  (buttons.find(b=>b.dataset.scene===scene)||buttons[0]).click();
 })();

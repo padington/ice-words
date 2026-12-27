@@ -19,3 +19,8 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 @media(max-width:680px){#shopGrid{grid-template-columns:repeat(3,minmax(0,1fr))}header [data-shop]{font-size:13px;padding:5px 8px}}
 @media(max-width:520px){#shopGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#shopGrid button{font-size:14px}#shopTitle{font-size:19px}}
 @media(max-height:650px){#shopGrid button{padding:7px 3px}#shopGrid svg{width:32px;height:32px}}
+/* Club colours change the painted equipment, not the hitbox or timing. */
+#ice[data-sticks] .club-skater .gear-stick{stroke:var(--sticks-base);stroke-width:4.25}
+#ice[data-sticks] .club-skater .gear-tape{stroke:var(--sticks-trim);stroke-width:4}
+#ice[data-pucks] .gear-puck{fill:var(--pucks-base)}
+#ice[data-pucks] .gear-ring{stroke:var(--pucks-trim);stroke-width:2.5}

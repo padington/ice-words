@@ -28,7 +28,7 @@ jobs:
         run: |
           site="$RUNNER_TEMP/site"
           mkdir "$site"
-          scripts=(animations.js pictures.js topics.js passes.js solo.js goalie.js visuals.js scoring.js arena.js shop.js)
+          scripts=(asset-gallery.js animations.js pictures.js topics.js passes.js solo.js goalie.js visuals.js scoring.js arena.js equipment-art.js equipment.js shop.js)
           if grep -Ei "src[[:space:]]*=[[:space:]]*['\"](\./)?rewards\.js" index.html season.html >/dev/null; then
             scripts+=(rewards.js)
           fi
@@ -45,6 +45,7 @@ jobs:
           NODE
           node --test tests/*.cjs
           cp animations.html index.html season.html arena.css layout.css shop.css "${scripts[@]}" "$site/"
+          node .github/scripts/asset-index.cjs "$site"
           # Bust asset caches as a unit and stamp the HTML served to players.
           short="${GITHUB_SHA:0:7}"
           sed -Ei "s/\?v=[a-zA-Z0-9]+/?v=$GITHUB_SHA/g; s| / 02</small>| / 02 · $short</small>|; s|<head>|<head><meta name=\"release\" content=\"$GITHUB_SHA\">|" "$site/index.html"

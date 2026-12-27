@@ -66,7 +66,14 @@
     const mitt=keeper.querySelector('.iw-mitt');
     const puck=document.createElementNS(rink.namespaceURI,'ellipse');
     for (const [key,value] of Object.entries({cx:31,cy:-15,rx:12,ry:7,fill:'#16253e',stroke:'#fff','stroke-width':1.5})) puck.setAttribute(key,value);
-    mitt.append(puck);
+    if (rink.hasAttribute('data-pucks')) {
+      puck.classList.add('gear-puck');
+      const ring=byId('disk').querySelector('.gear-ring').cloneNode(false);
+      ring.setAttribute('cx',31);ring.setAttribute('cy',-15);
+      mitt.append(ring);
+      play(ring,{opacity:[1,1]},1260,0,true);
+      ring.before(puck);
+    } else mitt.append(puck);
     play(puck,{opacity:[1,1]},1260,0,true);
     play(byId('disk'),{opacity:[0,0]},1260);
     const stars=document.createElementNS(rink.namespaceURI,'g');
