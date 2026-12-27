@@ -3,9 +3,10 @@
   const byId = id => document.getElementById(id);
   const motion = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && !!Element.prototype.animate;
   const running = new Set(), props = new Set();
-  let frame, board;
+  let frame, board, shown=0;
 
   function reset() {
+    shown=0;
     cancelAnimationFrame(frame);
     for (const a of running) a.cancel();
     running.clear();
@@ -29,15 +30,35 @@
   }
 
   function gain(points,total) {
-    const counter=byId('points'), award=byId('award');
-    counter.textContent='★ '+total;
-    if(!motion()) return;
-    const chip=document.createElement('b');
-    chip.textContent='+'+points;
-    award.replaceChildren(chip);
-    play(chip,[{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none',offset:.16},
-      {opacity:1,transform:'none',offset:.68},{opacity:0,transform:'translateX(18px)'}],900,0,true);
-    play(counter,{color:['#fff','#ffdb87'],transform:['scale(1.09)','none']},340);
+    const counter=byId('points');
+    if (!counter) return;
+    const lane=counter.parentElement;
+    const show=()=>{
+      if (total<=shown) return;
+      shown=total;
+      counter.textContent=`★ ${total}`;
+    };
+    if (!motion() || lane.getBoundingClientRect().bottom<=0) return show();
+    // Keep every frame inside the header, including after an orientation change.
+    const duration=950;
+    for (let i=2;i>=0;i--) {
+      const star=document.createElement('span');
+      star.className=i?'rw-gain rw-trail':'rw-gain';
+      star.setAttribute('aria-hidden','true');
+      star.textContent=i?'✦':`★ +${points}`;
+      lane.append(star);
+      const path=[0,.13,.32,.48,.63,.78,.91,1].map(t=>{
+        const p=Math.max(0,(t-.2)/.8)**1.5;
+        const scale=i ? .9-i*.15 : t===0?.55:t===.13?1.06:1-.54*p;
+        const opacity=i ? (t<.32 || t===1 ? 0 : .8) : t===0 ? 0 : Math.min(1,(1-t)*3);
+        const y=i ? (i===1?-14:13) : -4*Math.sin(p*Math.PI);
+        return {offset:t,opacity,
+          transform:`translate(${(i?31:0)-100*p}%,${y}px) scale(${scale})`};
+      });
+      const flight=play(star,path,duration,i*50,true);
+      if (!i) flight.addEventListener('finish',show);
+    }
+    play(counter,{transform:['scale(1)','scale(1.13)','scale(.98)','scale(1)'],color:['#ffdb87','#fff','#99f4de','#ffdb87']},260,duration-45);
   }
 
   function celebrateKeeper(rink,keeper) {
@@ -112,7 +133,6 @@
 
   function tally(container,stats) {
     const counter=byId('points');
-    counter.textContent='★ '+stats.total;
     cancelAnimationFrame(frame);
     if (!byId('rw-styles')) {
       const style=document.createElement('style');

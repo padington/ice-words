@@ -208,7 +208,8 @@ function recoverPuck(){
 function start(m=mode,preview=false,fresh=false){
   stopPressure();stolen=false;returnUntil=0;
   visuals.reset();Rewards.reset();scoring=Scoring.create();points=0;
-  $('railLabel').textContent=preview?'Без очков':'Очки за серию';
+  $('railLabel').textContent=preview?'Без очков':'';
+  $('summary').close();$('showResults').hidden=true;
   $('challenge').hidden=false;$('breakdown').replaceChildren();
   $('points').textContent=preview?'Показ':'★ 0';
   timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
@@ -228,7 +229,7 @@ function start(m=mode,preview=false,fresh=false){
   for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
   $('title').textContent=title;
   $('explain').textContent=topic===0?'Смотри, о ком речь. Один предмет — it, даже если по-русски это «он» или «она». Несколько людей или предметов — they.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Каждое слово — шаг к воротам. Нажми пробел между словами. Последнее слово — бросок!':`Игроков: ${n}. Каждый ответ — пас. После ${size-1} пасов набери последний ответ для броска.`;
-  $('summary').hidden=true;$('keys').hidden=demo;$('help').disabled=demo;
+  $('keys').hidden=demo;$('help').disabled=demo;
   $('preview').textContent=demo?'■ Играть':'▷ Показать';$('banner').textContent='';
   updateNav();$('disk').style.transition='none';draw(!!saved);$('disk').getBoundingClientRect();$('disk').style.transition='';
   ask(saved);showClub();if(demo)move(850,auto);
@@ -317,12 +318,13 @@ function finish(){
   $('challenge').hidden=true;
   $('action').textContent=demo?'ПОКАЗ ЗАВЕРШЁН':'СЕРИЯ ЗАВЕРШЕНА';
   $('number').textContent='';
-  $('railLabel').textContent=demo?'Без очков':'Итоги серии';
-  $('summary').hidden=false;$('keys').hidden=true;$('help').disabled=true;
+  $('showResults').hidden=false;
+  $('keys').hidden=true;$('help').disabled=true;
   $('result').textContent=mode===5?'Пять сейвов!':'Гол за «Север»!';
   $('report').textContent=demo?'Показ завершён. Теперь твоя очередь!':`Без ошибок и подсказок: ${queue.length-misses.size} из ${queue.length}`;
-  if(!demo)Rewards.tally($('breakdown'),scoring.summary());
   $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К двойке →':'Дальше →';
+  $('summary').showModal();
+  if(!demo)Rewards.tally($('breakdown'),scoring.summary());
 }
 function type(c){
   if(busy)return;
@@ -342,6 +344,7 @@ function type(c){
   if(!busy)saveMatch();
 }
 $('help').onclick=()=>{if(busy)return;scoring.hint();misses.add(current);saveMatch();$('feedback').textContent=queue[current][2]||'Набери: '+queue[current][1]};
+$('showResults').onclick=()=>$('summary').showModal();
 $('preview').onclick=()=>start(mode,!demo);$('repeat').onclick=()=>start();$('restart').onclick=()=>start(mode,false,true);$('next').onclick=()=>start((mode+1)%modes.length);
 modes.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>start(i);$('modes').append(b)});
 for(const [label,first,last] of [['На каждый день',6,topics.length-1],['На льду',0,6]]){
@@ -355,7 +358,7 @@ $('topic').onchange=()=>{topic=+$('topic').value;$('topic').blur();start()};
 for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
   const div=document.createElement('div');for(const c of row){const key=document.createElement('button');key.textContent=c===' '?'Пробел':c;key.id=c===' '?'space':'key'+c;if(c===' ')key.className='space';key.onclick=()=>type(c);div.append(key)}$('keys').append(div);
 }
-document.addEventListener('keydown',e=>{if($('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic'))return;const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
+document.addEventListener('keydown',e=>{if($('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic'))return;const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
 $('size').onclick=()=>{
   const large=$('guide').classList.toggle('large');
   $('size').setAttribute('aria-pressed',String(large));
