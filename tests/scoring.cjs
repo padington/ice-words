@@ -16,16 +16,17 @@ function run(text,interval=500,{error=false,hint=false}={}) {
   const result=scorer.finish();
   now+=5000; // time for goal animation must not count
   const s=scorer.summary();
-  assert.equal(s.total,s.base+s.difficulty+s.accuracy+s.autonomy+s.speed+s.timeBonus);
+  assert.equal(s.total,s.base+s.difficulty+s.accuracy+s.speed+s.timeBonus-s.hintCost);
   assert.equal(s.total,result.points+s.timeBonus);
+  assert.equal(s.total,window.Scoring.breakdown(s).reduce((sum,[,n])=>sum+n,0));
   assert.ok(result.power>=0 && result.power<=1);
   return {...s,...result};
 }
 test('accuracy and help bonuses are independent',()=>{
   assert.equal(run('cat',500,{error:true}).accuracy,0);
-  assert.equal(run('cat',500,{hint:true}).autonomy,0);
+  assert.equal(run('cat',500,{hint:true}).hinted,1);
   assert.equal(run('cat').accuracy,5);
-  assert.equal(run('cat').autonomy,5);
+  assert.equal(run('cat').hinted,0);
 });
 test('longer answers and phrases receive difficulty points',()=>{
   assert.equal(run('I').difficulty,0);
@@ -35,7 +36,7 @@ test('a quicker shot is stronger; slow answers still count',()=>{
   const fast=run('helmet',280), slow=run('helmet',3200);
   assert.ok(fast.power>slow.power && fast.speed>slow.speed);
   assert.equal(fast.timeBonus,2);assert.equal(slow.timeBonus,0);
-  assert.equal(slow.base,10);
+  assert.equal(slow.base,15);
   assert.equal(run('cat',30000).activeMs,12000);
 });
 
@@ -65,4 +66,19 @@ test('club visit excludes only the time overlapping the current prompt',()=>{
   now=13000; score.begin('I'); now=18000; score.excludeBreak(12000,now);
   now+=500; score.key(true);score.finish();
   assert.equal(score.summary().activeMs,2000);
+});
+test('hint halves exactly one card, including speed, difficulty and its share of the time bonus',()=>{
+  for(const text of ['I','cat','red helmet'])for(const error of [false,true])for(const ms of [300,900,3500]){
+    const full=run(text,ms,{error}), half=run(text,ms,{error,hint:true});
+    assert.equal(half.points,Math.ceil(full.points/2));
+    assert.equal(half.total,Math.ceil(full.total/2));
+  }
+});
+test('repeated hints, including after reload, do not stack or affect later words',()=>{
+  const window={};runInNewContext(source,{window,performance:{now:()=>0}});
+  let s=window.Scoring.create();s.begin('cat');s.hint();s.hint();
+  s=window.Scoring.create(s.snapshot());s.hint();
+  const half=s.finish().points;s.begin('cat');const full=s.finish().points;
+  assert.equal(half,Math.ceil(full/2));assert.equal(full,29);
+  assert.equal(s.summary().total,half+full+3);assert.equal(s.summary().hinted,1);
 });

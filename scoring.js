@@ -3,8 +3,12 @@
 
   function create(saved) {
     const stats = { total: 0, answers: 0, spaces: 0, letters: 0, clean: 0, independent: 0,
-      activeMs: 0, base: 0, difficulty: 0, accuracy: 0, autonomy: 0, speed: 0 };
-    if(saved)Object.assign(stats,saved.stats);
+      activeMs: 0, base: 0, difficulty: 0, accuracy: 0, hinted: 0, hintCost: 0, speed: 0 };
+    if(saved){
+      Object.assign(stats,saved.stats);
+      // Previously completed answers keep their original score on upgrade.
+      if('autonomy' in stats){stats.base+=stats.autonomy;delete stats.autonomy;}
+    }
     let round=saved?.round?{...saved.round,previous:performance.now()}:null, last = { power: 0, points: 0 };
 
     function begin(answer) {
@@ -33,16 +37,21 @@
       const quick = Math.max(0, Math.min(1, (2200 - pace) / 1600));
       const precision = size / (size + mistakes * 2);
       const bonus = {
-        base: 10,
+        base: 15,
         difficulty: 2 * Math.max(0, letters - 1) + 5 * spaces,
         accuracy: mistakes ? 0 : 5,
-        autonomy: helped ? 0 : 5,
         speed: Math.round(5 * quick * precision)
       };
       let points = 0;
       for (const [name, value] of Object.entries(bonus)) {
         stats[name] += value;
         points += value;
+      }
+      if(helped){
+        const cost=Math.floor(points/2);
+        stats.hinted++;
+        stats.hintCost+=cost;
+        points-=cost;
       }
       stats.answers++;
       stats.letters += letters;
@@ -66,9 +75,20 @@
         // The round clock runs only between prompts and their final keystrokes.
         const limit = 3 * stats.answers + 2 * stats.letters;
         const seconds = Math.ceil(stats.activeMs / 1000);
-        const timeBonus = seconds <= limit ? 2 * stats.answers : 0;
+        const timeBonus = seconds <= limit ? 2 * stats.answers - stats.hinted : 0;
         return { ...stats, limit, seconds, timeBonus, total:stats.total + timeBonus };
       } };
+  }
+
+  function breakdown(stats){
+    return [
+      [`Ответы: ${stats.answers}`,stats.base],
+      [`Длина: ${stats.letters-stats.answers} × 2 · пробелы: ${stats.spaces} × 5`,stats.difficulty],
+      [`Без ошибок: ${stats.clean} × 5`,stats.accuracy],
+      ['За быстрый набор',stats.speed],
+      ...(stats.hinted ? [[`С подсказкой: ${stats.hinted} · половина очков`,-stats.hintCost]] : []),
+      [`Раунд до ${stats.limit} с`+(stats.hinted?' · с подсказкой +1 вместо +2':' · по 2 за ответ'),stats.timeBonus]
+    ];
   }
 
   function render(container, stats) {
@@ -92,14 +112,7 @@
       box.append(line);
       return number;
     };
-    const rows = [
-      [row(`Ответы: ${stats.answers} × 10`), stats.base],
-      [row(`Длина: ${stats.letters - stats.answers} × 2 · пробелы: ${stats.spaces} × 5`), stats.difficulty],
-      [row(`Без ошибок: ${stats.clean} × 5`), stats.accuracy],
-      [row(`Без подсказок: ${stats.independent} × 5`), stats.autonomy],
-      [row('За быстрый набор'), stats.speed],
-      [row(`За раунд до ${stats.limit} с (по 2 за ответ)`), stats.timeBonus]
-    ];
+    const rows = breakdown(stats).map(([label,value])=>[row(label),value]);
     const seconds = stats.seconds;
     row('Активное время').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     const total = row('Всего очков');
@@ -110,7 +123,7 @@
       rows.forEach(([node, value], index) => {
         const fraction = Math.min(1, Math.max(0, progress * rows.length - index));
         const amount = Math.round(fraction * value);
-        node.textContent = '+' + amount;
+        node.textContent = (amount<0?'':'+') + amount;
         sum += amount;
       });
       total.textContent = String(sum);
@@ -121,5 +134,5 @@
     draw(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 1 : 0);
   }
 
-  window.Scoring = { create, render };
+  window.Scoring = { create, render, breakdown };
 })();

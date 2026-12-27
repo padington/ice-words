@@ -155,14 +155,11 @@
       line.append(label,value);board.append(line);return value;
     };
     // Use the scorer's awarded amounts, including the end-of-round time bonus.
-    const rows=[
-      [row(`Ответы: ${stats.answers} × 10`),stats.base],
-      [row(`Длина: ${stats.letters-stats.answers} × 2 · пробелы: ${stats.spaces} × 5`),stats.difficulty],
-      [row(`Без ошибок: ${stats.clean} × 5`),stats.accuracy],
-      [row(`Без подсказок: ${stats.independent} × 5`),stats.autonomy],
-      [row('За быстрый набор'),stats.speed],
-      [row(stats.timeBonus ? `Успели за ${stats.limit} с! Бонус: ${stats.answers} × 2` : `Бонус за раунд до ${stats.limit} с`),stats.timeBonus]
-    ];
+    const rows=Scoring.breakdown(stats).map(([label,value])=>{
+      const node=row(label);
+      if(value<0)node.style.color='#ffcc90';
+      return [node,value];
+    });
     if (stats.timeBonus) rows.at(-1)[0].parentNode.style.color='#ffdb87';
     row('Активное время').textContent=`${Math.floor(stats.seconds/60)}:${String(stats.seconds%60).padStart(2,'0')}`;
     const total=row('★ Всего очков');
@@ -172,7 +169,7 @@
       let sum=0;
       rows.forEach(([node,value],i)=>{
         const n=Math.round(value*Math.max(0,Math.min(1,elapsed/interval-i)));
-        node.textContent='+'+n; sum+=n;
+        node.textContent=(n<0?'':'+')+n; sum+=n;
       });
       total.textContent=String(elapsed>=duration?stats.total:sum);
       if (elapsed>=duration) counter.textContent=`★ ${stats.total}`;
