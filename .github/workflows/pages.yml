@@ -1,0 +1,101 @@
+name: Publish Ice Words
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    concurrency:
+      group: ice-words-build
+      cancel-in-progress: true
+    outputs:
+      started: ${{ steps.clock.outputs.started }}
+    steps:
+      - id: clock
+        run: echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check syntax, test and stage public files
+        shell: bash
+        run: |
+          site="$RUNNER_TEMP/site"
+          mkdir "$site"
+          scripts=(topics.js passes.js solo.js goalie.js visuals.js scoring.js arena.js)
+          if grep -Ei "src[[:space:]]*=[[:space:]]*['\"](\./)?rewards\.js" index.html season.html >/dev/null; then
+            scripts+=(rewards.js)
+          fi
+          for file in "${scripts[@]}"; do node --check "$file"; done
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { Script } = require('node:vm');
+          for (const filename of ['index.html', 'season.html']) {
+            const html = fs.readFileSync(filename, 'utf8');
+            for (const [, code] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
+              new Script(code, {filename});
+            }
+          }
+          NODE
+          node --test tests/*.cjs
+          cp index.html season.html arena.css "${scripts[@]}" "$site/"
+          # Bust asset caches as a unit and stamp the HTML served to players.
+          short="${GITHUB_SHA:0:7}"
+          sed -Ei "s/\?v=[a-zA-Z0-9]+/?v=$GITHUB_SHA/g; s| / 02</small>| / 02 · $short</small>|; s|<head>|<head><meta name=\"release\" content=\"$GITHUB_SHA\">|" "$site/index.html"
+          grep -Fq "$short</small>" "$site/index.html"
+          grep -Fq "rewards.js?v=$GITHUB_SHA" "$site/index.html"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+      - name: Report build time
+        if: always() && steps.clock.outputs.started != ''
+        env:
+          START: ${{ steps.clock.outputs.started }}
+        run: |
+          elapsed=$(( $(date +%s) - START ))
+          echo "Build including upload: ${elapsed}s (budget 20s)" >> "$GITHUB_STEP_SUMMARY"
+          if (( elapsed > 20 )); then echo "::warning::Build took ${elapsed}s"; fi
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: ice-words-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Confirm published revision
+        env:
+          PAGES_URL: ${{ steps.publish.outputs.page_url }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl -fsSL --max-time 10 "${PAGES_URL}?v=${GITHUB_SHA}&check=$attempt" -o "$RUNNER_TEMP/live.html" && grep -Fq "name=\"release\" content=\"$GITHUB_SHA\"" "$RUNNER_TEMP/live.html"; then
+              echo "Verified [$GITHUB_SHA](${PAGES_URL}?v=${GITHUB_SHA}) on Pages" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo '::error::Published page does not match the expected commit'
+          exit 1
+      - name: Report pipeline time
+        if: always()
+        env:
+          START: ${{ needs.build.outputs.started }}
+        run: |
+          elapsed=$(( $(date +%s) - START ))
+          echo "Build start through deployment attempt (including deploy queue): ${elapsed}s (budget 60s)" >> "$GITHUB_STEP_SUMMARY"
+          if (( elapsed > 60 )); then echo "::warning::Pipeline took ${elapsed}s"; fi
