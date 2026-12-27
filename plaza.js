@@ -99,6 +99,20 @@ root.innerHTML=`<style>:host{display:block;position:relative;container-type:inli
 <linearGradient id="silver" x2="0" y2="1"><stop stop-color="#f4feff"/><stop offset=".45" stop-color="#89a6c7"/><stop offset="1" stop-color="#455b81"/></linearGradient>
 <linearGradient id="iceglass" x2=".2" y2="1"><stop stop-color="#225586"/><stop offset=".42" stop-color="#70bcdd"/><stop offset=".45" stop-color="#34759e"/><stop offset="1" stop-color="#0b284c"/></linearGradient>
 <linearGradient id="window" x2="0" y2="1"><stop stop-color="#392843"/><stop offset=".65" stop-color="#ffb760"/><stop offset="1" stop-color="#fff2af"/></linearGradient>
+<!-- The same locomotive is used at three scales: facade, pennants and coach. -->
+<g id="locoBadge" stroke-linejoin="round">
+  <path d="M-42-28L0-39L42-28L36 11Q28 29 0 40Q-28 29-36 11Z" fill="#0c2146" stroke="#fff" stroke-width="3"/>
+  <path d="M-36-24L0-33L36-24L31 9Q23 24 0 34Q-23 24-31 9Z" fill="#d91b36"/>
+  <path d="M-66-16H-21L-19-8H-54ZM-54-4H-21L-19 3H-43ZM-40 7H-20L-17 13H-32Z" fill="#effaff" stroke="#13294c" stroke-width="2"/>
+  <path d="M-23-18H-6L-4-5H7V-13L4-18H21L18-12V-5H24L28 7H-23Z" fill="#fff" stroke="#10254a" stroke-width="2.5"/>
+  <path d="M-27-18H-3M-23 8H25L31 14H-24" fill="#fff" stroke="#10254a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M-18-13H-11V-5H-18Z" fill="#163457"/>
+  <path d="M-5 2H21" stroke="#e3233d" stroke-width="4"/>
+  <path d="M12-23Q9-31-2-27L-24-24Q-6-22 12-23" fill="#fff"/>
+  <g stroke="#fff" stroke-width="3" fill="#11294a"><circle cx="-12" cy="13" r="8"/><circle cx="8" cy="13" r="8"/></g>
+  <path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M-12 13H8"/>
+  <circle cx="26" cy="0" r="3.5" fill="#ffde63"/>
+</g>
 </defs><g id="landscape"></g><g id="traffic"></g><g id="walkers"></g><g id="front"></g><g id="fireworks"></g><g id="snowfall" pointer-events="none"></g></svg>
 <button class="place" style="left:50%;top:48.15789473684211%" data-id="0"><span>Арена</span></button>
 <button class="place floor" style="left:14.5%;top:71.44736842105263%" data-id="1"><span>1 · Клюшки и шайбы</span></button>
@@ -136,7 +150,7 @@ function arena(){
     ${line('M103 -216L308 -177','#e7fcff',11)}
     ${many(4,i=>line(`M${153+i*41} ${-150+i*5}l-3 ${137-i*7}`,'#c7daeb',8))}
     <g transform="translate(197 -194)">
-      ${line('M0 0V-63','#142544',4)}<g transform="translate(0 -63)"><path class="cloth" fill="#e62a40"/>${group(14,13,.31,flake)}</g></g>
+      ${line('M0 0V-63','#142544',4)}<g transform="translate(0 -63)"><path class="cloth" fill="#e62a40"/>${icon('locoBadge',24,13,.29)}</g></g>
     ${icon('lamp',182,27,1.08)}
   </g>`).join('');
   return group(600,345,1,shadow(316)+`<path d="M-310 -176Q0 -310 310 -176Z" fill="url(#silver)"/>`+halves+`
@@ -146,9 +160,9 @@ function arena(){
   ${line('M-144 -14V-154A144 103 0 0 1 144 -154V-14','url(#silver)',20)}
   ${line('M-154 -158A154 110 0 0 1 154 -158','#efffff',7)}
   ${line('M-133 -60V-154A133 92 0 0 1 133 -154V-60','#9cfaff',3)}
-  ${dot(0,-201,32,'#bd1d39')}${group(0,-201,.91,flake)}
+  ${icon('locoBadge',0,-210,1.07)}
   ${box(-162,-161,324,59,'#731d35',6)}${box(-162,-164,324,56,'#cd203c',6)}
-  <text y="-123" fill="white" font-size="41" letter-spacing="7" font-weight="1000" text-anchor="middle">ЛОКО</text>
+  <text y="-123" fill="white" font-size="35" letter-spacing="2" font-weight="1000" text-anchor="middle">ЛОКОМОТИВ</text>
   ${box(-132,-75,264,76,'#0d2546')}
   ${many(8,i=>box(-123+i*31,-68,27,66,'url(#light)')+line(`M${-110+i*31} -65v61`,'#563248',2))}
   <path d="M-162 -67L-134 -92H134L162 -67Z" fill="#e2f5ff"/>
@@ -209,7 +223,7 @@ byId('landscape').innerHTML=sky+ground+arena()+pavilion(3,1034,355,.94,'#4ffada'
 byId('front').innerHTML=equipmentStore()+chimney(79,177)+pavilion(4,1010,630,1.08,'#f8c875')+[20,98,1110,1185].map((x,i)=>icon(i%2?'firTall':'firWide',x,773,[1.3,.86,1.12,1.36][i])).join('')+icon('lamp',351,709)+icon('lamp',842,693);
 const visitors=[
   {id:'fanLeft',gear:'scarf',coat:'#ec3347',hat:'#c80b30',route:[[166,735],[269,725],[310,711]],period:9,offset:.27},
-  {id:'fanRight',gear:'scarf',coat:'#4171b7',hat:'#f6cb5e',route:[[1077,738],[962,745],[886,718]],period:11,offset:.55},
+  {id:'fanRight',gear:'scarf',coat:'#4171b7',hat:'#f6cb5e',route:[[1058,750],[962,749],[902,750]],period:11,offset:.55},
   {id:'captain',gear:'hockey',coat:'#f23242',hat:'#172942',route:[[399,465],[519,472],[638,469],[757,478]],period:18,offset:.09},
   {id:'runner',gear:'skates',coat:'#3362ae',hat:'#fff5c9',route:[[803,571],[699,552],[573,542],[487,544]],period:19,offset:.19},
   {id:'ski',gear:'skis',coat:'#f8b62a',hat:'#dc4939',route:[[801,684],[734,650],[661,617]],period:14,offset:.18},
@@ -226,40 +240,78 @@ function person({gear,coat,hat,id}){
     skis:[-6,2].map((dx,i)=>line(`M${dx-4} -5l-9 -74q-1 -6 4 -9`,navy,7)+line(`M${dx-4} -5l-9 -74q-1 -6 4 -9`,i?'#f44444':'#ffcb40',4)+line(`M${dx-12} -72l1 6`,white,4)).join('')
   };
   const ski=gear==='skis',fan=gear==='scarf',stick=gear==='hockey';
-  const arm=(right)=>`<g class="arm">${line(right?'M6 -43L14 -32L17 -27':'M-6 -43L-15 -32L-12 -27',coat,10)}${line(right?'M10 -33L17 -37':'M-16 -37L-10 -33',white,3)}${dot(right?17:-12,-27,5,navy)}</g>`;
-  return `<g id="${id}"><ellipse rx="23" ry="5" opacity=".37" fill="#163358"/><g class="figure">
-    ${[0,1].map(i=>`<g class="leg">${line('M0 -24L2 -14L0 -5',i?navy:'#253954',9)}${line('M-2 -4H7',dark,8)}${line('M-5 -1H10','#edf8ff',2.3)}</g>`).join('')}
-    ${ski?props.skis:''}${arm(true)}
-    <path d="M-13 -20L-11 -42Q-10 -51 3 -49Q12 -48 12 -38L14 -20Q1 -17-13 -20Z" fill="${coat}" stroke="${navy}" stroke-width="1.5"/>
-    ${line('M-8 -41L-9 -23','#08162c45',5)}${line('M-11 -25Q0 -23 12 -25',white,3)}${line('M5 -42V-22','#0d23389c',1.7)}
-    ${dot(-1,-36,4,white)}${line('M-2 -37v3h3',coat,1.6)}
-    ${box(-11,-63,24,18,skin,9)}${dot(-9,-54,4,skin)}${dot(12,-54,2.8,skin)}
-    ${dot(7,-56,1.9,navy)}${dot(7.5,-56.4,.65,white)}${dot(3,-52,2.4,'#ee8966')}${line('M7 -50q2 1 4 -1','#823938',1.2)}
-    ${line('M-8 -54V-62H0','#68382e',4)}
-    ${id==='runner'||id==='junior'?line('M-10 -55Q-20 -53-17 -40','#713f2c',6)+dot(-16,-44,3,coat):''}
-    <path d="M-14 -60Q-14 -74 -2 -75Q10 -76 13 -61Z" fill="${hat}" stroke="${navy}" stroke-width="1.5"/>
-    ${line('M-9 -64Q-8 -69 -5 -71','#fff7',2)}${box(-15,-64,29,6,white,2)}${box(-14,-62,27,2,coat)}${dot(-3,-76,5,hat)}${dot(-5,-78,1.8,white)}
-    ${ski?box(-2,-61,16,8,navy,3)+line('M4 -59h7','#7ee3ff',2):''}
-    ${box(-12,-50,24,7,fan?'#d71336':navy,3)}${line('M0 -49v5M5 -49v5',white,2)}
-    <g class="carry">${ski?'':props[gear]}</g>${arm(false)}
-    ${stick?`<g class="stick">${line('M20 -66L22 -6L38 -10',dark,4.5)}${line('M20 -66L20 -58M26 -7L38 -10',white,3.7)}${dot(20,-30,5,navy)}</g>`:''}
-    </g></g>`;
+  const captain=id==='captain', keeper=id==='keeper', kid=id==='junior';
+  const fanFlag=id==='fanLeft', cocoa=id==='fanRight';
+  const hair=keeper?'#3a2333':id==='runner'?'#994625':'#653328';
+  const arm=(front)=>`<g class="arm">
+    ${line('M7 -42L15 -32L19 -27',navy,13)}${line('M7 -42L15 -32L19 -27',coat,10)}
+    ${line('M10 -33L17 -38',white,3)}${dot(19,-27,6,navy)}${dot(21,-29,2,'#a7cfff')}
+    ${front&&fanFlag?`${line('M19 -21V-76',navy,3)}${dot(19,-76,3,'#ffd65d')}
+      <path d="M20 -75Q36-80 53-71L46-62L51-53Q33-60 20-55Z" fill="#e51d3d" stroke="white" stroke-width="1.8"/>${icon('locoBadge',36,-65,.24)}`:''}
+    ${front&&cocoa?`${box(14,-42,12,15,'#bc522d',3)}${box(12,-44,16,4,white,2)}${line('M16 -36H24','#ffcd72',3)}`:''}
+    </g>`;
+  const outfit=keeper?`${box(-14,-46,29,24,'#195070',6)}${line('M-11 -42H12M-11 -34H13M-10 -26H12',coat,5)}`:
+    captain?`${line('M-12 -27H12',white,4)}<text x="2" y="-32" font-size="12" font-weight="900" fill="white">C</text>`:
+    `${line('M2 -44V-23',navy,2)}${line('M-10 -35L-6 -31M12 -35L8 -31',white,2)}`;
+  const cap=captain?`<path d="M-17 -58Q-19-78 1-79Q17-79 19-62H-5V-54H-14Z" fill="#e9223b" stroke="${navy}" stroke-width="2"/>
+    ${line('M-12 -64L-8 -70H1M7 -62H19V-51H15',white,2.5)}${dot(-9,-59,3,navy)}`:
+    kid?`${line('M-12 -58Q-15 -80 2 -77Q17-76 16-61','#ffdb74',5)}${dot(-11,-59,8,navy)}${dot(-11,-59,6,hat)}${dot(-10,-59,3,white)}`:
+    `<path d="M-17 -64Q-17 -84 -2 -83Q14 -83 17 -64Z" fill="${hat}" stroke="${navy}" stroke-width="2"/>
+     ${line('M-11 -69Q-11 -75 -6 -78','#ffffff70',3)}${box(-18,-69,36,8,white,3)}${box(-17,-66,34,3,coat)}
+     ${keeper?box(-16,-67,8,13,hat,3):dot(-3,-84,6,hat)+dot(-5,-86,2.3,white)}`;
+  return `<g id="${id}"><ellipse rx="24" ry="5" opacity=".37" fill="#163358"/><g class="figure">
+    ${[0,1].map(i=>`<g class="leg">${line('M0 -24L3 -14L0 -6',i?navy:'#273d61',10)}${box(-5,-10,11,7,hat,2)}${box(-6,-7,19,8,dark,3)}${line('M-5 -1H12','#c3e6ff',2.4)}</g>`).join('')}
+    ${ski?props.skis:''}
+    <path d="M-15 -21L-13 -42Q-12 -53 3 -51Q14 -50 14 -40L16 -21Q0 -17-15 -21Z" fill="${coat}" stroke="${navy}" stroke-width="2"/>
+    ${line('M-9 -41L-10 -24','#08162c45',6)}${outfit}${line('M-12 -23Q0 -21 13 -23',white,2)}
+    <g class="head">
+      ${id==='runner'||kid?line('M-9 -60Q-25 -60-20 -41',hair,8)+dot(-20,-44,4,coat):''}
+      ${box(-15,-73,32,27,hair,12)}${box(-8,-67,25,22,skin,9)}${dot(-8,-56,5,skin)}${dot(16,-56,3,skin)}
+      ${keeper?`<path fill="${hair}" d="M-9 -55Q4-48 17-54V-46Q8-36-5-47Z"/>`:dot(4,-54,3,'#f08a72')}
+      ${ski?box(-4,-63,23,11,navy,5)+line('M1 -60H13','#81f1ff',3):`<g class="eye">${dot(10,-59,2.5,navy)}${dot(10.8,-60,1,white)}</g>`}
+      ${line('M8 -51q3 2 6 -1',keeper?white:'#843737',1.7)}${cap}
+    </g>
+    ${box(-14,-50,29,7,fan?'#d71336':navy,3)}${line('M1 -49v5M7 -49v5',white,2)}
+    ${arm(true)}<g class="carry">${ski?'':props[gear]}</g><g transform="translate(-2 0) scale(-1 1)">${arm(false)}</g>
+    ${stick?`<g class="stick">${line('M21 -68L23 -6L39 -10',dark,5)}${line('M21 -68L21 -59M27 -7L39 -10',white,4)}${dot(21,-29,6,navy)}</g>`:''}
+    </g><g class="breath" fill="#e0f7ff">${dot(0,0,4,'#e0f7ff')}${dot(6,-2,5,'#e0f7ff')}</g></g>`;
 }
 const walkers=byId('walkers');walkers.innerHTML=visitors.map(person).join('');
 for(const v of visitors){
   v.node=byId(v.id);v.figure=v.node.querySelector('.figure');v.legs=v.node.querySelectorAll('.leg');
   v.arms=v.node.querySelectorAll('.arm');v.carry=v.node.querySelector('.carry');
+  v.head=v.node.querySelector('.head');v.breath=v.node.querySelector('.breath');
+  v.eye=v.node.querySelector('.eye');
+  v.letter=v.node.querySelector('text');
 }
 function walk(v,t){
-  const phase=(t/v.period+v.offset)%2,progress=phase>1?2-phase:phase;
+  const phase=(t/v.period+v.offset)%2,distance=phase>1?2-phase:phase;
+  const ease=Math.min(distance,1-distance);
+  const ramp=.06;
+  const offset=(ease<ramp?ease*ease/(2*ramp):ease-ramp/2)/(1-ramp);
+  const progress=distance<.5?offset:1-offset;
   const p=progress*(v.route.length-1),j=Math.min(Math.floor(p),v.route.length-2);
   const [ax,ay]=v.route[j],[bx,by]=v.route[j+1],x=ax+(bx-ax)*(p-j),y=ay+(by-ay)*(p-j);
-  const dir=(phase>1?-1:1)*Math.sign(bx-ax),s=(.79+(y-400)/800)*(v.id==='junior'?.72:1);
-  const step=Math.sin(t*(v.id==='junior'?7.4:5.1)+v.offset*22);
+  const dir=(phase>1?-1:1)*Math.sign(bx-ax),s=(.79+(y-400)/800)*(v.id==='junior'?.72:v.id==='fanRight'?.91:1);
+  // Slow down at each end of a route. Keep held objects attached to the mitten.
+  const stride=Math.min(1,ease/ramp);
+  const kid=v.id==='junior',flag=v.id==='fanLeft',cup=v.id==='fanRight';
+  const beat=t*(kid?8.2:v.id==='runner'?6.4:v.gear==='hockey'?4.4:5.2)+v.offset*22;
+  const step=Math.sin(beat)*stride;
+  const gesture=Math.max(0,Math.sin(t*1.25+v.offset*13))**4;
+  const breath=(t*.42+v.offset*4)%1;
   v.node.setAttribute('transform',`translate(${x} ${y}) scale(${dir*s} ${s})`);
-  v.figure.setAttribute('transform',`translate(0 ${2*step*step})`);
-  v.legs.forEach((leg,i)=>leg.setAttribute('transform',`rotate(${(i?-1:1)*step*24} 0 -23)`));
-  v.arms.forEach((arm,i)=>arm.setAttribute('transform',`rotate(${(i?1:-1)*step*(v.gear==='scarf'?19:6)} 0 -42)`));
+  if(v.letter)v.letter.setAttribute('transform',dir<0?'translate(12 0) scale(-1 1)':'');
+  v.figure.setAttribute('transform',`translate(0 ${-(kid?5:2.4)*step*step})`);
+  v.legs.forEach((leg,i)=>leg.setAttribute('transform',`rotate(${(i?-1:1)*step*(kid?32:23)} 0 -23)`));
+  v.arms.forEach((arm,i)=>{
+    const angle=i?step*(kid?24:13):flag?8+gesture*(9+9*Math.sin(beat)):cup?-9-gesture*23:v.gear==='hockey'?0:-step*10;
+    arm.setAttribute('transform',`rotate(${angle} 6 -42)`);
+  });
+  v.head.setAttribute('transform',`rotate(${step*3-gesture*(cup?-6:9)} 0 -48)`);
+  if(v.eye)v.eye.setAttribute('opacity',(t+v.offset*17)%4.3<.12?0:1);
+  v.breath.setAttribute('transform',`translate(${20+breath*17} ${-52-breath*12}) scale(${.55+breath})`);
+  v.breath.setAttribute('opacity',.45*Math.sin(breath*Math.PI));
   v.carry.setAttribute('transform',`rotate(${step*(v.gear==='skates'?11:5)} -8 -40)`);
 }
 function reindeer(){
@@ -284,6 +336,7 @@ function bus(){return `<g id="bus">${shadow(110)}
   ${many(7,i=>group(i*22-44,-56,1,box(0,0,19,22,'#5088a6',3)+dot(8,12,5,'#243e60')+box(3,15,12,7,'#243e60',3)))}
   ${box(-106,-24,213,15,'#c82338',3)}${box(-67,-60,17,51,'#153451',3)}${box(-65,-57,6,44,'#84b9cf')}${box(-57,-57,5,44,'#84b9cf')}
   <text x="21" y="-12" font-size="13" font-weight="950" text-anchor="middle" fill="white" letter-spacing="4">ЛОКО</text>
+  ${icon('locoBadge',-21,-18,.26)}
   ${line('M-103 -47h-8v11','#122446',4)}${dot(-103,-17,4,'#fff4a6')}${dot(-107,-16,22,'url(#halo)')}
   ${[-78,64,87].map(x=>dot(x,-6,11,'#112039')+dot(x,-6,5,'#a7c0d4')).join('')}</g>`}
 function chimney(x,y){return group(x,y,1,`${box(-8,-33,16,34,'url(#silver)')}${box(-10,-37,20,6,'#183152')}${box(-11,-39,22,4,'#f0faff',2)}
