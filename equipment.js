@@ -21,18 +21,14 @@ window.Equipment = (()=>{
     if(w.coins<prices[i])return null;
     return {...w,coins:w.coins-prices[i],owned:[...w.owned,key],[kind]:i};
   }
-  const shades={
-    sticks:['fa163f fff284','086aff 6bffff','baff00 182239','282d41 99b0c4','ff8217 1a1421','e5faff 48bcf7','af1331 ffab12','5423cf 1cffee','49ffb0 ee64ff','ed9c18 fff69a'],
-    pucks:['ff7a09 fff1bb','b2fa26 365422','ff2858 900438','59bafa ffffff','f33142 ffffff','17ffdf ff3fa2','95efff 287ac8','f25825 ffdb48','ffdb29 182145','995afd ffa4fc']
-  };
+  const puckColors=['ff7a09 fff1bb','b2fa26 365422','ff2858 900438','59bafa ffffff','f33142 ffffff','17ffdf ff3fa2','95efff 287ac8','f25825 ffdb48','ffdb29 182145','995afd ffa4fc'];
   function apply(w,ice){
-    for(const kind of Object.keys(stock)){
-      const colors=shades[kind][w[kind]]?.split(' ');
-      ice.toggleAttribute('data-'+kind,!!colors);
-      for(const [i,part] of ['base','trim'].entries()){
-        const prop='--'+kind+'-'+part;
-        if(colors)ice.style.setProperty(prop,'#'+colors[i]);else ice.style.removeProperty(prop);
-      }
+    for(const player of ice.querySelectorAll('.club-skater'))window.visuals.fitStick(player,w.sticks);
+    const colors=puckColors[w.pucks]?.split(' ');
+    ice.toggleAttribute('data-pucks',!!colors);
+    for(const [i,part] of ['base','trim'].entries()){
+      const prop='--pucks-'+part;
+      if(colors)ice.style.setProperty(prop,'#'+colors[i]);else ice.style.removeProperty(prop);
     }
   }
   function show(host,level=1,preview=false,account=null){

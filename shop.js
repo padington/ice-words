@@ -16,22 +16,54 @@
     ['legends','Легендарная коллекция',20,'Особая форма и космическая шайба','M4 11l9 10 7-16 7 16 9-10-4 21H8z M8 27h24 M20 19v3']
   ];
   const panel=$('profile'), title=$('shopTitle'), grid=$('shopGrid');
-  function catalogue() {
-    title.textContent='Магазин клуба';
+  const buildings=[['rink','arena'],['sticks','pucks'],['helmets','goalie'],['kits','skates'],['fans','badges'],['goals','legends']];
+  let plaza,celebrate=false;
+  function victory(){
+    if(panel.open&&!$('shop').hidden&&!$('plaza').hidden)plaza.salute();
+    else celebrate=true;
+  }
+  document.addEventListener('club:victory',victory);
+  function square(){
+    title.textContent='У арены';
+    $('shopCatalog').hidden=$('shopShelf').hidden=true;
+    $('plaza').hidden=$('plazaPause').hidden=false;
+    plaza??=createPlaza($('plaza'),enter,$('plazaPause'));
+    plaza.show();
+    if(celebrate){plaza.salute();celebrate=false}
+  }
+  function enter(i,door){
+    plaza.hide();
+    $('plaza').hidden=$('plazaPause').hidden=true;
+    title.textContent=door.textContent;
     $('shopCatalog').hidden=false;
-    $('shopShelf').hidden=true;
+    grid.hidden=i===1;
+    $('equipment').hidden=i!==1;
+    if(i===1){
+      Equipment.show($('equipment'),Equipment.levelFor(playedGames()),false,{
+        read:()=>club.wallet,commit:equipItem
+      });
+    }
+    for(const tile of grid.children)tile.hidden=!buildings[i].includes(tile.dataset.section);
+    $('plazaBack').onclick=()=>{square();door.focus()};
+    title.focus();
   }
   for(const [id,name,level,note,path] of sections){
     const tile=document.createElement('button');
     tile.dataset.section=id;
     tile.innerHTML=`<svg aria-hidden="true" viewBox="0 0 40 40"><path d="${path}"/></svg><span>${name}</span><small>Уровень ${level}</small>`;
     tile.onclick=()=>{
+      const building=title.textContent;
       title.textContent=name;
       $('shopCatalog').hidden=true;
       $('shopShelf').hidden=false;
       $('shopBadge').replaceChildren(tile.firstElementChild.cloneNode(true));
       $('shopNote').textContent=`В планах: ${note.toLowerCase()}.`;
-      $('shopBack').onclick=()=>{catalogue();tile.focus()};
+      $('shopBack').onclick=()=>{
+        title.textContent=building;
+        $('shopShelf').hidden=true;
+        $('shopCatalog').hidden=false;
+        tile.focus();
+      };
       title.focus();
     };
     grid.append(tile);
@@ -40,7 +72,7 @@
     trigger.onclick=()=>{
       $('clubInfo').hidden=true;
       $('shop').hidden=false;
-      catalogue();
+      square();
       openClub();
       panel.scrollTop=0;
       title.focus();
@@ -48,6 +80,7 @@
   }
   panel.addEventListener('close',()=>{
     if(panel.open)return;
+    plaza?.hide();
     $('shop').hidden=true;
     $('clubInfo').hidden=false;
   });

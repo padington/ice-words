@@ -19,8 +19,18 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 @media(max-width:680px){#shopGrid{grid-template-columns:repeat(3,minmax(0,1fr))}header [data-shop]{font-size:13px;padding:5px 8px}}
 @media(max-width:520px){#shopGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#shopGrid button{font-size:14px}#shopTitle{font-size:19px}}
 @media(max-height:650px){#shopGrid button{padding:7px 3px}#shopGrid svg{width:32px;height:32px}}
+#profile:has(#shop:not([hidden])){width:min(96%,1120px);padding:12px;max-height:97dvh}
+#shop .line{margin:0 0 10px}
+#shopTitle{margin-right:auto}
+#profile #plazaPause{width:auto;background:#203d5b;color:white}
+#shop [hidden]{display:none!important}
+#shop #plaza{margin:auto;width:min(100%,max(320px,calc((97dvh - 86px)*1.5789)))}
+#shop #shopGrid{grid-template-columns:repeat(2,minmax(0,1fr));margin:20px auto;max-width:580px}
+#shopGrid button{min-height:140px}
+#profile #plazaBack{max-width:280px;display:block;margin:auto}
+#shopGrid [data-section=legends] svg{stroke:#ffdc84}
+@media(max-width:520px){#profile #shop .line button{padding:5px 8px;font-size:13px}#profile:has(#shop:not([hidden])){padding:7px}#shopTitle{font-size:17px}}
 /* Club colours change the painted equipment, not the hitbox or timing. */
-#ice[data-sticks] .club-skater .gear-stick{stroke:var(--sticks-base);stroke-width:4.25}
-#ice[data-sticks] .club-skater .gear-tape{stroke:var(--sticks-trim);stroke-width:4}
 #ice[data-pucks] .gear-puck{fill:var(--pucks-base)}
 #ice[data-pucks] .gear-ring{stroke:var(--pucks-trim);stroke-width:2.5}
+#shopCatalog #equipment:not([hidden])+#shopGrid+#plazaBack{margin-top:6px}

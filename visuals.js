@@ -125,6 +125,119 @@
         <path d="M27 -25L29 -28M34 -26L35 -30M41 -24L44 -26M44 -18L48 -19" stroke="#536c84" stroke-width="1.7"/>`
     };
   }
+  function skaterKit(kind){
+    const blue=kind==='blue', jersey=blue?'url(#iw-blue)':'url(#iw-red)';
+    const trim=blue?'#103687':'#951938', light=blue?'#8eeaff':'#ffbf93';
+    const shirt=`<path d="M-16 -18L-15 -26L-23 -23L-29 -34Q-26 -46 -13 -48H12Q25 -47 29 -34L23 -24L15 -27L17 -19Q1 -14 -16 -18Z" fill="${jersey}"/>
+      <g stroke="none"><path d="M-27 -36Q-23 -46 -11 -47L-6 -42L-16 -37ZM27 -36Q23 -46 11 -47L7 -42L17 -37Z" fill="${trim}"/>
+      <path d="M-17 -37L-10 -27L-14 -19L-15 -32L-23 -25ZM17 -37L10 -27L15 -20L14 -32L23 -26Z" fill="#082756" opacity=".45"/>
+      <path d="M-27 -34L-18 -38L-16 -35L-25 -31ZM27 -34L18 -38L16 -35L25 -31ZM-15 -23Q0 -20 15 -24L15 -21Q1 -17 -15 -20Z" fill="url(#iw-snow)"/></g>
+      <path d="M-21 -41L-16 -44M-12 -29L-15 -37L-8 -43M13 -30L16 -37L9 -43M-24 -29L-17 -32M24 -29L17 -32" fill="none" stroke="${light}" stroke-width="1.3"/>
+      <path d="M-9 -46L0 -38L10 -46" fill="url(#iw-ink)" stroke="#edfaff" stroke-width="2"/>`;
+    const face=`<path d="M-14 -3Q-11 -17 7 -13L16 -7V4Q16 16 4 16Q-9 15 -14 4Z" fill="url(#iw-skin)"/>
+      <path d="M-14 2Q-19 -13 -6 -15L-9 -18Q0 -18 5 -14L12 -15L15 -8L7 -11L1 -6L0 -10L-8 -5L-9 3Z" fill="${blue?'#743c2e':'#532f30'}"/>
+      <g stroke="none"><path fill="#fff" d="M-3 1Q-2 -4 4 -2Q8 5 1 5Q-3 5 -3 1ZM9 -2Q15 -5 15 1Q15 5 11 5Q7 4 9 -2Z"/>
+      <g fill="#0a1831"><ellipse cx="2" cy="1.4" rx="2.6" ry="3.5"/><ellipse cx="12" cy="1.3" rx="2.4" ry="3.4"/></g>
+      <g fill="white"><circle cx="2.8" cy=".1" r="1"/><circle cx="12.8" cy=".1" r="1"/></g>
+      <path d="M-5 7L0 8M13 8L14 7" stroke="#ed805b"/></g>
+      <path d="M-3 -3L4 -2M9 -2L14 -3.5M3 10Q7 13 11 9" stroke-width="1.9" fill="none"/>`;
+    const helmet=`<path d="M-10 2L-4 13L3 16H8" fill="none" stroke-width="3.5"/>
+      <path d="M-3 13L1 15" stroke="#98b5cc" stroke-width="1.6"/>
+      <path d="M-8 -6L18 -7L17 4Q13 8 -1 6L-7 3Z" fill="url(#iw-glass)" fill-opacity=".19" stroke="#254d71" stroke-width="1.3"/>
+      <path d="M-2 -4L-5 1M7 -4L5 1M16 -3L15 0M1 5.5Q9 7 15 5" stroke="white" opacity=".82" fill="none" stroke-width="1.2"/>
+      <path d="M-18 0Q-20 -20 0 -21Q16 -21 18 -10L21 -6L-6 -5L-7 6Q-12 9 -17 5Z" fill="${jersey}"/>
+      <path d="M-17 -5L-9 -9L-6 -6L-8 5L-15 5ZM-3 -8L16 -10L19 -7L-6 -6Z" fill="${trim}" stroke="none"/>
+      <path d="M-15 -10Q-10 -19 3 -18L-6 -15L-10 -10Z" fill="white" stroke="none"/>
+      <path d="M-6 -10L-3 -13M1 -11L4 -14M9 -12L11 -14" stroke-width="2.2"/>
+      <path d="M-15 -6L-11 -8M-5 -16Q7 -21 14 -13" fill="none" stroke="${light}" stroke-width="1.4"/>
+      <circle cx="-12" cy="0" r="3.5" fill="url(#iw-snow)" stroke-width="1.5"/><circle cx="-12" cy="0" r="1.7" fill="#173258" stroke="none"/>`;
+    const glove=`<g transform="translate(-20 -27) rotate(30)">
+      <path d="M-6 -2L-5 -8H6L7 -1Z" fill="${jersey}"/><path d="M-4 -5H5" stroke="white" stroke-width="1.8"/>
+      <path d="M-7 0Q-7 -4 -2 -3L5 -2Q10 -1 6 5L3 7H-4Q-8 6 -7 0Z" fill="url(#iw-ink)"/>
+      <path d="M-4 0L-5 4M0 0L-1 5M4 1L3 4" stroke="#749ac4" stroke-width="2"/>
+      <path d="M-7 0Q-6 -5 0 -3L2 -1L0 1Z" fill="${jersey}" stroke-width="1.5"/></g>`;
+    // Leave a diagonal channel between the thumb and curled fingers for the shaft.
+    const hand=`<g transform="translate(16 -9) rotate(31)" stroke-width="1.8">
+      <path d="M-7 -4L-5 -9H5L6 -3Z" fill="${jersey}"/><path d="M-4 -6H4" stroke="white" stroke-width="1.5"/>
+      <path d="M-7 -1Q-8 -5 -4 -5H4Q7 -5 6 -1H1L-2 -2Z" fill="url(#iw-ink)"/>
+      <path d="M-7 2.6L5 2.6Q6 7 0 7H-4Q-7 7 -7 2Z" fill="url(#iw-ink)"/>
+      <path d="M-4 3V5M0 3V5M3 3V4M-4 -3H0" stroke="#8aaccc"/></g>`;
+    const legs=`<path d="M-16 -26L13 -27L20 -16L6 -12L0 -18L-7 -13L-22 -17Z" fill="url(#iw-ink)"/>
+      <path d="M-16 -23L-20 -17L-16 -16L-11 -22ZM13 -23L18 -16L14 -15L9 -21Z" fill="currentColor" stroke="none"/>
+      <path d="M-12 -21L-15 -16M11 -20L14 -15" stroke="#ecfaff" stroke-width="1.6"/>`;
+    const skate=(x,y)=>`<g transform="translate(${x} ${y})">
+      <path d="M-5 -4V1H8V-4M-7 2H9Q13 2 14 -1" stroke-width="3.3" fill="none"/>
+      <path d="M-5 -3V1H8V-3M-7 2H9Q13 2 14 -1" stroke="#d6faff" stroke-width="1.6" fill="none"/>
+      <path d="M-8 -21Q-2 -26 7 -21L5 -10L-6 -9Z" fill="url(#iw-snow)"/>
+      <path d="M-7 -17Q0 -15 6 -17" stroke="currentColor" stroke-width="4" fill="none"/>
+      <path d="M-6 -13Q0 -11 5 -13" fill="none" stroke-width="1.2"/>
+      <path d="M-7 -11L4 -10L6 -7Q14 -6 13 -2H-7Z" fill="url(#iw-ink)"/>
+      <path d="M-5 -8L-3 -5H0M8 -5L10 -4" fill="none" stroke="#7495b4" stroke-width="1.6"/>
+      <path d="M0 -8L4 -9M2 -5L6 -6" stroke="white" stroke-width="1.5"/></g>`;
+    const foot=skate(-17,-1), lead=skate(12,2);
+    return {shirt,face,helmet,glove,hand,legs,foot,lead};
+  }
+
+  function rinkStick(index) {
+    // Along the shaft, x=0 is the butt and x=52.48 is the heel.
+    const [base, trim, pattern] = [
+      // Красная молния
+      ['#fa163f','#fff284',`<path d="M11-3.5H23L21-.7L33-3.4L30-.3L45-2L25 3.5L27 .6L15 3.5L18 .3Z"/><path fill="#fffde4" d="M18 1L30-2L28-.4Z"/>`],
+      // Синий лёд
+      ['#086aff','#6bffff',`<path d="M11 3.5L19-3.5L27 3.5ZM21-3.5L30 2.6L38-3.5ZM31 3.5L39-2.7L45 3.5Z"/><path fill="white" d="M11 3.5L19-.8L27 3.5ZM21-3.5L30-.4L38-3.5Z"/>`],
+      // Кислота
+      ['#baff00','#182239',`<path d="M13 3.5L17-3.5H22L18 3.5ZM23 3.5L27-3.5H34L30 0L34 3.5ZM35 3.5L39-3.5H42L38 3.5Z"/>`],
+      // Карбон
+      ['#282d41','#99b0c4',`<path fill="none" stroke="#a2b6c9" stroke-linecap="butt" stroke-width="3.5" stroke-dasharray="2.7 1.8" d="M14 3L18-3M23 3L27-3M32 3L36-3M41 3L45-3"/><path d="M11-3.5H45V-2H11Z"/>`],
+      // Тигр
+      ['#ff8217','#1a1421',`<path d="M12 3.5L16-2.6L18 3.5ZM18-3.5L24 2.8L22-3.5ZM25 3.5L29-3L31 3.5ZM31-3.5L37 2.7L35-3.5ZM38 3.5L43-2.7L44 3.5Z"/>`],
+      // Полярная
+      ['#e5faff','#48bcf7',`<path d="M13 3.5L17-3.5H22L18 3.5ZM35 3.5L39-3.5H42L38 3.5Z"/><path fill="#254584" d="M20 0L28-3.5L36 0L28 3.5Z"/><path d="M24 0L28-1.6L32 0L28 1.6Z"/>`],
+      // Огненная
+      ['#af1331','#ffab12',`<path d="M46 3.5H23L31 1.4L12-.4L27-2L22-3.5H46Z"/><path fill="#fff492" d="M45 2.6L24-.6L45-2Z"/>`],
+      // Электро
+      ['#5423cf','#1cffee',`<path stroke="#64fffc" fill="none" stroke-width="1.8" d="M11 2H20L24-2H32L36 2H45"/><circle cx="22" r="2.4"/><circle cx="34" r="2.4"/>`],
+      // Северное сияние
+      ['#09395d','#49ffb0',`<path d="M11 3.5Q14-3.5 27-1.5T45-3.5L42 1Q37 3.5 27 1.8T11 3.5"/><path fill="#ee64ff" d="M11-3.5Q18 1.7 30-1.8L37-3.5Z"/>`],
+      // Золотая
+      ['#ed9c18','#fff69a',`<path d="M12 3.5V-3.5L20 3.5ZM22 3.5L14-3.5H19L27 3.5ZM37 3.5L29-3.5H39L45 3.5Z"/><path fill="#9a4315" d="M23 0L28-2.8L33 0L28 2.8Z"/>`]
+    ][index] || [];
+    if (!base) return {shaft:'',blade:''};
+
+    const shaft = `<g transform="translate(-26 -32) rotate(30.964)">
+      <rect x="-2" y="-4.7" width="56.5" height="9.4" rx="2" fill="${base}"/>
+      <g stroke="none">
+        <g fill="${trim}">${pattern}</g>
+        <path fill="#090d27" opacity=".38" d="M6 2H53V3.5H6Z"/>
+        <path fill="white" opacity=".52" d="M6-3.5H53L51-2.5H6Z"/>
+        <rect x="-1.8" y="-4.3" width="10.8" height="8.6" rx="1" fill="#fff6e2"/>
+        <path fill="none" stroke="#74839c" stroke-width="1.1" opacity=".72" d="M0-3.8L1.7 3.8M3.4-3.8L5.1 3.8M6.8-3.8L8.5 3.8"/>
+      </g></g>`;
+
+    const blade = `<g>
+      <path fill="${base}" d="M19.5-10.2L30-3.9Q32.4-2.5 35-3L46-5.7Q50-6.5 51-2.7L51.4.3Q51.8 3.2 48 4.1L35 7Q30.5 8 26.5 5.4L14.7-2.2Z"/>
+      <g stroke="none">
+        <path fill="${base}" d="M17.2-10.15L22.4-7.03L18.8-1.03L13.6-4.15Z"/>
+        <path fill="${trim}" d="${index===9 ? 'M26-3L32 1.6L34-1.6L38 1L41-3L42 3L30 5Z' : 'M23-4Q30 0 33-.6L41-2.6L39 1L30 3ZM32 4.6L41 1.4L40 3Z'}"/>
+        <path fill="#090d27" opacity=".4" d="M16.3-2.5L17.2-4L28 3Q31 5.3 35 4.3L48 1.4V2.9L35 5.8Q30.7 6.8 27 4.3Z"/>
+        <path fill="white" opacity=".6" d="M20-8.5L30-2.6Q32-1.3 35-1.8L44-4V-3L35-.7Q32 0 29-2Z"/>
+        <path fill="#fff6e2" d="M41-3.3L46.3-4.6Q49.1-5.1 49.8-2.4L50.2.4Q50.5 2.3 47.7 3L43 4Z"/>
+        <path stroke="#74839c" opacity=".72" stroke-width="1.1" d="M42.9-3.2L44.9 3.1M45.5-3.9L47.5 2.6M48-4L49.6 1.5"/>
+      </g></g>`;
+    return {shaft,blade};
+  }
+
+  // Keep the animated joints in place, including a blade mid-swing or mid-break.
+  function fitStick(g,index){
+    const shaft=g.querySelector('.iw-shaft'),blade=g.querySelector('.iw-blade');
+    const model=rinkStick(index);
+    for(const [part,markup] of [[shaft,model.shaft],[blade,model.blade]]){
+      if(!part)continue;
+      const custom=part.querySelector('.iw-custom');
+      custom.innerHTML=markup;
+      part.querySelector('.iw-standard').style.display=markup?'none':'';
+    }
+  }
   function artwork(kind) {
     const blue = kind==='blue', keeper = kind==='keeper';
     const jersey = blue?'url(#iw-blue)':'url(#iw-red)';
@@ -144,7 +257,8 @@
       <circle cx="-12" cy="0" r="3" fill="#9abbda"/><path d="M-9 4L-3 14L6 16" fill="none" stroke-width="3"/>
       ${keeper?'<path d="M-5 -4L-2 10L5 16H14L19 5V-4ZM-4 2H18M-2 9H17M4 -4L7 15M12 -4V15" fill="none" stroke-width="2" stroke="#254562"/>':''}`,
       stick: `<path d="M-14 -31L-20 -27M16 -26L16 -10" fill="none" stroke-width="12"/><path d="M-14 -31L-20 -27M16 -26L16 -10" fill="none" stroke="${jersey}" stroke-width="8"/><path d="M12 -18H20" stroke="white" stroke-width="3"/>
-      <path d="M-26 -32L19 -5" stroke-width="6" fill="none"/><path class="gear-stick" d="M-26 -33L19 -6" stroke="#ffc653" stroke-width="2.5"/>
+      `,
+      shaft: `<path d="M-26 -32L19 -5" stroke-width="6" fill="none"/><path class="gear-stick" d="M-26 -33L19 -6" stroke="#ffc653" stroke-width="2.5"/>
       `,
       blade: `<path d="M19 -5L30 2Q38 5 47 -1" stroke-width="6" fill="none"/><path class="gear-stick" d="M19 -6L26 -2" stroke="#ffc653" stroke-width="2.5"/><path class="gear-tape" d="M31 1L45 -1" stroke="white" stroke-width="2"/>
       `,
@@ -157,7 +271,7 @@
       lead: `${leg(12,2)}`,
       mitt: `<path d="M18 -12Q13 -27 24 -22C32 -34 46 -22 42 -11Q35 3 18 -12" fill="url(#iw-snow)"/><path d="M25 -16Q31 -25 38 -17Q36 -6 26 -10Z" fill="#d68942"/><path d="M23 -9L33 -5" stroke="currentColor" stroke-width="4"/>`
     };
-    const kit=keeper ? {...base,...goalieKit(base)} : base;
+    const kit={...base,...(keeper?goalieKit(base):skaterKit(kind))};
     const paint=skins.get(kind);
     return paint ? {...kit,...paint({...kit},kind,base)} : kit;
   }
@@ -188,7 +302,9 @@
       ${art.helmet}</g></g>
       </g>
       <g class="iw-stick" style="transform-origin:0px -18px">
-      ${art.stick}<g class="iw-blade" style="transform-origin:33px 0px">${art.blade}</g><circle cx="-20" cy="-27" r="4" fill="url(#iw-skin)"/><g class="iw-glove" style="transform-origin:-20px -27px">${art.glove}</g>${art.hand}</g>
+      ${art.stick}
+      <g class="iw-shaft"><g class="iw-standard">${art.shaft}</g><g class="iw-custom"></g></g>
+      <g class="iw-blade" style="transform-origin:33px 0px"><g class="iw-standard">${art.blade}</g><g class="iw-custom"></g></g><circle cx="-20" cy="-27" r="4" fill="url(#iw-skin)"/><g class="iw-glove" style="transform-origin:-20px -27px">${art.glove}</g>${art.hand}</g>
       ${keeper?`<g class="iw-mitt" style="transform-origin:20px -23px">${art.mitt}</g>`:''}
       </g></g></g>`;
     g.querySelector('.iw-number').textContent = label || '★';
@@ -407,5 +523,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {setSkin,checkRig,warn,glide,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {setSkin,fitStick,checkRig,warn,glide,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

@@ -21,12 +21,20 @@ try{
     if(modes[club.mode]&&topics[club.topic]){mode=club.mode;topic=club.topic}
   }
 }catch{storageProblem='Сохранение недоступно. Проверь настройки браузера.'}
+if(club.wallet===undefined)club.wallet=Equipment.empty();
+if(!Equipment.valid(club.wallet)){
+  storageProblem='Кошелёк недоступен. Сохранение не изменено.';
+  club.wallet=Equipment.empty();
+}
+Equipment.apply(club.wallet,$('ice'));
+const playedGames=()=>Object.values(records).reduce((sum,n)=>sum+n,0);
 function showClub(){
   $('club').textContent=storageProblem?'⚠ Не сохранено':`Клуб · ${club.stars} ★`;
   $('club').classList.toggle('warn',!!storageProblem);
   $('saveStatus').textContent=storageProblem||'Автосохранение в этом браузере. При очистке данных сайта прогресс удалится.';
   $('clubStars').textContent=club.stars;
-  $('games').textContent=Object.values(records).reduce((sum,n)=>sum+n,0);
+  $('games').textContent=playedGames();
+  $('clubWallet').textContent='Ур. '+Equipment.levelFor(playedGames())+' · 🪙 '+club.wallet.coins;
   $('best').textContent=club.best[recordKey()]||'—';
   $('bestLabel').textContent=`${modes[mode][1]} · ${topics[topic].name}`;
 }
@@ -35,6 +43,8 @@ function saveMatch(next=false){
   const key=recordKey();
   club.mode=mode;club.topic=topic;
   if(next&&current+1===queue.length){
+    if(!club.matches[key])return;
+    club.wallet.coins+=Equipment.reward(queue.length);
     const earned=scoring.summary().total;
     club.stars+=earned;
     club.best[key]=Math.max(earned,club.best[key]||0);
@@ -43,14 +53,27 @@ function saveMatch(next=false){
   }else{
     club.matches[key]={queue,current:current+Number(next),typed:next?'':typed,step,misses:[...misses],score:scoring.snapshot(),rush,markers:rush?.markers};
   }
+  persistClub(club);
+  if(next||storageProblem)showClub();
+}
+function persistClub(state){
   if(!storageProblem)try{
     if(localStorage.getItem(saveKey)!==revision){
       storageProblem='Прогресс изменился в другой вкладке. Обнови страницу перед игрой.';
     }else{
-      const data=JSON.stringify(club);localStorage.setItem(saveKey,data);revision=data;
+      const data=JSON.stringify(state);localStorage.setItem(saveKey,data);revision=data;
     }
   }catch{storageProblem='Не удалось сохранить. Проверь свободное место и настройки браузера.'}
-  if(next||storageProblem)showClub();
+  return !storageProblem;
+}
+function equipItem(kind,i){
+  const wallet=Equipment.select(club.wallet,Equipment.levelFor(playedGames()),kind,i);
+  if(!wallet)return 'Проверь уровень клуба и баланс.';
+  if(!persistClub({...club,wallet})){showClub();return storageProblem}
+  club.wallet=wallet;
+  Equipment.apply(wallet,$('ice'));
+  showClub();
+  return '';
 }
 let clubOpenedAt=0;
 function openClub(){
@@ -74,6 +97,10 @@ function player(id,x,y,kind='blue',label=''){
   if(!actors[id]){
     const g=document.createElementNS('http://www.w3.org/2000/svg','g');
     visuals.player(g,kind,label);
+    if(mode===5?kind==='keeper':kind==='blue'){
+      g.classList.add('club-skater');
+      if(club.wallet.sticks!==-1)visuals.fitStick(g,club.wallet.sticks);
+    }
     place(g,x,y);$('figures').append(g);actors[id]=g;
   }
   place(actors[id],x,y);
@@ -318,16 +345,20 @@ function playAction(complete,power){
   });
 }
 function finish(){
-  if(!demo)updateNav();
+  if(!demo){
+    updateNav();
+    document.dispatchEvent(new Event('club:victory'));
+  }
   $('challenge').hidden=true;
   Activities.clear();
   $('action').textContent=demo?'ПОКАЗ ЗАВЕРШЁН':'СЕРИЯ ЗАВЕРШЕНА';
   $('number').textContent='';
   $('showResults').hidden=false;
   $('keys').hidden=true;$('help').disabled=true;
-  $('result').textContent=mode===5?'Пять сейвов!':'Гол за «Север»!';
+  $('result').textContent=mode===5?'Пять сейвов!':'Гол за «Локо»!';
   $('report').textContent=demo?'Показ завершён. Теперь твоя очередь!':`Без ошибок и подсказок: ${queue.length-misses.size} из ${queue.length}`;
   $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К двойке →':'Дальше →';
+  if(!demo)$('report').textContent+=' · +'+Equipment.reward(queue.length)+' 🪙 · Ур. '+Equipment.levelFor(playedGames());
   $('summary').showModal();
   if(!demo)Rewards.tally($('breakdown'),scoring.summary());
 }
