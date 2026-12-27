@@ -1,3 +1,4 @@
+const {display} = require('./subject.cjs');
 // From the repository root: node .github/scripts/changelog.cjs
 // Needs GitHub CLI with read access to deployments, and full main history.
 const {execFileSync} = require('node:child_process');
@@ -26,7 +27,7 @@ function describe(sha, prev) {
   }
   const range = prev ? `${prev}..${sha}` : sha;
   return run('git','log','--reverse','--no-merges','--format=%s',range).split('\n')
-    .map(title => title.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/[\\|`*_\[\]@]/g,'\\$&')).join('<br>') || 'Слияние веток';
+    .map(display).map(title => title.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/[\\|`*_\[\]@]/g,'\\$&')).join('<br>') || 'Слияние веток';
 }
 const date = new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',dateStyle:'short',timeStyle:'medium'});
 const rows = releases.map(({sha,time,log,id},i) => {
