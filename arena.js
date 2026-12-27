@@ -110,10 +110,19 @@ function renderAnswer(){
   $('answer').textContent=target.slice(0,typed.length).replaceAll(' ','\u00a0');
   const rest=document.createElement('span');rest.textContent=target.slice(typed.length).replace(/[a-z]/gi,'_').replaceAll(' ','\u00a0');$('answer').append(rest);
 }
+function respond(){
+  const a=queue[current][1];
+  if(typed.length===a.length){advance(true);return}
+  if(mode===4&&typed.endsWith(' ')){advance(false);return}
+  const start=mode===4?typed.lastIndexOf(' ')+1:0;
+  const count=typed.length-start;
+  const size=mode===4?a.slice(start).split(' ')[0].length:a.length;
+  visuals.letter({mode,step,total,actors,order,count,fraction:count/size});
+}
 function auto(){
   const a=queue[current][1];
-  const next=mode===4?a.indexOf(' ',typed.length):-1;
-  typed=a.slice(0,next<0?a.length:next+1);renderAnswer();advance(next<0);
+  typed=a.slice(0,typed.length+1);renderAnswer();respond();
+  if(typed.length<a.length&&!(mode===4&&typed.endsWith(' ')))move(185,auto);
 }
 function advance(complete){
   busy=true;step++;
@@ -166,14 +175,14 @@ function type(c){
   const a=queue[current][1].toLowerCase();
   if(c==='⌫'){
     if(!typed.endsWith(' ')||mode!==4)typed=typed.slice(0,-1);
-    renderAnswer();return;
+    visuals.clearStride();renderAnswer();return;
   }
   const ok=a[typed.length]===c.toLowerCase(), key=$(c===' '?'space':'key'+c.toUpperCase());
   scoring.key(ok);
   if(key){key.classList.add(ok?'flash':'bad');setTimeout(()=>key.classList.remove('flash','bad'),160)}
   if(!ok){misses.add(current);$('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
   typed+=c.toLowerCase();renderAnswer();$('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Верно!';
-  if(typed===a)advance(true);else if(c===' '&&mode===4)advance(false);
+  respond();
 }
 $('help').onclick=()=>{if(busy)return;scoring.hint();misses.add(current);$('feedback').textContent=queue[current][2]||'Набери: '+queue[current][1]};
 $('preview').onclick=()=>start(mode,!demo);$('repeat').onclick=$('restart').onclick=()=>start();$('next').onclick=()=>start((mode+1)%modes.length);

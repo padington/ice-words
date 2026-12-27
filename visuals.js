@@ -15,6 +15,7 @@
     const ice = id('ice');
     if (fx?.parentNode === ice) return;
     ice.querySelector('defs').insertAdjacentHTML('beforeend', [
+      `<radialGradient id="iw-beacon"><stop stop-color="#fff6b2"/><stop offset=".25" stop-color="#ff3528"/><stop offset="1" stop-color="#ff002e" stop-opacity="0"/></radialGradient>`,
       gradient('blue','234294 227bf2 47c5ff 1364df 102c86'),
       gradient('red','982347 f14437 ff9161 ea3331 9e173b'),
       gradient('ink','0b1731 334e76 152d52 091734'),
@@ -40,19 +41,33 @@
       <path d="M7 208Q16 261 72 261H728Q784 261 793 208" stroke="white" stroke-width="6" fill="none"/>
       <path d="M7 210Q15 271 72 271H728Q787 271 793 210" stroke="#4183b4" stroke-width="7" fill="none"/>`;
     dots.after(boards);
-    const oldNet = ice.querySelector('path[fill="url(#mesh)"]');
+    // The feet of both posts sit on the slanted goal line. Only the back and sides carry mesh.
     net = group();
-    net.innerHTML = `<ellipse cx="755" cy="146" rx="40" ry="66" fill="url(#iw-shadow)"/>
-      <g class="iw-net" style="transform-origin:729px 140px">
-      <path d="M730 86L770 94Q786 98 786 115V166Q786 184 766 188L730 194Z" fill="#eafaff" stroke="#a72441" stroke-width="5"/>
-      <path d="M730 86L770 94Q786 98 786 115V166Q786 184 766 188L730 194Z" fill="url(#mesh)"/>
-      <path d="M730 86L770 94L782 106L745 101V180L779 182L730 194Z" fill="#5282ac" opacity=".3"/>
-      <path d="M730 86L745 101V180L730 194M745 101L783 107M745 180H778" stroke="#b1304d" stroke-width="3" fill="none"/></g>
-      <path d="M741 100L729 86V194L742 180" fill="none" stroke="#ee3446" stroke-linejoin="round" stroke-width="7"/><path d="M727 86V191" stroke="#ffb5a8" stroke-width="2"/>`;
-    if (oldNet) {
-      oldNet.nextElementSibling?.matches('path') && oldNet.nextElementSibling.remove();
-      oldNet.replaceWith(net);
-    } else id('layer').before(net);
+    net.innerHTML = `<path d="M734 92L778 101Q790 113 783 174L773 193L721 198Z" fill="#3473a0" opacity=".2"/>
+      <g class="iw-net" style="transform-origin:730px 140px" stroke-linejoin="round">
+        <path d="M735 92L708 59L751 64Q764 64 772 88L781 109L777 164Q774 186 751 188H724L697 155L749 151L756 74L708 59Z" fill="#6792b2" opacity=".27"/>
+        <path d="M708 59L750 64Q764 65 763 80L754 145Q753 155 743 155H697Z" fill="#ffffff9e"/>
+        <path d="M708 59L750 64Q764 65 763 80L754 145Q753 155 743 155H697Z M697 155L724 188H754Q778 186 778 165L754 145 M763 80L781 109L778 165L754 145Z" fill="url(#mesh)" stroke="#7292aa" stroke-width="1.5"/>
+        <path d="M735 92L768 94Q784 95 782 114L778 164Q777 187 755 187L724 188" fill="none" stroke="#bd4047" stroke-width="3"/>
+        <path d="M708 59L750 64Q764 65 763 80L754 145Q753 155 743 155H697M752 153L770 182" stroke="#fff" stroke-width="3" fill="none"/>
+      </g>
+      <g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M735 92L708 59L697 155L724 188" stroke="#8e2839" stroke-width="8"/>
+      <path d="M735 91L708 58L697 154L724 187" stroke="#ec3543" stroke-width="6"/><path d="M734 89L709 58L698 154L723 185" stroke="#ff9488" stroke-width="1.8"/></g>`;
+    id('layer').before(net);
+    for (const [x,y] of [[761,37],[759,232]]) {
+      const beacon = group();
+      beacon.setAttribute('transform',`translate(${x} ${y}) scale(.72)`);
+      beacon.innerHTML = `<ellipse cy="13" rx="19" ry="5" fill="#234c76" opacity=".3"/>
+        <path d="M-12 8V-2Q-12 -13 0 -13T12 -2V8Z" fill="#9d2337" stroke="#54243e" stroke-width="2"/>
+        <path d="M-8 2V-3Q-8 -8 -3 -9" stroke="#ff9987" stroke-width="3" fill="none"/>
+        <g class="iw-light" opacity="0">
+          <circle r="46" fill="url(#iw-beacon)"/>
+          <g class="iw-rays" fill="#ff233b"><path d="M0 0L-65 -12V12ZM0 0L65 -12V12Z" opacity=".5"/><path d="M0 0L-37 -3V3ZM0 0L37 -3V3Z" fill="#fff4b2"/></g>
+          <rect x="-10" y="-10" width="20" height="20" rx="8" fill="#ff3728"/>
+          <ellipse class="iw-bulb" rx="5" ry="8" fill="#fffac9"/>
+        </g><rect x="-15" y="7" width="30" height="7" rx="3" fill="url(#iw-ink)"/><path d="M-11 9H10" stroke="#92afc8" stroke-width="2"/>`;
+      net.append(beacon);
+    }
     fx = group(); fx.setAttribute('pointer-events','none'); ice.append(fx);
     const style = document.createElement('style');
     style.textContent = `@media(prefers-reduced-motion:no-preference){
@@ -71,7 +86,7 @@
     const blue = kind==='blue', keeper = kind==='keeper';
     const jersey = blue?'url(#iw-blue)':'url(#iw-red)';
     const sign = blue?1:-1;
-    g.innerHTML = `<ellipse cx="-3" cy="4" rx="44" ry="12" fill="url(#iw-shadow)"/>
+    g.innerHTML = `<g class="iw-stride"><ellipse cx="-3" cy="4" rx="44" ry="12" fill="url(#iw-shadow)"/>
       <g transform="scale(${sign} 1)" stroke="#102440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="${blue?'#1676ea':'#f74235'}">
       <g class="iw-spray" opacity="0" fill="white" stroke="none"><path d="M-14 2L-63 -5L-42 1L-72 5Z"/><circle cx="-40" cy="-8" r="2"/><circle cx="-53" cy="-11" r="3"/></g>
       <g class="iw-body">
@@ -97,7 +112,7 @@
       <path d="M-26 -32L30 2Q38 5 47 -1" stroke-width="6" fill="none"/><path d="M-26 -33L26 -2" stroke="#ffc653" stroke-width="2.5"/><path d="M31 1L45 -1" stroke="white" stroke-width="2"/>
       ${glove(-20,-27)}${keeper?'<rect x="10" y="-21" width="20" height="17" rx="5" fill="url(#iw-snow)"/><path d="M14 -16H26" stroke="currentColor" stroke-width="4"/>':glove(16,-9)}</g>
       ${keeper?'<g class="iw-mitt" style="transform-origin:20px -23px"><path d="M18 -12Q13 -27 24 -22C32 -34 46 -22 42 -11Q35 3 18 -12" fill="url(#iw-snow)"/><path d="M25 -16Q31 -25 38 -17Q36 -6 26 -10Z" fill="#d68942"/><path d="M23 -9L33 -5" stroke="currentColor" stroke-width="4"/></g>':''}
-      </g></g>`;
+      </g></g></g>`;
     g.querySelector('text').textContent = label || '★';
   }
 
@@ -128,7 +143,28 @@
       })),ms,delay);
     }
   }
+  const carriers={3:'010',4:'0121',5:'01232',7:'0120313'};
+  function clearStride(){
+    for(const el of document.querySelectorAll('.iw-stride,#dribble'))el.style.transform='';
+  }
+  function letter({mode,step,total,actors,order,fraction,count}){
+    if(reduced())return;
+    const defending=mode===5;
+    const g=defending?actors.keeper:mode===4?actors.solo:actors['blue-'+carriers[total][step]];
+    if(!g)return;
+    const side=count%2?1:-1;
+    const shooting=step===total-1;
+    const dx=defending?4+fraction*6:mode===4?fraction*42:fraction*(shooting?16:28);
+    const dy=defending?(order[step]-1)*fraction*22+side*3:side*5;
+    const offset=`translate(${dx}px,${dy}px)`;
+    g.querySelector('.iw-stride').style.transform=offset;
+    if(!defending)id('dribble').style.transform=offset;
+    glide(g,250);
+    if(defending)turn(g,'mitt',[0,-36,-10,0],280);
+    else turn(g,'stick',[0,side*(shooting?35:24),-side*8,0],280);
+  }
   function action({mode,step,total,power=.5,actors,flight=Math.round(460-240*power)}) {
+    clearStride();
     team = actors;
     if (!step || reduced()) return;
     const shot = step===total;
@@ -147,7 +183,7 @@
       else turn(actors.solo,'stick',[0,15,-12,0],380);
     } else {
       // Same receiver sequence as passes.js, indexed by number of answers.
-      const order = {3:'010',4:'0121',5:'01232',7:'0120313'}[total];
+      const order = carriers[total];
       const at = t => actors['blue-'+order?.[t]];
       const sender = at(step-1);
       swing(sender,shot?155:95,power,shot);
@@ -188,7 +224,12 @@
     else cloud.remove();
   }
   function goal() {
-    animate(net.querySelector('.iw-net'),{transform:['scale(1)','scale(1.17,1.1)','scale(.92,1)','scale(1.07,1)','scale(1)']},530);
+    for (const light of net.querySelectorAll('.iw-light')) {
+      animate(light,{opacity:[0,1,.55,1,.55,1,0]},1350);
+      animate(light.querySelector('.iw-rays'),{transform:['rotate(-30deg)','rotate(510deg)']},1350);
+      animate(light.querySelector('.iw-bulb'),{transform:[-5,5,-5,5,-5,5,-5].map(x=>`translateX(${x}px)`)},1350);
+    }
+    animate(net.querySelector('.iw-net'),{transform:['scale(1)','scale(1.11,1.05)','scale(.92,1)','scale(1.07,1)','scale(1)']},530);
     burst(755,team.solo?116:162,true);
     for (const [key,g] of Object.entries(team)) if (key==='solo'||key.startsWith('blue-')) {
       animate(g.querySelector('.iw-body'),{transform:['translateY(0)','translateY(-11px)','translateY(0)','translateY(-6px)','translateY(0)']},760);
@@ -201,8 +242,9 @@
     burst(675,new DOMMatrix(id('disk').style.transform).m42,false);
   }
   function reset() {
+    clearStride();
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {init,reset,player,action,goal,save};
+  window.visuals = {init,reset,player,action,goal,save,letter,clearStride};
 })();

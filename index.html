@@ -1,6 +1,6 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Север · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=5"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Север · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=6"></head>
 <body><main>
-<header><strong>❄ СЕВЕР <small> / 02</small></strong><div id="points" aria-live="polite">★ 0</div><a href="season.html?v=5">Сезон 1 ↗</a></header>
+<header><strong>❄ СЕВЕР <small> / 02</small></strong><div id="points" aria-live="polite">★ 0</div><a href="season.html?v=6">Сезон 1 ↗</a></header>
 <nav id="modes" aria-label="Уровни"></nav>
 <div class="grid"><section>
 <div class="line"><h1 id="title"></h1><button id="preview">▷ Показать</button></div>
@@ -12,26 +12,14 @@
 <linearGradient id="shine" x2=".2" y2="1"><stop stop-color="white" stop-opacity=".65"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
 <pattern id="mesh" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0L10 10M10 0L0 10" stroke="#739cb6"/></pattern>
 <pattern id="scratches" width="188" height="90" patternUnits="userSpaceOnUse"><path d="M0 80L188 22M19 90L103 57M8 30L80 0M25 20L90 0M102 34L178 88" stroke="white" stroke-opacity=".48" fill="none"/></pattern>
-<g id="skater" stroke="#102644" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-<ellipse rx="30" ry="9" cy="4" fill="#17405a" stroke="none" opacity=".24"/>
-<path d="M-11 -24L-16 -4H-5M9 -24L14 -5H24" stroke-width="10" fill="none"/><path d="M-13 -17L-14 -12M11 -17L12 -12" stroke="#f4fcff" stroke-width="8"/>
-<path d="M-20 -39Q-12 -50 9 -46L25 -33L19 -21L13 -25L16 -15H-16L-15 -27L-23 -23L-26 -30Z" fill="currentColor"/>
-<path d="M-16 -21H15M-24 -31L-19 -28M18 -32L22 -29" stroke="white"/>
-<path d="M-21 -27L33 3H46" fill="none" stroke-width="5"/><path d="M-18 -26L31 1" stroke="#ffc65b"/>
-<circle cx="-20" cy="-26" r="6" fill="#263f60"/><circle cx="18" cy="-21" r="6" fill="#263f60"/>
-<rect x="-12" y="-61" width="28" height="24" rx="10" fill="#ffcb98"/>
-<path d="M-15 -47Q-17 -68 1 -68Q17 -68 18 -52H-5V-45Z" fill="currentColor"/>
-<path d="M-10 -58Q-6 -66 7 -63" stroke="white" opacity=".7" fill="none"/>
-<path d="M1 -51H18V-45H4Z" fill="#1a3651"/><path d="M8 -49H14" stroke="#b3efff" stroke-width="2"/>
-</g></defs>
+</defs>
 <rect x="4" y="6" width="792" height="269" rx="65" fill="url(#snow)" stroke="#72a3c4" stroke-width="8"/><rect x="8" y="10" width="784" height="261" rx="62" fill="url(#scratches)" stroke="white" stroke-width="4"/>
 <g fill="none" opacity=".65"><path stroke="#428ec6" stroke-width="7" d="M229 12V269M571 12V269"/><path stroke="#db5165" stroke-width="6" d="M400 12V269"/><circle cx="400" cy="140" r="67" stroke="#428ec6" stroke-width="4"/><circle cx="400" cy="140" r="6" fill="#428ec6"/><path stroke="#dd6b79" stroke-width="3" d="M70 12V269M730 12V269"/><path d="M730 95A45 45 0 0 0 730 185Z" fill="#6dcafe" stroke="#dd6b79"/></g>
-<g id="dots"></g><path d="M730 89H760Q785 89 785 116V164Q785 191 760 191H730Z" fill="url(#mesh)" stroke="#ba344f" stroke-width="7"/><path d="M730 91V189" stroke="#f74c58" stroke-width="5"/>
-<g id="layer"></g><g id="figures"></g><g id="disk"><ellipse cy="5" rx="14" ry="7" fill="#081523"/><ellipse rx="14" ry="7" fill="#253650" stroke="#05172e" stroke-width="3"/><ellipse rx="9" ry="4" fill="none" stroke="#99ffe2" stroke-width="1.5"/></g>
+<g id="dots"></g><g id="layer"></g><g id="figures"></g><g id="disk"><g id="dribble"><ellipse cy="5" rx="14" ry="7" fill="#081523"/><ellipse rx="14" ry="7" fill="#253650" stroke="#05172e" stroke-width="3"/><ellipse rx="9" ry="4" fill="none" stroke="#99ffe2" stroke-width="1.5"/></g></g>
 </svg><div id="banner"></div><div id="progress"></div></div>
 <div class="line tools"><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button></div>
 <p id="explain"></p></section>
-<article><div id="challenge"><div class="line"><b id="action"></b><span id="number"></span></div>
+<article><div id="challenge"><div id="prompt"><div class="line"><b id="action"></b><span id="number"></span></div>
 <h2 id="question"></h2><div class="line"><div id="answer"></div><button id="help">Подсказка</button></div>
-<p role="status" id="feedback"></p><div id="keys"></div></div><div id="summary" hidden><h2 id="result"></h2><p id="report"></p><div id="breakdown"></div><button id="repeat">Ещё раз</button> <button id="next">Дальше →</button></div></article></div>
-</main><script src="topics.js?v=5"></script><script src="passes.js?v=5"></script><script src="solo.js?v=5"></script><script src="goalie.js?v=5"></script><script src="visuals.js?v=5"></script><script src="scoring.js?v=5"></script><script src="arena.js?v=5"></script></body></html>
+<p role="status" id="feedback"></p></div><div id="keys"></div></div><div id="summary" hidden><h2 id="result"></h2><p id="report"></p><div id="breakdown"></div><button id="repeat">Ещё раз</button> <button id="next">Дальше →</button></div></article></div>
+</main><script src="topics.js?v=6"></script><script src="passes.js?v=6"></script><script src="solo.js?v=6"></script><script src="goalie.js?v=6"></script><script src="visuals.js?v=6"></script><script src="scoring.js?v=6"></script><script src="arena.js?v=6"></script></body></html>
