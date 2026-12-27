@@ -79,7 +79,7 @@ function deal(size){
   return hand.map(i=>items[i]);
 }
 function start(m=mode,preview=false){
-  visuals.reset();scoring=Scoring.create();points=0;
+  visuals.reset();Rewards.reset();scoring=Scoring.create();points=0;
   $('challenge').hidden=false;$('breakdown').replaceChildren();
   $('points').textContent=preview?'Показ':'★ 0';
   timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
@@ -133,8 +133,7 @@ function advance(complete){
     const earned=scoring.finish();power=earned.power;
     points+=earned.points;
     $('points').textContent=`★ ${points}`;
-    const plus=document.createElement('em');plus.textContent=`+${earned.points}`;
-    $('points').append(plus);move(850,()=>plus.remove());
+    Rewards.gain(earned.points,points);
   }else{
     // A phrase in the shootout triggers a stride at each space, but scores once.
     const seconds=(performance.now()-wordStart)/1000;
@@ -153,6 +152,7 @@ function advance(complete){
   if(mode===5||final)move(impact,()=>{
     $('banner').textContent=mode===5?'СЕЙВ!':'ГОЛ!';
     if(mode===5)visuals.save();else visuals.goal();
+    if(final)Rewards.victory({mode,actors});
   });
   const wait=final?impact+1550:mode===5?impact+flight+300:flight+290;
   move(wait,()=>{
@@ -168,7 +168,7 @@ function finish(){
   $('summary').hidden=false;$('keys').hidden=true;$('help').disabled=true;
   $('result').textContent=mode===5?'Пять сейвов!':'Гол за «Север»!';
   $('report').textContent=demo?'Показ завершён. Теперь твоя очередь!':`Без ошибок и подсказок: ${queue.length-misses.size} из ${queue.length}`;
-  if(!demo){Scoring.render($('breakdown'),scoring.summary());$('points').textContent='Раунд окончен'}
+  if(!demo){Rewards.tally($('breakdown'),scoring.summary());$('points').textContent='Раунд окончен'}
   $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К двойке →':'Дальше →';
 }
 function type(c){

@@ -95,6 +95,7 @@
     g.innerHTML = `<g class="iw-stride"><ellipse cx="-3" cy="4" rx="44" ry="12" fill="url(#iw-shadow)"/>
       <g transform="scale(${sign} 1)" stroke="#102440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="${blue?'#1676ea':'#f74235'}">
       <g class="iw-spray" opacity="0" fill="white" stroke="none"><path d="M-14 2L-63 -5L-42 1L-72 5Z"/><circle cx="-40" cy="-8" r="2"/><circle cx="-53" cy="-11" r="3"/></g>
+      <g class="iw-snap" opacity="0" style="transform-origin:20px -6px"><path d="M20 -23L23 -12L35 -17L27 -6L38 0L26 1L23 11L17 1L6 6L12 -5L3 -12L15 -11Z" fill="#ffda31" stroke="#ff7825"/></g>
       <g class="iw-body">
       <g class="iw-foot" style="transform-origin:-8px -21px">${leg(-17,-1)}</g><g class="iw-lead" style="transform-origin:9px -21px">${leg(12,2)}</g>
       <path d="M-16 -27H13L20 -17L6 -13L0 -20L-6 -14L-21 -18Z" fill="url(#iw-ink)"/>
@@ -107,16 +108,20 @@
       <g transform="translate(6 -55)">
       <path d="M-14 -3Q-11 -17 7 -13L16 -7V4Q16 16 4 16Q-9 15 -14 4Z" fill="url(#iw-skin)"/>
       <path d="M4 10Q7 13 11 9" fill="none" stroke-width="1.7"/>
+      <path d="M-14 1Q-19 -15 -6 -15L-9 -19Q1 -17 5 -14L13 -15L15 -8L5 -10L-5 -6L-10 2Z" fill="#783e2b"/>
+      <path d="M1 0V2M11 0V2" stroke-width="3.5"/>
+      <g class="iw-helmet" style="transform-origin:0px -7px">
       <path d="M-6 -5H18L17 4Q6 8 -4 4Z" fill="url(#iw-glass)"/><path d="M3 -2L0 2M10 -2L7 2" stroke="white" stroke-width="2"/>
       <path d="M-18 0Q-20 -20 0 -20Q16 -20 18 -9L21 -5L-6 -4L-7 7Q-18 8 -18 0Z" fill="${jersey}"/>
       <path d="M-14 -8Q-11 -16 1 -16" fill="none" stroke="white" stroke-width="3" opacity=".82"/><path d="M-5 -10H-1M4 -10H8"/>
       <circle cx="-12" cy="0" r="3" fill="#9abbda"/><path d="M-9 4L-3 14L6 16" fill="none" stroke-width="3"/>
-      ${keeper?'<path d="M-5 -4L-2 10L5 16H14L19 5V-4ZM-4 2H18M-2 9H17M4 -4L7 15M12 -4V15" fill="none" stroke-width="2" stroke="#254562"/>':''}</g>
+      ${keeper?'<path d="M-5 -4L-2 10L5 16H14L19 5V-4ZM-4 2H18M-2 9H17M4 -4L7 15M12 -4V15" fill="none" stroke-width="2" stroke="#254562"/>':''}</g></g>
       </g>
       <g class="iw-stick" style="transform-origin:0px -18px">
       <path d="M-14 -31L-20 -27M16 -26L16 -10" fill="none" stroke-width="12"/><path d="M-14 -31L-20 -27M16 -26L16 -10" fill="none" stroke="${jersey}" stroke-width="8"/><path d="M12 -18H20" stroke="white" stroke-width="3"/>
-      <path d="M-26 -32L30 2Q38 5 47 -1" stroke-width="6" fill="none"/><path d="M-26 -33L26 -2" stroke="#ffc653" stroke-width="2.5"/><path d="M31 1L45 -1" stroke="white" stroke-width="2"/>
-      ${glove(-20,-27)}${keeper?'<rect x="10" y="-21" width="20" height="17" rx="5" fill="url(#iw-snow)"/><path d="M14 -16H26" stroke="currentColor" stroke-width="4"/>':glove(16,-9)}</g>
+      <path d="M-26 -32L19 -5" stroke-width="6" fill="none"/><path d="M-26 -33L19 -6" stroke="#ffc653" stroke-width="2.5"/>
+      <g class="iw-blade" style="transform-origin:33px 0px"><path d="M19 -5L30 2Q38 5 47 -1" stroke-width="6" fill="none"/><path d="M19 -6L26 -2" stroke="#ffc653" stroke-width="2.5"/><path d="M31 1L45 -1" stroke="white" stroke-width="2"/>
+      </g><circle cx="-20" cy="-27" r="4" fill="url(#iw-skin)"/><g class="iw-glove" style="transform-origin:-20px -27px">${glove(-20,-27)}</g>${keeper?'<rect x="10" y="-21" width="20" height="17" rx="5" fill="url(#iw-snow)"/><path d="M14 -16H26" stroke="currentColor" stroke-width="4"/>':glove(16,-9)}</g>
       ${keeper?'<g class="iw-mitt" style="transform-origin:20px -23px"><path d="M18 -12Q13 -27 24 -22C32 -34 46 -22 42 -11Q35 3 18 -12" fill="url(#iw-snow)"/><path d="M25 -16Q31 -25 38 -17Q36 -6 26 -10Z" fill="#d68942"/><path d="M23 -9L33 -5" stroke="currentColor" stroke-width="4"/></g>':''}
       </g></g></g>`;
     g.querySelector('text').textContent = label || '★';
@@ -153,22 +158,72 @@
   function active(mode,step,total,actors) {
     return mode===5?actors.keeper:mode===4?actors.solo:actors['blue-'+window.passes.carriers[total][step]];
   }
-  let slip;
+  // Shuffle without replacement, including across the boundary of two bags.
+  let mishaps = [], lastMishap;
+  const reactions = new Set();
+  function stopReaction() {
+    for (const a of reactions) a.cancel();
+    reactions.clear();
+  }
+  function nextMishap() {
+    if (!mishaps.length) {
+      mishaps = ['hook','trip','snap','slip','glove','helmet'];
+      for (let i=mishaps.length-1;i>0;i--) {
+        const j=Math.floor(Math.random()*(i+1));
+        [mishaps[i],mishaps[j]]=[mishaps[j],mishaps[i]];
+      }
+      if (mishaps.at(-1)===lastMishap) mishaps.unshift(mishaps.pop());
+    }
+    return lastMishap=mishaps.pop();
+  }
   function fall({mode,step,total,actors}) {
-    const g = active(mode,step,total,actors);
-    if (!g || reduced() || slip?.playState==='running') return;
-    const body = g.querySelector('.iw-body');
-    // Keep the skates on the ice and the helmet inside the left boards.
+    const g=active(mode,step,total,actors);
+    if (!g || reduced() || [...reactions].some(a=>a.playState==='running')) return;
+    stopReaction();
+    const kind=nextMishap();
+    // Coordinates are local to the skater; the keeper is mirrored.
     const side = new DOMMatrix(g.style.transform).m41<88 ? 1 : -1;
-    slip = animate(body,[
-      {transform:'translate(0,0) rotate(0deg)',offset:0},
-      {transform:'translate(4px,2px) rotate('+(-side*9)+'deg)',offset:.12},
-      {transform:'translate(9px,-8px) rotate('+(side*78)+'deg)',offset:.39},
-      {transform:'translate(13px,-8px) rotate('+(side*74)+'deg)',offset:.56},
-      {transform:'translate(3px,0) rotate('+(-side*5)+'deg)',offset:.9},
-      {transform:'translate(0,0) rotate(0deg)',offset:1}
-    ],620);
-    animate(g.querySelector('.iw-spray'),{opacity:[0,1,.7,0],transform:['translateX(0)','translateX(-22px)']},340,75);
+    function play(part,frames,ms,delay=0) {
+      const a=animate(g.querySelector('.iw-'+part),frames,ms,delay);
+      if (a) reactions.add(a);
+    }
+    // Each key pose: time fraction, horizontal and vertical shift, angle, optional scale.
+    function pose(part,ms,keys) {
+      play(part,keys.map(([offset,x,y,r,s=1])=>({offset,
+        transform:'translate('+x+'px,'+y+'px) rotate('+r+'deg) scale('+s+')'
+      })),ms);
+    }
+    const rest=[0,0,0,0], back=[1,0,0,0];
+    function spray(delay) {
+      play('spray',{opacity:[0,1,.7,0],transform:['translateX(0)','translateX(-22px)']},340,delay);
+    }
+    switch (kind) {
+      case 'hook':
+        // The blade catches under the lead skate; the player tugs it free.
+        pose('stick',820,[rest,[.2,-22,0,0],[.38,-22,0,0],[.5,-19,-3,4],[.62,-22,0,0],[.8,2,-5,-36],back]);
+        pose('core',820,[rest,[.24,0,5,28],[.6,0,4,21],[.8,0,0,-16],back]);
+        pose('lead',820,[rest,[.35,0,0,0],[.65,2,-8,-39],back]);
+        spray(485); break;
+      case 'trip':
+        pose('body',740,[rest,[.18,5,0,-8],[.42,9,-5,48],[.59,13,-8,42],[.83,4,0,-10],back]);
+        pose('foot',740,[rest,[.4,-4,-6,61],[.64,0,0,34],back]);
+        pose('stick',740,[rest,[.4,0,0,-68],[.65,0,0,-52],back]);
+        spray(125); break;
+      case 'snap':
+        pose('stick',920,[rest,[.15,0,0,-40],[.24,0,0,0],[.38,0,-3,-13],[.77,0,-3,-13],back]);
+        pose('blade',920,[rest,[.24,0,0,0],[.43,12,-29,180,1.2],[.68,20,9,368],[.8,22,10,373],back]);
+        play('snap',{opacity:[0,1,1,0],transform:['scale(.3)','scale(1.3)']},210,190);
+        pose('core',920,[rest,[.24,0,0,16],[.44,0,0,-12],[.74,0,0,12],back]); break;
+      case 'slip':
+        pose('body',760,[rest,[.12,4,2,-side*9],[.39,9,-8,side*78],[.58,13,-8,side*74],[.9,3,0,-side*5],back]);
+        spray(75); break;
+      case 'glove':
+        pose('glove',980,[rest,[.12,0,0,0],[.32,-16,-28,-115,1.45],[.59,-24,26,-274,1.35],[.68,-26,18,-292,1.35],[.78,-27,26,-313,1.35],back]);
+        pose('core',980,[rest,[.22,0,0,9],[.59,0,4,-21],[.79,0,4,-18],back]); break;
+      case 'helmet':
+        pose('body',1050,[rest,[.1,0,7,0],[.21,0,-3,0],[.38,0,0,0],back]);
+        pose('helmet',1050,[rest,[.1,0,0,0],[.27,-19,-10,-63],[.55,-47,49,-190],[.65,-48,38,-222],[.76,-48,49,-255],[.91,-24,-3,-330],[1,0,0,-360]]); break;
+    }
   }
   function dribbleTurn(g,angle,ms) {
     const frames = [0,angle,-angle*.25,0].map(a=>({transform:'rotate('+a+'deg)'}));
@@ -196,7 +251,7 @@
   }
   function action({mode,step,total,power=.5,actors,flight=Math.round(460-240*power)}) {
     clearStride();
-    slip?.cancel();
+    stopReaction();
     for (const a of id('iw-puck-blade').getAnimations()) a.cancel();
     team = actors;
     if (!step || reduced()) return;
@@ -276,6 +331,7 @@
     burst(675,new DOMMatrix(id('disk').style.transform).m42,false);
   }
   function reset() {
+    stopReaction();
     clearStride();
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
