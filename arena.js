@@ -28,12 +28,61 @@ function draw(){
   $('count').textContent=mode===5?`Сейвы: ${step}/5`:mode===4?`Шаги: ${step}/${total}`:`Пасы: ${Math.min(step,total-1)}/${total-1}`;
   $('status').textContent=step===total?(mode===5?'Ворота на замке!':'Бросок!'):mode===5?['Верхний угол','По центру','Нижний угол'][order[step]]:step===total-1?'Бросок по воротам':mode===4?'Выход к воротам':`Пас № ${step+1}`;
 }
+// One deck per topic across all modes. Reserve on deal, not on match completion.
+let decks={};
+try { decks=JSON.parse(localStorage.iceDecks1||'{}')||{} } catch {}
+function shuffle(list){
+  for(let i=list.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [list[i],list[j]]=[list[j],list[i]];
+  }
+  return list;
+}
+function newDeck(items,previous){
+  const ids=items.map((_,i)=>i);
+  if(topic!==topics.length-1){
+    // Keep short answers ahead of phrases, but vary their order.
+    const first=shuffle(ids.slice(0,7)),later=shuffle(ids.slice(7));
+    if(!previous.length)return [...first,...later];
+    // A full 7+7 series can span the shuffle. Preserve spacing across that boundary.
+    const next=previous.slice();
+    for(let i=0;i<next.length;i++){
+      const j=i+Math.floor(Math.random()*Math.min(next.length-i,items.length-13));
+      [next[i],next[j]]=[next[j],next[i]];
+    }
+    return next;
+  }
+  // Mixed topic: shuffle within difficulty bands, retaining the 3:1 ratio.
+  const deck=[];
+  for(let i=0;i<ids.length;i+=48){
+    const band=ids.slice(i,i+48);
+    const everyday=shuffle(band.filter(n=>n%4!==2));
+    const rink=shuffle(band.filter(n=>n%4===2));
+    while(rink.length)deck.push(everyday.pop(),everyday.pop(),rink.pop(),everyday.pop());
+  }
+  return deck;
+}
+function deal(size){
+  const items=topics[topic].items;
+  let state=decks[topic];
+  if(!state||state.length!==items.length)state=decks[topic]={length:items.length,remaining:[],previous:[]};
+  const hand=[];
+  while(hand.length<size){
+    if(!state.remaining.length){
+      state.remaining=newDeck(items,state.previous);
+      state.previous=state.remaining.slice();
+    }
+    hand.push(state.remaining.shift());
+  }
+
+  try { localStorage.iceDecks1=JSON.stringify(decks) } catch {}
+  return hand.map(i=>items[i]);
+}
 function start(m=mode,preview=false){
   timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
   mode=m;demo=preview;busy=demo;current=step=0;typed='';misses.clear();
   const [,title,n,size]=modes[m];
-  const items=topics[topic].items, offset=((records[recordKey()]||0)*size)%items.length;
-  queue=Array.from({length:size},(_,i)=>items[(offset+i)%items.length]);
+  queue=deal(size);
   total=m===4?queue.reduce((sum,t)=>sum+t[1].split(' ').length,0):size;
   order=queue.map((t,i)=>(t[1].length+i)%3);
   for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
