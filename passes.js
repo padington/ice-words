@@ -8,7 +8,7 @@ function makeRush(n,total) {
     side:flip*(i%2?1:-1), phase:random(0,Math.PI*2), speed:random(1,2),
     amplitude:random(20,38), lane:random(29,44)
   }));
-  return Array.from({length:total},(_,t)=>{
+  const frames = Array.from({length:total},(_,t)=>{
     const progress = t/(total-1);
     const base = start+(finish-start-123*(n-1))*progress;
     let x = base;
@@ -18,6 +18,18 @@ function makeRush(n,total) {
       return [Math.round(x),Math.round(Math.max(92,Math.min(233,y)))];
     });
   });
+  // Keep each marker in the opposite lane, even when its forward cuts inside.
+  frames.markers = waves.map(({side}) => side);
+  return frames;
+}
+
+function markForward(rush, turn, id, player, stealing = false) {
+  const [x,y] = rush[turn][id];
+  const side = rush.markers[id];
+  const rx = Math.min(638, x + (stealing ? 51 : 12));
+  const ry = stealing ? Math.max(77, Math.min(249, y - side * 100)) : 163 - side * 86;
+  player('red-' + id, rx, ry, 'red', String(id + 5));
+  return [rx - 36, ry + 4];
 }
 
 window.passes = function ({ step, total, flight, n, rush, player, puck, move, layer }) {
@@ -33,6 +45,7 @@ window.passes = function ({ step, total, flight, n, rush, player, puck, move, la
 
   const skateTeam = () => {
     for (let id = 0; id < n; id++) {
+      markForward(rush, turn, id, player);
       player(`blue-${id}`, ...skate(id, turn), 'blue', String(id + 1));
     }
   };

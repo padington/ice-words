@@ -3,9 +3,10 @@
   const byId = id => document.getElementById(id);
   const motion = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && !!Element.prototype.animate;
   const running = new Set(), props = new Set();
-  let frame, board;
+  let frame, board, pendingGain;
 
   function reset() {
+    pendingGain=null;
     cancelAnimationFrame(frame);
     for (const a of running) a.cancel();
     running.clear();
@@ -16,20 +17,27 @@
   }
   function play(el,frames,duration,delay=0,temporary=false) {
     if (!el) return;
-    const a=el.animate(frames,{duration,delay,fill:'backwards'});
+    // A delayed salute must not override the initial save or swing.
+    const fill=el.matches('.iw-core,.iw-mitt')?'none':'backwards';
+    const a=el.animate(frames,{duration,delay,fill});
     running.add(a);
     if (temporary) props.add(el);
     a.onfinish=a.oncancel=()=>{
       running.delete(a);
       if (temporary) { el.remove(); props.delete(el); }
     };
+    return a;
   }
 
   function gain(points,total) {
     const counter=byId('points'), source=byId('answer');
-    if (!counter || !source || !motion() || !(points>0 && total>=points)) return;
+    if (!counter) return;
+    pendingGain?.();
+    const show=()=>{counter.textContent=`★ ${total}`;pendingGain=null;};
+    if (!source || !motion()) return show();
     const from=source.getBoundingClientRect(), to=counter.getBoundingClientRect();
-    if (to.bottom<0 || !from.width || !to.width) return;
+    if (to.bottom<0 || !from.width || !to.width) return show();
+    pendingGain=show;
     const x=from.left+from.width*.5, y=from.top-12;
     const dx=to.left+to.width*.5-x, dy=to.top+to.height*.5-y;
     const bend=(dx>0?-1:1)*Math.min(58,Math.abs(dy)*.2);
@@ -46,22 +54,56 @@
         const scale=i ? .95-i*.2 : t===0?.4:t===.17?1.12:1-.46*p;
         return {offset:t,opacity:t===0||t===1?0:1,transform:`translate(-50%,-50%) translate(${dx*p+bend*Math.sin(p*Math.PI)}px,${dy*p}px) scale(${scale})`};
       });
-      play(star,path,610,i*42,true);
+      const flight=play(star,path,480,i*32,true);
+      if (!i) flight.addEventListener('finish',()=>{
+        if (pendingGain===show) show();
+      });
     }
-    play(counter,{transform:['scale(1)','scale(1.24)','scale(.97)','scale(1)'],color:['#ffdb87','#fff','#99f4de','#ffdb87']},290,535);
+    play(counter,{transform:['scale(1)','scale(1.24)','scale(.97)','scale(1)'],color:['#ffdb87','#fff','#99f4de','#ffdb87']},245,455);
+  }
+
+  function celebrateKeeper(rink,keeper) {
+    // Carry the puck with the glove, then return it to its resting position.
+    const mitt=keeper.querySelector('.iw-mitt');
+    const puck=document.createElementNS(rink.namespaceURI,'ellipse');
+    for (const [key,value] of Object.entries({cx:31,cy:-15,rx:12,ry:7,fill:'#16253e',stroke:'#fff','stroke-width':1.5})) puck.setAttribute(key,value);
+    mitt.append(puck);
+    play(puck,{opacity:[1,1]},1260,0,true);
+    play(byId('disk'),{opacity:[0,0]},1260);
+    const stars=document.createElementNS(rink.namespaceURI,'g');
+    stars.setAttribute('aria-hidden','true');
+    stars.setAttribute('transform','translate(400 215)');
+    rink.append(stars);
+    for (let i=-2;i<=2;i++) {
+      const star=document.createElementNS(rink.namespaceURI,'path');
+      star.setAttribute('d','M0 -22L6 -7L22 -6L10 5L14 21L0 12L-14 21L-10 5L-22 -6L-6 -7Z');
+      star.setAttribute('fill','#ffda58');star.setAttribute('stroke','#79420b');
+      star.setAttribute('stroke-width',3);star.setAttribute('stroke-linejoin','round');
+      stars.append(star);
+      const pos=`translate(${i*52}px,${-3*i*i}px)`;
+      play(star,{transform:[`${pos} scale(0)`,`${pos} scale(1.18)`,`${pos} scale(1)`]},300,170+(i+2)*115);
+      star.style.transform=pos;
+    }
+    play(stars,[{opacity:1},{offset:.86,opacity:1},{opacity:0}],1430,0,true);
   }
 
   function victory({mode,actors}) {
     const rink=byId('ice');
     if (!rink || !motion()) return;
+    if (mode===5) {
+      celebrateKeeper(rink,actors.keeper);
+      for (const [id,actor] of Object.entries(actors)) {
+        if (id.startsWith('shot')) play(actor,[{opacity:1},{offset:.15,opacity:.18},{offset:.88,opacity:.18},{opacity:1}],1440);
+      }
+    }
     // Keep the trophy above the existing GOAL/SAVE banner, away from the net.
     const trophy=document.createElementNS('http://www.w3.org/2000/svg','g');
     trophy.setAttribute('aria-hidden','true');
     trophy.style.cssText='pointer-events:none;transform-origin:400px 46px';
     trophy.innerHTML=`<g transform="translate(400 46)" stroke-linejoin="round">
       <g class="rw-wings" fill="#153453" stroke="#87f7de" stroke-width="2">
-        <path d="M-33 -12H-113L-95 0H-47L-43 5H-87L-72 15H-27Z"/>
-        <path d="M33 -12H113L95 0H47L43 5H87L72 15H27Z"/>
+        <path d="M-33 -12H-74L-62 0H-47L-43 5H-61L-49 15H-27Z"/>
+        <path d="M33 -12H74L62 0H47L43 5H61L49 15H27Z"/>
       </g>
       <path d="M0 -41L42 -16L34 21L0 42L-34 21L-42 -16Z" fill="#12365c" stroke="#fff" stroke-width="3"/>
       <path d="M0 -36L36 -14L28 18L0 36L-28 18L-36 -14Z" fill="#0b2543" stroke="#65ebd6" stroke-width="2"/>
@@ -91,6 +133,9 @@
   }
 
   function tally(container,stats) {
+    pendingGain?.();
+    const counter=byId('points');
+    counter.textContent='Раунд окончен';
     cancelAnimationFrame(frame);
     if (!byId('rw-styles')) {
       const style=document.createElement('style');
@@ -116,8 +161,9 @@
       [row(`Без ошибок: ${stats.clean} × 5`),stats.accuracy],
       [row(`Без подсказок: ${stats.independent} × 5`),stats.autonomy],
       [row('За быстрый набор'),stats.speed],
-      [row(`За раунд до ${stats.limit} с (по 2 за ответ)`),stats.timeBonus]
+      [row(stats.timeBonus ? `Успели за ${stats.limit} с! Бонус: ${stats.answers} × 2` : `Бонус за раунд до ${stats.limit} с`),stats.timeBonus]
     ];
+    if (stats.timeBonus) rows.at(-1)[0].parentNode.style.color='#ffdb87';
     row('Активное время').textContent=`${Math.floor(stats.seconds/60)}:${String(stats.seconds%60).padStart(2,'0')}`;
     const total=row('★ Всего очков');
     container.replaceChildren(board);
@@ -129,6 +175,7 @@
         node.textContent='+'+n; sum+=n;
       });
       total.textContent=String(elapsed>=duration?stats.total:sum);
+      if (elapsed>=duration) counter.textContent=`★ ${stats.total}`;
     };
     if (!motion()) { draw(duration); return; }
     rows.forEach(([node],i)=>play(node.parentNode,{
