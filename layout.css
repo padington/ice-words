@@ -83,3 +83,6 @@ header #topic {flex-basis:225px;max-width:225px;text-overflow:ellipsis}
  header #topic {flex:1;min-width:95px;padding-right:26px}
  header strong {font-size:17px}
 }
+
+header strong small {font-size:11px;letter-spacing:0;color:#95adc3}
+@media(max-width:1050px){header strong small {display:none}}

@@ -28,7 +28,7 @@ jobs:
         run: |
           site="$RUNNER_TEMP/site"
           mkdir "$site"
-          scripts=(topics.js passes.js solo.js goalie.js visuals.js scoring.js arena.js shop.js)
+          scripts=(pictures.js topics.js passes.js solo.js goalie.js visuals.js scoring.js arena.js shop.js)
           if grep -Ei "src[[:space:]]*=[[:space:]]*['\"](\./)?rewards\.js" index.html season.html >/dev/null; then
             scripts+=(rewards.js)
           fi
@@ -44,12 +44,15 @@ jobs:
           }
           NODE
           node --test tests/*.cjs
-          cp index.html season.html arena.css shop.css "${scripts[@]}" "$site/"
+          cp index.html season.html arena.css layout.css shop.css "${scripts[@]}" "$site/"
           # Bust asset caches as a unit and stamp the HTML served to players.
           short="${GITHUB_SHA:0:7}"
           sed -Ei "s/\?v=[a-zA-Z0-9]+/?v=$GITHUB_SHA/g; s| / 02</small>| / 02 · $short</small>|; s|<head>|<head><meta name=\"release\" content=\"$GITHUB_SHA\">|" "$site/index.html"
           grep -Fq "$short</small>" "$site/index.html"
-          grep -Fq "rewards.js?v=$GITHUB_SHA" "$site/index.html"
+          for file in rewards.js pictures.js layout.css; do
+            test -s "$site/$file"
+            grep -Fq "$file?v=$GITHUB_SHA" "$site/index.html"
+          done
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/site
