@@ -24,3 +24,16 @@
 @media(prefers-reduced-motion:reduce){.iw-stride,#dribble{transition:none}}
 @media(min-width:831px) and (orientation:landscape) and (min-height:650px){#keys button{min-height:52px}}
 #club{min-height:36px;padding:5px 10px;color:var(--mint);font-variant-numeric:tabular-nums}#club.warn{color:#ffda87}#profile{width:min(94%,410px);color:#f6fbff;background:#10243a;border:1px solid var(--line);border-radius:18px;padding:20px}#profile::backdrop{background:#031027bc}#profile p{margin:14px 0}#profile button{background:var(--mint);color:#11243a;width:100%}#profile small{color:#afcbe4}@media(max-width:680px){header{flex-wrap:wrap}header small{display:none}#club{font-size:13px}}
+#pressure:not([hidden]){display:flex;align-items:center;gap:7px;flex:1;max-width:260px;min-width:45px;font-size:12px;font-weight:700;color:var(--mint);white-space:nowrap}
+#pressure i{flex:1;height:8px;border-radius:8px;background:#061a2b;overflow:hidden}
+#pressure i:after{content:'';display:block;height:100%;background:currentColor;transform-origin:left;transform:scaleX(var(--fill,0));border-radius:inherit}
+#pressure[data-phase=warning]{color:#ffcc5a}
+#pressure[data-phase=charge],#pressure[data-phase=stolen]{color:#ff8179}
+#figures .charging{transition-timing-function:cubic-bezier(.5,.05,.7,1)}
+@media(prefers-reduced-motion:no-preference){
+.warning .iw-stick{animation:callStick .7s ease-in-out 2}
+.warning .alert{animation:warnPulse .7s ease-in-out 2;transform-origin:0 0}
+@keyframes callStick{50%{transform:rotate(-46deg)}}
+@keyframes warnPulse{50%{transform:scale(1.12)}}
+}
+@media(max-width:520px){#pressure span{display:none}}

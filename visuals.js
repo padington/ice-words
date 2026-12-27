@@ -336,5 +336,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {glide,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

@@ -23,11 +23,14 @@ function makeRush(n,total) {
   return frames;
 }
 
-function markForward(rush, turn, id, player, stealing = false) {
+function markForward(rush, turn, id, player, phase = 'guard') {
   const [x,y] = rush[turn][id];
   const side = rush.markers[id];
-  const rx = Math.min(638, x + (stealing ? 51 : 12));
-  const ry = stealing ? Math.max(77, Math.min(249, y - side * 100)) : 163 - side * 86;
+  // Meet blade to blade, then carry the puck back into the open lane.
+  const contact = phase === 'contact';
+  const carry = phase === 'carry';
+  const rx = Math.min(646, x + (contact ? 72 : carry ? 48 : 12));
+  const ry = contact ? y : carry ? Math.max(82, Math.min(246, y - side * 105)) : 164 - side * 82;
   player('red-' + id, rx, ry, 'red', String(id + 5));
   return [rx - 36, ry + 4];
 }

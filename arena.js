@@ -124,21 +124,63 @@ function deal(size){
 }
 // Only live passing rounds have an inactivity clock. A turnover never
 // consumes a word or changes the route of the next pass.
-let idleTimer, stolen=false, returnUntil=0, previousStatus='';
+let pressureFrame, challenger, stolen=false, returnUntil=0, previousStatus='';
+const meter=$('pressure');
+function stopPressure(){
+  cancelAnimationFrame(pressureFrame);
+  meter.hidden=true;
+  if(!challenger)return;
+  const {id,red}=challenger;
+  red.classList.remove('warning','charging');
+  red.style.transitionDuration='';
+  red.querySelector('.alert')?.remove();
+  if(!stolen)markForward(rush,step,id,player);
+  challenger=null;
+}
 function watchPossession(){
-  clearTimeout(idleTimer);
+  stopPressure();
   if(!rush || demo)return;
-  idleTimer=setTimeout(()=>{
-    const id=passes.carriers[total][step];
-    visuals.clearStride();
-    puck(...markForward(rush,step,id,player,true));
+  const id=passes.carriers[total][step], red=actors['red-'+id];
+  const startTime=performance.now();
+  meter.hidden=false;
+  meter.dataset.phase='guard';
+  meter.firstElementChild.textContent='До отбора';
+  function update(){
+    const elapsed=performance.now()-startTime;
+    meter.lastElementChild.style.setProperty('--fill',Math.min(1,elapsed/5000));
+    if(elapsed>=2300 && !challenger){
+      challenger={id,red};
+      meter.dataset.phase='warning';
+      meter.firstElementChild.textContent='Опасность!';
+      red.classList.add('warning');
+      red.insertAdjacentHTML('beforeend','<g class="alert"><ellipse cx="0" cy="3" rx="34" ry="11" fill="none" stroke="#ff452d" stroke-width="4"/><circle cx="32" cy="-56" r="14" fill="#cf2437" stroke="white" stroke-width="3"/><path d="M32 -63v8m0 6v.2" stroke="white" stroke-width="5" stroke-linecap="round"/></g>');
+    }
+    if(elapsed>=3700 && meter.dataset.phase==='warning'){
+      meter.dataset.phase='charge';
+      meter.firstElementChild.textContent='Отбор!';
+      visuals.clearStride();
+      red.classList.replace('warning','charging');
+      red.style.transitionDuration='1300ms';
+      markForward(rush,step,id,player,'contact');
+      visuals.glide(red,640);visuals.glide(red,640,640,-1);
+    }
+    if(elapsed<5000){pressureFrame=requestAnimationFrame(update);return}
     stolen=true;
+    meter.dataset.phase='stolen';
+    meter.firstElementChild.textContent='У соперника';
+    red.classList.remove('charging');
+    red.querySelector('.alert')?.remove();
+    red.style.transitionDuration=$('disk').style.transitionDuration='520ms';
+    puck(...markForward(rush,step,id,player,'carry'));
+    visuals.glide(red,520);
     previousStatus=$('status').textContent;
     $('status').textContent='Перехват!';
     $('feedback').textContent='Набери верную букву, чтобы вернуть шайбу.';
-  },5000);
+  }
+  update();
 }
 function recoverPuck(){
+  stopPressure();
   const id=passes.carriers[total][step];
   const [x,y]=rush[step][id];
   markForward(rush,step,id,player);
@@ -150,7 +192,7 @@ function recoverPuck(){
   $('feedback').textContent='Шайба у нас!';
 }
 function start(m=mode,preview=false,fresh=false){
-  clearTimeout(idleTimer);stolen=false;returnUntil=0;
+  stopPressure();stolen=false;returnUntil=0;
   visuals.reset();Rewards.reset();scoring=Scoring.create();points=0;
   $('challenge').hidden=false;$('breakdown').replaceChildren();
   $('points').textContent=preview?'Показ':'★ 0';
@@ -208,7 +250,7 @@ function auto(){
   if(typed.length<a.length&&!(mode===4&&typed.endsWith(' ')))move(185,auto);
 }
 function advance(complete){
-  clearTimeout(idleTimer);
+  stopPressure();
   busy=true;step++;
   let power;
   if(demo)power=[.28,.62,.94][(step-1)%3];
