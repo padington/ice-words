@@ -56,8 +56,15 @@
       title.textContent=name;
       $('shopCatalog').hidden=true;
       $('shopShelf').hidden=false;
-      $('shopBadge').replaceChildren(tile.firstElementChild.cloneNode(true));
-      $('shopNote').textContent=`В планах: ${note.toLowerCase()}.`;
+      const current=Equipment.levelFor(playedGames());
+      $('shopNote').textContent=note+'. Ваш уровень: '+current+'. Предпросмотр · цены и уровни предварительные, покупка пока недоступна.';
+      $('collection').replaceChildren(...Collection.items[id].map(item=>{
+        const card=document.createElement('article');
+        const locked=item.level>current;
+        card.innerHTML=`<img alt=""><strong>${item.name}</strong><small>${locked?'🔒 ':''}${Collection.terms(item)}</small>`;
+        card.querySelector('img').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art);
+        return card;
+      }));
       $('shopBack').onclick=()=>{
         title.textContent=building;
         $('shopShelf').hidden=true;

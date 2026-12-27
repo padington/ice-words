@@ -50,6 +50,13 @@
       });
     });
   }
+  const products=new Set(entries.filter(e=>Object.values(Equipment.stock).some(s=>s.label===e.group)));
+  for(const item of Object.values(Collection.items).flat()){
+    add(item.label,item.name,image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art)),null);
+    const entry=entries.at(-1);
+    entry.caption=Collection.terms(item)+' · предварительно';
+    products.add(entry);
+  }
   for(const b of document.querySelectorAll('[data-scene]')){
     add('Движения',b.textContent,icon('▷'),()=>b.click(),b.dataset.scene);
   }
@@ -78,7 +85,7 @@
     });
   }
   function open(item){
-    $('assetName').textContent=item.name;$('assetGroup').textContent=item.group;
+    $('assetName').textContent=item.name;$('assetGroup').textContent=[item.group,item.caption].filter(Boolean).join(' · ');
     $('large').replaceChildren();item.draw($('large'),true);
     $('tryAsset').hidden=!item.run;
     $('tryAsset').textContent=item.group==='Движения'?'Проиграть →':'На лёд →';
@@ -87,7 +94,7 @@
   }
   function render(){
     const query=$('search').value.trim().toLowerCase(),group=$('filter').value;
-    const matches=entries.filter(e=>(!group||group===e.group)&&`${e.group} ${e.name} ${e.keywords}`.toLowerCase().includes(query));
+    const matches=entries.filter(e=>(!group||group===e.group||(group==='shop'&&products.has(e)))&&`${e.group} ${e.name} ${e.keywords}`.toLowerCase().includes(query));
     $('countAssets').textContent=`${matches.length} из ${entries.length}`;
     $('empty').hidden=!!matches.length;
     $('tiles').replaceChildren(...matches.map(item=>{
@@ -97,9 +104,11 @@
     }));
   }
   $('filter').add(new Option('Все категории',''));
+  $('filter').add(new Option('Магазин · все товары','shop'));
   for(const group of new Set(entries.map(e=>e.group)))$('filter').add(new Option(group,group));
   $('detail').onclose=()=>$('large').replaceChildren();
   $('search').oninput=$('filter').onchange=render;
   $('library').onclick=()=>showLibrary(true);$('motions').onclick=()=>showLibrary(false);
-  if(location.hash==='#assets')showLibrary(true);
+  if(location.hash==='#shop')$('filter').value='shop';
+  if(['#assets','#shop'].includes(location.hash))showLibrary(true);
 })();
