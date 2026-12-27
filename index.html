@@ -1,6 +1,6 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Север · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=7"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Север · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=7"><link rel="stylesheet" href="shop.css?v=1"></head>
 <body><main>
-<header><strong>❄ СЕВЕР <small> / 02</small></strong><button id="club">Клуб</button><div id="points" aria-live="polite">★ 0</div><a href="season.html?v=6">Сезон 1 ↗</a></header>
+<header><strong>❄ СЕВЕР <small> / 02</small></strong><button id="club">Клуб</button><button data-shop>Магазин</button><div id="points" aria-live="polite">★ 0</div><a href="season.html?v=6">Сезон 1 ↗</a></header>
 <nav id="modes" aria-label="Уровни"></nav>
 <div class="grid"><section>
 <div class="line"><h1 id="title"></h1><button id="preview">▷ Показать</button></div>
@@ -21,8 +21,13 @@
 <p id="explain"></p></section>
 <article><div id="challenge"><div id="prompt"><div class="line"><b id="action"></b><span id="number"></span></div>
 <h2 id="question"></h2><div class="line"><div id="answer"></div><button id="help">Подсказка</button></div>
-<p role="status" id="feedback"></p></div><div id="keys"></div></div><div id="summary" hidden><h2 id="result"></h2><p id="report"></p><div id="breakdown"></div><button id="repeat">Ещё раз</button> <button id="next">Дальше →</button></div></article></div>
-</main><dialog id="profile"><h2>Мой клуб · Сезон 2</h2>
+<p role="status" id="feedback"></p></div><div id="keys"></div></div><div id="summary" hidden><h2 id="result"></h2><p id="report"></p><div id="breakdown"></div><button id="repeat">Ещё раз</button> <button id="next">Дальше →</button> <button data-shop>Магазин</button></div></article></div>
+</main><dialog id="profile"><div id="clubInfo"><h2>Мой клуб · Сезон 2</h2>
 <p class="line">Всего звёзд <b id="clubStars"></b></p><p class="line">Матчей сыграно <b id="games"></b></p>
 <p class="line">Рекорд в этой тренировке <b id="best"></b></p><small id="bestLabel"></small>
-<p id="saveStatus"></p><form method="dialog"><button>На лёд</button></form></dialog><script src="topics.js?v=6"></script><script src="passes.js?v=9"></script><script src="solo.js?v=6"></script><script src="goalie.js?v=6"></script><script src="visuals.js?v=9"></script><script src="scoring.js?v=6"></script><script src="rewards.js?v=2"></script><script src="arena.js?v=94"></script></body></html>
+<p id="saveStatus"></p><button data-shop>Магазин клуба</button><form method="dialog"><button>На лёд</button></form></div>
+<div id="shop" hidden>
+  <div class="line"><h2 id="shopTitle" tabindex="-1">Магазин клуба</h2><form method="dialog"><button>На лёд</button></form></div>
+  <div id="shopCatalog"><p>Загляни в любой раздел. Первые товары появятся позже.</p><div id="shopGrid"></div></div>
+  <div id="shopShelf" hidden><div id="shopBadge"></div><b>Пока пусто</b><p id="shopNote"></p><button id="shopBack">← Все разделы</button></div>
+</div></dialog><script src="topics.js?v=6"></script><script src="passes.js?v=9"></script><script src="solo.js?v=6"></script><script src="goalie.js?v=6"></script><script src="visuals.js?v=9"></script><script src="scoring.js?v=7"></script><script src="rewards.js?v=2"></script><script src="arena.js?v=94"></script><script src="shop.js?v=1"></script></body></html>

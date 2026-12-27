@@ -54,3 +54,15 @@ test('restores score, mistakes and help without counting time outside the game',
   assert.equal(stats.activeMs,1500);assert.equal(stats.clean,1);
   assert.equal(stats.independent,1);assert.equal(stats.answers,2);
 });
+test('club visit excludes only the time overlapping the current prompt',()=>{
+  let now=0;
+  const window={};
+  runInNewContext(source,{window,performance:{now:()=>now}});
+  const score=window.Scoring.create();
+  score.begin('it'); now=500; score.key(true);
+  now=11000; score.excludeBreak(1000,now); now+=500; score.key(true);score.finish();
+  assert.equal(score.summary().activeMs,1500);
+  now=13000; score.begin('I'); now=18000; score.excludeBreak(12000,now);
+  now+=500; score.key(true);score.finish();
+  assert.equal(score.summary().activeMs,2000);
+});

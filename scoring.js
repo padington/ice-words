@@ -56,7 +56,12 @@
       return { ...last };
     }
 
-    return { begin, key, snapshot(){return {stats:{...stats},round:round?{...round,previous:0}:null}}, hint() { if (round) round.helped = true; }, finish,
+    return { begin, key,
+      excludeBreak(start,end) {
+        // A new prompt may have appeared while the club was open.
+        if(round) round.previous+=end-Math.max(start,round.previous);
+      },
+      snapshot(){return {stats:{...stats},round:round?{...round,previous:0}:null}}, hint() { if (round) round.helped = true; }, finish,
       summary() {
         // The round clock runs only between prompts and their final keystrokes.
         const limit = 3 * stats.answers + 2 * stats.letters;

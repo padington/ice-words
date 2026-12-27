@@ -52,7 +52,21 @@ function saveMatch(next=false){
   }catch{storageProblem='Не удалось сохранить. Проверь свободное место и настройки браузера.'}
   if(next||storageProblem)showClub();
 }
-$('club').onclick=()=>{showClub();$('profile').showModal()};
+let clubOpenedAt=0;
+function openClub(){
+  if($('profile').open)return;
+  clubOpenedAt=performance.now();
+  stopPressure();
+  showClub();$('profile').showModal();
+}
+$('club').onclick=openClub;
+$('profile').addEventListener('close',()=>{
+  if($('profile').open)return;
+  const now=performance.now();
+  scoring.excludeBreak(clubOpenedAt,now);
+  wordStart+=now-Math.max(wordStart,clubOpenedAt);
+  if(!busy&&!stolen)watchPossession();
+});
 function move(ms,fn){timers.push(setTimeout(fn,ms))}
 function place(node,x,y){node.style.transform=`translate(${x}px,${y}px)`}
 function puck(x,y){place($('disk'),x,y)}
@@ -139,7 +153,7 @@ function stopPressure(){
 }
 function watchPossession(){
   stopPressure();
-  if(!rush || demo)return;
+  if(!rush || demo || $('profile').open)return;
   const id=passes.carriers[total][step], red=actors['red-'+id];
   const startTime=performance.now();
   meter.hidden=false;

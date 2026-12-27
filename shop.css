@@ -1,0 +1,21 @@
+header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
+#profile [data-shop]{background:#243f5b;color:#ffe09a;margin-bottom:10px}
+#profile:has(#shop:not([hidden])){width:min(94%,810px);max-height:92vh;max-height:92dvh;overscroll-behavior:contain;padding:clamp(12px,3vw,24px);background:radial-gradient(ellipse at top right,#214862,transparent 65%),#10243a}
+#shopTitle{margin:0;outline:none}
+#shop form{flex:none}
+#shop p{color:#c0d8ef;line-height:1.4}
+#shopGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#shopGrid button{display:grid;justify-items:center;align-items:center;gap:6px;padding:12px 4px;background:linear-gradient(145deg,#244764,#172f4b);color:#f7fbff;line-height:1.15}
+#shopGrid button:is(:hover,:focus-visible){border-color:var(--mint);background:#28516a}
+#shopGrid button:active{background:#316882}
+#shop svg{width:42px;height:42px;fill:none;stroke:var(--mint);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#shopGrid button:nth-child(n+7) svg{stroke:#93cdff}
+#shopGrid button:last-child svg{stroke:#ffdc84}
+#shopGrid small{font-size:12px;align-self:end;color:#c1ddf5;font-weight:500}
+#shopShelf{text-align:center;padding:32px 0}
+#shopBadge svg{width:84px;height:84px;margin-bottom:16px}
+#shopShelf b{display:block;font-size:22px;color:white}
+#shopBack{max-width:250px}
+@media(max-width:680px){#shopGrid{grid-template-columns:repeat(3,minmax(0,1fr))}header [data-shop]{font-size:13px;padding:5px 8px}}
+@media(max-width:520px){#shopGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#shopGrid button{font-size:14px}#shopTitle{font-size:19px}}
+@media(max-height:650px){#shopGrid button{padding:7px 3px}#shopGrid svg{width:32px;height:32px}}
