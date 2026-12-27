@@ -14,6 +14,12 @@
   function init() {
     const ice = id('ice');
     if (fx?.parentNode === ice) return;
+    const puckBlade = group();
+    puckBlade.id = 'iw-puck-blade';
+    puckBlade.style.transformOrigin = '-36px -22px';
+    const dribble = id('dribble');
+    puckBlade.append(...dribble.children);
+    dribble.append(puckBlade);
     ice.querySelector('defs').insertAdjacentHTML('beforeend', [
       `<radialGradient id="iw-beacon"><stop stop-color="#fff6b2"/><stop offset=".25" stop-color="#ff3528"/><stop offset="1" stop-color="#ff002e" stop-opacity="0"/></radialGradient>`,
       gradient('blue','234294 227bf2 47c5ff 1364df 102c86'),
@@ -90,7 +96,7 @@
       <g transform="scale(${sign} 1)" stroke="#102440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="${blue?'#1676ea':'#f74235'}">
       <g class="iw-spray" opacity="0" fill="white" stroke="none"><path d="M-14 2L-63 -5L-42 1L-72 5Z"/><circle cx="-40" cy="-8" r="2"/><circle cx="-53" cy="-11" r="3"/></g>
       <g class="iw-body">
-      <g class="iw-foot" style="transform-origin:-8px -21px">${leg(-17,-1)}</g>${leg(12,2)}
+      <g class="iw-foot" style="transform-origin:-8px -21px">${leg(-17,-1)}</g><g class="iw-lead" style="transform-origin:9px -21px">${leg(12,2)}</g>
       <path d="M-16 -27H13L20 -17L6 -13L0 -20L-6 -14L-21 -18Z" fill="url(#iw-ink)"/>
       ${keeper?pad(-12)+pad(12):''}
       <g class="iw-core" style="transform-origin:0px -18px">
@@ -127,10 +133,11 @@
   function turn(g,joint,angles,duration,delay=0) {
     animate(g?.querySelector('.iw-'+joint),angles.map(angle=>({transform:`rotate(${angle}deg)`})),duration,delay);
   }
-  function glide(g,ms) {
-    turn(g,'foot',[0,33,-5,0],ms);
-    turn(g,'core',[0,12,5,0],ms);
-    animate(g?.querySelector('.iw-spray'),{opacity:[0,1,.6,0],transform:['translateX(0)','translateX(-20px)']},ms);
+  function glide(g,ms,delay=0,side=1) {
+    turn(g,'foot',side===1?[0,34,6,0]:[0,5,23,0],ms,delay);
+    turn(g,'lead',side===1?[0,-9,16,0]:[0,19,-8,0],ms,delay);
+    turn(g,'core',[0,12,5,0],ms,delay);
+    animate(g?.querySelector('.iw-spray'),{opacity:[0,1,.6,0],transform:['translateX(0)','translateX(-20px)']},ms,delay);
   }
   function swing(g,release,power,shot) {
     const strength = (shot?1:.63)*(.72+.28*power);
@@ -143,14 +150,38 @@
       })),ms,delay);
     }
   }
-  const carriers={3:'010',4:'0121',5:'01232',7:'0120313'};
+  function active(mode,step,total,actors) {
+    return mode===5?actors.keeper:mode===4?actors.solo:actors['blue-'+window.passes.carriers[total][step]];
+  }
+  let slip;
+  function fall({mode,step,total,actors}) {
+    const g = active(mode,step,total,actors);
+    if (!g || reduced() || slip?.playState==='running') return;
+    const body = g.querySelector('.iw-body');
+    // Keep the skates on the ice and the helmet inside the left boards.
+    const side = new DOMMatrix(g.style.transform).m41<88 ? 1 : -1;
+    slip = animate(body,[
+      {transform:'translate(0,0) rotate(0deg)',offset:0},
+      {transform:'translate(4px,2px) rotate('+(-side*9)+'deg)',offset:.12},
+      {transform:'translate(9px,-8px) rotate('+(side*78)+'deg)',offset:.39},
+      {transform:'translate(13px,-8px) rotate('+(side*74)+'deg)',offset:.56},
+      {transform:'translate(3px,0) rotate('+(-side*5)+'deg)',offset:.9},
+      {transform:'translate(0,0) rotate(0deg)',offset:1}
+    ],620);
+    animate(g.querySelector('.iw-spray'),{opacity:[0,1,.7,0],transform:['translateX(0)','translateX(-22px)']},340,75);
+  }
+  function dribbleTurn(g,angle,ms) {
+    const frames = [0,angle,-angle*.25,0].map(a=>({transform:'rotate('+a+'deg)'}));
+    animate(g.querySelector('.iw-stick'),frames,ms);
+    animate(id('iw-puck-blade'),frames,ms);
+  }
   function clearStride(){
     for(const el of document.querySelectorAll('.iw-stride,#dribble'))el.style.transform='';
   }
   function letter({mode,step,total,actors,order,fraction,count}){
     if(reduced())return;
     const defending=mode===5;
-    const g=defending?actors.keeper:mode===4?actors.solo:actors['blue-'+carriers[total][step]];
+    const g=active(mode,step,total,actors);
     if(!g)return;
     const side=count%2?1:-1;
     const shooting=step===total-1;
@@ -159,12 +190,14 @@
     const offset=`translate(${dx}px,${dy}px)`;
     g.querySelector('.iw-stride').style.transform=offset;
     if(!defending)id('dribble').style.transform=offset;
-    glide(g,250);
+    glide(g,250,0,side);
     if(defending)turn(g,'mitt',[0,-36,-10,0],280);
-    else turn(g,'stick',[0,side*(shooting?35:24),-side*8,0],280);
+    else dribbleTurn(g,side*(shooting?19:14),240);
   }
   function action({mode,step,total,power=.5,actors,flight=Math.round(460-240*power)}) {
     clearStride();
+    slip?.cancel();
+    for (const a of id('iw-puck-blade').getAnimations()) a.cancel();
     team = actors;
     if (!step || reduced()) return;
     const shot = step===total;
@@ -178,17 +211,18 @@
       return;
     }
     if (mode===4) {
-      glide(actors.solo,shot?250:380);
+      actors.solo.style.transitionDuration = flight+'ms';
+      glide(actors.solo,shot?240:flight,0,step%2?1:-1);
       if (shot) swing(actors.solo,420,power,true);
-      else turn(actors.solo,'stick',[0,15,-12,0],380);
+      else dribbleTurn(actors.solo,step%2?13:-13,flight);
     } else {
       // Same receiver sequence as passes.js, indexed by number of answers.
-      const order = carriers[total];
+      const order = window.passes.carriers[total];
       const at = t => actors['blue-'+order?.[t]];
       const sender = at(step-1);
       swing(sender,shot?155:95,power,shot);
       if (!shot) {
-        for (const [key,g] of Object.entries(actors)) if (key.startsWith('blue-') && g!==sender) glide(g,380);
+        for (const [key,g] of Object.entries(actors)) if (key.startsWith('blue-') && g!==sender) glide(g,Math.min(390,flight),95,step%2?1:-1);
         const receiver = at(step);
         turn(receiver,'stick',[0,-17,0,10+power*12,0],280,95+flight-140);
         turn(receiver,'core',[0,-9,0],185,95+flight-20);
@@ -246,5 +280,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {init,reset,player,action,goal,save,letter,clearStride};
+  window.visuals = {init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-let scoring, flight=380, points=0, wordStart=0;
+let scoring, rush, flight=380, points=0, wordStart=0;
 const modes = [
   ['2 паса','Двойка',2,3,passes],['3 паса','Тройка',3,4,passes],
   ['4 паса','Четвёрка',4,5,passes],['6 пасов','Длинная комбинация',4,7,passes],
@@ -23,7 +23,7 @@ function player(id,x,y,kind='blue',label=''){
 for(const x of [146,650])for(const y of [80,200])$('dots').innerHTML+=`<g opacity=".55" stroke="#e37480"><circle cx="${x}" cy="${y}" r="42" fill="none" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6" fill="#e37480"/></g>`;
 function draw(){
   $('layer').replaceChildren();
-  modes[mode][4]({step,total,flight,n:modes[mode][2],order,player,puck,move,layer:$('layer')});
+  modes[mode][4]({step,total,flight,rush,n:modes[mode][2],order,player,puck,move,layer:$('layer')});
   $('progress').innerHTML=Array.from({length:total},(_,i)=>`<i class="${i<step?'hit':i===step?'current':''}"></i>`).join('');
   $('count').textContent=mode===5?`Сейвы: ${step}/5`:mode===4?`Шаги: ${step}/${total}`:`Пасы: ${Math.min(step,total-1)}/${total-1}`;
   $('status').textContent=step===total?(mode===5?'Ворота на замке!':'Бросок!'):mode===5?['Верхний угол','По центру','Нижний угол'][order[step]]:step===total-1?'Бросок по воротам':mode===4?'Выход к воротам':`Пас № ${step+1}`;
@@ -85,6 +85,7 @@ function start(m=mode,preview=false){
   timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
   mode=m;demo=preview;busy=demo;current=step=0;typed='';misses.clear();
   const [,title,n,size]=modes[m];
+  rush=m<4?makeRush(n,size):null;
   queue=deal(size);
   total=m===4?queue.reduce((sum,t)=>sum+t[1].split(' ').length,0):size;
   order=queue.map((t,i)=>(t[1].length+i)%3);
@@ -180,7 +181,7 @@ function type(c){
   const ok=a[typed.length]===c.toLowerCase(), key=$(c===' '?'space':'key'+c.toUpperCase());
   scoring.key(ok);
   if(key){key.classList.add(ok?'flash':'bad');setTimeout(()=>key.classList.remove('flash','bad'),160)}
-  if(!ok){misses.add(current);$('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
+  if(!ok){visuals.fall({mode,step,total,actors});misses.add(current);$('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
   typed+=c.toLowerCase();renderAnswer();$('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Верно!';
   respond();
 }

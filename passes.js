@@ -1,25 +1,42 @@
-window.passes = function ({ step, total, flight, n, player, puck, move, layer }) {
-  // Receiver order, including the initial puck carrier. Lane coordinates are
-  // the positions at the opening face-off; the whole formation advances.
-  const plays = {
-    2: { order: [0, 1, 0], lanes: [[145, 212], [284, 92]], advance: 174 },
-    3: { order: [0, 1, 2, 1], lanes: [[102, 155], [238, 88], [339, 222]], advance: 106 },
-    4: { order: [0, 1, 2, 3, 2], lanes: [[88, 212], [187, 94], [306, 221], [404, 89]], advance: 63 },
-    6: { order: [0, 1, 2, 0, 3, 1, 3], lanes: [[86, 159], [203, 86], [258, 229], [374, 146]], advance: 35 }
-  };
-  const { order, lanes, advance } = plays[total - 1];
+// Sample the entire play once. Each frame is ordered left to right, so
+// interpolating two frames preserves the safe horizontal gap between skaters.
+function makeRush(n,total) {
+  const random = (lo,hi) => lo+Math.random()*(hi-lo);
+  const flip = Math.random()<.5 ? -1 : 1;
+  const start = random(64,100), finish = random(574,609);
+  const waves = Array.from({length:n},(_,i)=>({
+    side:flip*(i%2?1:-1), phase:random(0,Math.PI*2), speed:random(1,2),
+    amplitude:random(20,38), lane:random(29,44)
+  }));
+  return Array.from({length:total},(_,t)=>{
+    const progress = t/(total-1);
+    const base = start+(finish-start-123*(n-1))*progress;
+    let x = base;
+    return waves.map(({side,phase,speed,amplitude,lane},i)=>{
+      if(i) x+=random(111,123);
+      const y=161+side*lane+amplitude*Math.sin(phase+t*speed);
+      return [Math.round(x),Math.round(Math.max(92,Math.min(233,y)))];
+    });
+  });
+}
+
+window.passes = function ({ step, total, flight, n, rush, player, puck, move, layer }) {
+  const order = passes.carriers[total];
   const shot = step === total;
   const turn = Math.min(step, total - 1);
   const owner = order[turn];
-  const skate = (id, t) => [lanes[id][0] + advance * t, lanes[id][1]];
+  const skate = (id, t) => rush[t][id];
   const blade = t => {
     const [x, y] = skate(order[t], t);
     return [x + 36, y + 4];
   };
 
-  for (let id = 0; id < n; id++) {
-    player(`blue-${id}`, ...skate(id, turn), 'blue', String(id + 1));
-  }
+  const skateTeam = () => {
+    for (let id = 0; id < n; id++) {
+      player(`blue-${id}`, ...skate(id, turn), 'blue', String(id + 1));
+    }
+  };
+  if (!step || shot) skateTeam();
   const [x, y] = blade(turn);
   player('goalie', 701, shot ? 112 : 166 + (y - 155) * 0.22, 'keeper');
 
@@ -49,6 +66,9 @@ window.passes = function ({ step, total, flight, n, player, puck, move, layer })
       release();
     });
   } else {
-    move(95, release);
+    // Start skating only when the blade releases the puck.
+    move(95, () => { skateTeam(); release(); });
   }
 };
+
+window.passes.carriers = {3:[0,1,0],4:[0,1,2,1],5:[0,1,2,3,2],7:[0,1,2,0,3,1,3]};
