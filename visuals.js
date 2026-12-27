@@ -88,43 +88,76 @@
     <path d="M-6 -13H4L6 -7Q15 -6 12 -2H-7Z" fill="url(#iw-ink)"/><path d="M1 -9L5 -10M2 -6L6 -7" stroke="white" stroke-width="1.5"/>
     <path d="M-8 -21Q-2 -26 7 -21L5 -10H-6Z" fill="url(#iw-snow)"/><path d="M-6 -16H5" stroke="currentColor" stroke-width="4"/></g>`;
   const pad = x => `<g transform="translate(${x} 0) rotate(${x>0?-9:10})"><rect x="-10" y="-25" width="20" height="29" rx="5" fill="url(#iw-snow)"/><path d="M-7 -19H7M-7 -13H7M-7 -2H7" stroke="#7190ac" stroke-width="1.5"/><path d="M-8 -12L0 -7L8 -12V-7L0 -3L-8 -7" fill="currentColor" stroke="none"/></g>`;
-  function player(g,kind,label) {
+  // Skins own only the artwork. Joint names, hierarchy and pivots belong to the rig.
+  const skins=new Map();
+  function setSkin(kind,paint) {
+    if (paint) skins.set(kind,paint); else skins.delete(kind);
+  }
+  function artwork(kind) {
     const blue = kind==='blue', keeper = kind==='keeper';
     const jersey = blue?'url(#iw-blue)':'url(#iw-red)';
-    const sign = blue?1:-1;
+    const base={
+      shirt: `<path d="M-10 -48Q-24 -48 -28 -33L-23 -23L-13 -25L-16 -19Q-2 -15 16 -20L15 -28L22 -23L29 -32Q24 -47 10 -48Z" fill="${jersey}"/>
+      <path d="M-22 -38Q-19 -43 -13 -43L0 -37L13 -43Q20 -42 23 -37M-14 -23Q0 -20 14 -24M-25 -30L-18 -33M19 -33L25 -30" stroke="white" stroke-width="3.5" fill="none"/>
+      <path d="M-16 -37L-12 -27L-14 -21M15 -37L13 -28" stroke="#09295f" opacity=".5" fill="none"/>
+      `,
+      face: `<path d="M-14 -3Q-11 -17 7 -13L16 -7V4Q16 16 4 16Q-9 15 -14 4Z" fill="url(#iw-skin)"/>
+      <path d="M4 10Q7 13 11 9" fill="none" stroke-width="1.7"/>
+      <path d="M-14 1Q-19 -15 -6 -15L-9 -19Q1 -17 5 -14L13 -15L15 -8L5 -10L-5 -6L-10 2Z" fill="#783e2b"/>
+      <path d="M1 0V2M11 0V2" stroke-width="3.5"/>
+      `,
+      helmet: `<path d="M-6 -5H18L17 4Q6 8 -4 4Z" fill="url(#iw-glass)"/><path d="M3 -2L0 2M10 -2L7 2" stroke="white" stroke-width="2"/>
+      <path d="M-18 0Q-20 -20 0 -20Q16 -20 18 -9L21 -5L-6 -4L-7 7Q-18 8 -18 0Z" fill="${jersey}"/>
+      <path d="M-14 -8Q-11 -16 1 -16" fill="none" stroke="white" stroke-width="3" opacity=".82"/><path d="M-5 -10H-1M4 -10H8"/>
+      <circle cx="-12" cy="0" r="3" fill="#9abbda"/><path d="M-9 4L-3 14L6 16" fill="none" stroke-width="3"/>
+      ${keeper?'<path d="M-5 -4L-2 10L5 16H14L19 5V-4ZM-4 2H18M-2 9H17M4 -4L7 15M12 -4V15" fill="none" stroke-width="2" stroke="#254562"/>':''}`,
+      stick: `<path d="M-14 -31L-20 -27M16 -26L16 -10" fill="none" stroke-width="12"/><path d="M-14 -31L-20 -27M16 -26L16 -10" fill="none" stroke="${jersey}" stroke-width="8"/><path d="M12 -18H20" stroke="white" stroke-width="3"/>
+      <path d="M-26 -32L19 -5" stroke-width="6" fill="none"/><path d="M-26 -33L19 -6" stroke="#ffc653" stroke-width="2.5"/>
+      `,
+      blade: `<path d="M19 -5L30 2Q38 5 47 -1" stroke-width="6" fill="none"/><path d="M19 -6L26 -2" stroke="#ffc653" stroke-width="2.5"/><path d="M31 1L45 -1" stroke="white" stroke-width="2"/>
+      `,
+      glove: `${glove(-20,-27)}`,
+      hand: `${keeper?'<rect x="10" y="-21" width="20" height="17" rx="5" fill="url(#iw-snow)"/><path d="M14 -16H26" stroke="currentColor" stroke-width="4"/>':glove(16,-9)}`,
+      legs: `<path d="M-16 -27H13L20 -17L6 -13L0 -20L-6 -14L-21 -18Z" fill="url(#iw-ink)"/>
+      ${keeper?pad(-12)+pad(12):''}
+      `,
+      foot: `${leg(-17,-1)}`,
+      lead: `${leg(12,2)}`,
+      mitt: `<path d="M18 -12Q13 -27 24 -22C32 -34 46 -22 42 -11Q35 3 18 -12" fill="url(#iw-snow)"/><path d="M25 -16Q31 -25 38 -17Q36 -6 26 -10Z" fill="#d68942"/><path d="M23 -9L33 -5" stroke="currentColor" stroke-width="4"/>`
+    };
+    return {...base,...skins.get(kind)?.({...base},kind)};
+  }
+  const joints={stride:null,body:'stride',foot:'body',lead:'body',core:'body',helmet:'core',
+    stick:'body',blade:'stick',glove:'stick',spray:'stride',snap:'stride',mitt:'body'};
+  function checkRig(g,kind) {
+    const issues=[];
+    for (const [name,parent] of Object.entries(joints)) {
+      if (name==='mitt' && kind!=='keeper') continue;
+      const nodes=g.querySelectorAll('.iw-'+name);
+      if (nodes.length!==1 || !nodes[0].childElementCount || (parent&&!nodes[0].closest('.iw-'+parent))) issues.push(name);
+    }
+    return issues;
+  }
+  function player(g,kind,label) {
+    const blue=kind==='blue',keeper=kind==='keeper',sign=blue?1:-1;
+    const art=artwork(kind);
     g.innerHTML = `<g class="iw-stride"><ellipse cx="-3" cy="4" rx="44" ry="12" fill="url(#iw-shadow)"/>
       <g transform="scale(${sign} 1)" stroke="#102440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="${blue?'#1676ea':'#f74235'}">
       <g class="iw-spray" opacity="0" fill="white" stroke="none"><path d="M-14 2L-63 -5L-42 1L-72 5Z"/><circle cx="-40" cy="-8" r="2"/><circle cx="-53" cy="-11" r="3"/></g>
       <g class="iw-snap" opacity="0" style="transform-origin:20px -6px"><path d="M20 -23L23 -12L35 -17L27 -6L38 0L26 1L23 11L17 1L6 6L12 -5L3 -12L15 -11Z" fill="#ffda31" stroke="#ff7825"/></g>
       <g class="iw-body">
-      <g class="iw-foot" style="transform-origin:-8px -21px">${leg(-17,-1)}</g><g class="iw-lead" style="transform-origin:9px -21px">${leg(12,2)}</g>
-      <path d="M-16 -27H13L20 -17L6 -13L0 -20L-6 -14L-21 -18Z" fill="url(#iw-ink)"/>
-      ${keeper?pad(-12)+pad(12):''}
-      <g class="iw-core" style="transform-origin:0px -18px">
-      <path d="M-10 -48Q-24 -48 -28 -33L-23 -23L-13 -25L-16 -19Q-2 -15 16 -20L15 -28L22 -23L29 -32Q24 -47 10 -48Z" fill="${jersey}"/>
-      <path d="M-22 -38Q-19 -43 -13 -43L0 -37L13 -43Q20 -42 23 -37M-14 -23Q0 -20 14 -24M-25 -30L-18 -33M19 -33L25 -30" stroke="white" stroke-width="3.5" fill="none"/>
-      <path d="M-16 -37L-12 -27L-14 -21M15 -37L13 -28" stroke="#09295f" opacity=".5" fill="none"/>
-      <text transform="scale(${sign} 1)" y="-24" text-anchor="middle" font-size="17" font-weight="1000" font-family="Arial,sans-serif" fill="white" paint-order="stroke" stroke-width="3"></text>
+      <g class="iw-foot" style="transform-origin:-8px -21px">${art.foot}</g><g class="iw-lead" style="transform-origin:9px -21px">${art.lead}</g>
+      ${art.legs}<g class="iw-core" style="transform-origin:0px -18px">
+      ${art.shirt}<text class="iw-number" transform="scale(${sign} 1)" y="-24" text-anchor="middle" font-size="17" font-weight="1000" font-family="Arial,sans-serif" fill="white" paint-order="stroke" stroke-width="3"></text>
       <g transform="translate(6 -55)">
-      <path d="M-14 -3Q-11 -17 7 -13L16 -7V4Q16 16 4 16Q-9 15 -14 4Z" fill="url(#iw-skin)"/>
-      <path d="M4 10Q7 13 11 9" fill="none" stroke-width="1.7"/>
-      <path d="M-14 1Q-19 -15 -6 -15L-9 -19Q1 -17 5 -14L13 -15L15 -8L5 -10L-5 -6L-10 2Z" fill="#783e2b"/>
-      <path d="M1 0V2M11 0V2" stroke-width="3.5"/>
-      <g class="iw-helmet" style="transform-origin:0px -7px">
-      <path d="M-6 -5H18L17 4Q6 8 -4 4Z" fill="url(#iw-glass)"/><path d="M3 -2L0 2M10 -2L7 2" stroke="white" stroke-width="2"/>
-      <path d="M-18 0Q-20 -20 0 -20Q16 -20 18 -9L21 -5L-6 -4L-7 7Q-18 8 -18 0Z" fill="${jersey}"/>
-      <path d="M-14 -8Q-11 -16 1 -16" fill="none" stroke="white" stroke-width="3" opacity=".82"/><path d="M-5 -10H-1M4 -10H8"/>
-      <circle cx="-12" cy="0" r="3" fill="#9abbda"/><path d="M-9 4L-3 14L6 16" fill="none" stroke-width="3"/>
-      ${keeper?'<path d="M-5 -4L-2 10L5 16H14L19 5V-4ZM-4 2H18M-2 9H17M4 -4L7 15M12 -4V15" fill="none" stroke-width="2" stroke="#254562"/>':''}</g></g>
+      ${art.face}<g class="iw-helmet" style="transform-origin:0px -7px">
+      ${art.helmet}</g></g>
       </g>
       <g class="iw-stick" style="transform-origin:0px -18px">
-      <path d="M-14 -31L-20 -27M16 -26L16 -10" fill="none" stroke-width="12"/><path d="M-14 -31L-20 -27M16 -26L16 -10" fill="none" stroke="${jersey}" stroke-width="8"/><path d="M12 -18H20" stroke="white" stroke-width="3"/>
-      <path d="M-26 -32L19 -5" stroke-width="6" fill="none"/><path d="M-26 -33L19 -6" stroke="#ffc653" stroke-width="2.5"/>
-      <g class="iw-blade" style="transform-origin:33px 0px"><path d="M19 -5L30 2Q38 5 47 -1" stroke-width="6" fill="none"/><path d="M19 -6L26 -2" stroke="#ffc653" stroke-width="2.5"/><path d="M31 1L45 -1" stroke="white" stroke-width="2"/>
-      </g><circle cx="-20" cy="-27" r="4" fill="url(#iw-skin)"/><g class="iw-glove" style="transform-origin:-20px -27px">${glove(-20,-27)}</g>${keeper?'<rect x="10" y="-21" width="20" height="17" rx="5" fill="url(#iw-snow)"/><path d="M14 -16H26" stroke="currentColor" stroke-width="4"/>':glove(16,-9)}</g>
-      ${keeper?'<g class="iw-mitt" style="transform-origin:20px -23px"><path d="M18 -12Q13 -27 24 -22C32 -34 46 -22 42 -11Q35 3 18 -12" fill="url(#iw-snow)"/><path d="M25 -16Q31 -25 38 -17Q36 -6 26 -10Z" fill="#d68942"/><path d="M23 -9L33 -5" stroke="currentColor" stroke-width="4"/></g>':''}
+      ${art.stick}<g class="iw-blade" style="transform-origin:33px 0px">${art.blade}</g><circle cx="-20" cy="-27" r="4" fill="url(#iw-skin)"/><g class="iw-glove" style="transform-origin:-20px -27px">${art.glove}</g>${art.hand}</g>
+      ${keeper?`<g class="iw-mitt" style="transform-origin:20px -23px">${art.mitt}</g>`:''}
       </g></g></g>`;
-    g.querySelector('text').textContent = label || '★';
+    g.querySelector('.iw-number').textContent = label || '★';
   }
 
   // Animate inner joints only: arena.js owns translation of each outer group.
@@ -137,6 +170,10 @@
   }
   function turn(g,joint,angles,duration,delay=0) {
     animate(g?.querySelector('.iw-'+joint),angles.map(angle=>({transform:`rotate(${angle}deg)`})),duration,delay);
+  }
+  function warn(red) {
+    red.classList.add('warning');
+    red.insertAdjacentHTML('beforeend','<g class="alert"><ellipse cx="0" cy="3" rx="34" ry="11" fill="none" stroke="#ff452d" stroke-width="4"/><circle cx="32" cy="-56" r="14" fill="#cf2437" stroke="white" stroke-width="3"/><path d="M32 -63v8m0 6v.2" stroke="white" stroke-width="5" stroke-linecap="round"/></g>');
   }
   function glide(g,ms,delay=0,side=1) {
     turn(g,'foot',side===1?[0,34,6,0]:[0,5,23,0],ms,delay);
@@ -176,11 +213,11 @@
     }
     return lastMishap=mishaps.pop();
   }
-  function fall({mode,step,total,actors}) {
+  function fall({mode,step,total,actors,mishap}) {
     const g=active(mode,step,total,actors);
     if (!g || reduced() || [...reactions].some(a=>a.playState==='running')) return;
     stopReaction();
-    const kind=nextMishap();
+    const kind=mishap ?? nextMishap();
     // Coordinates are local to the skater; the keeper is mirrored.
     const side = new DOMMatrix(g.style.transform).m41<88 ? 1 : -1;
     function play(part,frames,ms,delay=0) {
@@ -336,5 +373,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {glide,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {setSkin,checkRig,warn,glide,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

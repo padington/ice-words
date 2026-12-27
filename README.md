@@ -12,6 +12,8 @@
 
 ## Разработка
 
+[Мастерская движений](https://padington.github.io/ice-words/animations.html) · [Как заменить рисунок игрока](docs/ice-animations.md)
+
 Откройте `index.html` или выполните `python3 -m http.server 8000` в корне проекта. Сборка не нужна. GitHub Pages публикует корень `main`.
 
 - `arena.js`: управление, ход игры, показ, отрисовка фигурок, сохранение результатов.

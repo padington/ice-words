@@ -166,8 +166,7 @@ function watchPossession(){
       challenger={id,red};
       meter.dataset.phase='warning';
       meter.firstElementChild.textContent='Опасность!';
-      red.classList.add('warning');
-      red.insertAdjacentHTML('beforeend','<g class="alert"><ellipse cx="0" cy="3" rx="34" ry="11" fill="none" stroke="#ff452d" stroke-width="4"/><circle cx="32" cy="-56" r="14" fill="#cf2437" stroke="white" stroke-width="3"/><path d="M32 -63v8m0 6v.2" stroke="white" stroke-width="5" stroke-linecap="round"/></g>');
+      visuals.warn(red);
     }
     if(elapsed>=3700 && meter.dataset.phase==='warning'){
       meter.dataset.phase='charge';
@@ -296,16 +295,17 @@ function playAction(complete,power){
   const final=step===total;
   if(!complete&&!demo){busy=false;$('feedback').textContent='Следующее слово!';return}
   $('feedback').textContent=mode===5?'Лови!':final?'Бросок!':mode===4?'Ближе к воротам!':'Точный пас!';
+  const teamParty=final && mode<4 && Rewards.teamParty(queue);
   const impact=flight+(mode===5?95:mode===4?420:155);
   if(mode===5||final)move(impact,()=>{
     $('banner').textContent=mode===5?(final?'5 ИЗ 5!':'СЕЙВ!'):'ГОЛ!';
     if(mode===5)visuals.save();else visuals.goal();
     if(final){
       if(mode!==5)$('status').textContent='Шайба в воротах!';
-      Rewards.victory({mode,actors});
+      Rewards.victory({mode,actors,teamParty});
     }
   });
-  const wait=final?impact+1550:mode===5?impact+flight+300:flight+290;
+  const wait=final?impact+(teamParty?2450:1550):mode===5?impact+flight+300:flight+290;
   move(wait,()=>{
     $('banner').textContent='';
     if(final){finish();return}

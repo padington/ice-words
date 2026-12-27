@@ -18,7 +18,7 @@
   function play(el,frames,duration,delay=0,temporary=false) {
     if (!el) return;
     // A delayed salute must not override the initial save or swing.
-    const fill=el.matches('.iw-core,.iw-mitt')?'none':'backwards';
+    const fill=el.matches('.iw-core,.iw-mitt,.iw-stick,.iw-body')?'none':'backwards';
     const a=el.animate(frames,{duration,delay,fill});
     running.add(a);
     if (temporary) props.add(el);
@@ -86,7 +86,42 @@
     play(stars,[{opacity:1},{offset:.86,opacity:1},{opacity:0}],1430,0,true);
   }
 
-  function victory({mode,actors}) {
+  function teamParty(queue) {
+    return motion() && queue.reduce((n,[,answer])=>n+answer.trim().split(/\s+/).length,0)>5;
+  }
+
+  function huddle(actors,winners) {
+    // Move the inner skating groups, leaving the actual play coordinates intact.
+    const duration=2440;
+    play(byId('banner'),[{opacity:1},{offset:.31,opacity:1},{offset:.45,opacity:0},{opacity:0}],duration+100);
+    for (const [id,g] of Object.entries(actors)) {
+      if (id.startsWith('red-') || id==='goalie') {
+        play(g,[{opacity:1},{offset:.36,opacity:.16},{offset:.84,opacity:.16},{opacity:1}],duration);
+      }
+    }
+    winners.forEach((g,i)=>{
+      const pos=new DOMMatrix(g.style.transform);
+      const slot=i-(winners.length-1)/2;
+      const dx=400+slot*78-pos.m41, dy=222-Math.abs(slot)*9-pos.m42;
+      const glide=(p,lift=0)=>'translate('+dx*p+'px,'+(dy*p-lift)+'px)';
+      play(g.querySelector('.iw-stride'),[
+        {transform:glide(0)}, {offset:.22,transform:glide(0),easing:'ease-in-out'},
+        {offset:.49,transform:glide(1)}, {offset:.81,transform:glide(1),easing:'ease-in-out'},
+        {transform:glide(0)}
+      ],duration);
+      // Start only after visuals.goal has released the body and stick.
+      play(g.querySelector('.iw-body'),[
+        {transform:'none',easing:'ease-out'},
+        {offset:.24,transform:'translateY(-31px)',easing:'ease-in'},
+        {offset:.49,transform:'none',easing:'ease-out'},
+        {offset:.73,transform:'translateY(-19px)',easing:'ease-in'},
+        {transform:'none'}
+      ],750,1200);
+      play(g.querySelector('.iw-stick'),{transform:[0,-86,-62,-88,-68,0].map(a=>'rotate('+a+'deg)')},1010,970+i*32);
+    });
+  }
+
+  function victory({mode,actors,teamParty=false}) {
     const rink=byId('ice');
     if (!rink || !motion()) return;
     if (mode===5) {
@@ -119,11 +154,12 @@
       {offset:.32,opacity:1,transform:'scale(1) rotate(0deg)'},
       {offset:.82,opacity:1,transform:'scale(1.02) rotate(0deg)'},
       {offset:1,opacity:0,transform:'translateY(-10px) scale(.65) rotate(0deg)'}
-    ],1440,0,true);
+    ],teamParty?2320:1440,0,true);
     play(trophy.querySelector('.rw-wings'),{transform:['scaleX(.1)','scaleX(1.07)','scaleX(1)']},380,195);
     play(trophy.querySelector('.rw-glint'),{opacity:[0,1,.1,1,0]},720,305);
     // Salute in a wave; visuals.js owns the initial jump, stick and save.
     const winners=mode===5?[actors.keeper]:Object.keys(actors).filter(k=>k==='solo'||k.startsWith('blue-')).map(k=>actors[k]);
+    if (teamParty) huddle(actors,winners);
     winners.forEach((g,i)=>{
       const delay=(mode===5?305:675)+i*85;
       play(g?.querySelector('.iw-core'),{transform:['rotate(0)','rotate(-15deg)','rotate(8deg)','rotate(0)']},480,delay);
@@ -185,5 +221,5 @@
     }
     tick(start);
   }
-  window.Rewards={reset,gain,victory,tally};
+  window.Rewards={reset,gain,teamParty,victory,tally};
 })();

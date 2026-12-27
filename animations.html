@@ -1,0 +1,19 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Север · Каталог движений</title><link rel="stylesheet" href="arena.css?v=1">
+<style>
+main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,32px)}header{flex-wrap:wrap}header strong{font-size:17px}a{text-decoration:none}h1{font-size:clamp(23px,4vw,36px);margin:6px 0 16px}h2{font-size:14px;color:#a9c5dc;margin:19px 0 9px}p{margin:6px 0;color:#bdd7ec}#stage{position:sticky;top:0;background:#102740;padding:14px;border:1px solid #355977;border-radius:18px;z-index:4}#rink{position:relative}#ice{max-height:38vh;min-height:0}#bar,.controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap}#bar{margin-top:14px}#bar b{margin-right:auto}#info{font-size:14px}#check{font-size:13px;color:#99f4de}#check.bad{color:#ffc576}button,select{border:1px solid #42627e;border-radius:11px;font:600 15px system-ui;padding:9px 13px;background:#183651;color:#eef8ff;min-height:44px;cursor:pointer}button[aria-pressed=true],#replay{background:#99f4de;color:#0a2540}button:disabled,select:disabled{opacity:.5}#catalog{display:grid;grid-template-columns:repeat(2,1fr);gap:0 24px}#catalog section{display:block;background:none;border:none;padding:0}#catalog button{margin:0 5px 6px 0;text-align:left}.controls{margin-bottom:12px}label{font-size:14px}#skin{margin-left:4px}#loop{accent-color:#99f4de}#banner{font-size:clamp(16px,3vw,32px)}@media(max-width:690px){#catalog{grid-template-columns:1fr}#stage{padding:9px}#info{font-size:12px}button,select{font-size:13px;padding:7px}#bar{gap:4px}#bar b{flex-basis:100%}}
+</style>
+<main><header><strong>❄ СЕВЕР　/　МАСТЕРСКАЯ</strong><a href="index.html">На лёд ↗</a></header>
+<h1>Каталог движений</h1>
+<div class="controls"><label>Форма <select id="skin"><option value="base">Игровая</option><option value="alt">Пробная · Полярная ночь</option></select></label><span id="check" role="status"></span></div>
+<div id="stage"><div id="rink">
+<svg id="ice" viewBox="0 0 800 280" aria-label="Лёд для проверки движений">
+<defs><linearGradient id="snow" x2="0" y2="1"><stop stop-color="#b3d7f2"/><stop offset=".5" stop-color="#f2fcff"/><stop offset="1" stop-color="#bfdef7"/></linearGradient></defs>
+<rect x="4" y="6" width="792" height="269" rx="65" fill="url(#snow)" stroke="#72a3c4" stroke-width="8"/>
+<g fill="none" opacity=".48" stroke="#428ec6"><path stroke-width="7" d="M229 12V269M571 12V269"/><path stroke="#db5165" stroke-width="6" d="M400 12V269"/><circle cx="400" cy="140" r="67" stroke-width="4"/></g>
+<g id="dots"></g><g id="layer"></g><g id="figures"></g><g id="disk"><g id="dribble"><ellipse cy="5" rx="14" ry="7" fill="#081523"/><ellipse rx="14" ry="7" fill="#253650" stroke="#05172e" stroke-width="3"/></g></g>
+</svg><div id="banner"></div></div>
+<div id="bar"><b id="title"></b><select id="role" aria-label="Кто ошибся" hidden><option value="blue">Полевой</option><option value="keeper">Вратарь</option></select><label><input type="checkbox" id="loop"> По кругу</label><button id="replay">↻ Повторить</button></div>
+<p id="info"></p></div><div id="catalog"></div>
+<p>Это тренировочный просмотр. Очки и прогресс не меняются.</p></main>
+<script src="passes.js?v=1"></script><script src="solo.js?v=1"></script><script src="goalie.js?v=1"></script><script src="visuals.js?v=1"></script><script src="rewards.js?v=1"></script><script src="animations.js?v=1"></script></html>
