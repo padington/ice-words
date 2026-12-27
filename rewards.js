@@ -3,10 +3,9 @@
   const byId = id => document.getElementById(id);
   const motion = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && !!Element.prototype.animate;
   const running = new Set(), props = new Set();
-  let frame, board, pendingGain;
+  let frame, board;
 
   function reset() {
-    pendingGain=null;
     cancelAnimationFrame(frame);
     for (const a of running) a.cancel();
     running.clear();
@@ -30,36 +29,15 @@
   }
 
   function gain(points,total) {
-    const counter=byId('points'), source=byId('answer');
-    if (!counter) return;
-    pendingGain?.();
-    const show=()=>{counter.textContent=`★ ${total}`;pendingGain=null;};
-    if (!source || !motion()) return show();
-    const from=source.getBoundingClientRect(), to=counter.getBoundingClientRect();
-    if (to.bottom<0 || !from.width || !to.width) return show();
-    pendingGain=show;
-    const x=from.left+from.width*.5, y=from.top-12;
-    const dx=to.left+to.width*.5-x, dy=to.top+to.height*.5-y;
-    const bend=(dx>0?-1:1)*Math.min(58,Math.abs(dy)*.2);
-    // A brief trail follows the same arc, independent of both panels' layout.
-    for (let i=2;i>=0;i--) {
-      const star=document.createElement('div');
-      star.setAttribute('aria-hidden','true');
-      star.style.cssText=`position:fixed;top:${y}px;left:${x}px;pointer-events:none;user-select:none;z-index:10;white-space:nowrap;font:900 18px/1 system-ui;color:#ffdc72;`;
-      if (!i) star.style.cssText+='padding:6px 11px;border-radius:18px;background:#102b47;border:2px solid #ffd36a;box-shadow:0 2px 9px #16364c77';
-      star.textContent=i?'✦':`★ +${points}`;
-      document.body.append(star);
-      const path=[0,.17,.31,.47,.62,.76,.88,1].map(t=>{
-        const p=Math.max(0,(t-.17)/.83)**1.65;
-        const scale=i ? .95-i*.2 : t===0?.4:t===.17?1.12:1-.46*p;
-        return {offset:t,opacity:t===0||t===1?0:1,transform:`translate(-50%,-50%) translate(${dx*p+bend*Math.sin(p*Math.PI)}px,${dy*p}px) scale(${scale})`};
-      });
-      const flight=play(star,path,480,i*32,true);
-      if (!i) flight.addEventListener('finish',()=>{
-        if (pendingGain===show) show();
-      });
-    }
-    play(counter,{transform:['scale(1)','scale(1.24)','scale(.97)','scale(1)'],color:['#ffdb87','#fff','#99f4de','#ffdb87']},245,455);
+    const counter=byId('points'), award=byId('award');
+    counter.textContent='★ '+total;
+    if(!motion()) return;
+    const chip=document.createElement('b');
+    chip.textContent='+'+points;
+    award.replaceChildren(chip);
+    play(chip,[{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none',offset:.16},
+      {opacity:1,transform:'none',offset:.68},{opacity:0,transform:'translateX(18px)'}],900,0,true);
+    play(counter,{color:['#fff','#ffdb87'],transform:['scale(1.09)','none']},340);
   }
 
   function celebrateKeeper(rink,keeper) {
@@ -133,9 +111,8 @@
   }
 
   function tally(container,stats) {
-    pendingGain?.();
     const counter=byId('points');
-    counter.textContent='Раунд окончен';
+    counter.textContent='★ '+stats.total;
     cancelAnimationFrame(frame);
     if (!byId('rw-styles')) {
       const style=document.createElement('style');

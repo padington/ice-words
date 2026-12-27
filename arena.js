@@ -208,6 +208,7 @@ function recoverPuck(){
 function start(m=mode,preview=false,fresh=false){
   stopPressure();stolen=false;returnUntil=0;
   visuals.reset();Rewards.reset();scoring=Scoring.create();points=0;
+  $('railLabel').textContent=preview?'Без очков':'Очки за серию';
   $('challenge').hidden=false;$('breakdown').replaceChildren();
   $('points').textContent=preview?'Показ':'★ 0';
   timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
@@ -239,8 +240,9 @@ function ask(saved){
   if(!demo&&!saved?.score.round)scoring.begin(queue[current][1]);
   $('action').textContent=demo?'ПОКАЗ · БЕЗ ОЧКОВ':queue[current][2]?'ЗАМЕНИ МЕСТОИМЕНИЕМ':'НАПЕЧАТАЙ ПО-АНГЛИЙСКИ';
   $('number').textContent=`${current+1} / ${queue.length}`;
+  drawPicture(queue[current]);
   $('question').textContent=queue[current][0];$('feedback').textContent=demo?'Нажми «Играть», чтобы попробовать самому.':'Набирай по буквам — ход сработает сам.';
-  $('space').hidden=!queue[current][1].includes(' ');renderAnswer();
+  renderAnswer();
   if(saved&&(typed||step||misses.size))$('feedback').textContent='Продолжаем с места остановки!';
   saveMatch();
 }
@@ -313,6 +315,9 @@ function playAction(complete,power){
 function finish(){
   if(!demo)updateNav();
   $('challenge').hidden=true;
+  $('action').textContent=demo?'ПОКАЗ ЗАВЕРШЁН':'СЕРИЯ ЗАВЕРШЕНА';
+  $('number').textContent='';
+  $('railLabel').textContent=demo?'Без очков':'Итоги серии';
   $('summary').hidden=false;$('keys').hidden=true;$('help').disabled=true;
   $('result').textContent=mode===5?'Пять сейвов!':'Гол за «Север»!';
   $('report').textContent=demo?'Показ завершён. Теперь твоя очередь!':`Без ошибок и подсказок: ${queue.length-misses.size} из ${queue.length}`;
@@ -351,5 +356,10 @@ for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
   const div=document.createElement('div');for(const c of row){const key=document.createElement('button');key.textContent=c===' '?'Пробел':c;key.id=c===' '?'space':'key'+c;if(c===' ')key.className='space';key.onclick=()=>type(c);div.append(key)}$('keys').append(div);
 }
 document.addEventListener('keydown',e=>{if($('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic'))return;const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
+$('size').onclick=()=>{
+  const large=$('guide').classList.toggle('large');
+  $('size').setAttribute('aria-pressed',String(large));
+  $('size').textContent=large?'Уменьшить клавиши':'Увеличить клавиши';
+};
 visuals.init();
 start();

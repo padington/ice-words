@@ -1,28 +1,31 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Север · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=7"><link rel="stylesheet" href="shop.css?v=1"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Север · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=7"><link rel="stylesheet" href="shop.css?v=1"><link rel="stylesheet" href="layout.css"></head>
 <body><main>
-<header><strong>❄ СЕВЕР <small> / 02</small></strong><button id="club">Клуб</button><button data-shop>Магазин</button><div id="points" aria-live="polite">★ 0</div><a href="season.html?v=6">Сезон 1 ↗</a></header>
+<header><strong>❄ СЕВЕР</strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
 <nav id="modes" aria-label="Уровни"></nav>
 <div class="grid"><section>
-<div class="line"><h1 id="title"></h1><button id="preview">▷ Показать</button></div>
 <div class="arena">
-<div class="line score"><b id="status"></b><div id="pressure" hidden><span></span><i></i></div><span id="count"></span></div>
+<div class="line score"><h1 id="title"></h1><b id="status"></b><div id="pressure" hidden><span></span><i></i></div><span id="count"></span></div>
 <svg id="ice" viewBox="0 0 800 280" aria-label="Хоккейная площадка">
 <defs>
+<g id="puck" fill="#123351" stroke="#bfedff" stroke-width="3"><path d="M-40 -10v21a40 17 0 0 0 80 0v-21"/><ellipse cy="-10" rx="40" ry="17"/></g>
+<g id="helmet" fill="#2568af" stroke="#103451" stroke-width="5" stroke-linejoin="round"><path d="M-38 9Q-44-38 0-38Q35-38 41-5H12L5 29H-13L-22 10Z"/><path d="M15 1H38L30 29H8M-22-17H-5M-23-5H-8" fill="none"/></g>
+<g id="eraser" transform="rotate(-35)"><rect x="-40" y="-22" width="80" height="44" rx="7" fill="#ef6d80"/><path fill="#3472a3" d="M-10-22H17V22H-10Z"/></g>
 <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#acd5ed"/><stop offset=".34" stop-color="#effcff"/><stop offset="1" stop-color="#bee6fa"/></linearGradient>
 <linearGradient id="shine" x2=".2" y2="1"><stop stop-color="white" stop-opacity=".65"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
 <pattern id="mesh" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0L10 10M10 0L0 10" stroke="#739cb6"/></pattern>
 <pattern id="scratches" width="188" height="90" patternUnits="userSpaceOnUse"><path d="M0 80L188 22M19 90L103 57M8 30L80 0M25 20L90 0M102 34L178 88" stroke="white" stroke-opacity=".48" fill="none"/></pattern>
 </defs>
-<rect x="4" y="6" width="792" height="269" rx="65" fill="url(#snow)" stroke="#72a3c4" stroke-width="8"/><rect x="8" y="10" width="784" height="261" rx="62" fill="url(#scratches)" stroke="white" stroke-width="4"/>
+<rect x="4" y="6" width="792" height="269" rx="65" fill="url(#snow)" stroke="#72a3c4" stroke-width="8"/>
+<g id="print" aria-hidden="true" transform="translate(400 140) skewX(-7) scale(1 .81)"><use id="symbol"/><text id="picture" text-anchor="middle" y="30"></text></g>
+<rect x="8" y="10" width="784" height="261" rx="62" fill="url(#scratches)" stroke="white" stroke-width="4"/>
 <g fill="none" opacity=".65"><path stroke="#428ec6" stroke-width="7" d="M229 12V269M571 12V269"/><path stroke="#db5165" stroke-width="6" d="M400 12V269"/><circle cx="400" cy="140" r="67" stroke="#428ec6" stroke-width="4"/><circle cx="400" cy="140" r="6" fill="#428ec6"/><path stroke="#dd6b79" stroke-width="3" d="M70 12V269M730 12V269"/><path d="M730 95A45 45 0 0 0 730 185Z" fill="#6dcafe" stroke="#dd6b79"/></g>
 <g id="dots"></g><g id="layer"></g><g id="figures"></g><g id="disk"><g id="dribble"><ellipse cy="5" rx="14" ry="7" fill="#081523"/><ellipse rx="14" ry="7" fill="#253650" stroke="#05172e" stroke-width="3"/><ellipse rx="9" ry="4" fill="none" stroke="#99ffe2" stroke-width="1.5"/></g></g>
 </svg><div id="banner"></div><div id="progress"></div></div>
-<div class="line tools"><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button></div>
-<p id="explain"></p></section>
-<article><div id="challenge"><div id="prompt"><div class="line"><b id="action"></b><span id="number"></span></div>
+</section>
+<article><div id="rail"><b id="action"></b><span id="number"></span><span id="railLabel">Очки за серию</span><span id="award"></span><div id="points" aria-live="polite">★ 0</div></div><div id="challenge"><div id="prompt">
 <h2 id="question"></h2><div class="line"><div id="answer"></div><button id="help" aria-label="Подсказка: половина очков за ответ">Подсказка · ½ ★</button></div>
-<p role="status" id="feedback"></p></div><div id="keys"></div></div><div id="summary" hidden><h2 id="result"></h2><p id="report"></p><div id="breakdown"></div><button id="repeat">Ещё раз</button> <button id="next">Дальше →</button> <button data-shop>Магазин</button></div></article></div>
-</main><dialog id="profile"><div id="clubInfo"><h2>Мой клуб · Сезон 2</h2>
+<p role="status" id="feedback"></p></div><div id="guide"><div id="keys"></div><button id="size" aria-pressed="false">Увеличить клавиши</button></div></div><div id="summary" hidden><h2 id="result"></h2><p id="report"></p><div id="breakdown"></div><button id="repeat">Ещё раз</button> <button id="next">Дальше →</button> <button data-shop>Магазин</button></div></article></div>
+<footer><p id="explain"></p><a href="season.html?v=6">Сезон 1 ↗</a></footer></main><dialog id="profile"><div id="clubInfo"><h2>Мой клуб · Сезон 2</h2>
 <p class="line">Всего звёзд <b id="clubStars"></b></p><p class="line">Матчей сыграно <b id="games"></b></p>
 <p class="line">Рекорд в этой тренировке <b id="best"></b></p><small id="bestLabel"></small>
 <p id="saveStatus"></p><button data-shop>Магазин клуба</button><form method="dialog"><button>На лёд</button></form></div>
@@ -30,4 +33,4 @@
   <div class="line"><h2 id="shopTitle" tabindex="-1">Магазин клуба</h2><form method="dialog"><button>На лёд</button></form></div>
   <div id="shopCatalog"><p>Загляни в любой раздел. Первые товары появятся позже.</p><div id="shopGrid"></div></div>
   <div id="shopShelf" hidden><div id="shopBadge"></div><b>Пока пусто</b><p id="shopNote"></p><button id="shopBack">← Все разделы</button></div>
-</div></dialog><script src="topics.js?v=6"></script><script src="passes.js?v=9"></script><script src="solo.js?v=6"></script><script src="goalie.js?v=6"></script><script src="visuals.js?v=9"></script><script src="scoring.js?v=7"></script><script src="rewards.js?v=2"></script><script src="arena.js?v=94"></script><script src="shop.js?v=1"></script></body></html>
+</div></dialog><script src="topics.js?v=6"></script><script src="passes.js?v=9"></script><script src="solo.js?v=6"></script><script src="goalie.js?v=6"></script><script src="visuals.js?v=9"></script><script src="scoring.js?v=8"></script><script src="rewards.js?v=4"></script><script src="pictures.js"></script><script src="arena.js?v=95"></script><script src="shop.js?v=1"></script></body></html>

@@ -1,0 +1,85 @@
+body {background:radial-gradient(ellipse at 50% 10%,#173b54,transparent 72%),#071624}
+main {max-width:1280px;padding:14px 20px}
+header {margin-bottom:10px;flex-wrap:wrap}
+header strong {letter-spacing:.06em;margin-right:auto}
+header button,header #topic,header #club,header [data-shop] {min-height:36px;padding:6px 12px;font-size:14px}
+header #topic {flex:0 1 195px;width:195px;padding-right:28px}
+nav {margin:0 0 10px;gap:4px}
+nav button {min-height:34px;padding:4px;border-radius:8px;background:#0c2032;border-color:#29465d;color:#bdd6e9}
+main .grid {display:block}
+main section {display:block}
+main .arena {margin:0;padding:8px 12px;border-radius:18px 18px 0 0;border-bottom:none}
+.score {gap:16px;margin:0 6px 6px;min-height:24px}
+.score h1 {font-size:16px;margin:0;color:var(--mint)}
+#count {margin-left:auto;white-space:nowrap}
+#pressure:not([hidden]) {margin-left:auto}
+#ice {max-height:min(48dvh,440px,100dvh - 455px);min-height:0}
+#print {opacity:.44;mix-blend-mode:multiply;pointer-events:none}
+#picture {font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',system-ui;fill:#154e77;font-weight:bold}
+#progress {margin:8px 6px 0}
+#progress i {height:4px}
+main article {position:relative;border-radius:0 0 18px 18px;padding:0;background:#0d2235;overflow:hidden}
+#railLabel {margin-left:auto}
+#rail {display:flex;align-items:center;justify-content:end;gap:14px;height:38px;padding:0 22px;background:#142f45;font-size:14px;font-weight:600;color:#b3d0e4}
+#award {min-width:38px;text-align:right;color:var(--mint)}
+#award b {display:block;font-size:19px}
+#points {font-size:20px;min-width:64px;text-align:right}
+main #challenge:not([hidden]) {display:grid;grid-template-columns:1fr min(42%,392px);align-items:center;padding:10px 24px;gap:28px}
+#prompt {min-width:0}
+#action,#number {font-size:12px;letter-spacing:.08em;color:#93bad4}
+#question {margin:6px 0;font-size:clamp(24px,3vw,36px)}
+#answer {font-size:clamp(20px,2.5vw,32px)}
+#help {min-height:36px;font-size:14px;padding:7px 12px}
+#feedback {margin:5px 0 0;font-size:14px;line-height:18px;min-height:36px}
+#guide {text-align:center}
+#guide:has(#keys[hidden]) {display:none}
+#keys div {gap:4px;margin:3px 0}
+#keys button {min-height:0;height:28px;font-size:14px;padding:0;border-radius:6px;border-bottom-width:2px}
+#keys .space {font-size:12px;flex-basis:47%}
+#size {min-height:26px;padding:3px 12px;border:none;background:transparent;font-size:12px;color:#9dc6de}
+#challenge:has(.large):not([hidden]) {grid-template-columns:1fr 55%}
+.large #keys button {height:44px;font-size:18px}
+main #summary:not([hidden]) {display:grid;grid-template-columns:1fr minmax(350px,1fr);align-items:center;gap:6px 20px;padding:12px 24px}
+#breakdown {grid-area:1/2/6/3;margin:0}
+#summary button {min-height:34px;padding:4px}
+#summary:not([hidden]):has(#breakdown:empty) {display:block;text-align:center}
+footer {display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:#95adc3}
+footer a {white-space:nowrap}
+footer #explain {margin:8px 0;font-size:inherit}
+@media (orientation:portrait),(max-width:780px){
+ main {padding:10px}
+ main #challenge:not([hidden]),main #challenge:has(.large):not([hidden]) {grid-template-columns:1fr;gap:4px;padding:12px 16px}
+ #ice {max-height:38dvh}
+ #guide {width:min(100%,390px);margin:auto}
+ #guide.large {width:min(100%,600px)}
+ #question {font-size:28px}
+ #answer {font-size:24px}
+ header #topic {flex:1 1 135px}
+}
+@media(max-width:740px){
+ main #summary:not([hidden]) {display:block;padding:12px}
+ .score {gap:4px;flex-wrap:wrap;font-size:12px}
+ .score h1,#railLabel {display:none}
+ #award {margin-left:auto}
+ #rail {padding:0 10px;gap:6px}
+ #action,#number {font-size:10px}
+ #breakdown {margin:8px auto}
+ header {gap:4px}
+ header button,header #topic,header #club,header [data-shop] {padding:4px 6px;font-size:12px}
+ #answer {font-size:18px}
+}
+@media(orientation:landscape) and (max-height:800px){
+ main {padding:7px 12px}
+ #ice {max-height:max(140px,calc(100dvh - 420px))}
+ main:has(.large) #ice {max-height:max(130px,calc(100dvh - 472px))}
+ main:has(#summary:not([hidden])) #ice {max-height:max(140px,calc(100dvh - 448px))}
+ #rail {height:32px}
+}
+header #restart {width:auto}
+header #topic {flex-basis:225px;max-width:225px;text-overflow:ellipsis}
+@media(min-width:741px) and (max-width:950px){
+ header {gap:5px}
+ header #topic,header #club,header [data-shop],header button {font-size:12px;padding:5px 7px}
+ header #topic {flex:1;min-width:95px;padding-right:26px}
+ header strong {font-size:17px}
+}
