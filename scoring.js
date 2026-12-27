@@ -1,0 +1,119 @@
+(() => {
+  'use strict';
+
+  function create() {
+    const stats = { total: 0, answers: 0, spaces: 0, letters: 0, clean: 0, independent: 0,
+      activeMs: 0, base: 0, difficulty: 0, accuracy: 0, autonomy: 0, speed: 0 };
+    let round, last = { power: 0, points: 0 };
+
+    function begin(answer) {
+      const words = String(answer).trim().split(/\s+/);
+      round = { letters: Array.from(words.join('')).length, spaces: words.length - 1,
+        mistakes: 0, helped: false, ms: 0, previous: performance.now() };
+    }
+
+    function key(correct) {
+      if (!round) return;
+      const now = performance.now();
+      // Count thinking time, but not a long break away from the keyboard.
+      round.ms += Math.min(4000, Math.max(0, now - round.previous));
+      round.previous = now;
+      if (!correct) round.mistakes++;
+    }
+
+    function finish() {
+      if (!round) return { ...last };
+      const { letters, spaces, mistakes, helped, ms } = round;
+      round = null;
+      // Only required characters earn credit. Two neutral keystrokes smooth
+      // reaction-time noise on short answers, especially single letters.
+      const size = Math.max(1, letters + spaces);
+      const pace = (ms + 2400) / (size + 2);
+      const quick = Math.max(0, Math.min(1, (2200 - pace) / 1600));
+      const precision = size / (size + mistakes * 2);
+      const bonus = {
+        base: 10,
+        difficulty: 2 * Math.max(0, letters - 1) + 5 * spaces,
+        accuracy: mistakes ? 0 : 5,
+        autonomy: helped ? 0 : 5,
+        speed: Math.round(5 * quick * precision)
+      };
+      let points = 0;
+      for (const [name, value] of Object.entries(bonus)) {
+        stats[name] += value;
+        points += value;
+      }
+      stats.answers++;
+      stats.letters += letters;
+      stats.spaces += spaces;
+      stats.clean += Number(!mistakes);
+      stats.independent += Number(!helped);
+      stats.activeMs += ms;
+      stats.total += points;
+      const power = 0.10 * precision + (helped ? 0 : 0.05) + 0.85 * quick;
+      last = { power: Math.min(1, power), points };
+      return { ...last };
+    }
+
+    return { begin, key, hint() { if (round) round.helped = true; }, finish,
+      summary() {
+        // The round clock runs only between prompts and their final keystrokes.
+        const limit = 3 * stats.answers + 2 * stats.letters;
+        const seconds = Math.ceil(stats.activeMs / 1000);
+        const timeBonus = seconds <= limit ? 2 * stats.answers : 0;
+        return { ...stats, limit, seconds, timeBonus, total:stats.total + timeBonus };
+      } };
+  }
+
+  function render(container, stats) {
+    if (!document.getElementById('iw-score-style')) {
+      const style = document.createElement('style');
+      style.id = 'iw-score-style';
+      style.textContent = `
+        .iw-score {display:grid;gap:3px;margin:6px auto;max-width:390px;text-align:left;font:14px/1.25 system-ui;font-variant-numeric:tabular-nums;color:#dcecff}
+        .iw-score > span {display:flex;align-items:baseline;justify-content:space-between;gap:6px;color:inherit;font:inherit}
+        .iw-score > span > b {color:#99f4de;white-space:nowrap}
+        .iw-score > span:last-child {border-top:1px solid #486681;padding-top:4px;font-size:18px;font-weight:800}
+        .iw-score > span:last-child > b {color:#ffda87}`;
+      document.head.append(style);
+    }
+    const box = document.createElement('span');
+    box.className = 'iw-score';
+    const row = label => {
+      const line = document.createElement('span');
+      const number = document.createElement('b');
+      line.append(label, number);
+      box.append(line);
+      return number;
+    };
+    const rows = [
+      [row(`Ответы: ${stats.answers} × 10`), stats.base],
+      [row(`Длина: ${stats.letters - stats.answers} × 2 · пробелы: ${stats.spaces} × 5`), stats.difficulty],
+      [row(`Без ошибок: ${stats.clean} × 5`), stats.accuracy],
+      [row(`Без подсказок: ${stats.independent} × 5`), stats.autonomy],
+      [row('За быстрый набор'), stats.speed],
+      [row(`За раунд до ${stats.limit} с (по 2 за ответ)`), stats.timeBonus]
+    ];
+    const seconds = stats.seconds;
+    row('Активное время').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    const total = row('Всего очков');
+    container.replaceChildren(box);
+    const start = performance.now();
+    function draw(progress) {
+      let sum = 0;
+      rows.forEach(([node, value], index) => {
+        const fraction = Math.min(1, Math.max(0, progress * rows.length - index));
+        const amount = Math.round(fraction * value);
+        node.textContent = '+' + amount;
+        sum += amount;
+      });
+      total.textContent = String(sum);
+      if (progress < 1) requestAnimationFrame(now => {
+        if (box.parentNode === container) draw((now - start) / 2100);
+      });
+    }
+    draw(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 1 : 0);
+  }
+
+  window.Scoring = { create, render };
+})();

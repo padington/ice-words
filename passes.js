@@ -1,4 +1,4 @@
-window.passes = function ({ step, total, n, player, puck, move, layer }) {
+window.passes = function ({ step, total, flight, n, player, puck, move, layer }) {
   // Receiver order, including the initial puck carrier. Lane coordinates are
   // the positions at the opening face-off; the whole formation advances.
   const plays = {
@@ -40,7 +40,7 @@ window.passes = function ({ step, total, n, player, puck, move, layer }) {
     trail.setAttribute('opacity', '0.55');
     layer.appendChild(trail);
     puck(toX, toY);
-    move(390, () => trail.remove());
+    move(flight + 20, () => trail.remove());
   };
   if (shot) {
     // Let the keeper commit high before shooting low.
@@ -49,6 +49,6 @@ window.passes = function ({ step, total, n, player, puck, move, layer }) {
       release();
     });
   } else {
-    release();
+    move(95, release);
   }
 };

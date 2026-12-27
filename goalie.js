@@ -1,4 +1,4 @@
-window.goalie = function ({ step, total = 5, order, player, puck, move, layer }) {
+window.goalie = function ({ step, total = 5, flight, order, player, puck, move, layer }) {
   const lanes = [
     { x: 310, y: 78, target: 108, number: '7' },
     { x: 170, y: 140, target: 140, number: '10' },
@@ -29,9 +29,9 @@ window.goalie = function ({ step, total = 5, order, player, puck, move, layer })
 
   const { target } = lane(step - 1);
   keeper(target);
-  puck(675, target);
+  move(95, () => puck(675, target));
 
-  if (step < total) move(620, () => {
+  if (step < total) move(95 + flight + 260, () => {
     keeper(140);
     prepare(lane(step));
   });
