@@ -1,4 +1,4 @@
-window.goalie = function ({ step, total = 5, flight, order, player, puck, move, layer }) {
+window.goalie = function ({ step, total = 5, flight, restoring, order, player, puck, move, layer }) {
   const lanes = [
     { x: 310, y: 78, target: 108, number: '7' },
     { x: 170, y: 140, target: 140, number: '10' },
@@ -20,10 +20,10 @@ window.goalie = function ({ step, total = 5, flight, order, player, puck, move, 
       </g>`;
   }
 
-  if (step === 0) {
+  if (step === 0 || restoring) {
     lanes.forEach(({ x, y, number }) => player('shot' + number, x, y, 'blue', number));
     keeper(140);
-    prepare(lane(0));
+    prepare(lane(step));
     return;
   }
 

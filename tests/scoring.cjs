@@ -38,3 +38,19 @@ test('a quicker shot is stronger; slow answers still count',()=>{
   assert.equal(slow.base,10);
   assert.equal(run('cat',30000).activeMs,12000);
 });
+
+test('restores score, mistakes and help without counting time outside the game',()=>{
+  let now=0;
+  const window={};
+  runInNewContext(source,{window,performance:{now:()=>now}});
+  const s=window.Scoring.create();
+  s.begin('I');now=500;s.key(true);s.finish();
+  s.begin('cat');now=900;s.key(false);s.hint();now=1000;s.key(true);
+  const checkpoint=JSON.parse(JSON.stringify(s.snapshot()));
+  now+=86400000;
+  const resumed=window.Scoring.create(checkpoint);
+  now+=200;resumed.key(true);now+=300;resumed.key(true);resumed.finish();
+  const stats=resumed.summary();
+  assert.equal(stats.activeMs,1500);assert.equal(stats.clean,1);
+  assert.equal(stats.independent,1);assert.equal(stats.answers,2);
+});

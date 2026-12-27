@@ -32,7 +32,7 @@ function markForward(rush, turn, id, player, stealing = false) {
   return [rx - 36, ry + 4];
 }
 
-window.passes = function ({ step, total, flight, n, rush, player, puck, move, layer }) {
+window.passes = function ({ step, total, flight, restoring, n, rush, player, puck, move, layer }) {
   const order = passes.carriers[total];
   const shot = step === total;
   const turn = Math.min(step, total - 1);
@@ -49,11 +49,11 @@ window.passes = function ({ step, total, flight, n, rush, player, puck, move, la
       player(`blue-${id}`, ...skate(id, turn), 'blue', String(id + 1));
     }
   };
-  if (!step || shot) skateTeam();
+  if (!step || shot || restoring) skateTeam();
   const [x, y] = blade(turn);
   player('goalie', 701, shot ? 112 : 166 + (y - 155) * 0.22, 'keeper');
 
-  if (step === 0) {
+  if (step === 0 || restoring) {
     puck(x, y);
     return;
   }

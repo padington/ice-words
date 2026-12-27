@@ -1,10 +1,11 @@
 (() => {
   'use strict';
 
-  function create() {
+  function create(saved) {
     const stats = { total: 0, answers: 0, spaces: 0, letters: 0, clean: 0, independent: 0,
       activeMs: 0, base: 0, difficulty: 0, accuracy: 0, autonomy: 0, speed: 0 };
-    let round, last = { power: 0, points: 0 };
+    if(saved)Object.assign(stats,saved.stats);
+    let round=saved?.round?{...saved.round,previous:performance.now()}:null, last = { power: 0, points: 0 };
 
     function begin(answer) {
       const words = String(answer).trim().split(/\s+/);
@@ -55,7 +56,7 @@
       return { ...last };
     }
 
-    return { begin, key, hint() { if (round) round.helped = true; }, finish,
+    return { begin, key, snapshot(){return {stats:{...stats},round:round?{...round,previous:0}:null}}, hint() { if (round) round.helped = true; }, finish,
       summary() {
         // The round clock runs only between prompts and their final keystrokes.
         const limit = 3 * stats.answers + 2 * stats.letters;
