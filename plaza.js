@@ -144,7 +144,7 @@ select{position:absolute;bottom:6px;left:6px;max-width:26%;padding:5px;border:1p
 </defs><g id="landscape"></g><g id="traffic"></g><g id="walkers"></g><g id="front"></g><g id="night"></g><g id="fireworks"></g><g id="snowfall" pointer-events="none"></g></svg>
 <button class="place" style="left:50%;top:48.15789473684211%" data-id="0"><span>Арена</span></button>
 <button class="place floor" style="left:14.5%;top:71.44736842105263%" data-id="1"><span>1 · Клюшки и шайбы</span></button>
-<button class="place floor" style="left:14.5%;top:55.39473684210527%" data-id="3"><span>2 · Коньки и соперники</span></button>
+<button class="place floor" style="left:14.5%;top:55.39473684210527%" data-id="3"><span>2 · Коньки и перчатки</span></button>
 <button class="place floor" style="left:14.5%;top:39.3421052631579%" data-id="2"><span>3 · Защита</span></button>
 <button class="place" style="left:86.16666666666667%;top:48.55263157894737%" data-id="4"><span>Фан-клуб</span></button>
 <button class="place" style="left:84.16666666666667%;top:84.86842105263159%" data-id="5"><span>Зал славы</span></button>
@@ -256,7 +256,9 @@ function equipmentStore(){
     ${line('M-16 12V21M12 12V21M-23 21H22L26 18','#bdeefe',4)}${line('M-8 -12h8M-4 -6h8M0 0h8','white',2.8)}`;
   const puck=`<ellipse cy="6" rx="24" ry="11" fill="#091323"/>${box(-24,-5,48,12,'#152845')}<ellipse cy="-6" rx="24" ry="11" fill="#315375" stroke="#91edff" stroke-width="2"/>${group(0,-6,.27,flake)}`;
   const helmet=`<path d="M-24 5V-4A24 20 0 0 1 24 -4V1H3V17H-17Z" fill="#df243e" stroke="#fff" stroke-width="3"/>${line('M4 5H22V23H12L4 17M14 6V22M6 13H22','#d4efff',3)}${line('M-11 -14h14M-15 -8h11','#152847',3)}`;
-  const displays=[[helmet,icon('sign1',0,0,.68)],[icon('sign2',0,0,.75),skate],[icon('sign0',0,0,.81),puck]];
+  const glove=`<path d="M-17 13Q-37 -9 -25 -11L-17 -6V-22Q-12 -29 -6 -23Q0 -30 6 -23Q19 -29 20 -15L18 9L23 23L-19 26Z" fill="#db2449" stroke="#142744" stroke-width="3"/>
+    ${line('M-6 -22V-8M6 -22V-8M-16 11L18 8','#10233c',4)}${line('M-11 18L14 16M-14 -4L14 -6','#fff1df',3)}`;
+  const displays=[[helmet,icon('sign1',0,0,.68)],[glove,skate],[icon('sign0',0,0,.81),puck]];
   return group(174,606,1,shadow(158)+`
     <path d="M144 -428L165 -404V-19L144 0Z" fill="#10253c"/>
     ${box(-148,-429,296,429,'#122946',11)}

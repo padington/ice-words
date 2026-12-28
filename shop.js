@@ -1,8 +1,8 @@
 (() => {
   'use strict';
-  const names={skates:'Коньки',kits:'Соперники',goalie:'Вратарь',badges:'Символика',legends:'Легенды'};
+  const names={skates:'Коньки',goalie:'Вратарь',badges:'Символика',legends:'Легенды'};
   const panel=$('profile'), title=$('shopTitle'), grid=$('shopGrid');
-  const buildings=[['rink','arena'],['sticks','pucks'],['helmets','goalie'],['skates','kits'],['fans','badges'],['goals','legends']];
+  const buildings=[['rink','arena'],['sticks','pucks'],['helmets','goalie'],['skates','gloves'],['fans','badges'],['goals','legends']];
   let plaza,celebrate=false;
   function victory(){
     if(panel.open&&!$('shop').hidden&&!$('plaza').hidden)plaza.salute();
@@ -44,11 +44,11 @@
     title.focus();
   }
   // Disposable fitting room: no ownership or gameplay state is written.
-  const outfit={kits:null,skates:null};
+  const outfit={gloves:null,skates:null};
   const mirror=document.createElement('div');
   mirror.id='fitting';
   mirror.hidden=true;
-  mirror.innerHTML=`<svg viewBox="0 0 438 113" role="img" aria-label="Слева Локомотив, справа соперник">
+  mirror.innerHTML=`<svg viewBox="0 0 438 113" role="img" aria-label="Примерка на звене Локомотива">
     <rect width="438" height="113" rx="16" fill="url(#snow)"/>
     <path d="M219 0V113" stroke="#e38094" stroke-width="4"/>
     <circle cx="219" cy="56" r="35" fill="none" stroke="#79bde2" stroke-width="3"/>
@@ -58,36 +58,29 @@
   function tryOn(){
     const lineup=mirror.querySelector('.lineup');
     lineup.replaceChildren();
-    for(const [n,x] of [49,143,295,389].entries()){
+    for(const [n,x] of [73,219,365].entries()){
       const g=document.createElementNS('http://www.w3.org/2000/svg','g');
       g.setAttribute('transform',`translate(${x} 91)`);
       lineup.append(g);
-      visuals.player(g,n>=2?'red':'blue',[7,12,4,9][n]);
-      if(n>=2){
-        visuals.fitUniform(g,(outfit.kits||rivalKit).field);
-        visuals.glide(g,720,n*60,-1);
-        continue;
-      }
-      visuals.fitUniform(g,null,outfit.skates?.field);
+      visuals.player(g,'blue',[7,12,4][n]);
+      visuals.fitUniform(g,null,outfit.skates?.field,outfit.gloves);
       if(club.wallet.sticks>=0)visuals.fitStick(g,club.wallet.sticks);
       visuals.glide(g,720,n*70,n===1?-1:1);
     }
-    mirror.querySelector('strong').textContent='Соперник: '+(outfit.kits||rivalKit).name+' · Наши коньки: '+(outfit.skates?.name||'базовые');
-    mirror.querySelector('button').disabled=!outfit.kits&&!outfit.skates;
+    mirror.querySelector('strong').textContent=[outfit.skates?.name||'Базовые коньки',outfit.gloves?.name||'Базовые перчатки'].join(' · ');
+    mirror.querySelector('button').disabled=!outfit.gloves&&!outfit.skates;
     for(const button of $('collection').querySelectorAll('button')){
       const active=outfit[button.dataset.kind]?.name===button.dataset.item;
       button.setAttribute('aria-pressed',String(active));
     }
   }
-  mirror.querySelector('button').onclick=()=>{outfit.kits=outfit.skates=null;tryOn()};
+  mirror.querySelector('button').onclick=()=>{outfit.gloves=outfit.skates=null;tryOn()};
   function showShelf(id){
     for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.section===id));
     const rack=$('collection');
     rack.dataset.kind=id;
-    const gallery=id==='kits';
     mirror.hidden=!Object.hasOwn(outfit,id);
-    $('shopNote').textContent=gallery?'Форма соперников · Выберите комплект для просмотра':
-      (id==='skates'?'Нажмите на пару для примерки. ':'')+'Ваш уровень: '+Equipment.levelFor(playedGames())+' · Цены предварительные, покупка пока недоступна.';
+    $('shopNote').textContent=(mirror.hidden?'':'Нажмите на пару для примерки. ')+'Ваш уровень: '+Equipment.levelFor(playedGames())+' · Цены предварительные, покупка пока недоступна.';
     rack.replaceChildren(...Collection.items[id].map(item=>{
       const slot=document.createElement(mirror.hidden?'article':'button');
       slot.className='displaySlot';
@@ -98,18 +91,16 @@
       const beam=document.createElement('i');
       beam.className='beam';
       product.append(beam);
-      if(id==='skates')product.append(img());
+      if(!mirror.hidden)product.append(img());
       product.append(img());
       const tag=document.createElement('div');
       tag.className='shelfTag';
       const label=document.createElement('strong');
       label.textContent=item.name;
       tag.append(label);
-      if(!gallery){
-        const price=document.createElement('small');
-        price.textContent=Collection.terms(item);
-        tag.append(price);
-      }
+      const price=document.createElement('small');
+      price.textContent=Collection.terms(item);
+      tag.append(price);
       slot.append(product,tag);
       if(!mirror.hidden){
         slot.type='button';
