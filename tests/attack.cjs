@@ -54,3 +54,9 @@ test('both routes clear the back of the net and the narrowed boards',()=>{
     assert.equal(a.turns[1].shot===true,k===7);
   }
 });
+test('a seven-pass draw following a positional attack still has a valid alternative',()=>{
+  const a=g.Attack.generate(-1,{force:-1,seed:1900,last:4,previous:4,finisher:1});
+  assert.notEqual(a.k,4);
+  assert.ok(a.carriers.every(id=>typeof a.paths[id]==='function'));
+  assert.deepEqual(g.Attack.generate(-1,a.ticket).turns,a.turns);
+});
