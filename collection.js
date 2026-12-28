@@ -133,8 +133,15 @@ window.Collection=(()=>{
 
     const blade='M12 84H94Q103 84 108 78L111 81Q106 91 94 91H19Q13 91 12 84Z';
     const body='M17 14Q17 9 23 10L44 15L52 11Q57 9 59 15L64 36Q67 45 78 48L96 53Q108 56 106 69L101 73H21Q13 73 14 63L18 41Z';
-    const lace=i===1?'M41 24L63 38M59 21L45 41M51 47L69 53M67 43L56 56':
-      'M40 27L58 22M44 38L62 33M50 49L68 43M60 57L75 50';
+    // The close-up has stitched panels and metal fittings. The rink keeps its simpler silhouette.
+    const rivet=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#213145" stroke="url(#metal)" stroke-width="1.2"/>`;
+    const laces=[[42,25,58,20],[45,33,61,29],[49,41,64,37],[55,48,69,44],[63,54,77,50]].slice(0,i>3?2:5);
+    const eyelets=laces.map(([x,y,u,v])=>rivet(x,y,3.3)+rivet(u,v,3.3)).join('');
+    const cord=laces.map(([x,y,u,v],n)=>{
+      const [a,b]=i===1&&n<4?laces[n^1].slice(2):[u,v];
+      const d=`M${x} ${y}Q${x+6} ${(y+b)/2+2} ${a} ${b}`;
+      return l(d,ink,5)+l(d,i<2?c:i===2?'#647997':snow,3.4)+l(d,'#ffffff66',.8);
+    }).join('');
     const motif=[
       p('M20 30L30 34L40 63H18L18 53L28 56Z',c)+l('M22 18L37 22',c,5),
       p('M20 34L43 56L34 56L19 44ZM18 49L31 61H17Z',c)+l('M21 65H98',c,4),
@@ -146,15 +153,26 @@ window.Collection=(()=>{
       p('M17 32Q27 47 39 47Q31 35 34 21Q55 35 61 53L59 40Q69 50 83 53Q96 56 100 65H24Q14 56 17 32Z',c)+
         p('M23 48Q34 56 49 57L45 40Q54 46 60 58L67 55L89 65H34Q26 62 23 48Z','#ffd54d')
     ][i];
-    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">`+group(
-      '<ellipse cx="62" cy="92" rx="49" ry="4" fill="#38619d" opacity=".16"/>'+
+    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">
+      <defs>
+        <linearGradient id="metal"><stop stop-color="#7493b0"/><stop offset=".22" stop-color="#f5ffff"/><stop offset=".42" stop-color="#95b6d7"/><stop offset=".67" stop-color="#47638b"/><stop offset=".78" stop-color="#ebfbff"/><stop offset="1" stop-color="#98bdda"/></linearGradient>
+        <linearGradient id="leather" x2=".25" y2="1"><stop stop-color="white" stop-opacity=".38"/><stop offset=".38" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#040d24" stop-opacity=".36"/></linearGradient>
+      </defs>`+group(
+      '<ellipse cx="62" cy="92" rx="48" ry="3.5" fill="#160e19" opacity=".42"/>'+
       p('M24 70H94L91 85H77Q74 76 60 76H53Q41 76 39 85H27Z',snow,ink)+
-      p('M26 73H92L91 78L76 75H40L27 80Z','#a6c5df')+p(blade,'#9ebdd9',ink)+
-      l('M18 86H92Q101 86 106 82',snow,2)+p(body,shell,ink)+
+      p('M26 73H92L91 78L76 75H40L27 80Z','#a6c5df')+p(blade,'url(#metal)',ink)+
+      l('M18 86H92Q101 86 106 82',snow,1.4)+l('M21 90H95','#6084a3',1)+
+      rivet(33,79,1.6)+rivet(84,79,1.6)+
+      p('M22 23L15 7Q14 4 19 5L40 12L56 5L61 15L47 29Z','#213043',ink,2)+
+      l('M18 7L42 15L55 8','#b2d8f7',2)+p(body,shell,ink)+
       p('M18 63H78Q79 55 87 52L97 55Q105 57 105 68L100 71H21Z',ink)+
-      l('M22 15L43 20L53 15',i===2?snow:'#6484a4',3)+motif+
-      (i<4?l(lace,ink,9)+l(lace,i<2?c:i===2?'#526c91':c,i<2?6:4):l('M50 21L58 19M54 30L61 28',snow,3))+
-      l('M88 56Q95 56 99 60',steel,2.6)+p(body,'none',ink)
+      p('M35 15Q46 43 60 61L84 52L66 40L57 12Z','#101f35')+motif+
+      p(body,'url(#leather)')+
+      '<path d="M20 24L21 41Q13 61 22 65H77M31 21L37 34M82 63Q85 56 96 58" fill="none" stroke="#e6f4ff" stroke-width="1.1" stroke-dasharray="1.2 2.4" opacity=".78"/>'+
+      l('M22 15L43 20L53 15',i===2?snow:'#6484a4',2)+eyelets+cord+
+      p('M79 67Q82 53 92 54Q105 55 105 67Z','#142842')+
+      l('M86 59Q92 54 99 60',steel,1.7)+l('M20 69H97','#59738e',1.5)+p(body,'none',ink,2.3)+
+      l('M19 13L39 17M17 52L19 44','#ffffff99',1.5)
     )+'</svg>';
     return {card,field};
   }
