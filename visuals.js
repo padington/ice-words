@@ -50,18 +50,34 @@
       <path d="M7 208Q16 261 72 261H728Q784 261 793 208" stroke="white" stroke-width="6" fill="none"/>
       <path d="M7 210Q15 271 72 271H728Q787 271 793 210" stroke="#4183b4" stroke-width="7" fill="none"/>`;
     dots.after(boards);
-    // The feet of both posts sit on the slanted goal line. Only the back and sides carry mesh.
+    // Post feet follow the painted line. Height projects almost vertically,
+    // unlike the lines on the ice. Reuse the corners for the net and the steel.
+    const farFoot='735 92', nearFoot='724 188', farTop='724 59', nearTop='713 155';
+    const frame=`M${farFoot}L${farTop}L${nearTop}L${nearFoot}`;
+    const roof=`M${farTop}L758 62Q771 63 769 77L761 144Q760 155 748 155L${nearTop}`;
+    const farBase=`M${farFoot}L766 94Q784 95 782 112`;
+    const base=`${farBase}L776 169Q775 187 755 187L${nearFoot}`;
+    const back='M769 77L782 112L776 169Q775 187 755 187L752 155Q760 154 761 144Z';
+    const side=`M${nearTop}H752L755 187L${nearFoot}Z`;
     net = group();
     net.innerHTML = `<path d="M734 92L778 101Q790 113 783 174L773 193L721 198Z" fill="#3473a0" opacity=".2"/>
-      <g class="iw-net" style="transform-origin:730px 140px" stroke-linejoin="round">
-        <path d="M735 92L708 59L751 64Q764 64 772 88L781 109L777 164Q774 186 751 188H724L697 155L749 151L756 74L708 59Z" fill="#6792b2" opacity=".27"/>
-        <path d="M708 59L750 64Q764 65 763 80L754 145Q753 155 743 155H697Z" fill="#ffffff9e"/>
-        <path d="M708 59L750 64Q764 65 763 80L754 145Q753 155 743 155H697Z M697 155L724 188H754Q778 186 778 165L754 145 M763 80L781 109L778 165L754 145Z" fill="url(#mesh)" stroke="#7292aa" stroke-width="1.5"/>
-        <path d="M735 92L768 94Q784 95 782 114L778 164Q777 187 755 187L724 188" fill="none" stroke="#bd4047" stroke-width="3"/>
-        <path d="M708 59L750 64Q764 65 763 80L754 145Q753 155 743 155H697M752 153L770 182" stroke="#fff" stroke-width="3" fill="none"/>
+      <g class="iw-net" style="transform-origin:733px 140px" stroke-linejoin="round">
+        <path d="${farBase}L769 77Q771 63 758 62L${farTop}Z" fill="#c8deec"/>
+        <path d="${back}" fill="#6792b2" opacity=".48"/>
+        <path d="${side}" fill="#c0ddeb"/>
+        <path d="${roof}Z" fill="#ffffffba"/>
+        <path d="${roof}Z ${back} ${side}" fill="url(#mesh)"/>
       </g>
-      <g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M735 92L708 59L697 155L724 188" stroke="#8e2839" stroke-width="8"/>
-      <path d="M735 91L708 58L697 154L724 187" stroke="#ec3543" stroke-width="6"/><path d="M734 89L709 58L698 154L723 185" stroke="#ff9488" stroke-width="1.8"/></g>`;
+      <path d="${base}" fill="none" stroke="#ad3945" stroke-width="3"/>
+      <path d="${farBase}" fill="none" stroke="url(#mesh)" stroke-width="3" opacity=".75"/>
+      <path d="${roof} M752 155L755 187 M769 77L782 112" stroke="#fff" stroke-width="3" fill="none"/>
+      <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="735" cy="92" rx="6" ry="3" fill="#7b2332"/>
+        <ellipse cx="724" cy="188" rx="6" ry="3" fill="#7b2332"/>
+        <path d="${frame}" stroke="#8e2839" stroke-width="8"/>
+        <path d="${frame}" transform="translate(0 -1)" stroke="#ec3543" stroke-width="6"/>
+        <path d="${frame}" transform="translate(-1 -2)" stroke="#ff9488" stroke-width="1.8"/>
+      </g>`;
     id('layer').before(net);
     for (const [x,y] of [[761,37],[759,232]]) {
       const beacon = group();
@@ -744,7 +760,7 @@
       animate(light.querySelector('.iw-rays'),{transform:['rotate(-30deg)','rotate(510deg)']},1350);
       animate(light.querySelector('.iw-bulb'),{transform:[-5,5,-5,5,-5,5,-5].map(x=>`translateX(${x}px)`)},1350);
     }
-    animate(net.querySelector('.iw-net'),{transform:['scale(1)','scale(1.11,1.05)','scale(.92,1)','scale(1.07,1)','scale(1)']},530);
+    animate(net.querySelector('.iw-net'),{transform:['scaleX(1)','scaleX(1.055)','scaleX(.965)','scaleX(1.025)','scaleX(1)']},530);
     burst(755,team.solo?116:162,true);
     for (const [key,g] of Object.entries(team)) if (key==='solo'||key.startsWith('blue-')) {
       animate(g.querySelector('.iw-body'),{transform:['translateY(0)','translateY(-11px)','translateY(0)','translateY(-6px)','translateY(0)']},760);
