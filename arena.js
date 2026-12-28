@@ -100,6 +100,8 @@ function player(id,x,y,kind='blue',label=''){
     if(mode===5?kind==='keeper':kind==='blue'){
       g.classList.add('club-skater');
       if(club.wallet.sticks!==-1)visuals.fitStick(g,club.wallet.sticks);
+    }else if(kind!=='keeper'){
+      visuals.fitUniform(g,rivalKit.field);
     }
     place(g,x,y);$('figures').append(g);actors[id]=g;
   }
@@ -231,6 +233,7 @@ function recoverPuck(){
   $('status').textContent=previousStatus;
   $('feedback').textContent='Шайба у нас!';
 }
+let rivalKit;
 function start(m=mode,preview=false,fresh=false){
   stopPressure();stolen=false;returnUntil=0;
   visuals.reset();Rewards.reset();scoring=Scoring.create();points=0;
@@ -240,6 +243,7 @@ function start(m=mode,preview=false,fresh=false){
   $('points').textContent=preview?'Показ':'★ 0';
   timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
   mode=m;demo=preview;busy=demo;current=step=0;typed='';misses.clear();
+  rivalKit=Collection.opponent(m,records[recordKey()]||0);
   const [,title,n,size]=modes[m];
   rush=m<4?makeRush(n,size):null;
   const saved=(!preview&&!fresh)?club.matches[recordKey()]:null;

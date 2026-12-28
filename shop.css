@@ -35,3 +35,15 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 @media(max-width:520px){#profile #shop .line button{padding:5px 8px;font-size:13px}#profile:has(#shop:not([hidden])){padding:7px}#shopTitle{font-size:17px}}
 /* Club colours change the painted equipment, not the hitbox or timing. */
 #shopCatalog #equipment:not([hidden])+#shopGrid+#plazaBack{margin-top:6px}
+#fitting{display:flex;align-items:center;justify-content:center;gap:12px;position:sticky;top:0;z-index:1;padding:8px;background:#10243a;border-radius:16px;margin:0 auto 12px}
+#shop #fitting svg{width:min(68%,600px);height:auto;fill:initial;stroke:none}
+#fitting>div{flex:1;max-width:240px}
+#profile #fitting button{margin-top:8px;background:#284660;color:#e8f7ff}
+#profile #collection button,#profile #fitting button{min-height:44px}
+#profile #collection button[aria-pressed=true]{background:#ffdf94}
+#collection article:has([aria-pressed=true]){border-color:#ffdf94}
+@media(max-width:600px){#fitting{display:block;padding:4px}#shop #fitting svg{width:100%}#fitting>div{display:flex;align-items:center;justify-content:space-between;max-width:none;gap:5px;font-size:13px}#profile #fitting button{width:auto;flex:none;margin-top:3px}}
+#fitting strong,#collection:has(button) strong{font:800 16px/1.2 system-ui;letter-spacing:normal;text-wrap:balance}
+#collection:has(button) img{height:clamp(78px,12dvh,130px)}
+#collection:has(button) article{scroll-margin-top:clamp(175px,22vw,208px)}
+@media(max-width:600px){#fitting strong,#collection:has(button) strong{font-size:14px}}

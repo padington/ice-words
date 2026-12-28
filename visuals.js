@@ -227,6 +227,14 @@
     return {shaft,blade};
   }
 
+  // Replace only the artwork; the joints keep their pivots and animation tracks.
+  function fitUniform(g,shirt,boot){
+    if(!g.classList.contains('iw-skater'))return;
+    if(shirt)g.querySelector('.iw-jersey').innerHTML=shirt;
+    if(boot){
+      for(const joint of ['foot','lead'])g.querySelector('.iw-'+joint+' > g').innerHTML=boot;
+    }
+  }
   // Keep the animated joints in place, including a blade mid-swing or mid-break.
   function fitStick(g,index){
     const shaft=g.querySelector('.iw-shaft'),blade=g.querySelector('.iw-blade');
@@ -296,7 +304,7 @@
       <g class="iw-body">
       <g class="iw-foot" style="transform-origin:-8px -21px">${art.foot}</g><g class="iw-lead" style="transform-origin:9px -21px">${art.lead}</g>
       ${art.legs}<g class="iw-core" style="transform-origin:0px -18px">
-      ${art.shirt}<text class="iw-number" transform="scale(${sign} 1)" y="-24" text-anchor="middle" font-size="17" font-weight="1000" font-family="Arial,sans-serif" fill="white" paint-order="stroke" stroke-width="3"></text>
+      <g class="iw-jersey">${art.shirt}</g><text class="iw-number" transform="scale(${sign} 1)" y="-24" text-anchor="middle" font-size="17" font-weight="1000" font-family="Arial,sans-serif" fill="white" paint-order="stroke" stroke-width="3"></text>
       <g class="iw-head" transform="translate(6 -55)">
       ${art.face}<g class="iw-helmet" style="transform-origin:0px -7px">
       ${art.helmet}</g></g>
@@ -563,5 +571,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {setSkin,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();
