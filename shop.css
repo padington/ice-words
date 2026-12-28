@@ -34,6 +34,4 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #shopGrid [data-section=legends] svg{stroke:#ffdc84}
 @media(max-width:520px){#profile #shop .line button{padding:5px 8px;font-size:13px}#profile:has(#shop:not([hidden])){padding:7px}#shopTitle{font-size:17px}}
 /* Club colours change the painted equipment, not the hitbox or timing. */
-#ice[data-pucks] .gear-puck{fill:var(--pucks-base)}
-#ice[data-pucks] .gear-ring{stroke:var(--pucks-trim);stroke-width:2.5}
 #shopCatalog #equipment:not([hidden])+#shopGrid+#plazaBack{margin-top:6px}

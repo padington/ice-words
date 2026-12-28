@@ -148,6 +148,7 @@
     try {visuals.player(g,'keeper','1');return g}
     finally {setKit('keeper',$('skin').value)}
   };
+  Equipment.apply(Equipment.empty(),$("ice"));
   visuals.init();changeSkin();
   const buttons=[];
   for(const [group,items] of Object.entries(groups)){
