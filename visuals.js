@@ -20,6 +20,75 @@
     return `<linearGradient id="iw-${name}" x2=".86" y2=".5">${colors.split(' ').map((color,i,a) =>
       `<stop offset="${i/(a.length-1)}" stop-color="#${color}"/>`).join('')}</linearGradient>`;
   }
+  // Central stand camera. Game coordinates (including saved rush routes) never
+  // change. Depth is a function of y only; vertical posts stay vertical.
+  function depth(y) { return .91/(1-(y-140)*.00072); }
+  function project(x,y,height=0) {
+    const z=depth(y);
+    return [400+(x-400)*z,139+((y-140)*.94-height)*z];
+  }
+  function unproject(px,py){
+    const y=140+(py-139)/(.91*.94+.00072*(py-139));
+    return [400+(px-400)/depth(y),y];
+  }
+  function projected(x,y,scale=1){
+    const [px,py]=project(x,y);
+    return point(px,py)+' scale('+depth(y)*scale+')';
+  }
+  function place(node,x,y,scale=1){node.style.transform=projected(x,y,scale)}
+  const pt=(...p)=>project(...p).map(n=>+n.toFixed(2)).join(' ');
+  function rink(ice,wide=false) {
+    const extra=wide?62:0;
+    ice.querySelector('.iw-surface')?.remove();
+    const edge=(h=0)=>`M${pt(9,69,h)}Q${pt(9,12,h)} ${pt(73,12,h)}L${pt(727+extra,12,h)}Q${pt(791+extra,12,h)} ${pt(791+extra,69,h)}`;
+    const outline=h=>`${edge(h)}L${pt(791+extra,211,h)}Q${pt(791+extra,268,h)} ${pt(727+extra,268,h)}L${pt(73,268,h)}Q${pt(9,268,h)} ${pt(9,211,h)}Z`;
+    const surface=group();surface.setAttribute('class','iw-surface');
+    surface.innerHTML=`<path d="${outline(-6)}" fill="#386894" stroke="#3e6995" stroke-width="7"/>
+      <path d="${outline(0)}" fill="url(#snow)" stroke="#f2faff" stroke-width="8"/>`;
+    ice.querySelector('defs').after(surface);
+    const print=id('print');
+    if(print) print.setAttribute('transform',`translate(${pt(400,140)}) scale(.91 .72)`);
+    const dots=id('dots');
+    // Project the entire circle, not only its centre, so left and right mirror.
+    const ring=(x,y,r,half=false)=>{
+      const points=Array.from({length:65},(_,i)=>{
+        const angle=Math.PI*(half ? .5+i/64 : i/32);
+        return pt(x+r*Math.cos(angle),y+.79*r*Math.sin(angle));
+      });
+      return `M${points.join('L')}Z`;
+    };
+    const spot=(x,y,r,color)=>`<path d="${ring(x,y,r)}" stroke="${color}" fill="none" stroke-width="3"/>
+      <path d="${ring(x,y,5)}" fill="${color}"/>`;
+    const marks=[70,229,400,571,730].map(x=>`<path d="M${pt(x,13)}L${pt(x,267)}" stroke="${x===229||x===571?'#3285c2':'#de4e64'}" stroke-width="${x===70||x===730?3:5}"/>`);
+    for(const x of [146,654])for(const y of [80,200])marks.push(spot(x,y,39,'#e77282'));
+    dots.innerHTML=`${id('scratches')?`<path d="${outline(0)}" fill="url(#scratches)"/>`:''}
+      <g opacity=".56">${marks.join('')}${spot(400,140,59,'#3186c5')}
+        <path d="${ring(730,140,52,true)}" fill="#66c7fb" stroke="#cc4057" stroke-width="3"/>
+      </g>
+      <path d="${edge(11)}L${pt(791+extra,69)}Q${pt(791+extra,12)} ${pt(727+extra,12)}L${pt(73,12)}Q${pt(9,12)} ${pt(9,69)}Z" fill="url(#iw-boards)"/>
+      <path d="${edge(11)}" fill="none" stroke="#4584b5" stroke-width="4"/>
+      <path d="${edge()}" fill="none" stroke="#f9bc46" stroke-width="3"/>`;
+  }
+  function goalFrame() {
+    // Share anchors between the steel and mesh. Only the fabric moves on impact.
+    const h=29,far=pt(730,92),near=pt(730,188),top=pt(730,92,h),bottom=pt(730,188,h);
+    const frame=`M${far}L${top}L${bottom}L${near}`;
+    const rim=(x,z)=>`M${pt(730,92,z)}L${pt(x-15,92,z)}Q${pt(x,92,z)} ${pt(x,107,z)}L${pt(x,173,z)}Q${pt(x,188,z)} ${pt(x-15,188,z)}L${pt(730,188,z)}`;
+    const roof=rim(764,h),base=rim(778,0);
+    const wall=`M${pt(764,107,h)}L${pt(778,107)}L${pt(778,173)}Q${pt(778,188)} ${pt(763,188)}L${near}L${bottom}L${pt(749,188,h)}Q${pt(764,188,h)} ${pt(764,173,h)}Z`;
+    return `<path d="${base}Z" fill="#25558538"/>
+      <g class="iw-net" style="transform-origin:695px 139px">
+        <path d="${wall}" fill="#aecfe3"/><path d="${wall}" fill="url(#mesh)"/>
+        <path d="${roof}Z" fill="#ffffffcd"/><path d="${roof}Z" fill="url(#mesh)"/>
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="${base}" stroke="#ad3945" stroke-width="3"/>
+        <path d="${roof}M${pt(749,188,h)}L${pt(763,188)}" stroke="white" stroke-width="2.5"/>
+        <path d="${frame}" stroke="#8e2839" stroke-width="7"/>
+        <path d="${frame}" stroke="#ee3547" stroke-width="5"/>
+        <path d="${frame}" transform="translate(-1 -1)" stroke="#ff9492" stroke-width="1.5"/>
+      </g>`;
+  }
   function init() {
     const ice = id('ice');
     if (fx?.parentNode === ice) return;
@@ -34,54 +103,13 @@
       `<radialGradient id="iw-shadow"><stop stop-color="#144265" stop-opacity=".56"/><stop offset="1" stop-color="#174666" stop-opacity="0"/></radialGradient>`,
       `<pattern id="iw-boards" width="56" height="20" patternUnits="userSpaceOnUse"><rect width="56" height="20" fill="#d5ebff"/><path d="M0 0V20M3 0V20" stroke="#76a1c4"/><path d="M16 0L6 20H20L30 0" fill="white" opacity=".7"/></pattern>`
     ].join(''));
-    // Tilt only the painted surface. Actor and puck positions stay in world units.
-    const dots = id('dots');
-    const paint = dots.previousElementSibling;
-    for (const el of [paint,dots]) el.setAttribute('transform','matrix(1 0 -.115 .95 16 7)');
-    for (const c of ice.querySelectorAll('#dots circle[r="42"], #ice > g > circle[r="67"]')) {
-      const y = c.getAttribute('cy');
-      c.setAttribute('transform',`translate(0 ${y}) scale(1 .76) translate(0 -${y})`);
-    }
-    const boards = group();
-    boards.innerHTML = `<path d="M6 78Q5 4 72 4H728Q793 4 794 78Q785 22 728 22H72Q16 22 6 78" fill="url(#iw-boards)"/>
-      <path d="M7 68Q12 5 72 5H728Q789 5 793 68" fill="none" stroke="#4385b5" stroke-width="6"/>
-      <path d="M7 77Q18 22 72 22H728Q782 22 793 77" stroke="#f6bb47" stroke-width="4" fill="none"/>
-      <path d="M6 207Q18 258 72 258H728Q786 258 794 207Q790 275 728 275H72Q10 275 6 207" fill="url(#iw-boards)"/>
-      <path d="M7 208Q16 261 72 261H728Q784 261 793 208" stroke="white" stroke-width="6" fill="none"/>
-      <path d="M7 210Q15 271 72 271H728Q787 271 793 210" stroke="#4183b4" stroke-width="7" fill="none"/>`;
-    dots.after(boards);
-    // Post feet follow the painted line. Height projects almost vertically,
-    // unlike the lines on the ice. Reuse the corners for the net and the steel.
-    const farFoot='735 92', nearFoot='724 188', farTop='724 59', nearTop='713 155';
-    const frame=`M${farFoot}L${farTop}L${nearTop}L${nearFoot}`;
-    const roof=`M${farTop}L758 62Q771 63 769 77L761 144Q760 155 748 155L${nearTop}`;
-    const farBase=`M${farFoot}L766 94Q784 95 782 112`;
-    const base=`${farBase}L776 169Q775 187 755 187L${nearFoot}`;
-    const back='M769 77L782 112L776 169Q775 187 755 187L752 155Q760 154 761 144Z';
-    const side=`M${nearTop}H752L755 187L${nearFoot}Z`;
+    if(id('figures')) rink(ice);
     net = group();
-    net.innerHTML = `<path d="M734 92L778 101Q790 113 783 174L773 193L721 198Z" fill="#3473a0" opacity=".2"/>
-      <g class="iw-net" style="transform-origin:733px 140px" stroke-linejoin="round">
-        <path d="${farBase}L769 77Q771 63 758 62L${farTop}Z" fill="#c8deec"/>
-        <path d="${back}" fill="#6792b2" opacity=".48"/>
-        <path d="${side}" fill="#c0ddeb"/>
-        <path d="${roof}Z" fill="#ffffffba"/>
-        <path d="${roof}Z ${back} ${side}" fill="url(#mesh)"/>
-      </g>
-      <path d="${base}" fill="none" stroke="#ad3945" stroke-width="3"/>
-      <path d="${farBase}" fill="none" stroke="url(#mesh)" stroke-width="3" opacity=".75"/>
-      <path d="${roof} M752 155L755 187 M769 77L782 112" stroke="#fff" stroke-width="3" fill="none"/>
-      <g fill="none" stroke-linejoin="round" stroke-linecap="round">
-        <ellipse cx="735" cy="92" rx="6" ry="3" fill="#7b2332"/>
-        <ellipse cx="724" cy="188" rx="6" ry="3" fill="#7b2332"/>
-        <path d="${frame}" stroke="#8e2839" stroke-width="8"/>
-        <path d="${frame}" transform="translate(0 -1)" stroke="#ec3543" stroke-width="6"/>
-        <path d="${frame}" transform="translate(-1 -2)" stroke="#ff9488" stroke-width="1.8"/>
-      </g>`;
+    net.innerHTML = goalFrame();
     id('layer').before(net);
-    for (const [x,y] of [[761,37],[759,232]]) {
+    for (const [x,y] of [[752,32],[752,231]]) {
       const beacon = group();
-      beacon.setAttribute('transform',`translate(${x} ${y}) scale(.72)`);
+      beacon.setAttribute('transform',`translate(${pt(x,y)}) scale(.61)`);
       beacon.innerHTML = `<ellipse cy="13" rx="19" ry="5" fill="#234c76" opacity=".3"/>
         <path d="M-12 8V-2Q-12 -13 0 -13T12 -2V8Z" fill="#9d2337" stroke="#54243e" stroke-width="2"/>
         <path d="M-8 2V-3Q-8 -8 -3 -9" stroke="#ff9987" stroke-width="3" fill="none"/>
@@ -419,7 +447,8 @@
     disk.querySelector('.iw-wake')?.remove();
     if(reduced()||!disk.animate)return;
     const from=new DOMMatrix(getComputedStyle(disk).transform);
-    const dx=x-from.m41,dy=y-from.m42,length=Math.hypot(dx,dy);
+    const [tx,ty]=project(x,y);
+    const dx=tx-from.m41,dy=ty-from.m42,length=Math.hypot(dx,dy);
     if(length<30)return;
     const hot=power>=.9,root=group(),tail=group();
     root.setAttribute('class',hot?'iw-wake iw-fire':'iw-wake iw-water');
@@ -536,9 +565,10 @@
     }
   }
   const point=(x,y)=>`translate(${x}px,${y}px)`;
-  function position(node){
+  function position(node,local=false){
     const m=new DOMMatrix(getComputedStyle(node).transform);
-    return {x:m.m41,y:m.m42};
+    const [x,y]=local?[m.m41,m.m42]:unproject(m.m41,m.m42);
+    return {x,y};
   }
   // Rotate about the grip (0,-18) and solve for the tip (47,-1) while the
   // knees and hips move. The same joint calculation serves every uniform.
@@ -577,8 +607,8 @@
         if(start&&t===0)continue;
         const at=start+part.steps*t,offset=at/strides;
         const index=Math.min(strides-1,Math.floor(at));
-        carrier.push({offset,transform:point(x,y)});
-        puck.push({offset,transform:point(px-(local?36:0),py-(local?4:0))});
+        carrier.push({offset,transform:local?point(x,y):projected(x,y)});
+        puck.push({offset,transform:local?point(px-36,py-4):projected(px,py)});
         blade.push({offset,transform:gripTransform(grip,poses[index],at-index)});
       }
       start+=part.steps;
@@ -597,12 +627,12 @@
   }
   function compareTouches(g,style){
     const parts=PuckMoves.compose(PuckMoves.sequence(style));
-    if(reduced()){id('disk').style.transform=point(145,164);return}
+    if(reduced()){id('disk').style.transform=projected(145,164);return}
     playTouches(g,parts,{ms:410*parts.reduce((n,p)=>n+p.steps,0),delay:300,preview:true});
   }
   function takeTouch(g,{kind,to,ms,side,progress,local=false,finish=false}){
-    const from=position(local?g.querySelector('.iw-stride'):g);
-    const puck=position(id(local?'dribble':'disk'));
+    const from=position(local?g.querySelector('.iw-stride'):g,local);
+    const puck=position(id(local?'dribble':'disk'),local);
     if(local){puck.x+=36;puck.y+=4}
     stopCarry();
     const reach=local?50:55;
@@ -630,7 +660,7 @@
     const base=new DOMMatrix(getComputedStyle(disk).transform);
     const delta=new DOMMatrix(getComputedStyle(offset).transform);
     disk.style.transitionProperty=offset.style.transitionProperty='none';
-    disk.style.transform=`translate(${base.m41+delta.m41}px,${base.m42+delta.m42}px)`;
+    disk.style.transform=point(base.m41+delta.m41*base.a,base.m42+delta.m42*base.d)+' scale('+base.a+')';
     offset.style.transform='';
     disk.getBoundingClientRect();
     offset.style.transitionProperty=disk.style.transitionProperty='';
@@ -653,7 +683,7 @@
     }
     if(mode===4){
       const [x,y]=soloPosition(step+fraction,total);
-      actors.rival.style.transform=point(718,161+(y-155)*.34);
+      actors.rival.style.transform=projected(718,161+(y-155)*.34);
       takeTouch(g,{kind:PuckMoves.choose({mode,step,total}),to:{x,y},ms:280,side,
         progress:(step+fraction-fraction/count)/total});
       return;
@@ -760,8 +790,8 @@
       animate(light.querySelector('.iw-rays'),{transform:['rotate(-30deg)','rotate(510deg)']},1350);
       animate(light.querySelector('.iw-bulb'),{transform:[-5,5,-5,5,-5,5,-5].map(x=>`translateX(${x}px)`)},1350);
     }
-    animate(net.querySelector('.iw-net'),{transform:['scaleX(1)','scaleX(1.055)','scaleX(.965)','scaleX(1.025)','scaleX(1)']},530);
-    burst(755,team.solo?116:162,true);
+    animate(net.querySelector('.iw-net'),{transform:['scale(1)','scaleX(1.05)','scaleX(.97)','scaleX(1.02)','scale(1)']},530);
+    burst(...project(755,team.solo?116:162),true);
     for (const [key,g] of Object.entries(team)) if (key==='solo'||key.startsWith('blue-')) {
       animate(g.querySelector('.iw-body'),{transform:['translateY(0)','translateY(-11px)','translateY(0)','translateY(-6px)','translateY(0)']},760);
       turn(g,'stick',[0,-83,-72,-80,0],950);
@@ -770,7 +800,8 @@
   function save() {
     turn(team.keeper,'mitt',[0,24,-9,0],265);
     turn(team.keeper,'core',[0,-10,0],240);
-    burst(675,new DOMMatrix(id('disk').style.transform).m42,false);
+    const puck=new DOMMatrix(id('disk').style.transform);
+    burst(puck.m41,puck.m42,false);
   }
   function reset() {
     id('disk')?.querySelector('.iw-wake')?.remove();
@@ -780,5 +811,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {project,unproject,place,rink,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

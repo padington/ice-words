@@ -11,11 +11,13 @@ window.goalie = function ({ step, total = 5, flight, power=0, conceded=false, re
   function prepare(shot) {
     const x = shot.x + 34;
     const y = shot.y + 4;
-    const angle = Math.atan2(shot.target - y, 675 - x) * 180 / Math.PI;
+    const [sx,sy]=visuals.project(x,y), [tx,ty]=visuals.project(675,shot.target);
+    const angle = Math.atan2(ty-sy, tx-sx) * 180 / Math.PI;
     puck(x, y);
     layer.innerHTML = `
       <g fill="none" stroke="#1478bd" stroke-width="4" stroke-linecap="round">
-        <path transform="translate(675 ${shot.target}) rotate(${angle})" d="M-16 -9 L0 0 -16 9" stroke-linejoin="round"/>
+        <path d="M${sx} ${sy} L${tx} ${ty}" stroke-dasharray="9 11" opacity=".65"/>
+        <path transform="translate(${tx} ${ty}) rotate(${angle})" d="M-16 -9 L0 0 -16 9" stroke-linejoin="round"/>
       </g>`;
   }
 

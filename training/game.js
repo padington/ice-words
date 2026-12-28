@@ -102,7 +102,7 @@ window.Activities=(()=>{
   function drawTargets(names){
     const layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='passTargets';
     names.forEach((name,id)=>{
-      const [x,y]=rush[step][id];
+      const [x,y]=visuals.project(...rush[step][id]);
       const tag=document.createElementNS(layer.namespaceURI,'g');
       tag.setAttribute('transform',`translate(${x} ${y})`);
       tag.setAttribute('role','button');tag.setAttribute('aria-label',name);tag.setAttribute('tabindex','0');

@@ -99,7 +99,7 @@ $('profile').addEventListener('close',()=>{
   if(!busy&&!stolen)watchPossession();
 });
 function move(ms,fn){timers.push(setTimeout(fn,ms))}
-function place(node,x,y){node.style.transform=`translate(${x}px,${y}px)`+(attack?' scale(.75)':'')}
+function place(node,x,y){visuals.place(node,x,y,attack ? .75 : 1)}
 function puck(x,y){place($('disk'),x,y)}
 function player(id,x,y,kind='blue',label=''){
   if(!actors[id]){
@@ -115,7 +115,6 @@ function player(id,x,y,kind='blue',label=''){
   }
   place(actors[id],x,y);
 }
-for(const x of [146,650])for(const y of [80,200])$('dots').innerHTML+=`<g opacity=".55" stroke="#e37480"><circle cx="${x}" cy="${y}" r="42" fill="none" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6" fill="#e37480"/></g>`;
 const rinkMove=(ms,fn)=>move(visuals.motionMs(ms),fn);
 function draw(restoring=false,power=0,outcome={}){
   $('layer').replaceChildren();

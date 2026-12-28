@@ -15,13 +15,15 @@ window.solo = function ({ step, total, flight, power=0, player, puck, move, laye
 
   if (step !== total) return;
 
+  const target=visuals.project(755,116);
   move(420, () => {
     document.getElementById('disk').classList.remove('solo-carry');
     visuals.wake(755,116,flight,power);
     puck(755,116);
   });
   move(420 + flight, () => {
-    layer.innerHTML = `<circle cx="755" cy="116" r="8" fill="none" stroke="#ffac19" stroke-width="4" opacity="0">
+    const [px,py]=visuals.project(755,116);
+    layer.innerHTML = `<circle cx="${px}" cy="${py}" r="8" fill="none" stroke="#ffac19" stroke-width="4" opacity="0">
       <animate attributeName="r" from="8" to="30" dur="${visuals.motionMs(500)}ms"/>
       <animate attributeName="opacity" from="1" to="0" dur="${visuals.motionMs(500)}ms"/>
     </circle>`;
@@ -32,8 +34,8 @@ window.solo = function ({ step, total, flight, power=0, player, puck, move, laye
 solo.carry=function(actor,step,total,fraction,ms,rival){
   const [x,y]=soloPosition(step+fraction,total);
   const disk=document.getElementById('disk');
-  if(rival)rival.style.transform=`translate(718px,${161+(y-155)*.34}px)`;
+  if(rival)visuals.place(rival,718,161+(y-155)*.34);
   actor.style.transitionDuration=disk.style.transitionDuration=visuals.motionMs(ms)+'ms';
-  actor.style.transform=`translate(${x}px,${y}px)`;
-  disk.style.transform=`translate(${x+55}px,${y+4}px)`;
+  visuals.place(actor,x,y);
+  visuals.place(disk,x+55,y+4);
 };

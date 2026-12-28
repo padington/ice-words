@@ -13,6 +13,8 @@ function generate(force=-1,saved=null){
  ({last,previous,finisher,force}=ticket);
  const draw=rand(0,100);let n=[10,30,55,75,87,95,100].findIndex(v=>draw<v)+1;
  if(previous>=6&&n>=6)n=pick([2,3,4]);
+ // Only the positional play supports seven passes. Avoid an empty draw after it.
+ if(n===7&&last===4)n=5;
  const options=plays.slice(0,7).map((p,i)=>i).filter(i=>plays[i][1]<=n&&plays[i][2]>=n);
  const k=force>=0?force:last<7&&random()<.06?pick([7,8]):pick(options.filter(i=>i!==last));
  if(force>=0||k>=7)n=Math.floor(rand(plays[k][1],plays[k][2]+1));
@@ -103,10 +105,7 @@ function rink(wide){
  cancelAnimationFrame(frame);
  const ice=document.getElementById('ice');
  ice.setAttribute('viewBox',wide?'0 0 862 280':'0 0 800 280');
- const boards=ice.querySelector('path[fill="url(#iw-boards)"]').parentNode;
- for(const el of [...ice.querySelectorAll(':scope > rect'),boards]){
-   if(wide)el.setAttribute('transform','scale(1.0775 1)');else el.removeAttribute('transform');
- }
+ visuals.rink(ice,wide);
 }
 function challenge(g,step){
  const [x,y]=g.rush[step][g.carriers[step]],t=g.holds[step];
@@ -140,7 +139,7 @@ function animate(g,step,flight,restoring,player,puck,power){
      visuals.wake(...event.q,flight,power);
      released=true;
    }
-   sample(t,dt<release?lerp([disk.m41,disk.m42],event.p,dt/release):null);
+   sample(t,dt<release?lerp(visuals.unproject(disk.m41,disk.m42),event.p,dt/release):null);
    if(dt<ms)frame=requestAnimationFrame(tick);
  }
  frame=requestAnimationFrame(tick);

@@ -103,7 +103,8 @@
     winners.forEach((g,i)=>{
       const pos=new DOMMatrix(g.style.transform);
       const slot=i-(winners.length-1)/2;
-      const dx=400+slot*78-pos.m41, dy=222-Math.abs(slot)*9-pos.m42;
+      // The parade moves inside each player's scaled group.
+      const dx=(400+slot*78-pos.m41)/pos.a, dy=(222-Math.abs(slot)*9-pos.m42)/pos.d;
       const glide=(p,lift=0)=>'translate('+dx*p+'px,'+(dy*p-lift)+'px)';
       play(g.querySelector('.iw-stride'),[
         {transform:glide(0)}, {offset:.22,transform:glide(0),easing:'ease-in-out'},

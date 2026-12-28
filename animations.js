@@ -56,7 +56,7 @@
   }
   let current, timers=[];
   const move=(ms,fn)=>timers.push(setTimeout(fn,visuals.motionMs(ms)));
-  const place=(g,x,y)=>g.style.transform=`translate(${x}px,${y}px)`;
+  const place=visuals.place;
   function rehearse(){
     timers.forEach(clearTimeout);timers=[];
     visuals.reset();Rewards.reset();
