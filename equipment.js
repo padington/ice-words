@@ -21,15 +21,46 @@ window.Equipment = (()=>{
     if(w.coins<prices[i])return null;
     return {...w,coins:w.coins-prices[i],owned:[...w.owned,key],[kind]:i};
   }
-  const puckColors=['ff7a09 fff1bb','b2fa26 365422','ff2858 900438','59bafa ffffff','f33142 ffffff','17ffdf ff3fa2','95efff 287ac8','f25825 ffdb48','ffdb29 182145','995afd ffa4fc'];
+  // The rink and the keeper reference the same puck, without duplicating its ice shadow.
+  function initPuck(ice){
+    ice.querySelector('defs').insertAdjacentHTML('beforeend',`<radialGradient id="rubberTop" cx=".32" cy=".18" r=".87">
+  <stop stop-color="#465368"/><stop offset=".54" stop-color="#202939"/><stop offset="1" stop-color="#0a101e"/>
+</radialGradient>
+<linearGradient id="rubberWall">
+  <stop stop-color="#080d16"/><stop offset=".19" stop-color="#344152"/><stop offset=".45" stop-color="#141b26"/><stop offset=".86" stop-color="#040710"/><stop offset="1" stop-color="#212737"/>
+</linearGradient>
+<pattern id="puckKnurl" width="2.6" height="2.6" patternUnits="userSpaceOnUse">
+  <path d="M0 0L2.6 2.6M0 2.6L2.6 0" stroke="#afc9db" stroke-opacity=".29" stroke-width=".42"/>
+</pattern>
+<radialGradient id="puckContact"><stop stop-color="#071733" stop-opacity=".8"/><stop offset="1" stop-color="#245880" stop-opacity="0"/></radialGradient>
+<g id="plainPuck"><path d="M-15 -2V4A15 6.7 0 0 0 15 4V-2" fill="url(#rubberWall)" stroke="#080d18" stroke-width="1.2"/>
+    <path d="M-14.7 -2V4A14.7 6 0 0 0 14.7 4V-2" fill="url(#puckKnurl)"/>
+    <ellipse cy="-2" rx="15" ry="7.2" fill="url(#rubberTop)" stroke="#080d18" stroke-width="1.2"/>
+    <path d="M-13.5 -3Q-11 -8 1 -8.2" stroke="#daefff" opacity=".8" stroke-width=".85" stroke-linecap="round" fill="none"/>
+  </g>
+<g id="matchPuck"><use id="puckSkin" href="#plainPuck"/></g>`);
+    ice.querySelector('#dribble').innerHTML=`<ellipse cx="2" cy="8" rx="21" ry="7" fill="url(#puckContact)"/>
+  <ellipse cy="7" rx="14" ry="4.8" fill="#082442" opacity=".38"/>
+  <use href="#matchPuck"/>`;
+  }
+  // Reuse the actual shop illustrations, minus the shelf and slot positions.
+  function loadPucks(ice){
+    const template=document.createElement('template');
+    template.innerHTML=window.lokoArt.pucks;
+    const art=template.content.querySelector('svg'),defs=ice.querySelector('defs');
+    for(const id of ['p_side','p_body','p_slice','p_ice','p_star'])defs.append(art.querySelector('#'+id));
+    stock.pucks.names.forEach((_,i)=>{
+      const item=art.querySelector('#item-'+i);
+      item.id='rinkPuck'+i;
+      item.setAttribute('transform','translate(0 1) scale(.24 .20)');
+      defs.append(item);
+    });
+  }
   function apply(w,ice){
     for(const player of ice.querySelectorAll('.club-skater'))window.visuals.fitStick(player,w.sticks);
-    const colors=puckColors[w.pucks]?.split(' ');
-    ice.toggleAttribute('data-pucks',!!colors);
-    for(const [i,part] of ['base','trim'].entries()){
-      const prop='--pucks-'+part;
-      if(colors)ice.style.setProperty(prop,'#'+colors[i]);else ice.style.removeProperty(prop);
-    }
+    if(!ice.querySelector('#matchPuck'))initPuck(ice);
+    if(w.pucks>=0&&!ice.querySelector('#rinkPuck0'))loadPucks(ice);
+    ice.querySelector('#puckSkin').setAttribute('href',w.pucks>=0?'#rinkPuck'+w.pucks:'#plainPuck');
   }
   function show(host,level=1,preview=false,account=null){
     const root=host.shadowRoot||host.attachShadow({mode:'open'});
