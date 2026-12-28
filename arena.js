@@ -262,6 +262,7 @@ function recoverPuck(){
 }
 let rivalKit;
 function resetArena(m,preview){
+  course?.silence();
   stopPressure();stolen=false;returnUntil=0;
   visuals.reset();Rewards.reset();scoring=Scoring.create();points=0;
   $('railLabel').textContent=preview?'Без очков':'';
@@ -330,6 +331,7 @@ function ask(saved){
   $('question').textContent=queue[current][0];$('feedback').textContent=demo?'Нажми «Играть», чтобы попробовать самому.':'Набирай по буквам — ход сработает сам.';
   renderAnswer();
   Activities.show();
+  course?.present(queue[current]);
   // Choice cards have no letter events. Settle the puck while the question
   // is already available; a tap can interrupt this movement immediately.
   if(mode<4&&Activities.interactive()){
@@ -368,7 +370,7 @@ function auto(){
   if(typed.length<a.length&&!(mode===4&&typed.endsWith(' ')))move(185,auto);
 }
 function advance(complete){
-  if(complete)Activities.release();
+  if(complete){Activities.release();course?.silence()}
   stopPressure();
   busy=true;step++;
   if(cup){cup.advance();return}
@@ -471,7 +473,7 @@ $('help').onclick=()=>{
   if(busy)return;
   scoring.hint();misses.add(current);saveMatch();
   const [,answer,hint]=queue[current];
-  $('feedback').textContent=hint||(Activities.interactive()?'Ответ: ':'Набери: ')+answer;
+  $('feedback').textContent=hint||(course||Activities.interactive()?'Ответ: ':'Набери: ')+answer;
 };
 $('showResults').onclick=()=>$('summary').showModal();
 $('preview').onclick=()=>start(mode,!demo);$('repeat').onclick=()=>start();$('restart').onclick=()=>start(mode,false,true);$('next').onclick=()=>start(mode<4?4:mode===4?5:0);

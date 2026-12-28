@@ -12,6 +12,7 @@
     }},
     "vocabulary":{"type":"array","items":{"$ref":"#/$defs/word"}},
     "grammar":{"type":"array","items":{"$ref":"#/$defs/rule"}},
+    "skills":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","description"],"properties":{"id":{"$ref":"#/$defs/id","pattern":"^skill\\."},"description":{"$ref":"#/$defs/text"}}}},
     "units":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/unit"}}
   },
   "$defs":{
@@ -35,12 +36,13 @@
       "tasks":{"type":"array","minItems":3,"items":{"$ref":"#/$defs/task"}}
     }},
     "task":{"type":"object","additionalProperties":false,"required":["id","kind","target","prompt"],"properties":{
-      "id":{"$ref":"#/$defs/id"},"kind":{"enum":["type","choose","gap","order"]},"target":{"$ref":"#/$defs/id"},
-      "prompt":{"$ref":"#/$defs/text","maxLength":120},"answer":{"$ref":"#/$defs/text","maxLength":60},"hint":{"$ref":"#/$defs/text"},
+      "id":{"$ref":"#/$defs/id"},"kind":{"enum":["type","choose","gap","order","listen"]},"target":{"$ref":"#/$defs/id"},
+      "spoken":{"$ref":"#/$defs/text","maxLength":180},"prompt":{"$ref":"#/$defs/text","maxLength":120},"answer":{"$ref":"#/$defs/text","maxLength":60},"hint":{"$ref":"#/$defs/text"},
       "options":{"type":"array","minItems":2,"maxItems":4,"uniqueItems":true,"items":{"$ref":"#/$defs/text","maxLength":48}}
     },"allOf":[
-      {"if":{"properties":{"kind":{"enum":["choose","gap"]}}},"then":{"required":["options"]},"else":{"not":{"required":["options"]}}},
-      {"if":{"properties":{"target":{"pattern":"^gram\\."}}},"then":{"required":["answer"]}}
+      {"if":{"properties":{"kind":{"enum":["choose","gap","listen"]}}},"then":{"required":["options"]},"else":{"not":{"required":["options"]}}},
+      {"if":{"properties":{"kind":{"const":"listen"}}},"then":{"required":["spoken"]},"else":{"not":{"required":["spoken"]}}},
+      {"if":{"properties":{"target":{"pattern":"^(gram|skill)\\."}}},"then":{"required":["answer"]}}
     ]}
   }
 }

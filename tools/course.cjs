@@ -16,7 +16,7 @@ function compile(doc){
   function list(v,p,min=1){if(!Array.isArray(v)||v.length<min)fail(p,`ожидается список, минимум ${min}`);return v}
   function id(v,p){if(typeof v!=='string'||!/^[a-z][a-z0-9.-]{0,79}$/.test(v))fail(p,'неверный ID');return v}
   function unique(set,v,p){id(v,p);if(set.has(v))fail(p,`повтор ID ${v}`);set.add(v)}
-  object(doc,'course',['format','id','revision','title','source','vocabulary','grammar','units']);
+  object(doc,'course',['format','id','revision','title','source','vocabulary','grammar','skills','units']);
   if(doc.format!=='ice-course/1')fail('format','ожидается ice-course/1');
   id(doc.id,'id');text(doc.title,'title',100);
   if(!Number.isSafeInteger(doc.revision)||doc.revision<1)fail('revision','нужна положительная целая версия');
@@ -34,6 +34,11 @@ function compile(doc){
     object(g,'grammar[]',['id','rule']);unique(refs,g.id,'grammar.id');
     if(!g.id.startsWith('gram.'))fail(g.id,'нужен префикс gram.');text(g.rule,g.id+'.rule');
   }
+  for(const skill of list(doc.skills===undefined?[]:doc.skills,'skills',0)){
+    object(skill,'skill',['id','description']);unique(refs,skill.id,'skill.id');
+    if(!skill.id.startsWith('skill.'))fail(skill.id,'нужен префикс skill.');
+    text(skill.description,skill.id+'.description');
+  }
   for(const u of list(doc.units,'units')){
     object(u,'unit',['id','title','reference','lessons']);unique(units,u.id,'unit.id');
     text(u.title,u.id+'.title',80);text(u.reference,u.id+'.reference');
@@ -47,14 +52,16 @@ function compile(doc){
         unique(targets,target,p+'.targets');if(!refs.has(target))fail(p,`нет цели ${target} в словаре или грамматике`);
       }
       const cards=list(l.tasks,p+'.tasks',3).map(t=>{
-        object(t,p+'.tasks[]',['id','kind','target','prompt','answer','options','hint']);unique(tasks,t.id,p+'.tasks.id');
+        object(t,p+'.tasks[]',['id','kind','target','prompt','answer','options','hint','spoken']);unique(tasks,t.id,p+'.tasks.id');
         const q=p+'/'+t.id;
         if(!targets.has(t.target))fail(q,`не объявлена цель ${t.target}`);used.add(t.target);
-        const kind=new Map([['type',0],['choose',2],['gap',1],['order',4]]).get(t.kind);
+        const kind=new Map([['type',0],['choose',2],['listen',2],['gap',1],['order',4]]).get(t.kind);
         if(kind===undefined)fail(q,'неподдерживаемый формат '+t.kind);
         const prompt=text(t.prompt,q+'.prompt',120);
         const answer=text(t.answer===undefined?words.get(t.target):t.answer,q+'.answer',60);
         const m={kind,taskId:t.id,target:t.target,skill:t.kind};
+        if(t.kind==='listen')m.spoken=text(t.spoken,q+'.spoken',180);
+        else if(t.spoken!==undefined)fail(q,'spoken только для listen');
         if(kind===0||kind===4){
           if(t.options!==undefined)fail(q,'варианты не требуются');
           if(!/^[A-Za-z]+(?: [A-Za-z]+)*$/.test(answer))fail(q,'для клавиатуры и плиток — латиница и одиночные пробелы');
@@ -72,7 +79,7 @@ function compile(doc){
       const batches=[];
       while(cards.length){const n=[7,5,4,3].find(n=>cards.length===n||cards.length>=n+3);batches.push(cards.splice(0,n))}
       batches.forEach((items,i)=>sections.push({name:`${u.title} · ${l.title}`+(batches.length>1?` (${i+1}/${batches.length})`:''),
-        lesson:p,objective:l.objective,intro:i===0?l.intro:'',items}));
+        unit:u.id,lesson:p,objective:l.objective,intro:i===0?l.intro:'',items}));
     }
   }
   return {id:doc.id,revision:doc.revision,title:doc.title,sections};
@@ -81,7 +88,7 @@ function render(html,course){
   const marker='<script src="arena.js?';
   if(!html.includes(marker))throw Error('Не найдена точка входа арены');
   const data=JSON.stringify(course).replaceAll('<','\\u003c');
-  return html.replace(marker,()=>`<script type="application/json" id="course-pack">${data}</script><script src="tools/course-runtime.js"></script>${marker}`);
+  return html.replace(marker,()=>`<link rel="stylesheet" href="tools/course.css"><script type="application/json" id="course-pack">${data}</script><script src="tools/course-runtime.js"></script>${marker}`);
 }
 module.exports={compile,render};
 if(require.main===module){

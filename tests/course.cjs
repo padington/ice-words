@@ -52,3 +52,28 @@ test('Academy Stars 2 Unit 1: all dictionary entries targeted; pages 12–13 sta
   assert.equal(pack.sections[5].lesson,'wolves');
   assert.equal(pack.sections[5].items.filter(c=>c[3].taskId.startsWith('wolf-')).length,5);
 });
+
+test('Academy Stars 2: complete route, every dictionary entry targeted, no lost skills',()=>{
+  const doc=require('../courses/academy-stars-2.json');
+  const {sections}=compile(doc),items=sections.flatMap(s=>s.items);
+  assert.equal(doc.units.length,20);
+  assert.equal(doc.units.filter(u=>/^u\d\d$/.test(u.id)).length,10);
+  assert.equal(sections.length,151);
+  assert.equal(items.length,614);
+  assert.equal(doc.vocabulary.length,172);
+  const targets=new Set(items.map(t=>t[3].target));
+  assert(doc.vocabulary.every(v=>targets.has(v.id)));
+  assert.equal(items.filter(t=>t[3].spoken).length,39);
+  for(const [prompt,,,m] of items){
+    assert.equal(m.skill==='listen',!!m.spoken);
+    if(m.spoken)assert(!prompt.includes(m.spoken));
+  }
+  assert.equal(items.find(t=>t[3].taskId==='camel-face')[0],'🐪 Кто это?');
+});
+test('course: only listening tasks carry spoken text; unknown skill IDs fail',()=>{
+  const doc=structuredClone(require('../courses/academy-stars-2.json'));
+  const tasks=doc.units[0].lessons[0].tasks;
+  tasks[0].spoken='No';assert.throws(()=>compile(doc),/spoken/);delete tasks[0].spoken;
+  const t=tasks.find(t=>t.kind==='listen');t.spoken='';assert.throws(()=>compile(doc),/spoken/);
+  t.spoken='Hello';doc.skills=doc.skills.filter(s=>s.id!==t.target);assert.throws(()=>compile(doc),/нет цели/);
+});

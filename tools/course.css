@@ -1,0 +1,25 @@
+/* Only the locally compiled course uses this stylesheet. */
+#courseIntro{max-width:min(92vw,620px);padding:26px;color:#f5fbff;background:#102b45;border:2px solid #77caee;border-radius:22px;font-size:20px;line-height:1.5}
+#courseIntro::backdrop{background:#031326bb}#courseIntro h2{font-size:26px;margin:.5em 0}#courseIntro small{color:#9bdaf6}
+#courseIntro button{min-height:50px;padding:10px 26px;background:#99eed2;color:#08263c}
+#print{opacity:.85;mix-blend-mode:normal}
+main #challenge[data-course]:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(320px,44%);max-width:960px;margin:auto;gap:16px;padding:12px 18px}
+main #challenge[data-course=choose]:not([hidden]),main #challenge[data-course=gap]:not([hidden]),main #challenge[data-course=listen]:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 20px}
+#challenge[data-course] #question{font-size:clamp(21px,2.4vw,29px);line-height:1.24;margin:0;overflow-wrap:anywhere}
+#challenge[data-course] #feedback:empty{display:none}
+#challenge[data-course] #feedback{min-height:0}
+#challenge[data-course] #prompt{max-width:100%}
+#challenge[data-course] #prompt:has(#answer[hidden]){max-width:min(100%,440px);text-align:center}
+#challenge[data-course] #prompt:has(#answer[hidden]) .line{justify-content:center;margin-top:6px}
+#challenge[data-course] #activities:not([hidden]){flex:0 1 auto;max-width:100%;gap:10px}
+#challenge[data-course] #activities button{min-height:54px;min-width:70px;font-size:clamp(19px,2vw,24px);padding:10px 15px;overflow-wrap:anywhere}
+#challenge[data-course] .listen{display:block;margin:10px auto 0}
+#challenge.withCue #question{display:flex;align-items:center;justify-content:center;gap:12px}
+.courseIcon{display:inline-block;font-size:clamp(72px,7.5vw,94px);line-height:1.08;letter-spacing:0;font-family:'Apple Color Emoji','Segoe UI Emoji',system-ui}
+#challenge[data-course] #activities:has(button:nth-child(4)){max-width:510px}
+#challenge[data-course] #answer[hidden]{display:none}
+@media(max-width:830px),(orientation:portrait){main #challenge[data-course]:not([hidden]){grid-template-columns:1fr}#challenge[data-course] #prompt{text-align:center}.courseIcon{font-size:70px}}
+@media(max-height:760px) and (orientation:landscape){#ice{max-height:max(184px,calc(100dvh - 495px))}#challenge[data-course] #activities button{min-height:48px}#challenge[data-course] #question{font-size:21px}.courseIcon{font-size:68px}}
+@media(min-width:831px) and (orientation:landscape){body:has(#challenge[data-course=choose]) #ice,body:has(#challenge[data-course=gap]) #ice{max-height:clamp(200px,100dvh - 392px,442px)}}
+.courseIcon.groupCue{font-size:48px;white-space:nowrap}
+@media(orientation:landscape) and (max-height:820px){body:has(#challenge.withCue .groupCue) #ice{max-height:clamp(185px,100dvh - 458px,338px)}}
