@@ -1,5 +1,7 @@
 # Локо · Английский на льду
 
+[Подключить учебник: протокол, формат JSON и запуск](docs/textbook-import.md)
+
 [Как устроены задания и учебный курс](docs/english-course.md) — текущая логика, связь словаря с грамматикой и план автоматического продвижения.
 
 [Играть](https://padington.github.io/ice-words/) · [Первый сезон](https://padington.github.io/ice-words/season.html)

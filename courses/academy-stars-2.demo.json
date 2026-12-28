@@ -1,0 +1,48 @@
+{
+  "format": "ice-course/1",
+  "id": "academy-stars-2-demo",
+  "revision": 1,
+  "title": "Academy Stars 2 · Демо",
+  "source": {
+    "book": "Academy Stars 2, Pupil’s Book",
+    "basis": "outline",
+    "reference": "docs/learning-methodology@169a451, docs/methodology.md, §6. Сверены только тема раздела и грамматический ориентир по конспекту. Не транскрипция учебника."
+  },
+  "vocabulary": [
+    {"id":"lex.fox.animal", "en":"fox", "ru":"лиса", "forms":{"plural":"foxes"}},
+    {"id":"lex.bear.animal", "en":"bear", "ru":"медведь", "forms":{"plural":"bears"}},
+    {"id":"lex.bird.animal", "en":"bird", "ru":"птица", "forms":{"plural":"birds"}}
+  ],
+  "grammar": [
+    {"id":"gram.some-any", "rule":"В этих примерах: some в утверждении, any в нейтральном вопросе о наличии."},
+    {"id":"gram.there-are", "rule":"There are — когда говорим, что есть несколько предметов или животных."}
+  ],
+  "units": [{
+    "id":"u01", "title":"Дикая природа", "reference":"Unit 1 · Picture dictionary, стр. 134 (по конспекту)",
+    "lessons":[{
+      "id":"animals", "title":"Узнай животных", "requires":[],
+      "objective":"Узнать и написать названия животных.",
+      "intro":"fox — лиса · bear — медведь · bird — птица",
+      "targets":["lex.fox.animal","lex.bear.animal","lex.bird.animal"],
+      "tasks":[
+        {"id":"fox-pick", "kind":"choose", "target":"lex.fox.animal", "prompt":"🦊 Кто это?", "options":["bear","fox","bird"]},
+        {"id":"bird-pick", "kind":"choose", "target":"lex.bird.animal", "prompt":"🐦 Кто это?", "options":["bird","bear","fox"]},
+        {"id":"bear-pick", "kind":"choose", "target":"lex.bear.animal", "prompt":"🐻 Кто это?", "options":["bear","bird","fox"]},
+        {"id":"fox-spell", "kind":"type", "target":"lex.fox.animal", "prompt":"🦊 Лиса"},
+        {"id":"bird-spell", "kind":"type", "target":"lex.bird.animal", "prompt":"🐦 Птица"}
+      ]
+    },{
+      "id":"forest", "title":"Кто есть в лесу?", "requires":["animals"],
+      "objective":"Сообщить о животных и спросить, есть ли они.",
+      "intro":"foxes — лисы, bears — медведи, birds — птицы. There are some birds. Есть птицы. Are there any birds? Есть ли птицы?",
+      "targets":["gram.there-are","gram.some-any","lex.bear.animal"],
+      "tasks":[
+        {"id":"bear-spell", "kind":"type", "target":"lex.bear.animal", "prompt":"🐻 Медведь"},
+        {"id":"foxes-some", "kind":"gap", "target":"gram.some-any", "prompt":"There are ___ foxes.", "answer":"some", "options":["some","any"]},
+        {"id":"bears-any", "kind":"gap", "target":"gram.some-any", "prompt":"Спроси, есть ли медведи: Are there ___ bears?", "answer":"any", "options":["any","a"]},
+        {"id":"birds-order", "kind":"order", "target":"gram.there-are", "prompt":"Сообщи: есть птицы.", "answer":"There are some birds"},
+        {"id":"foxes-order", "kind":"order", "target":"gram.there-are", "prompt":"Сообщи: есть лисы.", "answer":"There are some foxes"}
+      ]
+    }]
+  }]
+}
