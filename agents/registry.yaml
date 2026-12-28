@@ -1,0 +1,35 @@
+# Реестр ролей, не список подключений. Формат и статусы: wiki/restore.md
+roles:
+  - id: main
+    evidence: history
+    card: main.md
+  - id: game
+    evidence: history
+    card: game.md
+  - id: cup
+    evidence: history
+    card: cup.md
+  - id: methodology
+    evidence: history
+    card: methodology.md
+  - id: motion
+    evidence: git
+    card: motion.md
+  - id: artist
+    evidence: git
+    card: artist.md
+  - id: layout
+    evidence: history
+    card: layout.md
+  - id: shop
+    evidence: git
+    card: shop.md
+  - id: qa
+    evidence: defined
+    card: qa.md
+  - id: knowledge
+    evidence: defined
+    card: knowledge.md
+  - id: release
+    evidence: git
+    card: release.md
