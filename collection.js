@@ -203,8 +203,44 @@ window.Collection=(()=>{
     const grip=cuff+`<path d="M-7 -1Q-8 -5 -4 -5H4Q7 -5 6 -1H1L-2 -2ZM-7 2.6H5Q6 7 0 7H-4Q-7 7 -7 2Z" fill="${c}"/><path d="M-4 3V5M0 3V5M3 3V4M-4 -3H0" stroke="${ink}"/>`;
     return {card,field,grip};
   }
+  // Use the same shell and decals on the shelf and the player. Keep the eye line clear.
+  function helmetsArt(i,c){
+    const ink='#0c1e37',snow='#f3fbff';
+    const trim=['#9c173b','#103b9b','#121925','#6095bb','#116375','#672d2c','#332467','#ad5919'][i];
+    const mark=[
+      'M-14 -8L-4 -18L-6 -12L6 -16L-6 -8L-5 -12Z',
+      'M-16 -7L-10 -15L-3 -17L-9 -10ZM-6 -8L1 -16L6 -16L0 -10Z',
+      'M-15 -7L-9 -16L-6 -17L-11 -8ZM-8 -8L-3 -16L0 -16L-4 -8Z',
+      'M-15 -7L-9 -15L-5 -11L-1 -17L7 -9L0 -12L-5 -8L-9 -11Z',
+      'M-15 -9L-7 -14L-5 -11L-3 -13L0 -10L2 -13L8 -12L1 -8Z',
+      'M-14 -15L-8 -18L-8 -8ZM-4 -20L1 -20L-2 -10ZM5 -20L11 -18L5 -11Z',
+      'M-16 -7L-6 -17L1 -17L-8 -10ZM-4 -10L4 -17L10 -15Z',
+      'M-14 -15L-8 -12L-6 -18L-3 -12L3 -16L0 -9L-12 -8Z'
+    ][i];
+    const paint=['#fff1bb','#9deaff','#576676','#3187bb',snow,ink,'#ffc3fb',ink][i];
+    const visor=i===6?'#c1a2ff':'#83d8ff';
+    function render(card){
+      return `<g stroke="${ink}" stroke-width="${card?1.15:2}" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M-11 1L-5 12L3 15H8" fill="none" stroke-width="${card?2:3}"/>
+        <path d="M-5 12L1 14" stroke="#96afc5" stroke-width="1"/>
+        <path d="M-7 -6H18L17 4Q11 8 -1 6L-7 3Z" fill="${visor}" fill-opacity="${card ? .75 : i===6 ? .29 : .14}" stroke="#36537b" stroke-width="1.1"/>
+        <path d="M-2 -4L-5 1M8 -4L6 -1M16 -3L15 0M1 5Q8 7 14 5" stroke="white" opacity=".8" fill="none" stroke-width="1"/>
+        ${i===6?'<path d="M-5 3Q6 6 16 3L15 5Q5 9 -3 5Z" fill="#95ffef" stroke="none"/>':''}
+        ${i===4?'<path d="M-12 -16Q-15 -22 -11 -27Q-1 -26 5 -18Z" fill="#158fa3"/>':''}
+        <path d="M-18 1Q-20 -20 0 -21Q16 -21 18 -10L21 -6L-6 -5L-7 6Q-12 9 -17 5Z" fill="${c}"/>
+        <g stroke="none"><path d="M-17 -6L-7 -8L-8 5L-16 5ZM-6 -8L16 -10L19 -7L-6 -6Z" fill="${trim}"/>
+        <path d="${mark}" fill="${paint}"/>
+        <path d="M-14 -12Q-8 -22 5 -19L-3 -17Z" fill="white" opacity="${i===2 ? .13 : .65}"/></g>
+        <path d="M9 -12L11 -14M13 -11L14 -12" stroke-width="1.6"/>
+        <circle cx="-12" cy="0" r="3.6" fill="${snow}" stroke-width="1.4"/><circle cx="-12" cy="0" r="1.6" fill="${ink}" stroke="none"/>
+        ${card?'<path d="M-16 -4L-11 -6M-4 -7L14 -8" stroke="white" opacity=".6" stroke-width=".7"/><circle cx="-8" cy="-5" r=".85" fill="white"/>':''}
+      </g>`;
+    }
+    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><ellipse cx="60" cy="93" rx="34" ry="3" fill="#0c162e" opacity=".35"/><g transform="translate(57 60) scale(2.05)">${render(true)}</g></svg>`;
+    return {card,field:render(false)};
+  }
   const items={};
-  const wearable={skates:skatesArt,gloves:glovesArt};
+  const wearable={skates:skatesArt,gloves:glovesArt,helmets:helmetsArt};
   for(const [kind,[label,levels,palette]] of Object.entries(groups)){
     const colors=palette.split(' ');
     items[kind]=names[kind].map((name,i)=>{
@@ -229,7 +265,6 @@ window.Collection=(()=>{
     const spark=(x,y)=>path(`M${x} ${y-10}l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z`,white,'none');
     function scene(){
       switch(kind){
-        case 'helmets':return (i===4?path('M36 30L51 3 71 24'):'')+path('M20 61V47C20 2 99 1 102 50H64V78H40L34 60Z')+line('M34 37L43 31M49 34L56 29M48 55V65',ink,5)+path('M64 51H99L95 71 65 64Z',i===6?'#cfa4ff':'#97dfff')+line('M74 55L69 60M82 55L76 62')+(i===5?path('M58 17L68 39 68 18 80 40 78 21Z',ink):i===7?text('C',45):'');
         case 'goalie':
           if(i<2)return [21,63].map(x=>path(`M${x} 14h34v74h-34z`,white)+path(`M${x} 22l34 19v19l-34-19Z`)+line(`M${x+5} 73h24`,c,8)).join('');
           if(i===2)return path('M21 75Q4 36 30 17Q48 4 63 34L89 20Q113 34 96 60L74 87H37Z')+line('M31 29L56 57 87 35M26 45L50 70 93 46',ink)+path('M28 69H79L72 90H35Z');
