@@ -1,4 +1,4 @@
-window.goalie = function ({ step, total = 5, flight, restoring, order, player, puck, move, layer }) {
+window.goalie = function ({ step, total = 5, flight, power=0, restoring, order, player, puck, move, layer }) {
   const lanes = [
     { x: 310, y: 78, target: 108, number: '7' },
     { x: 170, y: 140, target: 140, number: '10' },
@@ -15,7 +15,6 @@ window.goalie = function ({ step, total = 5, flight, restoring, order, player, p
     puck(x, y);
     layer.innerHTML = `
       <g fill="none" stroke="#1478bd" stroke-width="4" stroke-linecap="round">
-        <path d="M${x} ${y} L675 ${shot.target}" stroke-dasharray="9 11" opacity=".65"/>
         <path transform="translate(675 ${shot.target}) rotate(${angle})" d="M-16 -9 L0 0 -16 9" stroke-linejoin="round"/>
       </g>`;
   }
@@ -29,7 +28,10 @@ window.goalie = function ({ step, total = 5, flight, restoring, order, player, p
 
   const { target } = lane(step - 1);
   keeper(target);
-  move(95, () => puck(675, target));
+  move(95, () => {
+    visuals.wake(675,target,flight,power);
+    puck(675,target);
+  });
 
   if (step < total) move(95 + flight + 260, () => {
     keeper(140);

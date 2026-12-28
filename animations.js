@@ -4,12 +4,15 @@
   const $=id=>document.getElementById(id);
   const groups={
     'Полевой игрок':[
-      ['letter','Ведение','Шаг на каждую букву, коньки, брызги, поворот клюшки и шайбы.'],
-      ['pass','Пас и приём','Замах, пунктирный след шайбы, раскат партнёров и мягкий приём.'],
+      ['touches','Толчок шайбы','Четыре шага на одной дистанции. Сравни работу крюка и свободный ход шайбы.'],
+      ['letter','Ведение','Шайба скользит вперёд и замедляется. Хоккеист догоняет её перед следующим касанием.'],
+      ['teamCarry','Ведение в команде','Приём шайбы, свободный лёд и уход от защитника перед пасом.'],
+      ['pass','Пас и приём','Замах, шлейф за шайбой, раскат партнёров и мягкий приём.'],
       ['solo','Обводка','Буллит: смена направления и выход один на один.'],
       ['shot','Бросок','Замах, перенос веса, бросок по воротам и реакция вратаря.']
     ],
     'Вратарь':[
+      ['defend','Попытка сейва','Крупный план · вратарь садится на щитки и тянется за шайбой.'],
       ['ready','Стойка','Подшагивание по направлению броска и движение ловушки.'],
       ['save','Сейв','Бросок, рывок к шайбе, вспышка, возврат и новая стрелка.'],
       ['fifth','Пятый сейв','Подъём пойманной шайбы, пять звёзд, кубок и затемнение соперников.']
@@ -22,7 +25,7 @@
     'Бросок и праздник':[
       ['goal','Командный гол','Сетка, маяки, конфетти, прыжки, салют клюшками и кубок.'],
       ['huddle','Общий прыжок','После длинной серии игроки съезжаются и дважды подпрыгивают.'],
-      ['bullit','Гол в буллите','Последний шаг, удар, световой след, кольцо попадания и победа.']
+      ['bullit','Гол в буллите','Пять ответов от старта до ворот. Каждая буква продвигает игрока, последняя — бросок.']
     ],
     'Ошибки · выбери полевого или вратаря':[
       ['hook','Зацеп','Крюк застрял под коньком.'],['trip','Споткнулся','Мах ногой, наклон и восстановление равновесия.'],
@@ -52,41 +55,63 @@
     $('check').classList.toggle('bad',!!issues.length);
   }
   let current, timers=[];
-  const move=(ms,fn)=>timers.push(setTimeout(fn,ms));
+  const move=(ms,fn)=>timers.push(setTimeout(fn,visuals.motionMs(ms)));
   const place=(g,x,y)=>g.style.transform=`translate(${x}px,${y}px)`;
   function rehearse(){
     timers.forEach(clearTimeout);timers=[];
     visuals.reset();Rewards.reset();
+    visuals.setRate(+$('speed').value);
     const [key,label,info]=current;
+    const closeUp=key==='defend';
+    const comparing=key==='touches';
+    const combo=comparing&&$('touch').value==='combo';
+    $('touch').hidden=!comparing;
+    $('ice').setAttribute('viewBox',combo?'26 45 492 172':comparing?'30 62 380 133':closeUp?'400 44 400 140':'0 0 800 280');
     const error=groups['Ошибки · выбери полевого или вратаря'].includes(current);
     $('role').hidden=!error;
     $('title').textContent=label;
     $('info').textContent=info+(matchMedia('(prefers-reduced-motion: reduce)').matches?' Включено уменьшение движения.':'');
     $('banner').textContent='';$('figures').replaceChildren();$('layer').replaceChildren();
-    const actors={},disk=$('disk'),flight=360;
+    $('power').hidden=!['pass','shot','goal','huddle','bullit','defend','save','fifth'].includes(key);
+    const power=$('power').hidden ? .42 : +$('power').value;
+    const actors={},disk=$('disk'),flight=Math.round(460-240*power);
     disk.style.transition='none';disk.style.opacity='1';
     const puck=(x,y)=>place(disk,x,y);
     function player(id,x,y,kind='blue',number=''){
       if(!actors[id]){
         const g=document.createElementNS($('ice').namespaceURI,'g');
         if (kind===(keeper?'keeper':'blue')) g.classList.add('club-skater');
-        visuals.player(g,kind,number);$('figures').append(g);actors[id]=g;
+        visuals.player(g,kind,number);
+        if(g.classList.contains('club-skater') && +$('sticks').value>=0)visuals.fitStick(g,+$('sticks').value);
+        $('figures').append(g);actors[id]=g;
       }
       place(actors[id],x,y);
     }
     const keeper=['ready','save','fifth'].includes(key)||(error&&$('role').value==='keeper');
-    const mode=keeper?5:['solo','bullit'].includes(key)?4:key==='huddle'?3:0;
+    const mode=keeper?5:['letter','solo','bullit','defend'].includes(key)?4:key==='huddle'?3:0;
     const drawMode=keeper?goalie:mode===4?solo:passes;
     const total=[3,4,5,7,5,5][mode], n=mode===3?4:2;
     const rush=makeRush(n,total),order=[2,1,0,1,2];
-    const context={mode,total,actors,flight,order};
+    const context={mode,total,actors,flight,order,power};
     const draw=(step,restoring=false)=>{
       $('layer').replaceChildren();
       drawMode({...context,step,n,rush,player,puck,move,layer:$('layer'),restoring});
     };
-    const finish=['goal','shot','huddle','bullit','fifth'].includes(key);
-    const first=finish?total-1:0;
-    if(error){
+    const finish=['defend','goal','shot','huddle','bullit','fifth'].includes(key);
+    const bullit=key==='bullit',teamCarry=key==='teamCarry';
+    const names={short:'А · Короткое касание',long:'Б · Длинный толчок',cross:'В · Перекладывание'};
+    const first=finish&&!bullit?total-1:0;
+    const lastBeat=bullit?300+(total-1)*1040+600:300;
+    if(comparing){
+      player('solo',90,160,'blue','9');
+      visuals.compareTouches(actors.solo,$('touch').value);
+      if(combo){
+        $('info').textContent='Шесть шагов: два коротких касания, один длинный толчок и два перекладывания.';
+        $('title').textContent='А · Короткие касания';
+        move(1120,()=>{$('title').textContent='Б · Длинный толчок'});
+        move(1940,()=>{$('title').textContent='В · Перекладывание'});
+      }
+    }else if(error){
       disk.style.opacity='0';player(keeper?'keeper':'blue-0',400,183,keeper?'keeper':'blue','1');
       move(240,()=>visuals.fall({...context,step:0,mishap:key}));
     }else if(['warning','steal','recover'].includes(key)){
@@ -97,22 +122,45 @@
       if(key==='warning') visuals.warn(red);
       if(key==='recover'){
         puck(...mark('carry'));
-        move(500,()=>{mark('guard');disk.style.transitionDuration='240ms';puck(336,174)});
+        move(500,()=>{mark('guard');disk.style.transitionDuration=visuals.motionMs(240)+'ms';puck(336,174)});
       }
       if(key==='steal'){
-        move(200,()=>{red.classList.add('charging');red.style.transitionDuration='1300ms';mark('contact');visuals.glide(red,640);visuals.glide(red,640,640,-1)});
-        move(1500,()=>{red.classList.remove('charging');red.style.transitionDuration=disk.style.transitionDuration='520ms';puck(...mark('carry'));visuals.glide(red,520)});
+        move(200,()=>{red.classList.add('charging');red.style.transitionDuration=visuals.motionMs(1300)+'ms';mark('contact');visuals.glide(red,640);visuals.glide(red,640,640,-1)});
+        move(1500,()=>{red.classList.remove('charging');red.style.transitionDuration=disk.style.transitionDuration=visuals.motionMs(520)+'ms';puck(...mark('carry'));visuals.glide(red,520)});
       }
     }else{
       draw(keeper?0:first,true);
-      if(key==='letter'||key==='ready'){
-        for(let i=1;i<=5;i++) move(i*275,()=>visuals.letter({...context,step:0,count:i,fraction:i/5}));
+      if(teamCarry){
+        const carrier=actors['blue-0'];
+        // Stage fixed lanes so repeated viewings show the same three choices.
+        place(carrier,210,200);puck(246,204);
+        place(actors['red-0'],222,78);place(actors['red-1'],454,90);
+        place(actors['blue-1'],430,195);
+        const touch=(i,fast)=>{
+          visuals.letter({...context,step:0,count:i,fraction:i/4,fast});
+          $('title').textContent=names[carrier.dataset.touch]||label;
+        };
+        move(300,()=>touch(1,false));move(770,()=>touch(2,true));
+        move(1110,()=>place(actors['red-0'],252,165));
+        move(1570,()=>touch(3,true));
+        move(2050,()=>{visuals.action({...context,step:1});draw(1);$('title').textContent='Пас партнёру'});
+      }else if(key==='letter'||key==='ready'){
+        for(let i=1;i<=5;i++) move(i*(keeper?275:400),()=>visuals.letter({...context,step:0,count:i,fraction:i/5}));
       }else{
-        const act=step=>{visuals.action({...context,step,power:.75});draw(step)};
-        move(300,()=>act(first+1));
+        const act=step=>{visuals.action({...context,step});draw(step)};
+        if(bullit){
+          for(let i=0;i<total;i++){
+            const beat=300+i*1040;
+            for(let j=1;j<=3;j++)move(beat+(j-1)*200,()=>{
+              $('title').textContent=(i+1)+' / '+total+' · '+names[PuckMoves.choose({mode,step:i,total})];
+              visuals.letter({...context,step:i,count:j,fraction:j/4});
+            });
+            move(beat+600,()=>{disk.style.transitionDuration=visuals.motionMs(flight)+'ms';act(i+1)});
+          }
+        }else move(300,()=>act(first+1));
         if(key==='solo') for(let i=2;i<=4;i++)move(300+500*(i-1),()=>act(i));
-        if(keeper||finish)move(300+flight+(keeper?95:mode===4?420:155),()=>{
-          if(key==='shot')return;
+        if(keeper||finish)move(lastBeat+flight+(keeper?95:mode===4?420:155),()=>{
+          if(closeUp||key==='shot')return;
           $('banner').textContent=keeper?(finish?'5 ИЗ 5!':'СЕЙВ!'):'ГОЛ!';
           if(keeper)visuals.save();else visuals.goal();
           if(finish)Rewards.victory({mode,actors,teamParty:key==='huddle'});
@@ -120,8 +168,8 @@
         });
       }
     }
-    disk.getBoundingClientRect();disk.style.transition='';disk.style.transitionDuration=flight+'ms';
-    move(finish?3850:2600,()=>{if($('loop').checked)rehearse()});
+    if(!comparing){disk.getBoundingClientRect();disk.style.transition='';disk.style.transitionDuration=visuals.motionMs(flight)+'ms'}
+    move(teamCarry?3230:combo?3380:finish?lastBeat+3550:key==='letter'?3000:2600,()=>{if($('loop').checked)rehearse()});
   }
   // Preview the same paints as the game without touching the club wallet.
   function equip(){
@@ -164,5 +212,11 @@
   $('replay').onclick=$('role').onchange=rehearse;
   $('loop').onchange=()=>{if($('loop').checked)rehearse()};
   const scene=new URLSearchParams(location.search).get('scene')||'pass';
+  $('touch').onchange=$('speed').onchange=$('power').onchange=rehearse;
+  const params=new URLSearchParams(location.search);
+  if([...$('touch').options].some(o=>o.value===params.get('touch')))$('touch').value=params.get('touch');
+  if([...$('speed').options].some(o=>o.value===params.get('speed')))$('speed').value=params.get('speed');
+  if(params.get('tempo')==='max')$('power').value='1';
+  if((params.has('loop')||scene==='defend'||scene==='touches')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('loop').checked=true;
   (buttons.find(b=>b.dataset.scene===scene)||buttons[0]).click();
 })();

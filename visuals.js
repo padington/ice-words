@@ -4,6 +4,15 @@
   const id = key => document.getElementById(key);
   const group = () => document.createElementNS('http://www.w3.org/2000/svg', 'g');
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // All rink timings use the same nominal milliseconds. Convert only at the
+  // browser boundary; never rescale a prompt, score or possession deadline.
+  let rate=1;
+  const motionMs=ms=>reduced()?ms:ms/rate;
+  function setRate(value=.5){
+    rate=value;
+    id('ice').style.setProperty('--stride-time',motionMs(250)+'ms');
+    id('figures').style.setProperty('--skate',motionMs(380)+'ms');
+  }
   const animations = new Set();
   let fx, net, team = {};
 
@@ -14,12 +23,6 @@
   function init() {
     const ice = id('ice');
     if (fx?.parentNode === ice) return;
-    const puckBlade = group();
-    puckBlade.id = 'iw-puck-blade';
-    puckBlade.style.transformOrigin = '-36px -22px';
-    const dribble = id('dribble');
-    puckBlade.append(...dribble.children);
-    dribble.append(puckBlade);
     ice.querySelector('defs').insertAdjacentHTML('beforeend', [
       `<radialGradient id="iw-beacon"><stop stop-color="#fff6b2"/><stop offset=".25" stop-color="#ff3528"/><stop offset="1" stop-color="#ff002e" stop-opacity="0"/></radialGradient>`,
       gradient('blue','234294 227bf2 47c5ff 1364df 102c86'),
@@ -307,7 +310,7 @@
       <g class="iw-snap" opacity="0" style="transform-origin:20px -6px"><path d="M20 -23L23 -12L35 -17L27 -6L38 0L26 1L23 11L17 1L6 6L12 -5L3 -12L15 -11Z" fill="#ffda31" stroke="#ff7825"/></g>
       <g class="iw-body">
       <g class="iw-foot" style="transform-origin:-8px -21px">${art.foot}</g><g class="iw-lead" style="transform-origin:9px -21px">${art.lead}</g>
-      ${art.legs}<g class="iw-core" style="transform-origin:0px -18px">
+      <g class="iw-legs">${art.legs}</g><g class="iw-core" style="transform-origin:0px -18px">
       <g class="iw-jersey">${art.shirt}</g><text class="iw-number" transform="scale(${sign} 1)" y="-24" text-anchor="middle" font-size="17" font-weight="1000" font-family="Arial,sans-serif" fill="white" paint-order="stroke" stroke-width="3"></text>
       <g class="iw-head" transform="translate(6 -55)">
       ${art.face}<g class="iw-helmet" style="transform-origin:0px -7px">
@@ -319,6 +322,16 @@
       <g class="iw-blade" style="transform-origin:33px 0px"><g class="iw-standard">${art.blade}</g><g class="iw-custom"></g></g><circle cx="-20" cy="-27" r="4" fill="url(#iw-skin)"/><g class="iw-glove" style="transform-origin:-20px -27px">${art.glove}</g><g class="iw-grip">${art.hand}</g></g>
       ${keeper?`<g class="iw-mitt" style="transform-origin:20px -23px">${art.mitt}</g>`:''}
       </g></g></g>`;
+    if(keeper){
+      const legs=g.querySelector('.iw-legs');
+      if(legs.children.length===2){
+        for(const [i,part] of [...legs.children].entries()){
+          const pivot=group();pivot.setAttribute('class',i?'iw-right-pad':'iw-left-pad');
+          pivot.style.transformOrigin=(i?13:-13)+'px -13px';
+          part.replaceWith(pivot);pivot.append(part);
+        }
+      }
+    }
     g.classList.toggle('iw-skater',!keeper);
     g.querySelector('.iw-number').textContent = label || '★';
   }
@@ -326,7 +339,7 @@
   // Animate inner joints only: arena.js owns translation of each outer group.
   function animate(node,frames,duration,delay=0) {
     if (!node?.animate || reduced()) return;
-    const a = node.animate(frames,{duration,delay,easing:'linear'});
+    const a = node.animate(frames,{duration:motionMs(duration),delay:motionMs(delay),easing:'linear'});
     animations.add(a);
     a.onfinish = a.oncancel = () => animations.delete(a);
     return a;
@@ -376,12 +389,54 @@
       animate(g.querySelector('.iw-'+joint),keys,ms,delay);
     }
     animate(g.querySelector('.iw-spray'),{opacity:[0,0,.95,.38,0],transform:['translateX(0)','translateX(-24px)']},ms,delay);
+    return frames;
   }
   function classicGlide(g,ms,delay=0,side=1) {
     turn(g,'foot',side===1?[0,34,6,0]:[0,5,23,0],ms,delay);
     turn(g,'lead',side===1?[0,-9,16,0]:[0,19,-8,0],ms,delay);
     turn(g,'core',[0,12,5,0],ms,delay);
     animate(g?.querySelector('.iw-spray'),{opacity:[0,1,.6,0],transform:['translateX(0)','translateX(-20px)']},ms,delay);
+  }
+  // The moving disk owns the wake; it can never outrun the puck or draw ahead of it.
+  function wake(x,y,flight,power){
+    const disk=id('disk');
+    disk.querySelector('.iw-wake')?.remove();
+    if(reduced()||!disk.animate)return;
+    const from=new DOMMatrix(getComputedStyle(disk).transform);
+    const dx=x-from.m41,dy=y-from.m42,length=Math.hypot(dx,dy);
+    if(length<30)return;
+    const hot=power>=.9,root=group(),tail=group();
+    root.setAttribute('class',hot?'iw-wake iw-fire':'iw-wake iw-water');
+    root.setAttribute('pointer-events','none');
+    root.setAttribute('transform',`rotate(${Math.atan2(dy,dx)*180/Math.PI}) scale(${Math.min(hot?1:.7,length/235)} 1)`);
+    if(hot){
+      const ink='#e53918',edge='#ffad11';
+      tail.innerHTML=`<path fill="${ink}" opacity=".32" d="M-207 0L-27 -18L1 -6V7L-28 17Z"/>
+        <path fill="${ink}" d="M-185 -5L-74 -6L-99 -12L-16 -10L2 0L-27 12L-165 7L-96 3Z"/>
+        <path fill="${edge}" d="M-174 0L-54 -5L-76 -11L0 -6V6L-43 10L-125 5L-83 1Z"/>
+        <path fill="white" d="M-143 0L-47 -3L-62 -7L-4 -4V4L-75 6L-52 2Z"/>
+        <path fill="${ink}" d="M-177 -21L-42 -16L-70 -14ZM-124 22L-36 16L-62 16Z"/>
+        <path fill="${edge}" d="M-208 12L-104 10L-116 14ZM-138 -26L-57 -21L-74 -20Z"/>`;
+    }else{
+      tail.innerHTML=`<path fill="#48bdee" opacity=".48" d="M0 -4 Q-56 -9 -151 -17 Q-98 -3 -53 0 Q-102 7 -161 15 Q-65 11 0 4Z"/>
+        <path fill="white" opacity=".95" d="M-4 -4 Q-62 -11 -118 -11 Q-64 -7 -12 0 Q-62 8 -144 13 Q-40 11 -4 4Z"/>
+        <path fill="#fff" opacity=".74" d="M-9 -2 Q-47 -4 -100 1 L-9 3Z"/>`;
+    }
+    root.append(tail);disk.prepend(root);
+    const life=animate(tail,[{transform:'scaleX(0)',opacity:0},
+      {offset:.22,transform:'scaleX(.61)',opacity:1},{offset:.49,transform:'scaleX(1)',opacity:1},
+      {offset:.75,transform:'scaleX(.78)',opacity:.93},{transform:'scaleX(.04)',opacity:0}],flight+55);
+    if(!life){root.remove();return}
+    life.addEventListener('finish',()=>root.remove());
+    for(let i=0;i<12;i++){
+      const dot=document.createElementNS(root.namespaceURI,'ellipse');
+      dot.setAttribute('rx',hot?6:2+i%4);dot.setAttribute('ry',1+i%3*.5);
+      dot.setAttribute('fill',hot?(i%2?'#ffde36':'#ff6418'):(i%3?'white':'#50b9eb'));
+      dot.setAttribute('opacity','0');tail.append(dot);
+      const side=i%2?1:-1;
+      animate(dot,{transform:['translate(-12px,0px)',`translate(-${82+i*9}px,${side*(11+i%5*4)}px)`],
+        opacity:[0,1,.93,0]},flight*.54,i*flight*.04);
+    }
   }
   function swing(g,release,power,shot) {
     const strength = (shot?1:.63)*(.72+.28*power);
@@ -464,37 +519,169 @@
         pose('helmet',1050,[rest,[.1,0,0,0],[.27,-19,-10,-63],[.55,-47,49,-190],[.65,-48,38,-222],[.76,-48,49,-255],[.91,-24,-3,-330],[1,0,0,-360]]); break;
     }
   }
-  function dribbleTurn(g,angle,ms) {
-    const frames = [0,angle,-angle*.25,0].map(a=>({transform:'rotate('+a+'deg)'}));
-    animate(g.querySelector('.iw-stick'),frames,ms);
-    animate(id('iw-puck-blade'),frames,ms);
+  const point=(x,y)=>`translate(${x}px,${y}px)`;
+  function position(node){
+    const m=new DOMMatrix(getComputedStyle(node).transform);
+    return {x:m.m41,y:m.m42};
+  }
+  // Rotate about the grip (0,-18) and solve for the tip (47,-1) while the
+  // knees and hips move. The same joint calculation serves every uniform.
+  function gripTransform(grip,frames,u){
+    if(!grip.tip)return point(grip.x,grip.y)+` rotate(${grip.angle}deg)`;
+    const j=frames.findIndex(f=>f.offset>=u),a=frames[Math.max(0,j-1)],b=frames[j];
+    const r=j?(u-a.offset)/(b.offset-a.offset):0;
+    const ax=new DOMMatrix(a.body),bx=new DOMMatrix(b.body);
+    const tx=grip.tip.x-ax.m41-(bx.m41-ax.m41)*r;
+    const ty=grip.tip.y-ax.m42-(bx.m42-ax.m42)*r+18;
+    const angle=Math.atan2(ty,tx)-Math.atan2(17,47);
+    const dx=tx-47*Math.cos(angle)+17*Math.sin(angle);
+    const dy=ty-47*Math.sin(angle)-17*Math.cos(angle);
+    const w=grip.tip.blend;
+    return point(dx*w+grip.x*(1-w),dy*w+grip.y*(1-w))+` rotate(${angle*w}rad)`;
+  }
+  // Only one carrier at a time. Interrupt this run, not the net, defender or rewards.
+  let carry=null;
+  function stopCarry(){
+    if(!carry)return;
+    for(const a of carry.running)a.cancel();
+    carry.stick.style.transform='';
+    carry=null;
+  }
+  function playTouches(g,parts,{ms,delay=0,progress=0,side=1,local=false,preview=false}){
+    const actor=local?g.querySelector('.iw-stride'):g;
+    const disk=id(local?'dribble':'disk'),stick=g.querySelector('.iw-stick');
+    const strides=parts.reduce((n,p)=>n+p.steps,0),beat=ms/strides;
+    const before=new Set(animations);
+    const poses=Array.from({length:strides},(_,i)=>glide(g,beat,delay+i*beat,
+      i%2?-side:side,preview?i/strides:progress));
+    const carrier=[],puck=[],blade=[];
+    let start=0;
+    for(const part of parts){
+      for(const {t,x,y,px,py,grip} of part.frames){
+        if(start&&t===0)continue;
+        const at=start+part.steps*t,offset=at/strides;
+        const index=Math.min(strides-1,Math.floor(at));
+        carrier.push({offset,transform:point(x,y)});
+        puck.push({offset,transform:point(px-(local?36:0),py-(local?4:0))});
+        blade.push({offset,transform:gripTransform(grip,poses[index],at-index)});
+      }
+      start+=part.steps;
+    }
+    // CSS must not interpolate the destination a second time beneath WAAPI.
+    actor.style.transitionProperty=disk.style.transitionProperty='none';
+    for(const [node,keys] of [[actor,carrier],[disk,puck],[stick,blade]]){
+      const a=animate(node,keys,ms,delay);
+      if(a)a.effect.updateTiming({fill:'backwards'});
+      node.style.transform=keys.at(-1).transform;
+    }
+    disk.getBoundingClientRect();
+    actor.style.transitionProperty=disk.style.transitionProperty='';
+    carry={stick,running:[...animations].filter(a=>!before.has(a))};
+    g.dataset.touch=parts.map(p=>p.kind).join(' ');
+  }
+  function compareTouches(g,style){
+    const parts=PuckMoves.compose(PuckMoves.sequence(style));
+    if(reduced()){id('disk').style.transform=point(145,164);return}
+    playTouches(g,parts,{ms:410*parts.reduce((n,p)=>n+p.steps,0),delay:300,preview:true});
+  }
+  function takeTouch(g,{kind,to,ms,side,progress,local=false,finish=false}){
+    const from=position(local?g.querySelector('.iw-stride'):g);
+    const puck=position(id(local?'dribble':'disk'));
+    if(local){puck.x+=36;puck.y+=4}
+    stopCarry();
+    const reach=local?50:55;
+    const lane=kind==='cross'&&!finish?side*10:0;
+    const direction=Math.sign(lane-(puck.y-from.y-4))||side;
+    // A single choice has no intermediate letter: dodge and centre the puck
+    // within the same interval so that the next prompt never has to wait.
+    if(kind==='cross'&&finish&&Math.abs(puck.y-from.y-4)<1&&to.x-from.x>20){
+      const mid={x:(from.x+to.x)/2,y:(from.y+to.y)/2};
+      const out=PuckMoves.clip({kind,from,to:mid,puck,reach,side,lane:side*10,nextSide:-side});
+      const last=out.frames.at(-1);
+      const back=PuckMoves.clip({kind,from:mid,to,puck:{x:last.px,y:last.py},reach,side:-side});
+      playTouches(g,[out,back],{ms,side,progress,local});
+    }else{
+      const part=PuckMoves.clip({kind,from,to,puck,reach,side:direction,lane,
+        nextSide:kind==='cross'&&!finish?-direction:0});
+      playTouches(g,[part],{ms,side,progress,local});
+    }
+  }
+  // Carry the visible puck position into the pass instead of pulling the
+  // inner offset back to zero while the shooter winds up.
+  function settleCarry(){
+    const offset=id('dribble'),disk=id('disk');
+    if(!offset.style.transform)return;
+    const base=new DOMMatrix(getComputedStyle(disk).transform);
+    const delta=new DOMMatrix(getComputedStyle(offset).transform);
+    disk.style.transitionProperty=offset.style.transitionProperty='none';
+    disk.style.transform=`translate(${base.m41+delta.m41}px,${base.m42+delta.m42}px)`;
+    offset.style.transform='';
+    disk.getBoundingClientRect();
+    offset.style.transitionProperty=disk.style.transitionProperty='';
   }
   function clearStride(){
+    stopCarry();
     for(const el of document.querySelectorAll('.iw-stride,#dribble'))el.style.transform='';
   }
-  function letter({mode,step,total,actors,order,fraction,count}){
+  function letter({mode,step,total,actors,order,fraction,count,fast=false,miss=false,pressure=false}){
     if(reduced())return;
-    const defending=mode===5;
     const g=active(mode,step,total,actors);
     if(!g)return;
     const side=count%2?1:-1;
-    const shooting=step===total-1;
-    const dx=defending?4+fraction*6:mode===4?fraction*42:fraction*(shooting?16:28);
-    const dy=defending?(order[step]-1)*fraction*22+side*3:side*5;
-    const offset=`translate(${dx}px,${dy}px)`;
-    g.querySelector('.iw-stride').style.transform=offset;
-    if(!defending)id('dribble').style.transform=offset;
-    glide(g,250,0,side,Math.max(0,fraction-fraction/count));
-    if(defending)turn(g,'mitt',[0,-36,-10,0],280);
-    else dribbleTurn(g,side*(shooting?19:14),240);
+    if(mode===5){
+      const dx=4+fraction*6,dy=(order[step]-1)*fraction*22+side*3;
+      g.querySelector('.iw-stride').style.transform=point(dx,dy);
+      glide(g,250,0,side,Math.max(0,fraction-fraction/count));
+      turn(g,'mitt',[0,-36,-10,0],280);
+      return;
+    }
+    if(mode===4){
+      const [x,y]=soloPosition(step+fraction,total);
+      actors.rival.style.transform=point(718,161+(y-155)*.34);
+      takeTouch(g,{kind:PuckMoves.choose({mode,step,total}),to:{x,y},ms:280,side,
+        progress:(step+fraction-fraction/count)/total});
+      return;
+    }
+    const pos=position(g);
+    let distance=Infinity;
+    for(const [name,other] of Object.entries(actors))if(name.startsWith('red-')){
+      const rival=position(other);
+      distance=Math.min(distance,Math.hypot(pos.x-rival.x,pos.y-rival.y));
+    }
+    const kind=PuckMoves.choose({mode,step,total,fast,pressure,distance,miss});
+    takeTouch(g,{kind,to:{x:fraction*(step===total-1?16:28),y:side*4},local:true,
+      ms:250,side,progress:Math.max(0,fraction-fraction/count)});
+  }
+  // Opposing keeper is mirrored. Keep his skates on the crease, drop the
+  // torso between the pads, then reach for the corner just after release.
+  function defend(g,release,flight,high){
+    if(!g||reduced())return;
+    const hit=release+flight, reach=release+flight*.72, end=hit+950;
+    const times=[0,release*.65,release,reach,hit+220,hit+540,end];
+    function pose(node,values){
+      animate(node,values.map(([x,y,r],i)=>({offset:times[i]/end,
+        transform:`translate(${x}px,${y}px) rotate(${r}deg)`})),end);
+    }
+    const joint=name=>g.querySelector('.iw-'+name),rest=[0,0,0];
+    pose(joint('core'),[rest,[3,5,6],[3,12,8],[6,12,16],[5,12,12],[1,9,-6],rest]);
+    pose(joint('stick'),[rest,[0,1,-3],[1,2,-4],[4,1,-5],[3,1,-4],rest,rest]);
+    pose(joint('mitt'),[rest,[1,4,8],[3,7,15],high?[7,-18,-58]:[9,10,20],
+      high?[6,-12,-40]:[7,9,15],[0,5,6],rest]);
+    for(const side of [-1,1]){
+      const pad=joint(side<0?'left-pad':'right-pad');
+      pose(pad,[rest,[2*side,1,-12*side],[5*side,5,-46*side],
+        [8*side,6,-63*side],[8*side,6,-63*side],[5*side,4,-43*side],rest]);
+    }
+    animate(joint('spray'),{opacity:[0,.92,0],transform:['translateX(0)','translateX(-12px)']},245,release*.74);
   }
   function action({mode,step,total,power=.5,actors,flight=Math.round(460-240*power)}) {
-    clearStride();
+    if(mode<4)settleCarry();
+    if(mode!==4||reduced())clearStride();
     stopReaction();
-    for (const a of id('iw-puck-blade').getAnimations()) a.cancel();
     team = actors;
     if (!step || reduced()) return;
     const shot = step===total;
+    if(shot && mode!==5)defend(mode===4?actors.rival:actors.goalie,mode===4?420:155,flight,mode===4);
     if (mode===5) {
       // The active lane is already marked by the puck before draw().
       const y = el => new DOMMatrix(el.style.transform).m42;
@@ -505,10 +692,10 @@
       return;
     }
     if (mode===4) {
-      actors.solo.style.transitionDuration = flight+'ms';
-      glide(actors.solo,shot?240:flight,0,step%2?1:-1);
-      if (shot) swing(actors.solo,420,power,true);
-      else dribbleTurn(actors.solo,step%2?13:-13,flight);
+      const [x,y]=soloPosition(step,total);
+      takeTouch(actors.solo,{kind:PuckMoves.choose({mode,step:step-1,total}),to:{x,y},
+        ms:shot?240:flight,side:step%2?1:-1,progress:(step-1)/total,finish:true});
+      if(shot)swing(actors.solo,420,power,true);
     } else {
       // Same receiver sequence as passes.js, indexed by number of answers.
       const order = window.passes.carriers[total];
@@ -522,7 +709,7 @@
         turn(receiver,'core',[0,-9,0],185,95+flight-20);
       }
     }
-    if (shot) turn(actors.goalie || actors.rival,'core',[0,-20,-12,0],520);
+
   }
   function burst(x,y,big) {
     if (reduced()) return;
@@ -570,10 +757,12 @@
     burst(675,new DOMMatrix(id('disk').style.transform).m42,false);
   }
   function reset() {
+    id('disk')?.querySelector('.iw-wake')?.remove();
+    id('disk')?.classList.remove('solo-carry');
     stopReaction();
     clearStride();
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

@@ -82,3 +82,25 @@ test('repeated hints, including after reload, do not stack or affect later words
   assert.equal(half,Math.ceil(full/2));assert.equal(full,29);
   assert.equal(s.summary().total,half+full+3);assert.equal(s.summary().hinted,1);
 });
+
+test('exercise pace changes shot power but never the score, including multi-tap answers',()=>{
+  function exercise(intervals){
+    const window={};let now=0;
+    runInNewContext(source,{window,performance:{now:()=>now}});
+    const s=window.Scoring.create();s.begin('my red cat',true);
+    for(const delay of intervals){now+=delay;s.key(true)}
+    const result=s.finish();return {...result,total:s.summary().total};
+  }
+  for(const [fast,slow] of [[[800],[2800]],[[700,650,800],[9000,450,230]]]){
+    const a=exercise(fast),b=exercise(slow);
+    assert.ok(a.power>=.92&&b.power<.92);
+    assert.equal(a.total,b.total);assert.equal(a.points,b.points);
+  }
+});
+
+test('streak threshold accounts for the number of required characters',()=>{
+  assert.ok(run('cat',350).power>=.92);
+  assert.ok(run('cat',650).power<.92);
+  assert.ok(run('goalkeeper',300).power>=.92);
+  assert.ok(run('goalkeeper',1000).power<.92);
+});

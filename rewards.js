@@ -19,7 +19,7 @@
     if (!el) return;
     // A delayed salute must not override the initial save or swing.
     const fill=el.matches('.iw-core,.iw-mitt,.iw-stick,.iw-body')?'none':'backwards';
-    const a=el.animate(frames,{duration,delay,fill});
+    const a=el.animate(frames,{duration:visuals.motionMs(duration),delay:visuals.motionMs(delay),fill});
     running.add(a);
     if (temporary) props.add(el);
     a.onfinish=a.oncancel=()=>{
@@ -217,8 +217,9 @@
     const start=performance.now();
     function tick(now) {
       if (!container.contains(total)) return;
-      draw(now-start);
-      if (now-start<duration) frame=requestAnimationFrame(tick);
+      const elapsed=(now-start)/visuals.motionMs(1);
+      draw(elapsed);
+      if (elapsed<duration) frame=requestAnimationFrame(tick);
     }
     tick(start);
   }

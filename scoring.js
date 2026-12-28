@@ -21,14 +21,18 @@
       if (!round) return;
       const now = performance.now();
       // Count thinking time, but not a long break away from the keyboard.
-      round.ms += Math.min(4000, Math.max(0, now - round.previous));
+      const elapsed=Math.max(0,now-round.previous);
+      round.motionMs=(round.motionMs??round.ms)+elapsed;
+      round.ms += Math.min(4000,elapsed);
       round.previous = now;
       if (!correct) round.mistakes++;
+      else if (round.interactive) round.actions=(round.actions||0)+1;
     }
 
     function finish() {
       if (!round) return { ...last };
       const { letters, spaces, mistakes, helped, ms, interactive } = round;
+      const actions=round.actions||1, motionMs=round.motionMs??ms;
       round = null;
       // Only required characters earn credit. Two neutral keystrokes smooth
       // reaction-time noise on short answers, especially single letters.
@@ -64,8 +68,11 @@
         stats.untimedHints=(stats.untimedHints||0)+Number(helped);
       }else stats.activeMs += ms;
       stats.total += points;
-      const power = 0.10 * precision + (helped ? 0 : 0.05) + 0.85 * quick;
-      last = { power: Math.min(1, power), points };
+      // Motion only: measure choices per tap and typing per required character.
+      // A fast correct response may earn a streak, never extra points.
+      const fastMs=interactive ? 1100+800*(actions-1) : 450+300*size;
+      const tempo=Math.max(0, Math.min(1,(2.5-motionMs/fastMs)/1.5));
+      last = {power: .12+.88*tempo, points};
       return { ...last };
     }
 

@@ -8,7 +8,7 @@
 #summary{padding:0}#result{margin:0 0 4px}#report{margin:0 0 8px}#breakdown{margin-bottom:12px}#banner{pointer-events:none;z-index:3}
 @media(prefers-reduced-motion:reduce){#figures>g,#disk{transition-duration:.01s!important}#points em{animation:none}}
 /* Put gameplay above the controls so the full width is available to the rink. */
-#ice{max-height:none}#dribble,.iw-stride{transition:transform .17s ease-out}
+#ice{max-height:none}#dribble,.iw-stride{transition:transform var(--stride-time,.25s) cubic-bezier(.33,0,.57,1)}
 @media(min-width:831px) and (orientation:landscape){
  main{max-width:1360px;padding:12px 18px}header{margin-bottom:9px}nav{margin-bottom:10px}
  .grid{grid-template-columns:100%;gap:12px}section{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,24vw,320px);grid-template-rows:auto auto 1fr;align-items:start;gap:10px 16px}
@@ -39,3 +39,7 @@
 @media(max-width:520px){#pressure span{display:none}}
 
 #figures>g.iw-skater:not(.charging){transition-timing-function:cubic-bezier(.33,0,.57,1)}
+
+/* Same destination and duration, different velocity: the puck coasts to a
+   stop while the skater accelerates into the gap. Neither overshoots. */
+#dribble,#disk.solo-carry{transition-timing-function:cubic-bezier(.333,.80,.667,1)}

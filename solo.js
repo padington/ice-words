@@ -1,22 +1,39 @@
-window.solo = function ({ step, total, flight, player, puck, move, layer }) {
-  const route = [[90, 168], [204, 104], [322, 214], [440, 104], [554, 207], [624, 155]];
-  const [x, y] = total === 5 ? route[step] : [90 + 534 * step / total, step === total ? 155 : step === 0 ? 168 : step % 2 ? 104 : 214];
+// The first answers cover the rink. Only the final stick-length is left for the shot.
+function soloPosition(step,total){
+  if(step>=total)return [624,155];
+  if(step>=total-1)return [580+44*(step-total+1),155];
+  const p=step/Math.max(1,total-1);
+  return [90+490*p,168-13*p-49*Math.sin(3*Math.PI*p)];
+}
+
+window.solo = function ({ step, total, flight, power=0, player, puck, move, layer }) {
+  const [x,y]=soloPosition(step,total);
   player('solo', x, y, 'blue', '9');
-  player('rival', 704, step === total ? 194 : 155 + (y-155)*.25, 'keeper');
-  puck(x + 36, y + 5);
+  player('rival', 718, 161 + (y-155)*.34, 'keeper');
+  document.getElementById('disk').classList.add('solo-carry');
+  puck(x + 55, y + 4);
 
   if (step !== total) return;
 
   move(420, () => {
-    puck(755, 116);
-    layer.innerHTML = `<path d="M660 160 L755 116" stroke="#1486bf" stroke-width="3" stroke-linecap="round" opacity="0">
-      <animate attributeName="opacity" values="0;.55;0" dur=".5s"/>
-    </path>`;
+    document.getElementById('disk').classList.remove('solo-carry');
+    visuals.wake(755,116,flight,power);
+    puck(755,116);
   });
   move(420 + flight, () => {
     layer.innerHTML = `<circle cx="755" cy="116" r="8" fill="none" stroke="#ffac19" stroke-width="4" opacity="0">
-      <animate attributeName="r" from="8" to="30" dur=".5s"/>
-      <animate attributeName="opacity" from="1" to="0" dur=".5s"/>
+      <animate attributeName="r" from="8" to="30" dur="${visuals.motionMs(500)}ms"/>
+      <animate attributeName="opacity" from="1" to="0" dur="${visuals.motionMs(500)}ms"/>
     </circle>`;
   });
+};
+
+// Move the roots, not a temporary offset that snaps back when a word ends.
+solo.carry=function(actor,step,total,fraction,ms,rival){
+  const [x,y]=soloPosition(step+fraction,total);
+  const disk=document.getElementById('disk');
+  if(rival)rival.style.transform=`translate(718px,${161+(y-155)*.34}px)`;
+  actor.style.transitionDuration=disk.style.transitionDuration=visuals.motionMs(ms)+'ms';
+  actor.style.transform=`translate(${x}px,${y}px)`;
+  disk.style.transform=`translate(${x+55}px,${y+4}px)`;
 };

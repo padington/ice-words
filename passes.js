@@ -35,7 +35,7 @@ function markForward(rush, turn, id, player, phase = 'guard') {
   return [rx - 36, ry + 4];
 }
 
-window.passes = function ({ step, total, flight, restoring, n, rush, player, puck, move, layer }) {
+window.passes = function ({ step, total, flight, power=0, restoring, n, rush, player, puck, move }) {
   const order = passes.carriers[total];
   const shot = step === total;
   const turn = Math.min(step, total - 1);
@@ -54,29 +54,20 @@ window.passes = function ({ step, total, flight, restoring, n, rush, player, puc
   };
   if (!step || shot || restoring) skateTeam();
   const [x, y] = blade(turn);
-  player('goalie', 701, shot ? 112 : 166 + (y - 155) * 0.22, 'keeper');
+  player('goalie', 701, 166 + (y - 155) * 0.22, 'keeper');
 
   if (step === 0 || restoring) {
     puck(x, y);
     return;
   }
 
-  const [fromX, fromY] = blade(shot ? turn : turn - 1);
   const [toX, toY] = shot ? [755, 162] : [x, y];
   const release = () => {
-    const trail = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    trail.setAttribute('d', `M${fromX} ${fromY} L${toX} ${toY}`);
-    trail.setAttribute('stroke', shot ? '#ed9324' : '#2683bd');
-    trail.setAttribute('stroke-width', shot ? '5' : '3');
-    trail.setAttribute('stroke-linecap', 'round');
-    if (!shot) trail.setAttribute('stroke-dasharray', '6 9');
-    trail.setAttribute('opacity', '0.55');
-    layer.appendChild(trail);
-    puck(toX, toY);
-    move(flight + 20, () => trail.remove());
+    visuals.wake(toX,toY,flight,power);
+    puck(toX,toY);
   };
   if (shot) {
-    // Let the keeper commit high before shooting low.
+    // The defender stays on the shooting line through release.
     move(155, () => {
       player(`blue-${owner}`, x - 24, y - 4, 'blue', String(owner + 1));
       release();
