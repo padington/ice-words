@@ -392,13 +392,16 @@ function advance(complete){
   if(delay>0)move(delay,()=>playAction(complete,power));
   else playAction(complete,power);
 }
-function playAction(complete,power){
+function launchPuck(power,outcome){
   flight=Math.round(460-240*power);
   $('disk').style.transitionDuration=attack?'0ms':visuals.motionMs(flight)+'ms';
   if(attack)for(const actor of Object.values(actors))actor.style.transitionDuration='0ms';
   $('figures').style.setProperty('--skate',visuals.motionMs(Math.min(390,flight))+'ms');
   visuals.action({mode,step,total,power,actors,order,flight});
-  draw(false,power);
+  draw(false,power,outcome);
+}
+function playAction(complete,power){
+  launchPuck(power);
   const final=step===total;
   if(!complete&&!demo){busy=false;$('feedback').textContent='Следующее слово!';return}
   $('feedback').textContent=mode===5?'Лови!':final?'Бросок!':mode===4?'Ближе к воротам!':'Точный пас!';

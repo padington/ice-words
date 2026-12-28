@@ -104,17 +104,19 @@ else if(!window.courseRun) (() => {
     save(done);
     const blocked = done === 3 && !cupScore(done, misses).home;
     const conceded = mode === 5 && misses.has(current);
-    flight = 340;
-    $('disk').style.transitionDuration = visuals.motionMs(flight)+'ms';
-    visuals.action({mode, step, total, actors, flight});
-    draw(false, .5, {blocked, conceded});
+    // The trail reflects accuracy, never typing speed.
+    launchPuck(misses.has(current) ? .5 : .94, {blocked, conceded});
     $('feedback').textContent = misses.has(current) ? 'Слово собрано!' : 'Чистый ответ!';
-    rinkMove(flight + (mode === 5 ? 95 : 155), () => {
+    const impact = flight + (mode === 5 ? 95 : 155);
+    rinkMove(impact, () => {
+      if (done === 3 && !blocked) visuals.goal();
+      if (mode === 5 && !conceded) visuals.save();
       scoreboard(done);
       $('banner').textContent = done < 3 ? 'ПАС!' : done === 3 ? (blocked ? 'ОТБИТО!' : 'ГОЛ!') :
         conceded ? 'ГОЛ ВОЛКОВ!' : 'СЕЙВ!';
     });
-    rinkMove(done < 3 ? 950 : 1700, () => {
+    const wait = done < 3 ? 290 : done === 3 ? 1450 : flight + 320;
+    rinkMove(impact + wait, () => {
       $('banner').textContent = '';
       current = done;
       if (done === 5) { finishMatch(); return; }
