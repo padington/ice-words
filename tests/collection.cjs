@@ -4,7 +4,7 @@ const window={};
 require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../collection.js'),'utf8'),{window});
 const {items}=window.Collection;
 test('Season preview: issues 3–12, unlocks and unique artwork',()=>{
-  const expected={kits:[12,2,5],skates:[6,3,3],helmets:[8,4,3],goalie:[8,5,3],goals:[6,6,0],badges:[6,8,0],fans:[4,10,0],rink:[4,12,0],arena:[4,15,0],legends:[2,20,0]};
+  const expected={skates:[6,3,3],helmets:[8,4,3],goalie:[8,5,3],goals:[6,6,0],badges:[6,8,0],fans:[4,10,0],rink:[4,12,0],arena:[4,15,0],legends:[2,20,0]};
   const art=new Set();
   for(const [kind,[count,start,early]] of Object.entries(expected)){
     const rows=items[kind];
@@ -17,5 +17,28 @@ test('Season preview: issues 3–12, unlocks and unique artwork',()=>{
       art.add(svg);
     }
   }
-  assert.equal(art.size,60);
+  assert.equal(art.size,48);
+});
+test('Jerseys and boots have distinct rink artwork safe to repeat across the line',()=>{
+  for(const models of [items.kits,items.skates]){
+    assert.equal(new Set(models.map(m=>m.field)).size,models.length);
+    for(const {art,field} of models){
+      assert.match(art,/viewBox="0 0 120 100"/);
+      assert.match(field,/<path /);
+      assert.doesNotMatch(field,/undefined|NaN|\bid=|<text|<script|<image|<animate|href=/);
+    }
+  }
+});
+test('Opponent uniforms rotate as a team and are never priced or gated',()=>{
+  assert.equal(items.kits.length,12);
+  for(const kit of items.kits){
+    assert.equal(kit.price,undefined);
+    assert.equal(kit.level,undefined);
+    assert.equal(window.Collection.terms(kit),'Форма соперников');
+  }
+  for(const mode of [0,1,2,3,5]){
+    const cycle=items.kits.map((_,i)=>window.Collection.opponent(mode,i));
+    assert.equal(new Set(cycle).size,12);
+    assert.equal(window.Collection.opponent(mode,12),cycle[0]);
+  }
 });

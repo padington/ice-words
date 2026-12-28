@@ -1,7 +1,7 @@
 // Proposed season catalogue. Not wallet keys: previews never unlock or charge.
 window.Collection=(()=>{
   const groups={
-    kits:['Игровая форма',[2,2,3,4,5,6,8,10,12,14,16,19],'e83a46 2675ed 149963 ffd047 ff8728 e2f9ff f59623 19b7bc 433784 9b44fe 41eac1 faba28'],
+    kits:['Форма соперников',null,'e83a46 2675ed 149963 ffd047 ff8728 e2f9ff f59623 19b7bc 433784 9b44fe 41eac1 faba28'],
     skates:['Коньки',[3,3,5,7,11,15],'ff4354 328bff ccddef 8ffaff 91ff40 ff6b18'],
     helmets:['Шлемы',[4,4,5,6,8,10,13,17],'ed3548 207af8 29354a f4fbff 23bec6 ff9729 8776ec ffc431'],
     goalie:['Экипировка вратаря',[5,5,5,7,9,11,14,18],'f6364a 157bfc b5d1eb edffff 16bdcf ef542e 86edff 9785fe'],
@@ -24,10 +24,155 @@ window.Collection=(()=>{
     arena:["Крытый каток","Большое электронное табло","Система прожекторов","Арена чемпионов"],
     legends:["Король льда","Космическая шайба"],
   };
+  function kitsArt(i,c){
+    const ink='#102440', snow='#f3fbff', ice='#8eeaff', blue='#103687';
+    const p=(d,fill)=>`<path d="${d}" fill="${fill}"/>`;
+    const pair=s=>s+`<g transform="scale(-1 1)">${s}</g>`;
+    // Right sleeve, measured from the shoulder line. Keep the inner 11 units clear.
+    const cap='M10 0H12Q25 1 29 14L16 10Z';
+    const cuff='M26 19L23 24L15 21L16 15Z';
+    let sleeve,hem,edge;
+    switch(i){
+      case 0: // Красная команда — синий реглан с белым кантом
+        hem='#1676ea'; edge=snow;
+        sleeve=p('M9 0H12Q25 1 29 14L23 24L15 21L12 9Z',snow)+
+          p('M12 0Q25 1 29 14L23 24L16 21L15 9Z',hem)+p(cuff,blue);
+        break;
+      case 1: // Синяя команда
+        hem=blue; edge=ice;
+        sleeve=p(cap,blue)+p('M28 12L26 16L16 13L14 8Z',snow)+p(cuff,ice);
+        break;
+      case 2: // Лес — ярусы хвои
+        hem='#073e39'; edge='#a2ed88';
+        sleeve=p('M15 21L17 14L13 15L19 4L25 16L22 15L25 20L23 24Z',hem)+
+          p('M13 15L19 4L24 14L19 10Z',edge);
+        break;
+      case 3: // Пчёлы
+        hem=ink; edge=c;
+        sleeve=p('M23 5Q27 8 28 12L13 7L11 1Z',ink)+p('M28 15L25 20L14 16L15 10Z',ink);
+        break;
+      case 4: // Апельсин — дольки
+        hem='#c63a18'; edge='#fff5bc';
+        sleeve=p('M13 8Q17 3 22 5L28 13Q18 23 13 8Z',edge)+
+          p('M15 9Q17 6 21 7L21 13ZM16 11L20 15Q17 15 16 11ZM23 9L26 13L23 15Z',c)+p(cuff,hem);
+        break;
+      case 5: // Полярники — ломаная граница льда
+        hem='#1564bc'; edge=ice;
+        sleeve=p('M14 13L17 4L20 11L23 7L29 14L23 24L15 21Z',hem)+
+          p('M14 13L17 4L20 11L17 9Z M20 11L23 7L28 14L23 11Z',ice);
+        break;
+      case 6: // Тигры
+        hem='#241c32'; edge='#ffe8bc';
+        sleeve=p('M15 1L22 4L12 12ZM25 7L29 14L14 16ZM26 18L23 24L14 20Z',hem);
+        break;
+      case 7: // Акулы — зубцы на тёмной ленте
+        hem='#073654'; edge=snow;
+        sleeve=p('M14 7L29 14L23 24L15 21Z',hem)+
+          p('M14 7L28 13L23 18L22 12L17 17Z',snow);
+        break;
+      case 8: // Ночная лига
+        hem='#191b48'; edge='#c8b6ff';
+        sleeve=p(cap,hem)+p(cuff,hem)+p('M20 4L22 10L27 12L22 13L20 19L18 13L13 11L18 10Z',edge);
+        break;
+      case 9: // Киберхоккей
+        hem='#251553'; edge='#52fff1';
+        sleeve=p('M14 1L21 4V10H28L29 14L25 20H18V14H13V8H14Z',hem)+
+          p('M16 3L19 4V12H28L26 15H16Z',edge);
+        break;
+      case 10: // Северное сияние
+        hem='#14326a'; edge='#ac78ff';
+        sleeve=p('M12 2C19 16 22 1 29 14L23 24L15 21Z',hem)+
+          p('M14 10C19 19 24 6 28 15C23 13 20 24 14 15Z',edge)+
+          p('M14 8Q18 13 25 9Q18 17 14 11Z',ice);
+        break;
+      case 11: // Чемпионы — корона в крое кокетки
+        hem=ink; edge=c;
+        sleeve=p('M9 0H12Q25 1 29 14L23 24L15 21L15 11Z',ink)+
+          p('M14 8L19 12L22 6L23 13L28 12L24 18L15 15Z',c)+p('M16 17L24 20L23 22L16 20Z',snow);
+        break;
+    }
+    const jersey=large=>{
+      const bottom=large?33:29, band=large?25:24;
+      const shape=`M-16 ${bottom}L-15 21L-23 24L-29 14Q-25 1 -12 0H12Q25 1 29 14L23 24L15 21L16 ${bottom}Q0 ${bottom+4} -16 ${bottom}Z`;
+      const stripe=`M-15 ${band}Q0 ${band+4} 15 ${band}L16 ${bottom}Q0 ${bottom+4} -16 ${bottom}Z`;
+      const trim=i===3||i===11?band+(large?3:2):band;
+      const collar=large?'M-8 0Q0 5 8 0L0 9Z':'M-8 1L0 8L8 1Z';
+      return `<g stroke="none" stroke-linejoin="round" stroke-linecap="round">`+
+        p(shape,i===11?'#233f76':c)+pair(sleeve)+p(stripe,hem)+
+        p(`M-15 ${trim}Q0 ${trim+4} 15 ${trim}v${large?2:1.5}Q0 ${trim+(large?6:5.5)} -15 ${trim+(large?2:1.5)}Z`,edge)+
+        `<path d="M12 10L15 21L16 ${bottom}L11 ${bottom}Q14 22 12 10M15 21L28 15L23 24Z" fill="${ink}" opacity=".22"/>`+
+        `<path d="M-24 8Q-21 4 -15 3" fill="none" stroke="white" opacity=".4" stroke-width="1.6"/>`+
+        `<path d="${collar}" fill="${ink}" stroke="${i===3||i===11?snow:edge}" stroke-width="1.8"/>`+
+        (large?`<path d="M-3 5L3 9M3 5L-3 9" stroke="${snow}" stroke-width="1.2"/>`:'')+
+        `<path d="${shape}" fill="none" stroke="${ink}" stroke-width="${large?1.5:2.3}"/></g>`;
+    };
+    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><g transform="translate(60 10) scale(1.8 2.3)">${jersey(true)}</g></svg>`;
+    const field=`<g transform="translate(0 -48)">${jersey(false)}</g>`;
+    return {card,field};
+  }
+  function skatesArt(i,c){
+    const ink='#102440', snow='#f3fbff', steel='#8eeaff';
+    const shell=['#253956','#192d52',c,'#1654a6','#10343e','#401d39'][i];
+    const p=(d,f,s='none',w=3)=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`;
+    const l=(d,s,w)=>p(d,'none',s,w);
+    const group=body=>`<g stroke-linecap="round" stroke-linejoin="round">${body}</g>`;
+    const runner='M-5 -4V1H8V-4M-7 2H9Q13 2 14 -1';
+    const sock=p('M-8 -21Q-2 -26 7 -21L5 -10L-6 -9Z',snow,ink,2)+
+      l('M-7 -17Q0 -15 6 -17','currentColor',4)+l('M-6 -13Q0 -11 5 -13',ink,1.2);
+    const boot='M-7 -11.5L4 -11L6 -7Q14 -6 13 -2H-7Z';
+    const mark=[
+      p('M-6 -10H-4L-2 -4H-6Z',c)+l('M-1 -8L4 -9M1 -4.8L6 -6',c,2.2),
+      p('M-6 -9L-2 -5H-6ZM-6 -4H10V-3H-6Z',c)+l('M-1 -9L6 -5M4 -9L0 -5',c,2.3),
+      p('M-7 -3L3 -10L5 -7L0 -3ZM5 -3L9 -6L12 -3Z','#6886a7')+p('M-6 -10H1L-6 -5Z',snow)+l('M1 -7L5 -8',ink,1.6),
+      p('M-7 -4L-4 -6L0 -4L4 -7L7 -5L10 -6L13 -3H-7Z',c)+l('M-2 -10V-4M-5 -9L1 -5M-5 -5L1 -9',snow,1.5),
+      p('M-7 -8H0L-2 -11L10 -5L-2 -3L0 -5H-7Z',c)+l('M-6 -10H-4',snow,1.3),
+      p('M-7 -10Q-4 -7 -1 -7L-2 -11Q2 -10 4 -6L4 -8Q10 -6 12 -3H-5Z',c)+p('M-4 -6L2 -4L1 -7L9 -3H-3Z','#ffd54d')
+    ][i];
+    const field=group(l(runner,ink,3.3)+l(runner,'#d6faff',1.6)+sock+
+      p(boot,shell,ink,2.2)+mark+l('M9 -5L11 -4',snow,1.1));
+
+    const blade='M12 84H94Q103 84 108 78L111 81Q106 91 94 91H19Q13 91 12 84Z';
+    const body='M17 14Q17 9 23 10L44 15L52 11Q57 9 59 15L64 36Q67 45 78 48L96 53Q108 56 106 69L101 73H21Q13 73 14 63L18 41Z';
+    const lace=i===1?'M41 24L63 38M59 21L45 41M51 47L69 53M67 43L56 56':
+      'M40 27L58 22M44 38L62 33M50 49L68 43M60 57L75 50';
+    const motif=[
+      p('M20 30L30 34L40 63H18L18 53L28 56Z',c)+l('M22 18L37 22',c,5),
+      p('M20 34L43 56L34 56L19 44ZM18 49L31 61H17Z',c)+l('M21 65H98',c,4),
+      p('M17 62L50 17L56 16L60 35L36 65ZM47 65L65 43L74 49L65 65Z','#7290ad')+
+        p('M21 18L45 23L20 50ZM39 64L61 37L64 41L47 64Z',snow),
+      p('M17 56L28 48L44 57L56 48L70 59L83 51L104 62V67H17Z',c)+
+        l('M33 25V55M20 32L46 48M20 48L46 32',snow,4)+l('M27 28L33 33L39 28M27 52L33 47L39 52',snow,3),
+      p('M18 40L48 44L38 25L89 56L37 65L48 56L17 54Z',c)+p('M21 26L34 28L39 37L21 34Z',snow),
+      p('M17 32Q27 47 39 47Q31 35 34 21Q55 35 61 53L59 40Q69 50 83 53Q96 56 100 65H24Q14 56 17 32Z',c)+
+        p('M23 48Q34 56 49 57L45 40Q54 46 60 58L67 55L89 65H34Q26 62 23 48Z','#ffd54d')
+    ][i];
+    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">`+group(
+      '<ellipse cx="62" cy="92" rx="49" ry="4" fill="#38619d" opacity=".16"/>'+
+      p('M24 70H94L91 85H77Q74 76 60 76H53Q41 76 39 85H27Z',snow,ink)+
+      p('M26 73H92L91 78L76 75H40L27 80Z','#a6c5df')+p(blade,'#9ebdd9',ink)+
+      l('M18 86H92Q101 86 106 82',snow,2)+p(body,shell,ink)+
+      p('M18 63H78Q79 55 87 52L97 55Q105 57 105 68L100 71H21Z',ink)+
+      l('M22 15L43 20L53 15',i===2?snow:'#6484a4',3)+motif+
+      (i<4?l(lace,ink,9)+l(lace,i<2?c:i===2?'#526c91':c,i<2?6:4):l('M50 21L58 19M54 30L61 28',snow,3))+
+      l('M88 56Q95 56 99 60',steel,2.6)+p(body,'none',ink)
+    )+'</svg>';
+    return {card,field};
+  }
   const items={};
+  const wearable={skates:skatesArt};
   for(const [kind,[label,levels,palette]] of Object.entries(groups)){
     const colors=palette.split(' ');
-    items[kind]=names[kind].map((name,i)=>({name,label,level:levels[i],price:[0,25,50,100,150,250,350,450,500,600,700,800,900,1000,1100,1250,1400,1600,1800,2000,2500][levels[i]],art:draw(kind,i,'#'+colors[i])}));
+    items[kind]=names[kind].map((name,i)=>{
+      const color='#'+colors[i];
+      if(kind==='kits'){
+        const {card:art,field}=kitsArt(i,color);
+        return {name,label,art,field};
+      }
+      const level=levels[i];
+      const price=[0,25,50,100,150,250,350,450,500,600,700,800,900,1000,1100,1250,1400,1600,1800,2000,2500][level];
+      const model=wearable[kind]?.(i,color);
+      return {name,label,level,price,art:model?.card??draw(kind,i,color),field:model?.field};
+    });
   }
   function draw(kind,i,c){
     const ink='#091c36',white='#f3fbff',gold='#ffd54d';
@@ -42,8 +187,6 @@ window.Collection=(()=>{
       (i===3||i===6?line('M36 41H84M36 61H84',ink,8):'')+dot(60,52,18,ink)+text('07',59,19);
     function scene(){
       switch(kind){
-        case 'kits':return shirt;
-        case 'skates':return line('M15 88H96Q108 88 111 80M34 74V87M83 74V87','#cbebff',5)+path('M19 15H54L65 47 98 58Q110 61 104 74H17Z','#243955')+line('M21 23H53M45 34L57 30M49 43L61 39M54 52L66 48M22 67H99',c,6)+(i===3?spark(88,32):i>=4?path(i===4?'M9 34L37 41 21 45 42 53 6 49Z':'M5 21Q10 46 26 36L20 24Q52 44 33 62Q4 63 5 21Z'):'');
         case 'helmets':return (i===4?path('M36 30L51 3 71 24'):'')+path('M20 61V47C20 2 99 1 102 50H64V78H40L34 60Z')+line('M34 37L43 31M49 34L56 29M48 55V65',ink,5)+path('M64 51H99L95 71 65 64Z',i===6?'#cfa4ff':'#97dfff')+line('M74 55L69 60M82 55L76 62')+(i===5?path('M58 17L68 39 68 18 80 40 78 21Z',ink):i===7?text('C',45):'');
         case 'goalie':
           if(i<2)return [21,63].map(x=>path(`M${x} 14h34v74h-34z`,white)+path(`M${x} 22l34 19v19l-34-19Z`)+line(`M${x+5} 73h24`,c,8)).join('');
@@ -63,5 +206,7 @@ window.Collection=(()=>{
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" stroke-linejoin="round" stroke-linecap="round">${scene()}</svg>`;
   }
-  return {items,terms:item=>`Ур. ${item.level} · ${item.price} 🪙`};
+  // One uniform per match, including when a saved round is resumed.
+  const opponent=(mode,completed)=>items.kits[(mode+completed)%items.kits.length];
+  return {items,opponent,terms:item=>item.price==null?'Форма соперников':`Ур. ${item.level} · ${item.price} 🪙`};
 })();

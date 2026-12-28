@@ -54,8 +54,11 @@
   for(const item of Object.values(Collection.items).flat()){
     add(item.label,item.name,image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art)),null);
     const entry=entries.at(-1);
-    entry.caption=Collection.terms(item)+' · предварительно';
-    products.add(entry);
+    entry.caption=Collection.terms(item);
+    if(item.price!=null){
+      entry.caption+=' · предварительно';
+      products.add(entry);
+    }
   }
   for(const b of document.querySelectorAll('[data-scene]')){
     add('Движения',b.textContent,icon('▷'),()=>b.click(),b.dataset.scene);
