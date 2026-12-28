@@ -1,8 +1,12 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let scoring, rush, flight=380, points=0, wordStart=0;
+let attack=null,animationMs=0;
+// Keep mode IDs 4 and 5 and all earlier saved series and record keys intact.
+const visibleModes=[0,4,5];
+const oldOrders={...passes.carriers};
 const modes = [
-  ['2 паса','Двойка',2,3,passes],['3 паса','Тройка',3,4,passes],
+  ['Атака','Атака',2,3,passes],['3 паса','Тройка',3,4,passes],
   ['4 паса','Четвёрка',4,5,passes],['6 пасов','Длинная комбинация',4,7,passes],
   ['Буллит','Один на один',1,5,solo],['Вратарь','Защита ворот',1,5,goalie]
 ];
@@ -51,7 +55,7 @@ function saveMatch(next=false){
     records[key]=(records[key]||0)+1;
     delete club.matches[key];
   }else{
-    club.matches[key]={queue,current:current+Number(next),typed:next?'':typed,step,misses:[...misses],score:scoring.snapshot(),rush,markers:rush?.markers};
+    club.matches[key]={queue,current:current+Number(next),typed:next?'':typed,step,misses:[...misses],score:scoring.snapshot(),attack:attack?.ticket,rush:attack?undefined:rush,markers:rush?.markers};
   }
   persistClub(club);
   if(next||storageProblem)showClub();
@@ -91,7 +95,7 @@ $('profile').addEventListener('close',()=>{
   if(!busy&&!stolen)watchPossession();
 });
 function move(ms,fn){timers.push(setTimeout(fn,ms))}
-function place(node,x,y){node.style.transform=`translate(${x}px,${y}px)`}
+function place(node,x,y){node.style.transform=`translate(${x}px,${y}px)`+(attack?' scale(.75)':'')}
 function puck(x,y){place($('disk'),x,y)}
 function player(id,x,y,kind='blue',label=''){
   if(!actors[id]){
@@ -111,6 +115,14 @@ for(const x of [146,650])for(const y of [80,200])$('dots').innerHTML+=`<g opacit
 const rinkMove=(ms,fn)=>move(visuals.motionMs(ms),fn);
 function draw(restoring=false,power=0){
   $('layer').replaceChildren();
+  if(attack){
+    animationMs=Attack.animate(attack,step,flight,restoring,player,puck,power);
+    const event=attack.turns[step];
+    $('count').textContent='Пасы: '+Math.min(step,attack.n);
+    $('status').textContent=!event?'Бросок!':event.shot?(step>attack.n?'Добивание!':'Бросок по воротам'):event.label;
+    $('progress').replaceChildren();
+    return;
+  }
   modes[mode][4]({step,total,flight,power,restoring,rush,n:modes[mode][2],order,player,puck,move:rinkMove,layer:$('layer')});
   $('progress').innerHTML=Array.from({length:total},(_,i)=>`<i class="${i<step?'hit':i===step?'current':''}"></i>`).join('');
   $('count').textContent=mode===5?`Сейвы: ${step}/5`:mode===4?`Шаги: ${step}/${total}`:`Пасы: ${Math.min(step,total-1)}/${total-1}`;
@@ -168,6 +180,14 @@ function deal(size){
 }
 // Only live passing rounds have an inactivity clock. A turnover never
 // consumes a word or changes the route of the next pass.
+function guard(id,phase='guard'){
+  if(!attack)return markForward(rush,step,id,player,phase);
+  const {id:marker,p:home}=Attack.challenge(attack,step);
+  const [x,y]=rush[step][id];
+  const point=phase==='contact'?[x+54,y]:phase==='carry'?[Math.min(attack.k>=7?825:645,x+62),y>160?y-71:y+71]:home;
+  player('red-'+marker,...point,'red',String(marker+5));
+  return [point[0]-27,point[1]+3];
+}
 let pressureFrame, challenger, stolen=false, returnUntil=0, previousStatus='';
 const meter=$('pressure');
 function stopPressure(){
@@ -178,13 +198,13 @@ function stopPressure(){
   red.classList.remove('warning','charging');
   red.style.transitionDuration='';
   red.querySelector('.alert')?.remove();
-  if(!stolen)markForward(rush,step,id,player);
+  if(!stolen)guard(id);
   challenger=null;
 }
 function watchPossession(){
   stopPressure();
   if(!rush || demo || Activities.interactive() || $('profile').open)return;
-  const id=passes.carriers[total][step], red=actors['red-'+id];
+  const id=passes.carriers[total][step], red=actors['red-'+(attack?Attack.challenge(attack,step).id:id)];
   const startTime=performance.now();
   meter.hidden=false;
   meter.dataset.phase='guard';
@@ -205,7 +225,7 @@ function watchPossession(){
       visuals.clearStride();
       red.classList.replace('warning','charging');
       red.style.transitionDuration=visuals.motionMs(1300)+'ms';
-      markForward(rush,step,id,player,'contact');
+      guard(id,'contact');
       visuals.glide(red,640);visuals.glide(red,640,640,-1);
     }
     if(elapsed<5000){pressureFrame=requestAnimationFrame(update);return}
@@ -215,7 +235,7 @@ function watchPossession(){
     red.classList.remove('charging');
     red.querySelector('.alert')?.remove();
     red.style.transitionDuration=$('disk').style.transitionDuration=visuals.motionMs(520)+'ms';
-    puck(...markForward(rush,step,id,player,'carry'));
+    puck(...guard(id,'carry'));
     visuals.glide(red,520);
     previousStatus=$('status').textContent;
     $('status').textContent='Перехват!';
@@ -227,9 +247,9 @@ function recoverPuck(){
   stopPressure();
   const id=passes.carriers[total][step];
   const [x,y]=rush[step][id];
-  markForward(rush,step,id,player);
+  guard(id);
   $('disk').style.transitionDuration=visuals.motionMs(240)+'ms';
-  puck(x+36,y+4);
+  puck(x+(attack?27:36),y+(attack?3:4));
   returnUntil=performance.now()+visuals.motionMs(240);
   stolen=false;
   $('status').textContent=previousStatus;
@@ -244,12 +264,21 @@ function start(m=mode,preview=false,fresh=false){
   $('challenge').hidden=false;$('breakdown').replaceChildren();
   $('points').textContent=preview?'Показ':'★ 0';
   timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
+  if(m<4){
+    const unfinished=i=>club.matches[i+':'+topic];
+    m=preview||fresh?0:([m,0,1,2,3].find(unfinished)??0);
+  }
   mode=m;demo=preview;busy=demo;current=step=0;typed='';misses.clear();
   rivalKit=Collection.opponent(m,records[recordKey()]||0);
-  const [,title,n,size]=modes[m];
-  rush=m<4?makeRush(n,size):null;
   const saved=(!preview&&!fresh)?club.matches[recordKey()]:null;
-  queue=saved?.queue||Activities.dealSeries(size);
+  const [,title,,oldSize]=modes[m];
+  attack=m<4&&(!saved||saved.attack)?Attack.generate(-1,saved?.attack):null;
+  Attack.rink(attack?.k>=7);
+  passes.carriers={...oldOrders};
+  const size=attack?.turns.length??oldSize;
+  if(attack)passes.carriers[size]=attack.carriers;
+  rush=attack?.rush??null;
+  queue=saved?.queue||Activities.dealSeries(size,attack);
   if(saved){
     current=saved.current;step=saved.step;misses=new Set(saved.misses);
     scoring=Scoring.create(saved.score);points=saved.score.stats.total;
@@ -259,21 +288,27 @@ function start(m=mode,preview=false,fresh=false){
   total=m===4?queue.reduce((sum,t)=>sum+Activities.strides(t),0):size;
   order=queue.map((t,i)=>(t[1].length+i)%3);
   for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
-  $('title').textContent=title;
-  $('explain').textContent=topic===0?'Смотри, о ком речь. Один предмет — it, даже если по-русски это «он» или «она». Несколько людей или предметов — they.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Каждое слово — шаг к воротам. Нажми пробел между словами. Последнее слово — бросок!':`Игроков: ${n}. Каждый ответ — пас. После ${size-1} пасов набери последний ответ для броска.`;
+  $('title').textContent=attack?.title??title;
+  $('explain').textContent=topic===0?'Смотри, о ком речь. Один предмет — it, даже если по-русски это «он» или «она». Несколько людей или предметов — they.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Каждое слово — шаг к воротам. Нажми пробел между словами. Последнее слово — бросок!':'Верный ответ — пас или бросок. Если соперник отобрал шайбу, верни её правильной буквой.';
   if(queue.some(t=>t[3]))$('explain').textContent='Смотри на крупную команду. Слова можно перетащить или нажать по порядку. Повтор звука — бесплатно.';
   $('keys').hidden=demo;$('help').disabled=demo;
   $('preview').textContent=demo?'■ Играть':'▷ Показать';$('banner').textContent='';
   updateNav();$('disk').style.transition='none';draw(!!saved);$('disk').getBoundingClientRect();$('disk').style.transition='';
   ask(saved);showClub();if(demo)move(850,auto);
 }
-function updateNav(){[...$('modes').children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===mode);b.classList.toggle('done',!!records[`${i}:${topic}`])})}
+function updateNav(){
+  [...$('modes').children].forEach((b,index)=>{
+    const i=visibleModes[index];
+    b.setAttribute('aria-pressed',i===(mode<4?0:mode));
+    b.classList.toggle('done',(i===0?[0,1,2,3]:[i]).some(k=>records[k+':'+topic]));
+  });
+}
 function ask(saved){
   typed=saved?.typed||'';busy=demo;wordStart=performance.now();
   watchPossession();
   if(!demo&&!saved?.score.round)scoring.begin(queue[current][1],Activities.interactive());
   $('action').textContent=demo?'ПОКАЗ · БЕЗ ОЧКОВ':queue[current][2]?'Печатай местоимение':'Печатай по-английски';
-  $('number').textContent=`${current+1} / ${queue.length}`;
+  $('number').textContent=attack?'':`${current+1} / ${queue.length}`;
   drawPicture(queue[current]);
   $('question').textContent=queue[current][0];$('feedback').textContent=demo?'Нажми «Играть», чтобы попробовать самому.':'Набирай по буквам — ход сработает сам.';
   renderAnswer();
@@ -338,7 +373,8 @@ function advance(complete){
 }
 function playAction(complete,power){
   flight=Math.round(460-240*power);
-  $('disk').style.transitionDuration=visuals.motionMs(flight)+'ms';
+  $('disk').style.transitionDuration=attack?'0ms':visuals.motionMs(flight)+'ms';
+  if(attack)for(const actor of Object.values(actors))actor.style.transitionDuration='0ms';
   $('figures').style.setProperty('--skate',visuals.motionMs(Math.min(390,flight))+'ms');
   visuals.action({mode,step,total,power,actors,order,flight});
   draw(false,power);
@@ -346,7 +382,9 @@ function playAction(complete,power){
   if(!complete&&!demo){busy=false;$('feedback').textContent='Следующее слово!';return}
   $('feedback').textContent=mode===5?'Лови!':final?'Бросок!':mode===4?'Ближе к воротам!':'Точный пас!';
   const teamParty=final && mode<4 && Rewards.teamParty(queue);
-  const impact=flight+(mode===5?95:mode===4?420:155);
+  if(attack?.k>=7&&step===1)$('status').textContent='За воротами!';
+  if(attack?.k===6&&step===attack.n+1)$('feedback').textContent='Вратарь отбил! Добей шайбу!';
+  const impact=attack?animationMs:flight+(mode===5?95:mode===4?420:155);
   if(mode===5||final)rinkMove(impact,()=>{
     $('banner').textContent=mode===5?(final?'5 ИЗ 5!':'СЕЙВ!'):'ГОЛ!';
     if(mode===5)visuals.save();else visuals.goal();
@@ -355,14 +393,21 @@ function playAction(complete,power){
       Rewards.victory({mode,actors,teamParty});
     }
   });
-  const wait=final?impact+(teamParty?2450:1550):mode===5?impact+flight+300:flight+290;
+  const wait=final?impact+(teamParty?2450:1550):mode===5?impact+flight+300:attack?animationMs+80:flight+290;
   // Never start timing the next prompt before the receiver has the puck.
-  const ready=final||mode===5 ? visuals.motionMs(wait)
+  const ready=attack||final||mode===5 ? visuals.motionMs(wait)
     : Math.max(wait,visuals.motionMs(flight+(mode===4?0:95)));
   move(ready,()=>{
     $('banner').textContent='';
     if(final){finish();return}
-    if(complete){current++;ask()}else{busy=demo;$('feedback').textContent='Следующее слово!'}
+    if(complete){
+      if(attack){
+        for(const actor of Object.values(actors))actor.style.transitionDuration='';
+        $('disk').style.transitionDuration='';
+        $('status').textContent=attack.turns[step].shot?(step>attack.n?'Добивание!':'Бросок по воротам'):attack.turns[step].label;
+      }
+      current++;ask()
+    }else{busy=demo;$('feedback').textContent='Следующее слово!'}
     if(demo)move(450,auto);
   });
 }
@@ -379,7 +424,7 @@ function finish(){
   $('keys').hidden=true;$('help').disabled=true;
   $('result').textContent=mode===5?'Пять сейвов!':'Гол за «Локо»!';
   $('report').textContent=demo?'Показ завершён. Теперь твоя очередь!':`Без ошибок и подсказок: ${queue.length-misses.size} из ${queue.length}`;
-  $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К двойке →':'Дальше →';
+  $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К атаке →':'Дальше →';
   if(!demo)$('report').textContent+=' · +'+Equipment.reward(queue.length)+' 🪙 · Ур. '+Equipment.levelFor(playedGames());
   $('summary').showModal();
   if(!demo)Rewards.tally($('breakdown'),scoring.summary());
@@ -404,8 +449,8 @@ function type(c){
 }
 $('help').onclick=()=>{if(busy)return;scoring.hint();misses.add(current);saveMatch();$('feedback').textContent=queue[current][2]||'Набери: '+queue[current][1]};
 $('showResults').onclick=()=>$('summary').showModal();
-$('preview').onclick=()=>start(mode,!demo);$('repeat').onclick=()=>start();$('restart').onclick=()=>start(mode,false,true);$('next').onclick=()=>start((mode+1)%modes.length);
-modes.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>start(i);$('modes').append(b)});
+$('preview').onclick=()=>start(mode,!demo);$('repeat').onclick=()=>start();$('restart').onclick=()=>start(mode,false,true);$('next').onclick=()=>start(mode<4?4:mode===4?5:0);
+visibleModes.forEach(i=>{const label=modes[i][0];const b=document.createElement('button');b.textContent=label;b.onclick=()=>start(i);$('modes').append(b)});
 for(const [label,first,last] of [['На каждый день',6,topics.length-1],['На льду',0,6]]){
   const group=document.createElement('optgroup');group.label=label;
   for(let i=first;i<last;i++)group.append(new Option(topics[i].name,i));

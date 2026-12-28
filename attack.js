@@ -1,0 +1,150 @@
+// Each saved attack retains the draw and seed. The workshop still uses legacy passes.js.
+window.Attack=(()=>{
+'use strict';
+const clamp=t=>Math.max(0,Math.min(1,t)),mix=(a,b,t)=>a+(b-a)*t,lerp=(p,q,t)=>p.map((v,j)=>mix(v,q[j],t)),smooth=t=>t*t*(3-2*t);
+const plays=[['Контратака',1,2],['Треугольник',2,4],['Смена фланга',2,5],['От синей линии',3,6],['Позиционная атака',4,7],['На пустой угол',1,3],['Добивание',2,5]];
+plays.push(['Объезд ворот',1,1],['Пас из-за ворот',2,2]);
+let last=-1,previous=0,finisher=0,frame;
+function generate(force=-1,saved=null){
+ const ticket=saved||{seed:Math.floor(Math.random()*4294967296),last,previous,finisher,force};
+ let seed=ticket.seed;
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const rand=(a,b)=>a+random()*(b-a),pick=a=>a[Math.floor(random()*a.length)];
+ ({last,previous,finisher,force}=ticket);
+ const draw=rand(0,100);let n=[10,30,55,75,87,95,100].findIndex(v=>draw<v)+1;
+ if(previous>=6&&n>=6)n=pick([2,3,4]);
+ const options=plays.slice(0,7).map((p,i)=>i).filter(i=>plays[i][1]<=n&&plays[i][2]>=n);
+ const k=force>=0?force:last<7&&random()<.06?pick([7,8]):pick(options.filter(i=>i!==last));
+ if(force>=0||k>=7)n=Math.floor(rand(plays[k][1],plays[k][2]+1));
+ last=k;previous=n;
+ const count=[2,3,pick([3,4]),4,4,pick([2,3]),3,2,3][k],reds=k>=7?2:k===0?1:Math.min(count,pick([2,2,3,4]));
+ const side=pick([-1,1]),flip=y=>side===1?y:320-y;
+ // Positions are roles, not jersey numbers: high wing, low wing, point, slot.
+ const shape=[ [573,91],[602,226],[396,159],[503,154] ];
+ if(count===2)shape[0][0]=rand(490,573);
+ if(k===3)shape[2][0]=rand(405,455);
+ if(k===5||k===6){shape[1]=[628,210];shape[0]=[550,96]}
+ if(k===1)shape[2][0]=rand(423,477);
+ if(k===2){shape[0][0]=rand(473,540);shape[1][0]=rand(552,614)}
+ if(k===4)shape[3][0]=rand(490,536);
+ const center=k===7?0:k===8?1:k===3?2:k===6?0:k===2||k===5?1:k===4?pick([0,1,3]):pick([0,1]);
+ const numbers=[1,2,3,4];for(let j=3;j>0;j--){const r=Math.floor(rand(0,j+1));[numbers[j],numbers[r]]=[numbers[r],numbers[j]]}
+ const scorer=k===6?1:center;if(numbers[scorer]===finisher){const j=(scorer+1)%count;[numbers[scorer],numbers[j]]=[numbers[j],numbers[scorer]]}finisher=numbers[scorer];
+ const order=[center];while(order.length<=n){let allowed=Array.from({length:count},(_,j)=>j).filter(j=>j!==order[0]);
+ if(order.length===1&&[2,5].includes(k))allowed=[0];else if(order.length===1&&k===3)allowed=[0,1,3];else if(count>2&&order.length>1&&random()<.8)allowed=allowed.filter(j=>j!==order[1]);
+ order.unshift(pick(allowed))}
+ if(k>=7)order.splice(0,order.length,...(k===7?[1,0]:[2,0,1]));
+ const rebound=k===6,quick=k===5||k===2||random()<.23;
+ const start=k===0?rand(270,355):k===4?rand(25,95):Math.min(rand(140,330),n*95+65);
+ const duration=k===7?4.4:k===8?4.65:n*1.12+(quick?.22:.69),end=duration+(rebound?1.26:.44),goal=[rand(740,756),pick([rand(92,111),rand(151,174)])];
+ const paths=shape.slice(0,count).map(([x,y],j)=>{
+   const phase=rand(0,6.28),dx=rand(-18,18),dy=rand(-9,9);
+   return t=>{const u=clamp(t/duration),v=phase+u*(2.5+n*.83);
+     const advance=start*(1-u)*(1-.14*u);
+     return [x+dx-advance+Math.sin(v)*18,flip(y+dy+Math.cos(v)*13+Math.sin(u*3.14)*((j===0?1:j===1?-1:0)*19))]}
+ });
+ if(k>=7){
+   // Route outside the posts. The release lane passes below the mesh, never through it.
+   const route=k===7?[[425,97],[560,80],[687,76],[788,78],[814,144],[805,215],[727,230],[651,214]]:
+     [[420,103],[562,78],[695,75],[793,80],[814,133],[812,185],[785,222]];
+   const travel=k===7?4.26:3.55;
+   paths[0]=t=>{
+     const f=clamp(t/travel)*(route.length-1),i=Math.min(route.length-2,Math.floor(f)),u=f-i;
+     const a=route[Math.max(0,i-1)],b=route[i],c=route[i+1],d=route[Math.min(route.length-1,i+2)];
+     return b.map((v,j)=>v+.5*u*(c[j]-a[j]+u*(2*a[j]-5*v+4*c[j]-d[j]+u*(3*v-3*c[j]+d[j]-a[j]))));
+   };
+   paths[1]=t=>lerp([265,222],k===7?[515,154]:[562,214],smooth(clamp(t/duration)));
+   if(k===8)paths[2]=t=>lerp([236,131],[435,117],smooth(clamp(t/duration)));
+ }
+ const blade=(j,t)=>{const [x,y]=paths[j](t);return [x+27,y+3]};
+ const events=order.slice(1).map((j,i)=>{const b=k===8&&i===1?4.15:(i+1)*1.12,a=k===8&&i===1?3.75:b-rand(.42,.58);return {a,b,from:order[i],to:j,p:blade(order[i],a),q:blade(j,b),label:'Пас на № '+numbers[j]}});
+
+ const shot=(a,b,from,q,label)=>({a,b,from,to:null,p:blade(from,a),q,label,shot:true});
+ if(rebound){events.push(shot(duration,duration+.31,0,[680,133],'Бросок!'),{a:duration+.31,b:duration+.79,p:[680,133],q:blade(1,duration+.79),from:null,to:1,label:'Вратарь отбил!'},shot(duration+1.01,end,1,goal,'Добивание!'))}
+ else events.push(shot(duration,end,center,goal,quick?'В касание!':k===3?'Щелчок!':'Бросок!'));
+ function puck(t){let j=order[0];for(const e of events){if(t<e.a)return blade(j,t);if(t<=e.b)return lerp(e.p,e.q,(t-e.a)/(e.b-e.a));j=e.to}return goal}
+ // Each defender picks one continuous lane for the entire play. Evaluate clearance
+ // over time, not by pushing overlapping sprites apart during individual frames.
+ const defense=[];
+ const sample=Array.from({length:25},(_,i)=>i*duration/24);
+ const occupied=sample.map(t=>paths.map(fn=>fn(t)).concat([[688,155]]));
+ for(let r=0;r<reds;r++){
+   const preferred=[100,219,164,162][r],phase=rand(0,6.28);
+   let best,lowest=Infinity;
+   for(const x0 of [641,599,553,497,444,384,320])for(const lane of [84,119,157,195,230]){
+     const path=t=>{
+       const u=clamp(t/duration),s=phase+u*(2+n*.65);
+       const progress=u+.12*u*(1-u);
+       const x=x0-Math.min(start,x0-71)*(1-progress)+10*Math.sin(s);
+       return [x,flip(lane+8*Math.cos(s))];
+     };
+     let cost=0;
+     for(let j=0;j<sample.length;j++){
+       const [x,y]=path(sample[j]),[ax,ay]=occupied[j][r];
+       cost+=.09*Math.abs(y-flip(preferred))+.12*Math.abs(x-ax-55)+.04*Math.abs(y-ay);
+       for(const [qx,qy] of occupied[j]){
+         const dist=Math.hypot(x-qx,(y-qy)*1.08);
+         if(dist<68)cost+=(68-dist)**2;
+       }
+       if(cost>=lowest)break;
+     }
+     if(cost<lowest){lowest=cost;best=path}
+   }
+   defense.push(best);sample.forEach((t,j)=>occupied[j].push(best(t)));
+ }
+ const turns=events.filter(e=>e.from!==null);
+ const holds=turns.map((e,i)=>Math.max(i?turns[i-1].b:0,e.a-.20));
+ const rush=holds.map(t=>paths.map(path=>path(t)));
+ const carriers=turns.map(e=>e.from);
+ return {ticket,k,n,title:plays[k][0],paths,defense,numbers,turns,holds,rush,carriers,puck,duration,end,goal};
+}
+// Widen only the ice and boards. Net, face-off markings and player coordinates stay fixed.
+function rink(wide){
+ cancelAnimationFrame(frame);
+ const ice=document.getElementById('ice');
+ ice.setAttribute('viewBox',wide?'0 0 862 280':'0 0 800 280');
+ const boards=ice.querySelector('path[fill="url(#iw-boards)"]').parentNode;
+ for(const el of [...ice.querySelectorAll(':scope > rect'),boards]){
+   if(wide)el.setAttribute('transform','scale(1.0775 1)');else el.removeAttribute('transform');
+ }
+}
+function challenge(g,step){
+ const [x,y]=g.rush[step][g.carriers[step]],t=g.holds[step];
+ const options=g.defense.map((fn,id)=>({id,p:fn(t)}));
+ const cost=([a,b])=>g.k>=7&&step===1?-b:Math.hypot(a-x-54,b-y);
+ return options.sort((a,b)=>cost(a.p)-cost(b.p))[0];
+}
+function animate(g,step,flight,restoring,player,puck,power){
+ cancelAnimationFrame(frame);
+ const final=step===g.turns.length;
+ const stop=final?g.end:g.holds[step];
+ const sample=(t,override)=>{
+   g.paths.forEach((fn,j)=>player('blue-'+j,...fn(t),'blue',String(g.numbers[j])));
+   g.defense.forEach((fn,j)=>player('red-'+j,...fn(t),'red',String(j+5)));
+   const watch=g.puck(Math.max(0,Math.min(t-.22,g.duration)));
+   const dive=smooth(clamp((t-g.duration)/.45));
+   player('goalie',705-17*clamp(t/g.duration)+9*dive,155+(watch[1]-155)*.34+(g.goal[1]>135?12:-12)*dive,'keeper');
+   puck(...(override||g.puck(t)));
+ };
+ if(!step||restoring){sample(stop);return 0}
+ const event=g.turns[step-1],release=final?155:95;
+ const factor=visuals.motionMs(1);
+ const after=(stop-event.b)*1000/factor,ms=release+flight+after;
+ const disk=new DOMMatrix(getComputedStyle(document.getElementById('disk')).transform);
+ const start=performance.now();let released=false;
+ function tick(now){
+   const dt=Math.max(0,now-start)/factor;
+   const t=dt<release?mix(g.holds[step-1],event.a,dt/release):dt<release+flight?
+     mix(event.a,event.b,(dt-release)/flight):Math.min(stop,event.b+(dt-release-flight)*factor/1000);
+   if(dt>=release&&!released){
+     visuals.wake(...event.q,flight,power);
+     released=true;
+   }
+   sample(t,dt<release?lerp([disk.m41,disk.m42],event.p,dt/release):null);
+   if(dt<ms)frame=requestAnimationFrame(tick);
+ }
+ frame=requestAnimationFrame(tick);
+ return Math.ceil(ms);
+}
+return {generate,rink,animate,challenge};
+})();

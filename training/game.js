@@ -21,7 +21,7 @@ window.Activities=(()=>{
     const wrong=shuffle([...new Set(pool)].filter(a=>a!==answer&&!a.includes(' '))).slice(0,2);
     return wrong.length?[prompt,answer,hint,{kind:1,options:shuffle([answer,...wrong]),pronoun:!!hint}]:card;
   }
-  function dealSeries(size){
+  function dealSeries(size,attack=null){
     if(topic!==topics.length-1)return deal(size).map(topicCard);
     const sequence=decks.lessonTurn||0;
     if(!demo)decks.lessonTurn=sequence+1;
@@ -30,13 +30,21 @@ window.Activities=(()=>{
     const layouts=[[-1,1,4],[0,3,-1],[-1,5,2]];
     const layout=size===3?layouts[sequence%3]:size===4?[-1,3,5,4]:
       size===7?[0,1,-1,2,3,5,4]:mode<4?[-1,1,3,5,4]:[-1,2,3,1,4];
+    if(attack){
+      // A named pass only makes sense before an actual receiver, never on a rebound.
+      while(layout.length<size)layout.push(layout.length%2?1:-1);
+      layout.length=size;
+      layout.forEach((kind,i)=>{if(kind===5&&attack.turns[i].shot)layout[i]=2});
+    }
     const original=deal(layout.filter(k=>k===-1).length);
     return layout.map((kind,i)=>{
       if(kind===-1)return original.shift();
       const [prompt,,answer,hint,options,transcript]=rounds[lesson][kind];
       if(kind===5){
         const receiver=passes.carriers[size][i+1];
-        const names=['Max','Anna','Leo','Sofia'].slice(0,modes[mode][2]);
+        const pool=['Max','Anna','Leo','Sofia'];
+        const names=pool.slice(0,attack?.paths.length??modes[mode][2]);
+        if(!names.includes(answer))names[receiver]=answer;
         const target=names.indexOf(answer);
         [names[receiver],names[target]]=[names[target],names[receiver]];
         return [`Pass to ${answer}!`,answer,`Отдай пас: ${answer}.`,{kind,names}];

@@ -1,0 +1,56 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {runInNewContext}=require('node:vm');
+const g={Audio:class{},decks:{},demo:false,mode:0,shuffle:a=>a,deal:n=>Array.from({length:n},()=>['Пас','pass'])};
+g.window=g;
+for(const file of ['topics.js','passes.js','attack.js','training/tasks.js','training/game.js'])
+  runInNewContext(readFileSync(require.resolve('../'+file),'utf8'),g);
+g.topic=g.topics.length-1;
+const draw=(force,seed)=>g.Attack.generate(-1,{force,seed,previous:0,last:-1,finisher:0});
+test('nine attacks preserve the route, active skater and lesson after reload',()=>{
+  const lengths=new Set();
+  for(let i=0;i<90;i++){
+    const a=draw(i%9,123456*i+7);
+    lengths.add(a.n);
+    const saved=g.Attack.generate(-1,JSON.parse(JSON.stringify(a.ticket)));
+    assert.deepEqual(saved.rush,a.rush);
+    assert.deepEqual(saved.turns,a.turns);
+    assert.equal(a.turns.length,a.n+1+Number(a.k===6));
+    const size=a.turns.length;
+    g.passes.carriers[size]=a.carriers;
+    const cards=g.Activities.dealSeries(size,a);
+    assert.equal(cards.length,size);
+    a.turns.forEach((e,j)=>{
+      assert.equal(e.from,a.carriers[j]);
+      const [x,y]=a.rush[j][e.from];
+      assert.deepEqual([...a.puck(a.holds[j])],[x+27,y+3]);
+      if(cards[j][3]?.kind===5){
+        assert.notEqual(e.to,null);
+        assert.equal(cards[j][3].names[e.to],cards[j][1]);
+      }
+    });
+    for(const path of a.defense){
+      let prev=path(0);
+      for(let t=1/60;t<a.end;t+=1/60){
+        const p=path(t);
+        assert.ok(Math.hypot(p[0]-prev[0],p[1]-prev[1])<6);
+        prev=p;
+      }
+    }
+  }
+  assert.equal(lengths.size,7);
+});
+test('both routes clear the back of the net and the narrowed boards',()=>{
+  for(const k of [7,8]){
+    const a=draw(k,31);
+    let behind=false;
+    for(let t=1.12;t<a.turns[1].a;t+=.01){
+      const [x,y]=a.paths[0](t);
+      assert.ok(x+36<855);
+      if(y>96&&y<188){assert.ok(x>790);behind=true}
+    }
+    assert.ok(behind);
+    assert.equal(a.turns[1].shot===true,k===7);
+  }
+});
