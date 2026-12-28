@@ -40,3 +40,15 @@ for(const [name,breakIt,reason] of [
 ])test('course rejects '+name,()=>{
   const d=structuredClone(demo);breakIt(d,d.units[0].lessons[0]);assert.throws(()=>compile(d),reason);
 });
+
+test('Academy Stars 2 Unit 1: all dictionary entries targeted; pages 12–13 stay in lesson four',()=>{
+  const unit=require('../courses/academy-stars-2.unit01.json');
+  const pack=compile(unit),cards=pack.sections.flatMap(s=>s.items);
+  assert.equal(unit.units[0].lessons.length,8);
+  assert.equal(unit.vocabulary.length,19);
+  const targets=new Set(cards.map(c=>c[3].target));
+  for(const w of unit.vocabulary)assert(targets.has(w.id),w.id);
+  assert.equal(pack.sections.length,10);assert.equal(cards.length,56);
+  assert.equal(pack.sections[5].lesson,'wolves');
+  assert.equal(pack.sections[5].items.filter(c=>c[3].taskId.startsWith('wolf-')).length,5);
+});

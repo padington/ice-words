@@ -1,0 +1,890 @@
+{
+  "format": "ice-course/1",
+  "id": "academy-stars-2-unit-1",
+  "revision": 1,
+  "title": "Academy Stars 2 · Unit 1 · In the wild",
+  "source": {
+    "book": "Academy Stars 2, Pupil’s Book",
+    "basis": "verified",
+    "reference": "https://online.fliphtml5.com/whiterose07/mlei/#p=13 · Сверены стр. 2–3, 8–17, 134. Авторская письменная тренировка, без аудио, песен и проверки устной речи."
+  },
+  "vocabulary": [
+    {
+      "id": "lex.bear.animal",
+      "en": "bear",
+      "ru": "медведь",
+      "forms": {
+        "plural": "bears"
+      }
+    },
+    {
+      "id": "lex.camel.animal",
+      "en": "camel",
+      "ru": "верблюд",
+      "forms": {
+        "plural": "camels"
+      }
+    },
+    {
+      "id": "lex.crocodile.animal",
+      "en": "crocodile",
+      "ru": "крокодил",
+      "forms": {
+        "plural": "crocodiles"
+      }
+    },
+    {
+      "id": "lex.kangaroo.animal",
+      "en": "kangaroo",
+      "ru": "кенгуру",
+      "forms": {
+        "plural": "kangaroos"
+      }
+    },
+    {
+      "id": "lex.panda.animal",
+      "en": "panda",
+      "ru": "панда",
+      "forms": {
+        "plural": "pandas"
+      }
+    },
+    {
+      "id": "lex.wolf.animal",
+      "en": "wolf",
+      "ru": "волк",
+      "forms": {
+        "plural": "wolves"
+      }
+    },
+    {
+      "id": "lex.australia.country",
+      "en": "Australia",
+      "ru": "Австралия"
+    },
+    {
+      "id": "lex.india.country",
+      "en": "India",
+      "ru": "Индия"
+    },
+    {
+      "id": "lex.twenty.number",
+      "en": "twenty",
+      "ru": "20"
+    },
+    {
+      "id": "lex.thirty.number",
+      "en": "thirty",
+      "ru": "30"
+    },
+    {
+      "id": "lex.forty.number",
+      "en": "forty",
+      "ru": "40"
+    },
+    {
+      "id": "lex.fifty.number",
+      "en": "fifty",
+      "ru": "50"
+    },
+    {
+      "id": "lex.sixty.number",
+      "en": "sixty",
+      "ru": "60"
+    },
+    {
+      "id": "lex.seventy.number",
+      "en": "seventy",
+      "ru": "70"
+    },
+    {
+      "id": "lex.eighty.number",
+      "en": "eighty",
+      "ru": "80"
+    },
+    {
+      "id": "lex.ninety.number",
+      "en": "ninety",
+      "ru": "90"
+    },
+    {
+      "id": "lex.a-hundred.number",
+      "en": "a hundred",
+      "ru": "100"
+    },
+    {
+      "id": "lex.forest.place",
+      "en": "forest",
+      "ru": "лес"
+    },
+    {
+      "id": "lex.tongue.body",
+      "en": "tongue",
+      "ru": "язык (часть тела)"
+    }
+  ],
+  "grammar": [
+    {
+      "id": "gram.there-are",
+      "rule": "There are — говорим, что есть несколько предметов или животных."
+    },
+    {
+      "id": "gram.some-any",
+      "rule": "В этих примерах: some в утверждении, any после not и в нейтральном вопросе о наличии."
+    },
+    {
+      "id": "gram.negative",
+      "rule": "There are not и There aren’t — две формы одного отрицания."
+    },
+    {
+      "id": "gram.question",
+      "rule": "Чтобы спросить о наличии, начни с Are there any …?"
+    },
+    {
+      "id": "gram.short-answer",
+      "rule": "Короткий ответ: Yes, there are. Или: No, there aren’t."
+    },
+    {
+      "id": "gram.spelling.vowels",
+      "rule": "Восстанови гласную букву в коротком слове по его значению."
+    },
+    {
+      "id": "gram.writing.capital",
+      "rule": "Первое слово предложения и название страны начинаются с заглавной буквы."
+    },
+    {
+      "id": "gram.writing.period",
+      "rule": "В конце повествовательного предложения ставим точку."
+    }
+  ],
+  "units": [
+    {
+      "id": "u01",
+      "title": "In the wild",
+      "reference": "Учебник, стр. 8–17; Picture dictionary, стр. 134",
+      "lessons": [
+        {
+          "id": "animals",
+          "title": "1 · Животные и страны",
+          "objective": "Узнать шесть животных и две страны на карте.",
+          "intro": "🐻 bear · 🐪 camel · 🐊 crocodile · 🦘 kangaroo · 🐼 panda · 🐺 wolf. Австралия — Australia, Индия — India.",
+          "requires": [],
+          "targets": [
+            "lex.bear.animal",
+            "lex.camel.animal",
+            "lex.panda.animal",
+            "lex.wolf.animal",
+            "lex.crocodile.animal",
+            "lex.kangaroo.animal",
+            "lex.india.country",
+            "lex.australia.country"
+          ],
+          "tasks": [
+            {
+              "id": "bear-face",
+              "kind": "choose",
+              "target": "lex.bear.animal",
+              "prompt": "🐻 Кто это?",
+              "options": [
+                "wolf",
+                "panda",
+                "bear"
+              ]
+            },
+            {
+              "id": "camel-face",
+              "kind": "choose",
+              "target": "lex.camel.animal",
+              "prompt": "🐪 Кто это?",
+              "options": [
+                "kangaroo",
+                "camel",
+                "crocodile"
+              ]
+            },
+            {
+              "id": "panda-face",
+              "kind": "choose",
+              "target": "lex.panda.animal",
+              "prompt": "🐼 Кто это?",
+              "options": [
+                "bear",
+                "panda",
+                "wolf"
+              ]
+            },
+            {
+              "id": "wolf-face",
+              "kind": "choose",
+              "target": "lex.wolf.animal",
+              "prompt": "🐺 Кто это?",
+              "options": [
+                "camel",
+                "wolf",
+                "bear"
+              ]
+            },
+            {
+              "id": "croc-face",
+              "kind": "choose",
+              "target": "lex.crocodile.animal",
+              "prompt": "🐊 Кто это?",
+              "options": [
+                "crocodile",
+                "kangaroo",
+                "panda"
+              ]
+            },
+            {
+              "id": "roo-face",
+              "kind": "choose",
+              "target": "lex.kangaroo.animal",
+              "prompt": "🦘 Кто это?",
+              "options": [
+                "kangaroo",
+                "camel",
+                "bear"
+              ]
+            },
+            {
+              "id": "spell-wolf",
+              "kind": "type",
+              "target": "lex.wolf.animal",
+              "prompt": "🐺 Волк"
+            },
+            {
+              "id": "india-map",
+              "kind": "choose",
+              "target": "lex.india.country",
+              "prompt": "🇮🇳 Индия",
+              "options": [
+                "India",
+                "Australia",
+                "China"
+              ]
+            },
+            {
+              "id": "aus-map",
+              "kind": "choose",
+              "target": "lex.australia.country",
+              "prompt": "🇦🇺 Австралия",
+              "options": [
+                "India",
+                "China",
+                "Australia"
+              ]
+            },
+            {
+              "id": "spell-bear",
+              "kind": "type",
+              "target": "lex.bear.animal",
+              "prompt": "🐻 Медведь"
+            },
+            {
+              "id": "spell-panda",
+              "kind": "type",
+              "target": "lex.panda.animal",
+              "prompt": "🐼 Панда"
+            },
+            {
+              "id": "spell-camel",
+              "kind": "type",
+              "target": "lex.camel.animal",
+              "prompt": "🐪 Верблюд"
+            }
+          ]
+        },
+        {
+          "id": "presence",
+          "title": "2 · Кого видно?",
+          "objective": "Различать «есть» и «нет» в описании картинки.",
+          "intro": "There are some … — есть несколько. There aren’t any … — нет ни одного. Wolf → wolves, bear → bears. Смотри только на животных в задании.",
+          "requires": [
+            "animals"
+          ],
+          "targets": [
+            "gram.there-are",
+            "gram.negative",
+            "gram.some-any"
+          ],
+          "tasks": [
+            {
+              "id": "seen-pandas",
+              "kind": "choose",
+              "target": "gram.there-are",
+              "prompt": "🐼🐼 Что подходит к картинке?",
+              "answer": "There are some pandas.",
+              "options": [
+                "There are some pandas.",
+                "There are some bears."
+              ]
+            },
+            {
+              "id": "seen-wolves",
+              "kind": "gap",
+              "target": "gram.there-are",
+              "prompt": "🐺🐺 There ___ some wolves.",
+              "answer": "are",
+              "options": [
+                "are",
+                "is"
+              ]
+            },
+            {
+              "id": "no-bears",
+              "kind": "choose",
+              "target": "gram.negative",
+              "prompt": "🐪🐪 Есть медведи?",
+              "answer": "There aren’t any bears.",
+              "options": [
+                "There are some bears.",
+                "There aren’t any bears."
+              ]
+            },
+            {
+              "id": "seen-bears",
+              "kind": "gap",
+              "target": "gram.some-any",
+              "prompt": "🐻🐻 There are ___ bears.",
+              "answer": "some",
+              "options": [
+                "any",
+                "some"
+              ]
+            },
+            {
+              "id": "no-camels",
+              "kind": "gap",
+              "target": "gram.some-any",
+              "prompt": "🐼🐼 There aren’t ___ camels.",
+              "answer": "any",
+              "options": [
+                "some",
+                "any"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "contrast",
+          "title": "3 · Есть или нет",
+          "objective": "Составить утверждение и отрицание о нескольких животных.",
+          "intro": "В отрицании можно сказать aren’t или are not. В плитках используем полную форму are not.",
+          "requires": [
+            "presence"
+          ],
+          "targets": [
+            "gram.there-are",
+            "gram.negative",
+            "gram.some-any"
+          ],
+          "tasks": [
+            {
+              "id": "build-pandas",
+              "kind": "order",
+              "target": "gram.there-are",
+              "prompt": "🐼🐼 Скажи, что есть панды.",
+              "answer": "There are some pandas"
+            },
+            {
+              "id": "croc-absent",
+              "kind": "gap",
+              "target": "gram.negative",
+              "prompt": "🐺🐺 There ___ any crocodiles.",
+              "answer": "aren’t",
+              "options": [
+                "are",
+                "aren’t"
+              ]
+            },
+            {
+              "id": "build-no-bears",
+              "kind": "order",
+              "target": "gram.negative",
+              "prompt": "🐊🐊 Скажи, что медведей нет.",
+              "answer": "There are not any bears"
+            },
+            {
+              "id": "some-roos",
+              "kind": "gap",
+              "target": "gram.some-any",
+              "prompt": "🦘🦘 There are ___ kangaroos.",
+              "answer": "some",
+              "options": [
+                "some",
+                "any"
+              ]
+            },
+            {
+              "id": "build-no-wolves",
+              "kind": "order",
+              "target": "gram.some-any",
+              "prompt": "🐻🐻 Скажи, что волков нет.",
+              "answer": "There are not any wolves"
+            }
+          ]
+        },
+        {
+          "id": "wolves",
+          "title": "4 · Волки и числа",
+          "objective": "Узнать десятки и найти в коротком тексте нужный факт.",
+          "intro": "20 twenty · 30 thirty · 40 forty · 50 fifty · 60 sixty · 70 seventy · 80 eighty · 90 ninety · 100 a hundred. Pack — стая, cub — волчонок, tail — хвост. Вопросы относятся к тексту рядом с ними.",
+          "requires": [
+            "contrast"
+          ],
+          "targets": [
+            "lex.twenty.number",
+            "lex.thirty.number",
+            "lex.forty.number",
+            "lex.fifty.number",
+            "lex.sixty.number",
+            "lex.seventy.number",
+            "lex.eighty.number",
+            "lex.ninety.number",
+            "lex.a-hundred.number",
+            "lex.wolf.animal"
+          ],
+          "tasks": [
+            {
+              "id": "number-20",
+              "kind": "choose",
+              "target": "lex.twenty.number",
+              "prompt": "Как пишется 20?",
+              "options": [
+                "twenty",
+                "thirty",
+                "sixty"
+              ]
+            },
+            {
+              "id": "number-30",
+              "kind": "choose",
+              "target": "lex.thirty.number",
+              "prompt": "Как пишется 30?",
+              "options": [
+                "thirty",
+                "forty",
+                "seventy"
+              ]
+            },
+            {
+              "id": "number-40",
+              "kind": "choose",
+              "target": "lex.forty.number",
+              "prompt": "Как пишется 40?",
+              "options": [
+                "forty",
+                "fifty",
+                "eighty"
+              ]
+            },
+            {
+              "id": "number-50",
+              "kind": "choose",
+              "target": "lex.fifty.number",
+              "prompt": "Как пишется 50?",
+              "options": [
+                "fifty",
+                "sixty",
+                "ninety"
+              ]
+            },
+            {
+              "id": "number-60",
+              "kind": "choose",
+              "target": "lex.sixty.number",
+              "prompt": "Как пишется 60?",
+              "options": [
+                "sixty",
+                "seventy",
+                "a hundred"
+              ]
+            },
+            {
+              "id": "number-70",
+              "kind": "choose",
+              "target": "lex.seventy.number",
+              "prompt": "Как пишется 70?",
+              "options": [
+                "seventy",
+                "eighty",
+                "twenty"
+              ]
+            },
+            {
+              "id": "number-80",
+              "kind": "choose",
+              "target": "lex.eighty.number",
+              "prompt": "Как пишется 80?",
+              "options": [
+                "eighty",
+                "ninety",
+                "thirty"
+              ]
+            },
+            {
+              "id": "number-90",
+              "kind": "choose",
+              "target": "lex.ninety.number",
+              "prompt": "Как пишется 90?",
+              "options": [
+                "ninety",
+                "a hundred",
+                "forty"
+              ]
+            },
+            {
+              "id": "number-100",
+              "kind": "choose",
+              "target": "lex.a-hundred.number",
+              "prompt": "Как пишется 100?",
+              "options": [
+                "a hundred",
+                "twenty",
+                "fifty"
+              ]
+            },
+            {
+              "id": "wolf-tail",
+              "kind": "choose",
+              "target": "lex.fifty.number",
+              "prompt": "A wolf has a long tail. It can be fifty cm long. Сколько см в этом примере?",
+              "answer": "50",
+              "options": [
+                "40",
+                "50",
+                "100"
+              ]
+            },
+            {
+              "id": "wolf-length",
+              "kind": "choose",
+              "target": "lex.a-hundred.number",
+              "prompt": "This wolf is a hundred cm long. Какова длина волка?",
+              "answer": "100 cm",
+              "options": [
+                "50 cm",
+                "70 cm",
+                "100 cm"
+              ]
+            },
+            {
+              "id": "wolf-range",
+              "kind": "choose",
+              "target": "lex.sixty.number",
+              "prompt": "Wolves live in sixty countries. Сколько стран указано в тексте?",
+              "answer": "60",
+              "options": [
+                "16",
+                "60",
+                "70"
+              ]
+            },
+            {
+              "id": "wolf-cubs",
+              "kind": "choose",
+              "target": "lex.wolf.animal",
+              "prompt": "Four wolf cubs are with their mother. Сколько здесь волчат?",
+              "answer": "4",
+              "options": [
+                "4",
+                "5",
+                "9"
+              ],
+              "hint": "Cubs — это детёныши. Маму не считаем."
+            },
+            {
+              "id": "wolf-food",
+              "kind": "choose",
+              "target": "lex.wolf.animal",
+              "prompt": "The wolves eat fish and birds. Что они едят кроме птиц?",
+              "answer": "fish",
+              "options": [
+                "fish",
+                "grass",
+                "apples"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "letters",
+          "title": "5 · Найди букву",
+          "objective": "Восстановить гласную букву в знакомом слове.",
+          "intro": "Выбирай букву, а не целое слово. Гласные буквы: a, e, i, o, u. Сейчас тренируем написание, а не слух.",
+          "requires": [
+            "wolves"
+          ],
+          "targets": [
+            "gram.spelling.vowels"
+          ],
+          "tasks": [
+            {
+              "id": "vowel-a",
+              "kind": "gap",
+              "target": "gram.spelling.vowels",
+              "prompt": "Кот: c___t",
+              "answer": "a",
+              "options": [
+                "a",
+                "e",
+                "i"
+              ]
+            },
+            {
+              "id": "vowel-e",
+              "kind": "gap",
+              "target": "gram.spelling.vowels",
+              "prompt": "Ручка: p___n",
+              "answer": "e",
+              "options": [
+                "e",
+                "i",
+                "o"
+              ]
+            },
+            {
+              "id": "vowel-i",
+              "kind": "gap",
+              "target": "gram.spelling.vowels",
+              "prompt": "Рыба: f___sh",
+              "answer": "i",
+              "options": [
+                "i",
+                "o",
+                "u"
+              ]
+            },
+            {
+              "id": "vowel-o",
+              "kind": "gap",
+              "target": "gram.spelling.vowels",
+              "prompt": "Собака: d___g",
+              "answer": "o",
+              "options": [
+                "o",
+                "u",
+                "a"
+              ]
+            },
+            {
+              "id": "vowel-u",
+              "kind": "gap",
+              "target": "gram.spelling.vowels",
+              "prompt": "Волчонок: c___b",
+              "answer": "u",
+              "options": [
+                "u",
+                "a",
+                "e"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "questions",
+          "title": "6 · Спроси и ответь",
+          "objective": "Задать вопрос о животных и дать короткий ответ.",
+          "intro": "Are there any …? — Есть ли …? Если есть: Yes, there are. Если нет: No, there aren’t. How many? — Сколько?",
+          "requires": [
+            "letters"
+          ],
+          "targets": [
+            "gram.question",
+            "gram.some-any",
+            "gram.short-answer"
+          ],
+          "tasks": [
+            {
+              "id": "q-first",
+              "kind": "gap",
+              "target": "gram.question",
+              "prompt": "___ there any pandas?",
+              "answer": "Are",
+              "options": [
+                "Is",
+                "Are",
+                "Am"
+              ]
+            },
+            {
+              "id": "q-any",
+              "kind": "gap",
+              "target": "gram.some-any",
+              "prompt": "Есть ли волки? Are there ___ wolves?",
+              "answer": "any",
+              "options": [
+                "a",
+                "an",
+                "any"
+              ]
+            },
+            {
+              "id": "yes-camels",
+              "kind": "choose",
+              "target": "gram.short-answer",
+              "prompt": "🐪🐪 Are there any camels?",
+              "answer": "Yes, there are.",
+              "options": [
+                "Yes, there are.",
+                "No, there aren’t."
+              ]
+            },
+            {
+              "id": "no-roos",
+              "kind": "choose",
+              "target": "gram.short-answer",
+              "prompt": "🐻🐻 Are there any kangaroos?",
+              "answer": "No, there aren’t.",
+              "options": [
+                "Yes, there are.",
+                "No, there aren’t."
+              ]
+            },
+            {
+              "id": "q-build",
+              "kind": "choose",
+              "target": "gram.question",
+              "prompt": "Как спросить, есть ли панды?",
+              "answer": "Are there any pandas?",
+              "options": [
+                "Are there any pandas?",
+                "There are some pandas."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "habitat",
+          "title": "7 · Где живёт медведь?",
+          "objective": "Узнать слова forest и tongue и понять ответ о любимом животном.",
+          "intro": "Forest — лес. Tongue — язык во рту. Favourite — любимый. Читаем примеры; устно расскажи взрослому о своём любимом животном.",
+          "requires": [
+            "questions"
+          ],
+          "targets": [
+            "lex.forest.place",
+            "lex.tongue.body",
+            "lex.panda.animal"
+          ],
+          "tasks": [
+            {
+              "id": "forest-pick",
+              "kind": "choose",
+              "target": "lex.forest.place",
+              "prompt": "🌲🌳🌲 Лес",
+              "options": [
+                "forest",
+                "tongue",
+                "bear"
+              ]
+            },
+            {
+              "id": "tongue-pick",
+              "kind": "choose",
+              "target": "lex.tongue.body",
+              "prompt": "👅 Как называется эта часть тела?",
+              "options": [
+                "tail",
+                "tongue",
+                "forest"
+              ]
+            },
+            {
+              "id": "favourite",
+              "kind": "choose",
+              "target": "lex.panda.animal",
+              "prompt": "Sam: My favourite animal is a panda. Какое животное любит Сэм?",
+              "options": [
+                "camel",
+                "panda",
+                "wolf"
+              ]
+            },
+            {
+              "id": "spell-forest",
+              "kind": "type",
+              "target": "lex.forest.place",
+              "prompt": "🌳 Лес"
+            },
+            {
+              "id": "spell-tongue",
+              "kind": "type",
+              "target": "lex.tongue.body",
+              "prompt": "👅 Язык во рту"
+            }
+          ]
+        },
+        {
+          "id": "writing",
+          "title": "8 · Карточка животного",
+          "objective": "Выбрать заглавную букву и точку, собрать короткое описание.",
+          "intro": "Начало предложения и название страны пишем с большой буквы. В конце сообщения ставим точку. На плитках точку добавляем мысленно.",
+          "requires": [
+            "habitat"
+          ],
+          "targets": [
+            "gram.writing.capital",
+            "gram.writing.period",
+            "gram.there-are"
+          ],
+          "tasks": [
+            {
+              "id": "capital-india",
+              "kind": "choose",
+              "target": "gram.writing.capital",
+              "prompt": "С какой буквы начинается английское название Индии?",
+              "answer": "Заглавная I",
+              "options": [
+                "Заглавная I",
+                "Строчная i"
+              ]
+            },
+            {
+              "id": "capital-country",
+              "kind": "choose",
+              "target": "gram.writing.capital",
+              "prompt": "Kangaroos live in australia. Где нужна ещё одна заглавная буква?",
+              "answer": "в australia",
+              "options": [
+                "в australia",
+                "в live",
+                "в in"
+              ],
+              "hint": "Название страны пишется с большой буквы."
+            },
+            {
+              "id": "period",
+              "kind": "choose",
+              "target": "gram.writing.period",
+              "prompt": "Это сообщение: A bear can swim__ Какой знак в конце?",
+              "answer": ".",
+              "options": [
+                ".",
+                "?"
+              ]
+            },
+            {
+              "id": "describe",
+              "kind": "order",
+              "target": "gram.there-are",
+              "prompt": "Скажи, что в лесу есть волки.",
+              "answer": "There are some wolves in the forest"
+            },
+            {
+              "id": "start-line",
+              "kind": "choose",
+              "target": "gram.writing.capital",
+              "prompt": "Новая строка: «у них большие зубы». Как начать предложение?",
+              "answer": "Заглавная T в They",
+              "options": [
+                "Заглавная T в They",
+                "Строчная t в they"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
