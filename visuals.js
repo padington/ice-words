@@ -275,8 +275,9 @@
   }
 
   // Replace only the artwork; the joints keep their pivots and animation tracks.
-  function fitUniform(g,shirt,boot,gloves){
+  function fitUniform(g,shirt,boot,gloves,helmet){
     if(!g.classList.contains('iw-skater'))return;
+    if(helmet)g.querySelector('.iw-helmet').innerHTML=helmet;
     if(gloves){
       g.querySelector('.iw-glove > g').innerHTML=gloves.field;
       g.querySelector('.iw-grip > g').innerHTML=gloves.grip;

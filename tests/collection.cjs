@@ -19,8 +19,8 @@ test('Season preview: issues 3–12, unlocks and unique artwork',()=>{
   }
   assert.equal(art.size,54);
 });
-test('Jerseys and boots have distinct rink artwork safe to repeat across the line',()=>{
-  for(const models of [items.kits,items.skates,items.gloves]){
+test('Wearables have distinct rink artwork safe to repeat across the line',()=>{
+  for(const models of [items.kits,items.skates,items.gloves,items.helmets]){
     assert.equal(new Set(models.map(m=>m.field)).size,models.length);
     for(const {art,field} of models){
       assert.match(art,/viewBox="0 0 120 100"/);

@@ -44,7 +44,7 @@
     title.focus();
   }
   // Disposable fitting room: no ownership or gameplay state is written.
-  const outfit={gloves:null,skates:null};
+  const outfit={gloves:null,skates:null,helmets:null};
   const mirror=document.createElement('div');
   mirror.id='fitting';
   mirror.hidden=true;
@@ -63,24 +63,24 @@
       g.setAttribute('transform',`translate(${x} 91)`);
       lineup.append(g);
       visuals.player(g,'blue',[7,12,4][n]);
-      visuals.fitUniform(g,null,outfit.skates?.field,outfit.gloves);
+      visuals.fitUniform(g,null,outfit.skates?.field,outfit.gloves,outfit.helmets?.field);
       if(club.wallet.sticks>=0)visuals.fitStick(g,club.wallet.sticks);
       visuals.glide(g,720,n*70,n===1?-1:1);
     }
-    mirror.querySelector('strong').textContent=[outfit.skates?.name||'Базовые коньки',outfit.gloves?.name||'Базовые перчатки'].join(' · ');
-    mirror.querySelector('button').disabled=!outfit.gloves&&!outfit.skates;
+    mirror.querySelector('strong').textContent=Object.values(outfit).filter(Boolean).map(item=>item.name).join(' · ')||'Базовая экипировка';
+    mirror.querySelector('button').disabled=!Object.values(outfit).some(Boolean);
     for(const button of $('collection').querySelectorAll('button')){
       const active=outfit[button.dataset.kind]?.name===button.dataset.item;
       button.setAttribute('aria-pressed',String(active));
     }
   }
-  mirror.querySelector('button').onclick=()=>{outfit.gloves=outfit.skates=null;tryOn()};
+  mirror.querySelector('button').onclick=()=>{outfit.gloves=outfit.skates=outfit.helmets=null;tryOn()};
   function showShelf(id){
     for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.section===id));
     const rack=$('collection');
     rack.dataset.kind=id;
     mirror.hidden=!Object.hasOwn(outfit,id);
-    $('shopNote').textContent=(mirror.hidden?'':'Нажмите на пару для примерки. ')+'Ваш уровень: '+Equipment.levelFor(playedGames())+' · Цены предварительные, покупка пока недоступна.';
+    $('shopNote').textContent=(mirror.hidden?'':'Нажмите на модель для примерки. ')+'Ваш уровень: '+Equipment.levelFor(playedGames())+' · Цены предварительные, покупка пока недоступна.';
     rack.replaceChildren(...Collection.items[id].map(item=>{
       const slot=document.createElement(mirror.hidden?'article':'button');
       slot.className='displaySlot';
@@ -91,7 +91,7 @@
       const beam=document.createElement('i');
       beam.className='beam';
       product.append(beam);
-      if(!mirror.hidden)product.append(img());
+      if(id==='skates'||id==='gloves')product.append(img());
       product.append(img());
       const tag=document.createElement('div');
       tag.className='shelfTag';
