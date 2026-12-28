@@ -135,3 +135,19 @@ main #summary[open] {display:block}
 #passTargets text{font:800 23px system-ui;fill:#132e46}
 #passTargets .wrong .nameTag{fill:#ff916d}
 @media(max-width:680px){#rail[data-kind] #action{font-size:15px;padding:4px 6px}#activities button{padding:8px 10px}.drawing{width:82px}}
+
+#cupEnter {background:#ffc964;color:#10233a;border-color:#ffdf9f;font-weight:bold}
+@media(max-width:680px){#cupEnter{grid-column:1/-1}}
+main.inCup :is(header,nav,footer a){display:none}
+#cupBar:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;font-weight:700}
+#cupBar button {min-height:42px}
+#cupScore {display:inline-block;background:#08111f;color:#ffcf69;padding:5px 12px;border-radius:9px;font:800 24px monospace}
+#cupSave:empty {display:none}
+#cupSave {color:#ffcf69}
+#cupReplay {background:var(--mint);color:#08111f}
+.inCup #status {color:var(--mint)}
+@media(max-width:740px){
+ #cupBar div {order:-1;width:100%;text-align:center;font-size:14px}
+ #cupScore {font-size:19px;padding:4px 7px}
+ .inCup #ice {max-height:23dvh}
+}

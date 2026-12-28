@@ -35,7 +35,7 @@ function markForward(rush, turn, id, player, phase = 'guard') {
   return [rx - 36, ry + 4];
 }
 
-window.passes = function ({ step, total, flight, power=0, restoring, n, rush, player, puck, move }) {
+window.passes = function ({ step, total, flight, power=0, blocked=false, restoring, n, rush, player, puck, move }) {
   const order = passes.carriers[total];
   const shot = step === total;
   const turn = Math.min(step, total - 1);
@@ -54,14 +54,14 @@ window.passes = function ({ step, total, flight, power=0, restoring, n, rush, pl
   };
   if (!step || shot || restoring) skateTeam();
   const [x, y] = blade(turn);
-  player('goalie', 701, 166 + (y - 155) * 0.22, 'keeper');
+  player('goalie', 701, shot ? (blocked ? 174 : 112) : 166 + (y - 155) * 0.22, 'keeper');
 
   if (step === 0 || restoring) {
     puck(x, y);
     return;
   }
 
-  const [toX, toY] = shot ? [755, 162] : [x, y];
+  const [toX, toY] = shot ? [blocked ? 675 : 755, 162] : [x, y];
   const release = () => {
     visuals.wake(toX,toY,flight,power);
     puck(toX,toY);

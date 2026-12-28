@@ -1,4 +1,4 @@
-window.goalie = function ({ step, total = 5, flight, power=0, restoring, order, player, puck, move, layer }) {
+window.goalie = function ({ step, total = 5, flight, power=0, conceded=false, restoring, order, player, puck, move, layer }) {
   const lanes = [
     { x: 310, y: 78, target: 108, number: '7' },
     { x: 170, y: 140, target: 140, number: '10' },
@@ -27,10 +27,11 @@ window.goalie = function ({ step, total = 5, flight, power=0, restoring, order, 
   }
 
   const { target } = lane(step - 1);
-  keeper(target);
+  keeper(conceded ? (target>140?108:172) : target);
+  const endX=conceded?755:675;
   move(95, () => {
-    visuals.wake(675,target,flight,power);
-    puck(675,target);
+    visuals.wake(endX,target,flight,power);
+    puck(endX,target);
   });
 
   if (step < total) move(95 + flight + 260, () => {
