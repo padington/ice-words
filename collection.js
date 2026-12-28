@@ -2,6 +2,7 @@
 window.Collection=(()=>{
   const groups={
     kits:['Форма соперников',null,'e83a46 2675ed 149963 ffd047 ff8728 e2f9ff f59623 19b7bc 433784 9b44fe 41eac1 faba28'],
+    gloves:['Перчатки',[2,2,3,5,8,12],'ed364d 298aff e2f6ff ff9324 36e7ba 9865ff'],
     skates:['Коньки',[3,3,5,7,11,15],'ff4354 328bff ccddef 8ffaff 91ff40 ff6b18'],
     helmets:['Шлемы',[4,4,5,6,8,10,13,17],'ed3548 207af8 29354a f4fbff 23bec6 ff9729 8776ec ffc431'],
     goalie:['Экипировка вратаря',[5,5,5,7,9,11,14,18],'f6364a 157bfc b5d1eb edffff 16bdcf ef542e 86edff 9785fe'],
@@ -14,6 +15,7 @@ window.Collection=(()=>{
   };
   const names={
     kits:["Красная команда","Синяя команда","Лес","Пчёлы","Апельсин","Полярники","Тигры","Акулы","Ночная лига","Киберхоккей","Северное сияние","Чемпионы"],
+    gloves:["Красный старт","Синий лёд","Полярные","Тигровые","Импульс","Космос"],
     skates:["Красные шнурки","Синие шнурки","Серебряные","Снежные","Турбо","Огненные"],
     helmets:["Красный","Синий","Чёрный матовый","Белый полярный","Акулий плавник","Тигриный","Зеркальный визор","Золотой капитан"],
     goalie:["Красная стена","Синяя стена","Стальная хватка","Белый медведь","Акула","Дракон","Ледяной страж","Робот"],
@@ -176,8 +178,33 @@ window.Collection=(()=>{
     )+'</svg>';
     return {card,field};
   }
+  function glovesArt(i,c){
+    const ink='#091d37',light=['#fff2cb','#a2f4ff','#1e79ac','#2e1e35','#101e42','#ffcaff'][i];
+    const stripe=['M-5 0H5','M-5 1L0 -1L5 1','M-5 0H5M0 -2V2','M-4 -2L-2 2M0 -2L2 2M4 -2L6 2','M-5 1H-2L0 -2L1 1H5','M-5 1L-2 -1L1 1L4 -1'][i];
+    const mark=`<path d="${stripe}" stroke="${light}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+    const glove=`<g stroke="${ink}" stroke-width="2.4" stroke-linejoin="round">
+      <path d="M28 61Q16 55 22 34L28 18Q33 10 41 14Q55 3 67 10Q84 5 90 22L94 51L84 70H35Z" fill="${ink}"/>
+      ${[0,1,2,3].map(j=>`<g transform="translate(${29+15*j} ${[21,14,12,17][j]}) rotate(${j*4-6})">
+        <rect width="15" height="34" rx="6" fill="${c}"/><path d="M1 16H14"/>
+        <path d="M4 11V6L9 4M4 26V21" fill="none" stroke="#ffffff91" stroke-linecap="round"/></g>`).join('')}
+      <path d="M33 51Q60 39 89 47L83 66L36 70Z" fill="${c}"/>
+      <path d="M33 55L53 50L72 64H37Z" fill="${ink}" opacity=".26"/>
+      <path d="M30 67L87 60L94 82L34 93Z" fill="${c}"/>
+      <path d="M34 84L91 73L94 82L34 93Z" fill="${ink}" opacity=".4"/>
+      <path d="M38 89L89 79" stroke="#ddedff" stroke-width="1.3" stroke-dasharray="2 2"/>
+      <path d="M38 69Q15 67 12 40Q12 30 25 33L45 56Z" fill="${c}"/>
+      <path d="M16 42Q19 36 24 38M38 55L30 62M41 72L64 69" stroke="white" opacity=".7" fill="none"/>
+      <g transform="translate(61 55) rotate(-7) scale(3 2.5)">${mark}</g>
+    </g>`;
+    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">${glove}</svg>`;
+    const cuff=`<path d="M-7 -4L-6 -9H6L7 -3Z" fill="${c}"/><g transform="translate(0 -6) scale(.88 .7)">${mark}</g>`;
+    const field=cuff+`<path d="M-7 -1Q-7 -5 -2 -4L5 -3Q10 -1 6 5L3 7H-4Q-8 6 -7 -1Z" fill="${c}"/>
+      <path d="M-4 0V4M0 0V5M4 0L3 4" stroke="${ink}" stroke-width="1.35"/><path d="M-6 -1L0 -2" stroke="${light}" stroke-width="1.6"/>`;
+    const grip=cuff+`<path d="M-7 -1Q-8 -5 -4 -5H4Q7 -5 6 -1H1L-2 -2ZM-7 2.6H5Q6 7 0 7H-4Q-7 7 -7 2Z" fill="${c}"/><path d="M-4 3V5M0 3V5M3 3V4M-4 -3H0" stroke="${ink}"/>`;
+    return {card,field,grip};
+  }
   const items={};
-  const wearable={skates:skatesArt};
+  const wearable={skates:skatesArt,gloves:glovesArt};
   for(const [kind,[label,levels,palette]] of Object.entries(groups)){
     const colors=palette.split(' ');
     items[kind]=names[kind].map((name,i)=>{
@@ -189,7 +216,7 @@ window.Collection=(()=>{
       const level=levels[i];
       const price=[0,25,50,100,150,250,350,450,500,600,700,800,900,1000,1100,1250,1400,1600,1800,2000,2500][level];
       const model=wearable[kind]?.(i,color);
-      return {name,label,level,price,art:model?.card??draw(kind,i,color),field:model?.field};
+      return {name,label,level,price,art:model?.card??draw(kind,i,color),field:model?.field,grip:model?.grip};
     });
   }
   function draw(kind,i,c){
@@ -200,9 +227,6 @@ window.Collection=(()=>{
     const text=(s,y,size=22)=>`<text x="60" y="${y}" fill="white" font-family="system-ui" font-weight="900" text-anchor="middle" font-size="${size}">${s}</text>`;
     const crown=path('M39 28L34 8 50 17 60 4 70 17 86 8 81 28Z',gold);
     const spark=(x,y)=>path(`M${x} ${y-10}l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z`,white,'none');
-    const shirt=path('M46 15L24 23 6 63 26 72 34 54V90H86V54L94 72 114 63 96 23 74 15Q60 35 46 15Z')+
-      line('M14 53L27 59M93 59L106 53M37 78H83M46 18L60 31 74 18',i===3||i===6?ink:white,6)+
-      (i===3||i===6?line('M36 41H84M36 61H84',ink,8):'')+dot(60,52,18,ink)+text('07',59,19);
     function scene(){
       switch(kind){
         case 'helmets':return (i===4?path('M36 30L51 3 71 24'):'')+path('M20 61V47C20 2 99 1 102 50H64V78H40L34 60Z')+line('M34 37L43 31M49 34L56 29M48 55V65',ink,5)+path('M64 51H99L95 71 65 64Z',i===6?'#cfa4ff':'#97dfff')+line('M74 55L69 60M82 55L76 62')+(i===5?path('M58 17L68 39 68 18 80 40 78 21Z',ink):i===7?text('C',45):'');
@@ -219,7 +243,7 @@ window.Collection=(()=>{
         case 'fans':return [...Array([2,6,6,12][i])].map((_,n)=>{const x=60+(n%4-(i===0?.5:1.5))*25,y=62-Math.floor(n/4)*23;return dot(x,y,9,'#ffcb96')+path(`M${x-12} ${y+24}v-6q12-17 24 0v6Z`,n%2?c:white)}).join('')+(i===2?path('M16 8H104V32H93V24H27V32H16Z')+line('M36 11V21M84 11V21'):'');
         case 'rink':return path('M10 36Q10 20 29 20H91Q110 20 110 36V68Q110 84 91 84H29Q10 84 10 68Z','#def6ff',i===3?c:ink,5)+[line('M15 39Q15 25 30 25H90Q105 25 105 39',c,10),line('M32 67V35H88V67M32 67H88',c,6)+line('M44 40V62M60 40V62M76 40V62M36 51H84','#789db2',2),line('M60 23V81M32 23V81M88 23V81',c)+dot(60,52,14,c)+dot(60,52,11,white),spark(20,24)+spark(99,76)][i];
         case 'arena':return path('M12 48L60 19 108 48V82H12Z','#27517b')+line('M10 48L60 19 110 48',c,8)+path('M44 82V58H76V82',ink)+[line('M10 44Q60-16 110 44',c,9),path('M23 26H97V67H23Z',ink,c)+text('2 : 1',54),spark(19,27)+spark(101,27)+line('M20 37L41 65M100 37L79 65',c),crown+spark(26,54)+spark(94,54)][i];
-        case 'legends':return !i?shirt+crown+spark(16,33)+spark(104,33):path('M14 62L109 7 76 43 112 32 57 79Z')+path('M12 60Q40 40 68 60V78Q40 98 12 78Z',ink,c)+line('M15 63Q40 78 65 63',c)+spark(42,54)+spark(90,70);
+        case 'legends':return !i?path('M30 51Q18 33 28 30L40 45V24Q47 15 54 25Q63 14 69 25Q84 18 87 36V69L95 88L36 93L39 69Z')+line('M54 26V44M69 25V44M39 69L87 65',ink)+crown+spark(16,33)+spark(104,33):path('M14 62L109 7 76 43 112 32 57 79Z')+path('M12 60Q40 40 68 60V78Q40 98 12 78Z',ink,c)+line('M15 63Q40 78 65 63',c)+spark(42,54)+spark(90,70);
       }
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" stroke-linejoin="round" stroke-linecap="round">${scene()}</svg>`;

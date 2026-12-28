@@ -228,8 +228,12 @@
   }
 
   // Replace only the artwork; the joints keep their pivots and animation tracks.
-  function fitUniform(g,shirt,boot){
+  function fitUniform(g,shirt,boot,gloves){
     if(!g.classList.contains('iw-skater'))return;
+    if(gloves){
+      g.querySelector('.iw-glove > g').innerHTML=gloves.field;
+      g.querySelector('.iw-grip > g').innerHTML=gloves.grip;
+    }
     if(shirt)g.querySelector('.iw-jersey').innerHTML=shirt;
     if(boot){
       for(const joint of ['foot','lead'])g.querySelector('.iw-'+joint+' > g').innerHTML=boot;
@@ -312,7 +316,7 @@
       <g class="iw-stick" style="transform-origin:0px -18px">
       ${art.stick}
       <g class="iw-shaft"><g class="iw-standard">${art.shaft}</g><g class="iw-custom"></g></g>
-      <g class="iw-blade" style="transform-origin:33px 0px"><g class="iw-standard">${art.blade}</g><g class="iw-custom"></g></g><circle cx="-20" cy="-27" r="4" fill="url(#iw-skin)"/><g class="iw-glove" style="transform-origin:-20px -27px">${art.glove}</g>${art.hand}</g>
+      <g class="iw-blade" style="transform-origin:33px 0px"><g class="iw-standard">${art.blade}</g><g class="iw-custom"></g></g><circle cx="-20" cy="-27" r="4" fill="url(#iw-skin)"/><g class="iw-glove" style="transform-origin:-20px -27px">${art.glove}</g><g class="iw-grip">${art.hand}</g></g>
       ${keeper?`<g class="iw-mitt" style="transform-origin:20px -23px">${art.mitt}</g>`:''}
       </g></g></g>`;
     g.classList.toggle('iw-skater',!keeper);

@@ -31,15 +31,15 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #profile #shopNote{margin:8px 0;font-size:14px}
 /* Continuous slatted wall, recessed lights and wooden shelf lips. */
 #collection{--columns:4;--height:clamp(100px,16dvh,160px);display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));border:9px solid #253a51;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(#182a40 0 15px,#09172b 15px 17px,#304258 17px 18px);box-shadow:0 0 0 2px #537284,inset 0 6px 20px #06121e}
-#collection[data-kind=skates],#collection[data-kind=goals],#collection[data-kind=badges]{--columns:3}
+#collection[data-kind=gloves],#collection[data-kind=skates],#collection[data-kind=goals],#collection[data-kind=badges]{--columns:3}
 #collection[data-kind=legends]{--columns:2}
 #profile #collection .displaySlot{position:relative;display:grid;grid-template-rows:var(--height) auto;border:0;border-radius:0;padding:0;background:transparent;color:white;scroll-margin-top:190px;-webkit-tap-highlight-color:transparent}
 .product{position:relative;display:flex;justify-content:center;align-items:end;background:radial-gradient(ellipse at 50% 2%,#ffda8299,transparent 68%),radial-gradient(ellipse at bottom,#66caff55,transparent 67%);isolation:isolate}
 .product:before{content:'';position:absolute;top:0;left:31%;width:38%;height:4px;border-radius:5px;background:#fff5d0;box-shadow:0 0 4px #fff3af,0 4px 15px 4px #ffbc5da8}
 .product:after{content:'';position:absolute;inset:auto 0 0;height:14%;z-index:-1;background:radial-gradient(ellipse at 50% 60%,#522919 0%,#59291d88 18%,#ffdc9255 52%,transparent 75%),linear-gradient(#955537,#e4ab6b 75%,#ffd99c);box-shadow:0 -2px 1px #472917}
 .product img{position:relative;height:95%;max-width:94%;object-fit:contain;object-position:bottom;bottom:-3%;filter:drop-shadow(1px 4px 2px #0211227d)}
-[data-kind=skates] .product img{max-width:74%;transform:translateX(13%)}
-[data-kind=skates] .product img:first-of-type{position:absolute;transform:translate(-17%,-5%) scale(.94);filter:brightness(.69)}
+:is([data-kind=skates],[data-kind=gloves]) .product img{max-width:74%;transform:translateX(13%)}
+:is([data-kind=skates],[data-kind=gloves]) .product img:first-of-type{position:absolute;transform:translate(-17%,-5%) scale(.94);filter:brightness(.69)}
 .shelfTag{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 2px 9px;background:repeating-linear-gradient(1deg,#ffffff07 0 1px,transparent 1px 4px),linear-gradient(#a65e38,#59301f 85%,#241826 86%);box-shadow:inset 0 2px #b57041}
 .shelfTag strong,#profile .shelfTag small{background:#10243b;color:#fff5da;min-width:73%;max-width:98%;font:750 15px/1.2 system-ui;letter-spacing:normal;border-radius:5px 5px 0 0;padding:4px}
 #profile .shelfTag small{font-size:13px;color:#ffdb93;border-radius:0 0 5px 5px;padding-top:0}
