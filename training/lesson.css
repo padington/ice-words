@@ -1,0 +1,40 @@
+/* Course-only sizing, shared by the arena and the local course player. */
+main #challenge[data-course]:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(320px,44%);max-width:960px;margin:auto;gap:16px;padding:12px 18px}
+main #challenge[data-course=choose]:not([hidden]),main #challenge[data-course=gap]:not([hidden]),main #challenge[data-course=listen]:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 20px}
+#challenge[data-course] #question{font-size:clamp(21px,2.4vw,29px);line-height:1.24;margin:0;overflow-wrap:anywhere}
+#challenge[data-course] #feedback:empty{display:none}
+#challenge[data-course] #feedback{min-height:0}
+#challenge[data-course] #prompt{max-width:100%}
+#challenge[data-course] #prompt:has(#answer[hidden]){max-width:min(100%,440px);text-align:center}
+#challenge[data-course] #prompt:has(#answer[hidden]) .line{justify-content:center;margin-top:6px}
+#challenge[data-course] #activities:not([hidden]){flex:0 1 auto;max-width:100%;gap:10px}
+#challenge[data-course] #activities button{min-height:54px;min-width:70px;font-size:clamp(19px,2vw,24px);padding:10px 15px;overflow-wrap:anywhere}
+#challenge[data-course] .listen{display:block;margin:10px auto 0}
+#challenge.withCue #question{display:flex;align-items:center;justify-content:center;gap:12px}
+.courseIcon{display:inline-block;font-size:clamp(72px,7.5vw,94px);line-height:1.08;letter-spacing:0;font-family:'Apple Color Emoji','Segoe UI Emoji',system-ui}
+#challenge[data-course] #activities:has(button:nth-child(4)){max-width:510px}
+#challenge[data-course] #answer[hidden]{display:none}
+@media(max-width:830px),(orientation:portrait){main #challenge[data-course]:not([hidden]){grid-template-columns:1fr}#challenge[data-course] #prompt{text-align:center}.courseIcon{font-size:70px}}
+@media(max-height:760px) and (orientation:landscape){main:has(#challenge[data-course]) #ice{max-height:max(184px,calc(100dvh - 495px))}#challenge[data-course] #activities button{min-height:48px}#challenge[data-course] #question{font-size:21px}.courseIcon{font-size:68px}}
+@media(min-width:831px) and (orientation:landscape){body:has(#challenge[data-course=choose]) #ice,body:has(#challenge[data-course=gap]) #ice{max-height:clamp(200px,100dvh - 392px,442px)}}
+.courseIcon.groupCue{font-size:48px;white-space:nowrap}
+@media(orientation:landscape) and (max-height:820px){body:has(#challenge.withCue .groupCue) #ice{max-height:clamp(185px,100dvh - 458px,338px)}}
+
+/* Preserve question → choices → feedback in the combined arena. */
+main #challenge[data-course][data-exercise]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+#challenge[data-course][data-exercise] #question{margin:0 auto 12px}
+#challenge[data-course][data-exercise] #activities button[data-key]{padding-inline:38px}
+
+/* Touch targets stay usable in the public coach's training and match. */
+.junior #print{opacity:.85;mix-blend-mode:normal}
+.junior #rail #help,.junior .listen,.junior #help,.junior #coachBack:not([hidden]){min-height:44px}
+.junior:has(#challenge[data-course]) #keys button{min-height:44px}
+.junior #coachWords{white-space:pre-line}
+@media(orientation:landscape) and (max-height:820px){
+  main.junior:has(#challenge[data-course]) #ice{max-height:clamp(155px,100dvh - 505px,338px)}
+}
+@media(max-width:620px){
+  .junior #challenge[data-course] #activities button[data-key]{padding-inline:10px}
+  .junior #challenge[data-course] #question{font-size:22px}
+  .junior #rail #action{font-size:15px}
+}

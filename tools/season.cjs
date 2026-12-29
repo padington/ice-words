@@ -143,6 +143,6 @@ module.exports={build};
 if(require.main===module){
   const root=path.resolve(__dirname,'..'),pack=build(require('../courses/academy-stars-2.json'));
   const html=render(fs.readFileSync(path.join(root,'index.html'),'utf8'),pack);
-  fs.writeFileSync(path.join(root,'season.local.html'),html.replace('<script src="tools/course-runtime.js">','<script src="tools/season-engine.js"></script><script src="tools/course-runtime.js">'));
+  fs.writeFileSync(path.join(root,'season.local.html'),html);
   console.log('season.local.html',Object.keys(pack.cards).length,'карточек',pack.sections.filter(s=>s.phase==='training').length,'тренировок',pack.sections.filter(s=>s.period===1&&!s.cup).length,'матчей');
 }

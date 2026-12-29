@@ -7,12 +7,14 @@ async function check(browser,width,height,rematch){
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.setDefaultTimeout(7000);
  await p.addInitScript(()=>{const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/60,...args)});
  await p.goto(url+'?play');
- await p.evaluate(()=>{
+ const newFirst=width===768;
+ await p.evaluate(newFirst=>{
    const old=JSON.parse(localStorage.getItem(saveKey));
    old.junior={unit:2,step:5,finished:true,retry:true};
+   if(newFirst)old.junior.program='animals';
    old.records['junior:matches']=3;old.stars=55;
    localStorage.setItem(saveKey,JSON.stringify(old));
- });
+ },newFirst);
  await p.reload();await p.tap('#coachBack');
  const board=()=>p.waitForSelector('#coach[open]');
  const ready=i=>p.waitForFunction(n=>!busy&&current===n&&!$('coach').open,i);
@@ -26,6 +28,7 @@ async function check(browser,width,height,rematch){
    for(let i=0;i<size;i++){
      await ready(i);
      const [,answer,,meta]=cards[i];
+     assert.equal(await p.getAttribute('#challenge','data-course'),meta.skill??null);
      if(restore&&i>=5){
        const before=await state();await p.reload();await ready(i);
        assert.deepEqual(await state(),before);
@@ -71,7 +74,12 @@ async function check(browser,width,height,rematch){
  assert.equal((await state()).unit,5);
  await shot('cup');
  const cup=await match(7,rematch);
- assert.equal(new Set(cup.map(id=>id.split(':')[1])).size,5);
+ if(newFirst){
+   const first=cup.filter(id=>!id.startsWith('junior:'));
+   assert.deepEqual(first.sort(),['camel-face','spell-wolf','welcome-l1-2','welcome-l1-5']);
+   assert(!cup.some(id=>id.startsWith('junior:0:')));
+ }
+ assert.deepEqual([...new Set(cup.map(id=>id.startsWith('junior:')?id.split(':')[1]:'0'))].sort(),['0','1','2','3','4']);
  assert.equal((await state()).finished,true);
  await p.reload();await board();assert.equal(await games(),6);
  assert.match(await p.innerText('#coachTitle'),/Раздел пройден/);

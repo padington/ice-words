@@ -1,4 +1,5 @@
-// Public starter route. Original cards only; no import from a local course.
+// A single coach and club ledger. A player who already started the old five-word
+// sequence finishes that theme (including the match and retries) on the same deck.
 function firstCareer(){
   const themes=[
     {name:'Знакомство и животные',sets:[
@@ -91,8 +92,21 @@ function firstCareer(){
   }
   const series=s=>(themes[s.unit].lessons||themes[s.unit].sets).length;
   const periodSize=s=>themes[s.unit].periodSize||5;
+  const engine=learningSeason(FirstTopic);
+  const usesPack=s=>s.unit===0&&(s.program===FirstTopic.id||
+    (!s.step&&!s.program&&!club.matches['junior:0:0']&&!s.period&&!s.draw&&!s.review));
+  // Translate the existing junior names at the engine boundary. No second cursor.
+  function learn(s,operation){
+    const route={cursor:s.step,history:s.history??{},results:s.results??{},attempt:s.attempt??0,
+      match:s.match,remedial:s.review};
+    const result=operation(route);
+    Object.assign(s,{program:FirstTopic.id,step:route.cursor,history:route.history,results:route.results,attempt:route.attempt});
+    if(route.match)s.match=route.match;else delete s.match;
+    if(route.remedial)s.review=route.remedial;else delete s.review;
+    return result;
+  }
   const board=$('coach'),main=document.querySelector('main');
-  let trainingKey='';
+  let trainingKey='',runId;
   function label(){
     const s=state();
     if(s.finished)return 'Повторить задания кубка';
@@ -120,22 +134,25 @@ function firstCareer(){
   }
   function deck(s){
     const all=plan(s.unit);
-    for(const [unit,index] of themes[s.unit].prior||[])all.push(plan(unit)[index]);
+    // Four places in the cup come from the first topic. Keep their positions
+    // stable for saved draws, but never ask a new player for legacy-only words.
+    const studied={1:'welcome-l1-5',7:'welcome-l1-2',9:'spell-wolf',16:'camel-face'};
+    for(const [unit,index] of themes[s.unit].prior||[]){
+      all.push(unit===0&&s.program===FirstTopic.id?FirstTopic.cards[studied[index]]:plan(unit)[index]);
+    }
     return all;
   }
   function cards(){
-    const s=state(),all=deck(s);
+    const s=state();
+    if(usesPack(s))return learn(s,route=>LessonCards.prepare(engine.deal(route,s.step,Date.now(),shuffle),shuffle));
+    const all=deck(s);
+
     if(s.review&&!themes[s.unit].lessons)return s.review.map(i=>all[i]);
     const count=series(s);
     const size=s.step<count?5:periodSize(s);
     const offset=(s.step<count?s.step:s.step-count)*size;
     const list=s.review?s.review.map(i=>all[i]):s.step<count?all.slice(offset,offset+5):s.draw.slice(offset,offset+size).map(i=>all[i]);
-    if(themes[s.unit].lessons)return list.map(([prompt,answer,hint,meta])=>{
-      if(!meta.options)return [prompt,answer,hint,meta];
-      const options=shuffle([...meta.options]);
-      if(meta.kind===4&&options.join(' ')===answer)options.push(options.shift());
-      return [prompt,answer,hint,{...meta,options}];
-    });
+    if(themes[s.unit].lessons)return LessonCards.prepare(list,shuffle);
     return list.map(([ru,en,hint,info],i)=>{
       // Teach the spelling before asking for recall. No timeout on the prompt.
       if(s.step<count&&i%2===0)return [`${ru} · ${en}`,en,hint,info];
@@ -145,12 +162,12 @@ function firstCareer(){
     });
   }
   function free(){
-    board.close();trainingKey='';locationMark(false);
+    board.close();trainingKey='';runId=undefined;locationMark(false);
     main.classList.remove('junior');$('cupExit').textContent='← Тренировки';
     topic=club.topic;$('topic').value=String(topic);start(club.mode);
   }
   function show(){
-    const s=state(),count=series(s);trainingKey='';locationMark('board');
+    const s=state(),count=series(s);trainingKey='';runId=undefined;locationMark('board');
     cup?.close();resetArena(0,true);Activities.clear();showClub();main.classList.add('junior');
     $('coachCup').hidden=!s.finished||!s.cupResult||!!storageProblem;
     $('coachTitle').textContent=`Тема ${s.unit+1} · ${themes[s.unit].name}`;
@@ -160,10 +177,14 @@ function firstCareer(){
       $('coachTrack').textContent=s.finished?'5 тем · 18 тренировок · 1 кубок':`Пройдено тем: 5 из 5 · 3 периода по 7`;
     }
     $('coachTrack').style.setProperty('--done',count?Math.min(s.step,count)*100/count+'%':'100%');
-    $('coachNote').textContent=storageProblem||s.note||'Сыграй четыре короткие тренировки. Потом — матч с «Полярными волками» на знакомых словах.';
+    $('coachNote').textContent=storageProblem||s.note||'Сыграй четыре короткие тренировки. Потом — матч с «Полярными волками» на знакомых заданиях.';
     const words=$('coachWords');
     words.hidden=s.finished||(!s.review&&s.step>=series(s));
-    if(!words.hidden){
+    if(!words.hidden&&usesPack(s)){
+      const section=FirstTopic.sections[s.step];
+      words.textContent=s.review?'Начнём с трудных заданий. '+FirstTopic.cards[s.review[0]][2]:
+        `${section.name} · ${section.size} заданий\n${section.objective}\n${section.intro}`;
+    }else if(!words.hidden){
       const list=deck(s);
       const batch=s.review?s.review.map(i=>list[i]):list.slice(s.step*5,s.step*5+5);
       const lesson=themes[s.unit].lessons?.[s.step];
@@ -178,20 +199,31 @@ function firstCareer(){
     const resume=s.period||club.matches[key()];
     if(resume&&!storageProblem){
       const n=(resume.done??resume.current)+1;
-      $('coachNote').textContent=s.period?'Матч с «Полярными волками». Период '+(s.step-series(s)+1)+' из 3. Задание '+n+' из '+periodSize(s)+'.':'Ты остановился на задании '+n+' из 5. Продолжай с этого места.';
+      $('coachNote').textContent=s.period?'Матч с «Полярными волками». Период '+(s.step-series(s)+1)+' из 3. Задание '+n+' из '+periodSize(s)+'.':`Ты остановился на задании ${n} из ${resume.queue.length}. Продолжай с этого места.`;
     }
     if(storageProblem&&s.finished)$('coachTitle').textContent='Не удалось сохранить результат';
-    $('coachGo').textContent=(resume?'Продолжить · ':'')+label()+' →';
+    $('coachGo').textContent=storageProblem?'Обновить страницу':(resume?'Продолжить · ':'')+label()+' →';
     $('coachFree').hidden=false;
     if(!board.open)board.showModal();
     $('coachGo').focus();
   }
   function key(){const s=state();return `junior:${s.unit}:${s.review?'retry':s.step}`}
-  function completed(){
-    const s=state();
+  // Same ordinal on reload. A real new run follows a committed club record.
+  function ordinal(){return key()+':'+((records[key()]||0)+1)}
+  function completed(savedRun){
+    if(trainingKey!==key()||runId!==savedRun||runId!==ordinal())return null;
+    const s={...state(),lastRun:runId},review=!!s.review;
+    const count=series(s);
     if(s.practice){
       delete s.practice;delete s.review;s.finished=true;
       s.note='Повторение завершено. Кубок уже засчитан.';
+    }else if(usesPack(s)){
+      s.history={...s.history};
+      learn(s,route=>engine.complete(route,s.step,queue,misses,Date.now()));
+      s.note=review?'Разбор завершён. Сыграй ещё раз — повторять подготовку не нужно.':
+        s.step===count?'Подготовка завершена! Три периода по пять заданий. Для перехода нужно 12 из 15 без ошибок и подсказок.':
+        `Подготовка к матчу: ${s.step} из ${count}. До матча ещё ${count-s.step}.`;
+      if(review)s.retry=true;
     }else if(s.review){delete s.review;s.step=series(s);s.retry=true;s.note='Разбор завершён. Сыграй ещё раз — повторять подготовку не нужно.'}
     else{
       s.step++;
@@ -199,9 +231,10 @@ function firstCareer(){
       s.note=s.step===series(s)?'Подготовка завершена! '+rules:`Тренировка ${s.step} из ${series(s)} завершена. До матча ещё ${series(s)-s.step}.`;
     }
     s.note+=' Награда: +'+scoring.summary().total+' ★';
-    locationMark('board');
+    return s;
   }
   function play(){
+    if(storageProblem){show();return}
     const s=state();
     if(s.finished){
       const list=deck(s),hard=s.cupResult?.hard||[];
@@ -210,34 +243,65 @@ function firstCareer(){
       s.practice=true;delete s.finished;
     }
     board.close();main.classList.add('junior');locationMark('play');
+    const guided=usesPack(s);
     if(s.review||s.step<series(s)){
-      trainingKey=key();start(s.review||s.step%2===0?2:5);
-      $('title').textContent=label();$('explain').textContent=themes[s.unit].lessons?'Выбери слово или собери предложение по порядку.':'Собери слово по буквам или выбери перевод. После четырёх тренировок — матч.';
+      trainingKey=key();runId=club.matches[trainingKey]?.runId??ordinal();
+      start(s.review?2:guided?3:s.step%2===0?2:5);
+      $('title').textContent=label();
+      $('explain').textContent=s.review?'Повтори трудные задания перед реваншем.':guided?FirstTopic.sections[s.step].objective:
+        themes[s.unit].lessons?'Выбери слово или собери предложение по порядку.':'Собери слово по буквам или выбери перевод. После четырёх тренировок — матч.';
       return;
     }
-    trainingKey='';
+    trainingKey='';runId=undefined;
     const size=periodSize(s),total=size*3,required=Math.ceil(total*.8);
-    s.draw??=shuffle(deck(s).map((_,i)=>i));
     const period=s.step-series(s)+1;
-    const saved=s.period??={done:0,faults:[],cards:cards()};
+    let round;
+    if(guided){
+      round=learn(s,route=>engine.openPeriod(route,Date.now(),shuffle));
+      if(!round||(s.period&&(s.period.key!==round.key||s.period.done!==round.answers.length))){
+        storageProblem='Не удалось восстановить состав периода.';show();return;
+      }
+      s.period??={key:round.key,done:0,faults:[]};
+      // The only copy of the draw, including tile order, lives in match.active.
+      if(!persistClub(club)){show();return}
+    }else{
+      s.draw??=shuffle(deck(s).map((_,i)=>i));
+      s.period??={done:0,faults:[],cards:cards()};
+    }
+    const saved=s.period;
     $('cupExit').textContent='← К тренеру';
-    playCupPeriod({period,saved,cards:saved.cards,prior:s.score,exit:show,
-      checkpoint(snapshot,score){
-        if(s.period!==saved)return;
+    playCupPeriod({period,saved,cards:round?.queue??saved.cards,prior:s.score,exit:show,
+      checkpoint(snapshot,score,answer){
+        if(s.period!==saved||s!==club.junior||storageProblem||snapshot.done<saved.done)return;
+        let reply;
+        if(guided&&snapshot.done>saved.done){
+          // An older two-argument period checkpoint has just reset draft.
+          // Use the previous draft only when a whole card has closed.
+          const i=saved.done,meta=round.queue[i][3];
+          const event=answer??{index:i,taskId:meta.taskId,wrong:!!saved.draft?.wrong,
+            hint:!!saved.draft?.hint,asReading:!!meta.asReading};
+          reply=learn(s,route=>engine.answer(route,{...event,key:round.key},Date.now()));
+          if(!reply||reply.done!==snapshot.done)throw Error('Ответ не соответствует периоду');
+        }
         Object.assign(saved,snapshot,{score});
         if(snapshot.done===size){
-          s.score=score;s.wrong??=[];
-          for(const i of snapshot.faults)s.wrong.push(s.draw[(period-1)*size+i]);
+          s.score=score;
+          if(!guided){
+            s.wrong??=[];
+            for(const i of snapshot.faults)s.wrong.push(s.draw[(period-1)*size+i]);
+          }
           delete s.period;
           const result=`Локомотив ${score.home}:${score.away} Полярные волки`;
-          if(period<3){s.step++;s.note=`Перерыв после ${period}-го периода. ${result}.`}
+          if(period<3){if(!guided)s.step++;s.note=`Перерыв после ${period}-го периода. ${result}.`}
           else{
-            const clean=total-s.wrong.length;
+            const clean=guided?reply.result.clean:total-s.wrong.length;
             const title=score.home===score.away?'Ничья':score.home>score.away?'Победа!':'Поражение';
             s.note=`${title} ${result}. Самостоятельно: ${clean}/${total}. `;
+            if(reply?.result.reading)s.note+=`Вместо звука — чтение: ${reply.result.reading}. `;
             if(!s.retry)records['junior:matches']=(records['junior:matches']||0)+1;
-            if(clean<required){
-              s.review=[...new Set([...s.wrong,...s.draw])].slice(0,5);
+            const passed=guided?reply.result.passed:clean>=required;
+            if(!passed){
+              if(!guided)s.review=[...new Set([...s.wrong,...s.draw])].slice(0,5);
               s.note+=`Нужно ${required}. Разбери трудные задания и сыграй реванш.`;
             }else if(s.unit+1<themes.length){
               s.note+='Тема пройдена! Следующая цель — подготовка к новому матчу.';
@@ -252,11 +316,16 @@ function firstCareer(){
           }
           locationMark('board');
         }
-        if(!persistClub(club))$('cupSave').textContent=storageProblem;
+        if(!persistClub(club)){
+          // Do not reflect an uncommitted period/record when returning to the board.
+          const previous=JSON.parse(revision);
+          club.junior=previous.junior;records=club.records=previous.records;
+          $('cupSave').textContent=storageProblem;
+        }
       },onBreak:show});
   }
-  $('coachGo').onclick=play;$('coachFree').onclick=free;
+  $('coachGo').onclick=()=>storageProblem?location.reload():play();$('coachFree').onclick=free;
   $('coachBack').onclick=show;
   board.oncancel=e=>{e.preventDefault();free()};
-  return {show,play,completed,cards,get training(){return trainingKey}};
+  return {show,play,completed,cards,onSaved:()=>locationMark('board'),get training(){return trainingKey},get runId(){return runId}};
 }

@@ -95,15 +95,24 @@ function saveMatch(next=false){
   if(next&&current+1===queue.length){
     if(!club.matches[key])return;
     const earned=scoring.summary().total;
-    club.stars+=earned;
-    club.best[key]=Math.max(earned,club.best[key]||0);
-    records[key]=(records[key]||0)+1;
-    delete club.matches[key];
-    if(career?.training)career.completed();
-    else if(course)club.topic=course.completed?.()??Math.min(topic+1,topics.length-1);
-    else club.topic=nextPractice();
+    // A failed write must not confirm a new lesson or a club record in this tab.
+    const completed={...club,stars:club.stars+earned,
+      best:{...club.best,[key]:Math.max(earned,club.best[key]||0)},
+      records:{...records,[key]:(records[key]||0)+1},matches:{...club.matches}};
+    delete completed.matches[key];
+    if(career?.training){
+      completed.junior=career.completed(club.matches[key].runId);
+      if(!completed.junior){storageProblem='Серия уже изменилась. Обнови страницу.';showClub();return}
+    }else if(course)completed.topic=course.completed?.()??Math.min(topic+1,topics.length-1);
+    else completed.topic=nextPractice();
+    if(persistClub(completed)){
+      club=completed;records=club.records;
+      if(career?.training)career.onSaved();
+    }
+    showClub();return;
   }else{
     club.matches[key]={queue,current:current+Number(next),typed:next?'':typed,step,misses:[...misses],score:scoring.snapshot(),attack:attack?.ticket,rush:attack?undefined:rush,markers:rush?.markers};
+    if(career?.training)club.matches[key].runId=career.runId;
   }
   persistClub(club);
   if(next||storageProblem)showClub();
@@ -365,7 +374,7 @@ function recoverPuck(){
 }
 let rivalKit;
 function resetArena(m,preview){
-  course?.silence();
+  LessonCards.clear();
   stopPressure();stolen=false;returnUntil=0;
   visuals.reset();Rewards.reset();scoring=Scoring.create();
   $('railLabel').textContent=preview?'Без очков':'';
@@ -451,7 +460,9 @@ function ask(saved){
   if(!cup&&!demo&&!saved?.score.round)scoring.begin(queue[current][1],Activities.interactive());
   $('action').textContent=demo?'ПОКАЗ · БЕЗ ОЧКОВ':'Печатай по-английски';
   $('number').textContent=attack?'':`${current+1} / ${queue.length}`;
-  drawPicture(queue[current]);
+  const lesson=queue[current][3]?.skill;
+  if(lesson){$('picture').textContent='';$('symbol').removeAttribute('href')}
+  else{LessonCards.clear();drawPicture(queue[current])}
   $('question').textContent=queue[current][0];$('feedback').textContent=demo?'Нажми «Играть», чтобы попробовать самому.':'';
   Activities.show();
   if(!Activities.interactive()){
@@ -462,7 +473,8 @@ function ask(saved){
       try{localStorage.iceDecks1=JSON.stringify(decks)}catch{}
     }
   }
-  course?.present(queue[current]);
+  if(course)course.present(queue[current]);
+  else if(lesson)LessonCards.present(queue[current],true);
   Activities.markGap();
   // Choice cards have no letter events. Settle the puck while the question
   // is already available; a tap can interrupt this movement immediately.
@@ -532,7 +544,7 @@ function auto(){
 function advance(){
   Activities.completeGap(queue[current][1]);
   Activities.recordPractice(queue[current][3],!misses.has(current));
-  Activities.release();course?.silence();
+  Activities.release();LessonCards.silence();
   stopPressure();
   busy=true;step++;
   if(cup){cup.advance();return}
@@ -600,7 +612,7 @@ function nextPractice(){
 function finish(){
   if(!demo){
     updateNav();
-    document.dispatchEvent(new Event('club:victory'));
+    if(!storageProblem)document.dispatchEvent(new Event('club:victory'));
   }
   $('challenge').hidden=true;
   Activities.clear();
@@ -654,7 +666,7 @@ $('help').onclick=()=>{
   $('feedback').textContent=hint||(course||Activities.interactive()?'Ответ: ':'Набери: ')+answer;
 };
 $('showResults').onclick=()=>$('summary').showModal();
-$('preview').onclick=()=>start(mode,!demo);$('repeat').onclick=()=>start();$('restart').onclick=()=>start(mode,false,true);$('next').onclick=()=>{
+$('preview').onclick=()=>{if(!career?.training&&!cup)start(mode,!demo)};$('repeat').onclick=()=>start();$('restart').onclick=()=>start(mode,false,true);$('next').onclick=()=>{
   if(!demo&&!course){topic=nextPractice();$('topic').value=String(topic)}
   start(mode<4?4:mode===4?5:0);
 };
@@ -675,6 +687,7 @@ for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
 }
 document.addEventListener('keydown',e=>{
   if(arriving||$('coach').open||course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
+  if(e.key===' '&&e.target===$('coachBack'))return;
   if(Activities.interactive())return Activities.chooseByKey(e);
   const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
 $('size').onclick=()=>{

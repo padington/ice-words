@@ -44,7 +44,10 @@ jobs:
           }
           NODE
           node --test tests/*.cjs
-          mkdir "$site/training"
+          mkdir "$site/training" "$site/tools"
+          for file in tools/season-engine.js training/{lesson,first-topic}.js; do node --check "$file"; done
+          cp tools/season-engine.js "$site/tools/"
+          cp training/{lesson.js,lesson.css,first-topic.js} "$site/training/"
           node --check training/tasks.js
           node --check training/game.js
           cp training/{game.js,tasks.js,1.mp3,2.mp3,3.mp3,4.mp3,5.mp3} "$site/training/"
