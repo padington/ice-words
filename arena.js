@@ -66,7 +66,7 @@ function saveMatch(next=false){
     club.best[key]=Math.max(earned,club.best[key]||0);
     records[key]=(records[key]||0)+1;
     delete club.matches[key];
-    if(course&&topic+1<topics.length)club.topic=topic+1;
+    if(course)club.topic=course.completed?.()??Math.min(topic+1,topics.length-1);
   }else{
     club.matches[key]={queue,current:current+Number(next),typed:next?'':typed,step,misses:[...misses],score:scoring.snapshot(),attack:attack?.ticket,rush:attack?undefined:rush,markers:rush?.markers};
   }
@@ -300,7 +300,7 @@ function resetArena(m,preview){
   mode=m;demo=preview;busy=demo;current=step=0;typed='';misses.clear();
 }
 function start(m=mode,preview=false,fresh=false){
-  if(course)m=modes.findIndex(row=>row[3]===topics[topic].items.length);
+  if(course)m=modes.findIndex(row=>row[3]===(topics[topic].size??topics[topic].items.length));
   else if(m<4){
     const unfinished=i=>club.matches[i+':'+topic];
     m=preview||fresh?0:([m,0,1,2,3].find(unfinished)??0);
