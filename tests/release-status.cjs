@@ -5,11 +5,14 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 test('release status is local, revocable and pinned to a clean task SHA',t=>{
   const cwd=fs.mkdtempSync(path.join(os.tmpdir(),'ice-handoff-'));
   t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
-  const run=(cmd,...args)=>execFileSync(cmd,args,{cwd,encoding:'utf8',stdio:'pipe'}).trim();
+  // Hooks export GIT_DIR and friends. Never let sandbox Git inherit the caller's repository.
+  const env={PATH:process.env.PATH,HOME:cwd,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_DIR:path.join(cwd,'.git'),GIT_WORK_TREE:cwd};
+  const run=(cmd,...args)=>execFileSync(cmd,args,{cwd,env,encoding:'utf8',stdio:'pipe'}).trim();
   const git=(...args)=>run('git','-c','user.name=Test','-c','user.email=test@example.invalid','-c','commit.gpgsign=false','-c','core.hooksPath=/dev/null',...args);
   const status=(...args)=>JSON.parse(run(process.execPath,require.resolve('../tools/release-status.cjs'),...args)).state;
   const name='task/test/one';
   git('init','-b','release/integration');git('commit','--allow-empty','-m','start');git('branch',name);
+  assert.equal(fs.realpathSync(git('rev-parse','--show-toplevel')),fs.realpathSync(cwd));
   const sha=git('rev-parse','HEAD');
   assert.equal(status('ask',sha,name),'ask');git('switch',name);assert.equal(status(),'ask');
   assert.throws(()=>status('ready','bad'));
