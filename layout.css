@@ -151,3 +151,67 @@ main.inCup :is(header,nav,footer a){display:none}
  #cupScore {font-size:19px;padding:4px 7px}
  .inCup #ice {max-height:23dvh}
 }
+
+/* Keep the whole exercise in the centre under the rink, not in the typing grid. */
+#rail:has(> #help) {height:auto;min-height:48px;padding:4px 16px;gap:10px}
+#rail:has(> #help) #action {background:none;color:#ffdf91;padding:0;font-size:clamp(15px,1.7vw,19px)}
+#rail > #help {margin-left:auto;min-height:40px;padding:6px 12px;white-space:nowrap;color:#d4e6fa}
+main #challenge[data-exercise]:not([hidden]) {
+  grid-template-columns:minmax(0,1fr);gap:0;text-align:center;
+  padding:12px clamp(12px,2vw,24px) 4px;
+}
+#challenge[data-exercise] #prompt {display:contents}
+#challenge[data-exercise] #question {
+  margin:0 auto 20px;max-width:44ch;line-height:1.15;text-wrap:balance;
+  overflow-wrap:anywhere;font-size:clamp(23px,2.4vw,32px);justify-content:center;
+}
+#challenge[data-exercise] .activityPicture {font-size:clamp(68px,6.3vw,94px);line-height:1;max-width:100%}
+#challenge[data-exercise] .activityPicture:has(.drawing) {font-size:0}
+#challenge[data-exercise="choice"] #prompt .line {display:none}
+#challenge[data-exercise] #activities {gap:12px;width:100%;max-width:980px;margin:auto}
+#challenge[data-exercise] #activities button {
+  max-width:100%;min-height:52px;overflow-wrap:anywhere;
+  border:2px solid #b7d4ea;box-shadow:0 3px 0 #739bb9;
+  font-size:clamp(18px,2vw,24px);transition:background-color .12s,border-color .12s;
+}
+#activities button[data-key] {
+  position:relative;min-width:clamp(132px,15vw,188px);padding:10px 38px;
+}
+#activities button[data-key]::before {
+  content:attr(data-key);position:absolute;left:9px;top:50%;transform:translateY(-50%);
+  width:22px;background:#d8e7f5;color:#375572;border-radius:6px;
+  font:700 14px/24px system-ui;
+}
+#challenge[data-exercise] #activities button:focus-visible {outline:3px solid #ffdd82;outline-offset:4px}
+@media(hover:hover){#challenge[data-exercise] #activities button:enabled:hover {border-color:#68d6ff}}
+#challenge[data-exercise] #activities .correct {background:#99f4de;box-shadow:0 3px #259b82;border-color:#55d9b3}
+#challenge[data-exercise] #activities .wrong {background:#ffd2ce;box-shadow:0 3px #ce5861;border-color:#ff8d90}
+#activities button.correct::before {content:'✓';background:#147560;color:white}
+#activities button.wrong::before {content:'×';background:#af3542;color:white}
+#challenge[data-exercise] #feedback {grid-row:4;margin:10px 0 0;min-height:36px;overflow-wrap:anywhere}
+#challenge[data-exercise="order"] #question {margin-bottom:10px;font-size:clamp(20px,2.2vw,26px)}
+#challenge[data-exercise="order"] .line {margin:0 auto 12px;width:min(100%,800px)}
+#challenge[data-exercise="order"] .activityPicture {font-size:42px}
+#challenge[data-exercise="order"] #activities button {padding:8px 13px;font-size:clamp(17px,1.8vw,21px)}
+#challenge[data-exercise] .listen {margin-inline:8px;min-width:185px;font-size:20px}
+#challenge[data-exercise] #activities .audioPicture {font-size:clamp(25px,3vw,34px)}
+footer #explain:empty {display:none}
+footer a {margin-left:auto}
+@media(max-width:600px){
+  #rail:has(> #help) {padding:4px 9px;gap:6px}
+  #rail > #help {font-size:12px;padding-inline:7px}
+  #rail:has(> #help) #number {white-space:nowrap}
+  #activities button[data-key] {min-width:78px;padding:9px 10px}
+  #activities button[data-key]::before {display:none}
+  #challenge[data-exercise] #activities .audioPicture {padding:8px}
+  #challenge[data-exercise] .activityPicture {font-size:54px}
+}
+@media(orientation:landscape) and (max-height:820px){
+  main #challenge[data-exercise]:not([hidden]) {padding-block:8px 4px}
+  #challenge[data-exercise] #feedback {min-height:20px;margin-top:8px}
+  #challenge[data-exercise="order"] .drawing {width:72px;height:42px}
+  #challenge[data-exercise="order"] #question {margin-bottom:6px}
+  #challenge[data-exercise="order"] .line {margin-bottom:8px}
+  #challenge[data-exercise="order"] #answer {min-height:44px;padding:6px}
+  #challenge[data-exercise] #activities .audioPicture .drawing {height:52px;width:78px}
+}

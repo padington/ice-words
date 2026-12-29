@@ -42,3 +42,17 @@ test('slow choices and repeated hints do not affect the next typing bonus',()=>{
   const resumed=g.Scoring.create(s.snapshot());resumed.begin('cat');clock+=700;resumed.key(true);resumed.finish();
   assert.equal(resumed.summary().activeMs,700);assert.equal(resumed.summary().timeBonus,2);
 });
+test('number shortcuts use the displayed order and respect disabled choices, demo, busy and repeat',()=>{
+  const g=game(),clicks=[];g.busy=false;
+  const rail={dataset:{kind:'1'}};
+  const options=[0,1,2].map(i=>({click:()=>clicks.push(i)}));
+  g.$=id=>id==='rail'?rail:{children:options};
+  const press=(key,extra={})=>g.Activities.chooseByKey({key,preventDefault(){},...extra});
+  press('2');press('0');press('4');press('1',{repeat:true});press('1',{shiftKey:true});
+  g.busy=true;press('3');g.busy=false;
+  g.demo=true;press('3');g.demo=false;
+  rail.dataset.kind='3';options[2].disabled=true;press('3');
+  options[2].disabled=false;press('3');
+  rail.dataset.kind='4';press('2');
+  assert.deepEqual(clicks,[1,2]);
+});

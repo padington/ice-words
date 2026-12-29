@@ -58,8 +58,18 @@ window.Activities=(()=>{
     $('ice').querySelector('#passTargets')?.remove();
     document.querySelector('.wordGhost')?.remove();
   }
+  // Keyboard and touch go through the same check (including audio and busy guards).
+  function chooseByKey(event){
+    if(event.repeat||event.shiftKey||busy||demo||!['1','2','3'].includes($('rail').dataset.kind))return;
+    if(!/^[1-9]$/.test(event.key))return;
+    const option=$('activities').children[Number(event.key)-1];
+    if(!option||option.disabled)return;
+    event.preventDefault();option.click();
+  }
   function clear(){
     release();heard=false;
+    if($('help').parentElement===$('rail'))$('answer').after($('help'));
+    delete $('challenge').dataset.exercise;
     $('activities').replaceChildren();$('activities').hidden=true;
     $('print').style.visibility='';$('answer').classList.remove('dropZone','over');
     $('answer').hidden=false;delete $('rail').dataset.kind;
@@ -82,7 +92,11 @@ window.Activities=(()=>{
     if(!kind)return;
     const box=$('activities');box.hidden=false;
     $('answer').hidden=kind!==4;
-    $('feedback').textContent=demo?'Показ без очков.':kind===4?'Перетащи в рамку или нажимай слова по порядку.':kind===3?'Звук можно повторить бесплатно.':kind===5?'Нажми на имя игрока на льду.':'Нажми на верный вариант.';
+    if(kind!==5){
+      $('challenge').dataset.exercise=kind===4?'order':'choice';
+      $('rail').append($('help'));
+    }
+    $('feedback').textContent=demo?'Показ без очков.':kind===4?'Перетащи в рамку или нажимай слова по порядку.':kind===3?'Звук можно повторить бесплатно.':kind===5?'Нажми на имя игрока на льду.':'';
     if(kind===5){drawTargets(m.names);box.hidden=true;return}
     if(kind===3){
       audio.src=`training/${m.lesson+1}.mp3`;
@@ -94,6 +108,10 @@ window.Activities=(()=>{
       const b=document.createElement('button');
       if(kind===3){b.innerHTML=value;b.disabled=true;b.className='audioPicture';b.setAttribute('aria-label','Картинка '+(box.children.length+1))}
       else b.textContent=value;
+      if(kind!==4){
+        const key=String(box.children.length+1);
+        b.dataset.key=key;b.setAttribute('aria-keyshortcuts',key);
+      }
       b.onclick=()=>check(value,b);box.append(b);
       if(kind===4)dragTile(b,value);
     }
@@ -197,5 +215,5 @@ function dragTile(b,word){
     if(e.type==='pointerup'&&inside(e))check(word,b);
   };
 }
-  return {interactive,strides,dealSeries,show,auto,release,clear};
+  return {interactive,chooseByKey,strides,dealSeries,show,auto,release,clear};
 })();

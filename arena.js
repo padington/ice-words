@@ -300,7 +300,7 @@ function start(m=mode,preview=false,fresh=false){
   for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
   $('title').textContent=attack?.title??title;
   $('explain').textContent=topic===0?'Смотри, о ком речь. Один предмет — it, даже если по-русски это «он» или «она». Несколько людей или предметов — they.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Каждое слово — шаг к воротам. Нажми пробел между словами. Последнее слово — бросок!':'Верный ответ — пас или бросок. Если соперник отобрал шайбу, верни её правильной буквой.';
-  if(queue.some(t=>t[3]))$('explain').textContent='Смотри на крупную команду. Слова можно перетащить или нажать по порядку. Повтор звука — бесплатно.';
+  if(queue.some(t=>t[3]))$('explain').textContent='';
   if(course){
     $('title').textContent=topics[topic].name;
     $('explain').textContent=topics[topic].objective;
@@ -467,7 +467,12 @@ function type(c){
   respond(pressure);
   if(!busy)saveMatch();
 }
-$('help').onclick=()=>{if(busy)return;scoring.hint();misses.add(current);saveMatch();$('feedback').textContent=queue[current][2]||'Набери: '+queue[current][1]};
+$('help').onclick=()=>{
+  if(busy)return;
+  scoring.hint();misses.add(current);saveMatch();
+  const [,answer,hint]=queue[current];
+  $('feedback').textContent=hint||(Activities.interactive()?'Ответ: ':'Набери: ')+answer;
+};
 $('showResults').onclick=()=>$('summary').showModal();
 $('preview').onclick=()=>start(mode,!demo);$('repeat').onclick=()=>start();$('restart').onclick=()=>start(mode,false,true);$('next').onclick=()=>start(mode<4?4:mode===4?5:0);
 visibleModes.forEach(i=>{const label=modes[i][0];const b=document.createElement('button');b.textContent=label;b.onclick=()=>start(i);$('modes').append(b)});
@@ -485,7 +490,10 @@ $('topic').onchange=()=>{topic=+$('topic').value;$('topic').blur();start()};
 for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
   const div=document.createElement('div');for(const c of row){const key=document.createElement('button');key.textContent=c===' '?'Пробел':c;key.id=c===' '?'space':'key'+c;if(c===' ')key.className='space';key.onclick=()=>type(c);div.append(key)}$('keys').append(div);
 }
-document.addEventListener('keydown',e=>{if(course?.intro.open||$('summary').open||$('profile').open||Activities.interactive()||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic'))return;const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
+document.addEventListener('keydown',e=>{
+  if(course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
+  if(Activities.interactive())return Activities.chooseByKey(e);
+  const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
 $('size').onclick=()=>{
   const large=$('guide').classList.toggle('large');
   $('size').setAttribute('aria-pressed',String(large));
