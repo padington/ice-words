@@ -14,20 +14,30 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #profile #plazaPause{width:auto;background:#203d5b;color:white}
 #shop [hidden]{display:none!important}
 #shop #plaza{margin:auto;width:min(100%,max(320px,calc((97dvh - 86px)*1.5789)))}
-#profile #plazaBack{max-width:280px;display:block;margin:auto}
 @media(max-width:520px){#profile #shop .line button{padding:5px 8px;font-size:13px}#profile:has(#shop:not([hidden])){padding:7px}#shopTitle{font-size:17px}}
-#shopCatalog #plazaBack{margin-top:6px}
 #fitting{display:flex;align-items:center;justify-content:center;gap:12px;position:sticky;top:0;z-index:1;padding:8px;background:#10243a;border-radius:16px;margin:0 auto 12px}
 #shop #fitting svg{width:min(68%,600px);height:auto;fill:initial;stroke:none}
 #fitting>div{flex:1;max-width:240px}
 #profile #fitting button{margin-top:8px;background:#284660;color:#e8f7ff}
 @media(max-width:600px){#fitting{display:block;padding:4px}#shop #fitting svg{width:100%}#fitting>div{display:flex;align-items:center;justify-content:space-between;max-width:none;gap:5px;font-size:13px}#profile #fitting button{width:auto;flex:none;margin-top:3px}}
 #fitting strong{font:750 15px/1.3 system-ui;letter-spacing:normal}
-.departments,#shopGrid{display:flex;gap:6px;align-items:center}
-#shopGrid{flex:1;justify-content:center;padding-right:105px}
+.departments{display:grid;grid-template-columns:1fr minmax(380px,62%) 1fr;align-items:center;gap:8px;margin:8px 0}
+.departments>button{justify-self:start}
+#shopGrid{display:flex;position:relative;border:4px solid #744026;border-top:6px solid #be8046;border-bottom:7px solid #b6793e;border-radius:5px;background:repeating-linear-gradient(0deg,#44291f 0,#593625 13px,#382017 14px);box-shadow:0 4px #462616,inset 0 8px 14px #1e100f}
+#profile #shopGrid button{position:relative;flex:1 1 0;min-width:0;display:grid;justify-items:center;grid-template-rows:clamp(54px,8dvh,84px) auto;padding:3px 0 0;border:0;border-radius:0;background:none;box-shadow:none;isolation:isolate}
+#profile #shopGrid button+button{box-shadow:inset 3px 0 #986138}
+#shopGrid button:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at top,#ffe9b862,transparent 75%)}
+#shopGrid button:after{content:'';position:absolute;top:0;width:35%;height:3px;background:#edd4ab;border-radius:0 0 8px 8px}
+#shopGrid img{width:90%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 2px #190d0b99)}
+#shopGrid span{width:100%;padding:4px 1px;font:750 clamp(12px,1.6vw,16px)/1.15 system-ui;color:#fff6e8;background:linear-gradient(#96582f,#522c19);border-top:2px solid #d89b62;letter-spacing:0}
+#shopGrid [aria-pressed=true]:before{background:radial-gradient(ellipse at top,#fff8bf,#ffc3538c 48%,transparent 85%)}
+#shopGrid [aria-pressed=true]:after{background:#fffbd3;box-shadow:0 0 9px 3px #ffcb51}
+#shopGrid [aria-pressed=true] span{color:#39200e;background:linear-gradient(#ffe59a,#ebb44d)}
+#shopGrid [aria-pressed=true] img{transform:scale(1.08)}
+#profile #shopGrid button:focus-visible{outline:3px solid #8fffee;outline-offset:-3px;z-index:1}
+@media(prefers-reduced-motion:no-preference){#shopGrid img{transition:transform .18s ease-out}}
+@media(max-width:680px){.departments{grid-template-columns:1fr;gap:5px}#profile #shopGrid button{grid-template-rows:54px auto}}
 #profile .departments button{width:auto;min-height:44px;background:#203e5c;color:#deedff}
-#profile #shopGrid button{min-width:130px;border-radius:22px}
-#profile #shopGrid [aria-pressed=true]{background:#ffdd98;color:#302039}
 #profile #shopNote{margin:8px 0;font-size:14px}
 /* Continuous slatted wall, recessed lights and wooden shelf lips. */
 #collection{--columns:4;--height:clamp(100px,16dvh,160px);display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));border:9px solid #253a51;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(#182a40 0 15px,#09172b 15px 17px,#304258 17px 18px);box-shadow:0 0 0 2px #537284,inset 0 6px 20px #06121e}
@@ -46,7 +56,7 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #profile #collection button:is(:hover,:focus-visible,[aria-pressed=true]) .product{background:radial-gradient(ellipse at 50% 20%,#fff2baad,transparent 75%),radial-gradient(ellipse at bottom,#82ffe2a6,transparent 72%)}
 #profile #collection button[aria-pressed=true] .shelfTag :is(strong,small){background:#96f4db;color:#10243b}
 #collection button:focus-visible{outline:3px solid white;outline-offset:-4px;z-index:1}
-@media(max-width:760px){#shopGrid{padding:0}#profile #shopGrid button{min-width:0;flex:1}#shopShelf #collection{--columns:2}.shelfTag strong{font-size:14px}}
+@media(max-width:760px){#shopShelf #collection{--columns:2}.shelfTag strong{font-size:14px}}
 @media(max-width:520px){#profile .departments button{padding:5px;font-size:13px}#profile #shopNote{font-size:12px}.shelfTag strong{font-size:13px}#collection{border-width:5px}}
 
 .product .beam{position:absolute;inset:0 5% 8%;clip-path:polygon(29% 0,71% 0,100% 100%,0 100%);background:linear-gradient(#ffedb535,#ffde9204);pointer-events:none}
@@ -207,14 +217,10 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 }
 @media(orientation:portrait){
   #shop:has(#plaza[arrival]:not([hidden])) #shopTitle::after {display:block;margin:5px 0 0}
-#profile #shopGrid [data-section=practice]{display:flex;justify-content:center;align-items:center;gap:4px;padding:2px 6px;background:linear-gradient(#885b38,#43251d);border:1px solid #eab678;color:#ffeac3}
-#profile #shopGrid [data-section=practice][aria-pressed=true]{box-shadow:inset 0 -3px #9cffe9;color:#9cffe9}
-#shopGrid [data-section=practice] img{width:43px;height:39px;object-fit:contain}
+}
 #collection[data-kind=practice]{--height:clamp(80px,13dvh,140px)}
 #collection[data-kind=practice] .product img{height:92%;bottom:0}
 #collection[data-kind=practice] .product:before{top:3px;left:34%;width:32%;height:9px;border:2px solid #f4c67a;border-bottom:0;background:none;border-radius:50% 50% 0 0}
-@media(max-width:760px){#shopGrid:has([data-section=practice]){flex-wrap:wrap}#profile #shopGrid:has([data-section=practice]) button{font-size:12px;padding:2px;letter-spacing:0}#shopGrid [data-section=practice] img{width:23px;height:29px}}
-@media(max-width:520px){.departments:has([data-section=practice]){display:grid;grid-template-columns:1fr}.departments:has([data-section=practice]) #shopBack{justify-self:start;min-height:36px}}
 @media(min-width:950px){#collection[data-kind=practice]{--columns:6;--height:clamp(82px,14dvh,158px)}}
 @media(max-width:760px){
   #shopShelf #collection[data-kind=practice]{--columns:4;--height:clamp(55px,8.3dvh,90px)}

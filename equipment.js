@@ -216,12 +216,14 @@ window.Equipment = (()=>{
       .goldStar{width:1.25em;height:1.25em}button[hidden]{display:none}
     </style><nav aria-label="Витрины"><button data-kind="sticks">Клюшки</button><button data-kind="pucks">Шайбы</button><label></label><b class="money"></b></nav><section></section><output aria-live="polite"></output>`;
     const shelf=root.querySelector('section'),note=root.querySelector('output'),badge=root.querySelector('label');
+    const departments=account?.grid||root.querySelector('nav');
+    if(account?.grid)root.querySelector('nav').remove();
     let kind=account?.initialKind||'sticks';
     function render(){
       const {names,levels}=stock[kind];
       const wallet=account?.read();
       account?.clear();
-      root.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===kind)));
+      departments.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===kind)));
       shelf.innerHTML=window.lokoArt[kind];
       shelf.firstElementChild.setAttribute('aria-hidden','true');
       names.forEach((name,i)=>{
@@ -241,6 +243,7 @@ window.Equipment = (()=>{
         };
         shelf.append(slot);
       });
+      account?.revealShelf?.(shelf);
       const next=levels.find(n=>n>level);
       note.textContent=next?`Открыто ${levels.filter(n=>n<=level).length} из 10 · Следующая новинка на уровне ${next}`:'Открыты все 10 моделей';
     }
@@ -249,7 +252,7 @@ window.Equipment = (()=>{
       const choose=document.createElement('select');for(let i=1;i<=20;i++)choose.add(new Option(i,i));
       choose.value=level;choose.onchange=()=>{level=+choose.value;render()};badge.append(choose);
     }
-    root.querySelectorAll('[data-kind]').forEach(tab=>tab.onclick=()=>{kind=tab.dataset.kind;render()});
+    departments.querySelectorAll('[data-kind]').forEach(tab=>tab.onclick=()=>{kind=tab.dataset.kind;render()});
     render();
   }
   return {show,inventory,roster,playerName,stickFor,stickRack,issue,levelFor,empty,valid,product,purchase,wear,holder,outfit,dress,star,puckHref,apply,prices,stock};

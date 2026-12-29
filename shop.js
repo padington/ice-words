@@ -19,6 +19,40 @@
     plaza.show();
     if(celebrate){plaza.salute();celebrate=false}
   }
+  // One continuous display case. Each object opens the shelf directly below it.
+  function displayCase(floor){
+    const first=floor===1;
+    $(first?'plazaBack':'shopBack').after(grid);
+    grid.replaceChildren(...buildings[floor].map(id=>{
+      const button=document.createElement('button');
+      const art=new Image();art.alt='';
+      const label=document.createElement('span');
+      button.type='button';
+      if(first){
+        button.dataset.kind=id;
+        art.src=illustration(id,0);
+        label.textContent=Equipment.stock[id].label;
+      }else{
+        button.dataset.section=id;
+        const item=id==='practice'?Collection.practice[0]:Collection.items[id][0];
+        art.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art);
+        label.textContent=id==='practice'?'Форма':names[id]||item.label;
+        if(id==='practice')button.setAttribute('aria-label','Тренировочная форма');
+        button.onclick=()=>showShelf(id);
+      }
+      button.append(art,label);
+      return button;
+    }));
+  }
+  function revealShelf(shelf){
+    if(!shelf.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const selected=grid.querySelector('[aria-pressed=true]');
+    const x=selected.getBoundingClientRect().left+selected.offsetWidth/2-shelf.getBoundingClientRect().left;
+    shelf.getAnimations().filter(a=>a.id==='openShelf').forEach(a=>a.cancel());
+    shelf.animate([{clipPath:'circle(0px at '+x+'px 0)',filter:'brightness(1.45)'},
+      {clipPath:'circle(155% at '+x+'px 0)',filter:'brightness(1)'}],
+      {id:'openShelf',duration:320,easing:'ease-out'});
+  }
   function enter(i,door,section,returnToRoom){
     if(arriving&&i===0){
       const city=$('plaza');
@@ -38,12 +72,13 @@
     title.textContent=door?.textContent||'Магазин';
     const back=returnToRoom||(()=>{square();door.focus()});
     $(i===1?'plazaBack':'shopBack').textContent=returnToRoom?'← В раздевалку':'← К арене';
+    displayCase(i);
     if(i===1){
       $('shopCatalog').hidden=false;
       $('equipment').hidden=false;
       $('equipment').after(checkout);
       Equipment.show($('equipment'),Equipment.levelFor(playedGames()),false,{
-        read:()=>club.wallet,initialKind:section,clear:()=>{checkout.hidden=true},
+        grid,revealShelf,read:()=>club.wallet,initialKind:section,clear:()=>{checkout.hidden=true},
         offer(kind,index){
           returnToShelf=returnToRoom?returnFromRoom:()=>enter(i,door,kind);
           offer(kind,index);
@@ -55,18 +90,6 @@
       $('collection').after(checkout);
       returnToShelf=returnToRoom?returnFromRoom:()=>enter(i,door,$('collection').dataset.kind);
       $('shopBack').onclick=back;
-      grid.replaceChildren(...buildings[i].map(id=>{
-        const button=document.createElement('button');
-        button.dataset.section=id;
-        if(id==='practice'){
-          const shirt=new Image();shirt.alt='';
-          shirt.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(Collection.practice[0].art);
-          button.append(shirt,'Форма');
-          button.setAttribute('aria-label','Тренировочная форма');
-        }else button.textContent=names[id]||Collection.items[id][0].label;
-        button.onclick=()=>showShelf(id);
-        return button;
-      }));
       $('arenaLocker').hidden=i!==0||!club.wallet.owned.length;
       $('arenaLocker').onclick=()=>openRoom(()=>enter(i,door,$('collection').dataset.kind));
       showShelf(section||buildings[i][0]);
@@ -185,6 +208,7 @@
       return slot;
     }));
     panel.scrollTop=0;
+    revealShelf(rack);
   }
   const room=$('locker');
   let rack='sticks',returnFromRoom;
