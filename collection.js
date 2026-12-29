@@ -112,6 +112,81 @@ window.Collection=(()=>{
     const field=`<g transform="translate(0 -48)">${jersey(false)}</g>`;
     return {card,field};
   }
+  // Practice jerseys share the season palette, not opponent artwork or wallet keys.
+  function practiceArt(i,name){
+    const base='#'+groups.kits[2].split(' ')[i], snow='#fff8e6', ink='#0c203c';
+    const [accent,edge,yoke]=[
+      ['#162d64',snow,0],['#0b2c66','#baf0ff',1],['#083a34','#ffebbc',2],
+      ['#211f2a','#fff6d2',3],['#42235d','#fff3cc',1],['#215780','#4dc7e4',2],
+      ['#211f30','#ffead3',3],['#052c40','#c6ffff',0],['#161833','#bcbfff',2],
+      ['#2c1651','#58ffec',3],['#11305b','#bb8dff',2],['#28263c','#fff1c5',1]
+    ][i];
+    const path=(d,fill,stroke='none',w=1)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`;
+    const line=(d,c,w=1)=>path(d,'none',c,w);
+    const pair=part=>part+`<g transform="scale(-1 1)">${part}</g>`;
+    const logo=[
+      'M-10 -5L5 -5L0 0L10 0L-5 9L-1 3H-6L-3 -1H-8Z',
+      'M0 -10L3 -3L10 0L3 3L0 10L-3 3L-10 0L-3 -3Z',
+      'M0 -11L7 -2H4L10 6H2V9H-2V6H-10L-4 -2H-7Z',
+      'M-10 -7L-2 -4V3L-9 0ZM10 -7L2 -4V3L9 0ZM-4 4H4L0 10Z',
+      'M-10 -3L0 -1L-6 -8ZM-10 0L-2 2L-6 8ZM-3 9L1 2L5 8ZM7 6L3 0L10 -2ZM-3 -9L2 -2L8 -9Z',
+      'M-11 5L-4 -6L-1 -2L4 -10L12 5L4 2L-2 7Z',
+      'M-10 -7L-4 -5L-1 6L-5 2ZM-2 -9L3 -7L2 10L-1 5ZM5 -6L11 -8L7 3L4 6Z',
+      'M-11 5Q-2 0 -3 -10Q6 -6 7 3L11 4L4 7L-3 4Z',
+      'M4 -10Q-4 -1 8 5Q-6 12 -9 -1Q-9 -9 4 -10ZM7 -6L8 -3L11 -2L8 -1L7 2L6 -1L3 -2L6 -3Z',
+      'M-10 -6L0 -1L10 -6V-1L0 4L-10 -1ZM-8 2L0 6L8 2L0 10Z',
+      'M-10 -4Q-5 -10 0 -6T10 -9V-3Q6 3 0 -1T-10 2ZM-10 5Q-4 -1 1 3T10 1L10 6Q5 10 0 7T-10 9Z',
+      'M-10 -7L-5 -2L0 -9L5 -2L10 -7L7 4H-7ZM-7 6H7V9H-7Z'
+    ][i];
+    // Representative sleeve treatment at both scales. Keep the number clear on ice.
+    const motif=[
+      'M13 4H24L36 12H15Z','M12 0L29 1L38 15L24 10Z',
+      'M10 0H31L36 15L26 10L22 15L18 10Z','M11 0H32L39 9L23 15L16 8Z'
+    ][yoke];
+    const bands=[
+      'M-20 41H20V57H-20Z','M-19 58H19V66H-19Z',
+      'M-20 55L-9 60L0 55L9 60L20 55V65H-20Z','M-20 51H20V55H-20ZM-20 59H20V65H-20Z',
+      'M-20 51L20 61V67L-20 57Z','M-20 61L-11 52L-5 58L6 49L20 61V65H-20Z',
+      'M-20 49L-6 58L-20 54ZM20 49L6 58L20 54ZM-20 60H20V66H-20Z',
+      'M-20 54Q-12 49 0 55T20 54V63Q10 67 0 62T-20 63Z',
+      'M-20 57L0 62L20 57V66H-20Z','M-20 54H-7L0 61L7 54H20V61H9L0 68L-9 61H-20Z',
+      'M-20 58Q-8 48 0 55T20 50V61Q8 69 0 62T-20 66Z','M-20 54H20V66H-20Z'
+    ][i];
+    const shape='M-11 7Q-6 11 0 10Q6 11 11 7L30 12L51 46L37 55L23 35L25 86Q0 93 -25 86L-23 35L-37 55L-51 46L-30 12Z';
+    const shoulders=['M10 7L30 12L35 20L22 17L15 20Z','M10 7L30 12L38 25L24 23L16 26L0 19Z','M10 7L30 12L37 23L27 18L22 24L16 16Z','M10 7L30 12L39 26L26 28L19 22Z'][yoke];
+    const arm=pair(path(shoulders,accent)+line('M11 9L29 14L33 20',edge,1.1)+
+      path('M30 44L44 35L51 46L37 55Z',accent)+line('M28 42L43 33',edge,3)+
+      line('M32 47L46 38',base,2)+line('M35 51L49 42',edge,1)+
+      path('M21 23L28 39L23 35L24 71L18 80L20 53L17 38Z','#00172933')+
+      line('M24 24L20 30L22 62M28 16L35 29',snow,.6));
+    const shield=path('M0 -17L15 -10V2Q14 11 0 18Q-14 11 -15 2V-10Z',accent,edge,1.5)+
+      path('M0 -14L12 -8V1Q11 9 0 15Q-11 9 -12 1V-8Z','none',base,.9)+path(logo,i===11?base:edge);
+    const round=`<circle r="16" fill="${accent}" stroke="${edge}" stroke-width="1.8"/><circle r="13" fill="none" stroke="${base}" stroke-dasharray="1.8 1.2"/>`+path(logo,edge);
+    const diamond=path('M0 -17L17 0L0 17L-17 0Z',accent,edge,1.8)+path(logo,edge);
+    const embroidered=`<g transform="scale(1.3)">${path(logo,edge,accent,1.5)}</g>`;
+    const crest=[round,diamond,shield,embroidered,round,diamond,embroidered,shield,round,diamond,embroidered,shield][i];
+    const art=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" stroke-linejoin="round" stroke-linecap="round">
+      <defs><linearGradient id="fold"><stop stop-color="#081a38" stop-opacity=".35"/><stop offset=".27" stop-color="white" stop-opacity=".09"/><stop offset=".43" stop-color="#05182d" stop-opacity=".08"/><stop offset=".6" stop-color="white" stop-opacity=".18"/><stop offset=".85" stop-color="#122540" stop-opacity=".24"/><stop offset="1" stop-opacity=".1"/></linearGradient>
+      <pattern id="mesh" width="2.6" height="2.6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".36" fill="#001727" opacity=".32"/></pattern></defs>
+      <g transform="translate(60 1)">${path(shape,base)}${arm}
+      <g transform="translate(0 5) scale(1.15 1.11)">${path(bands,accent)}</g>
+      ${path('M-24 78Q0 84 24 78L25 86Q0 93 -25 86Z',accent)}${line('M-24 77Q0 83 24 77',edge,2)}
+      ${path(shape,'url(#mesh)')}${path(shape,'url(#fold)')}
+      ${path('M-11 7Q0 1 11 7L0 20Z',ink,edge,1.6)}${line('M-7 8Q0 5 7 8',base,2)}
+      ${line('M-3 12L3 15M3 12L-3 15M-2 16L2 19M2 16L-2 19',snow,1.1)}
+      <g transform="translate(0 43)">${crest}</g>
+      <g stroke-dasharray="1 1.6" opacity=".74">${line('M-22 84Q0 89 22 84M-20 29L-18 70M20 29L18 70',snow,.7)}</g>
+      ${path('M13 81H21V86H13Z',snow,ink,.5)}${line('M15 83H19M15 85H17',ink,.65)}
+      ${path(shape,'none',ink,1.8)}</g></svg>`;
+    const field=`<g transform="translate(0 -48)" stroke="none">
+      ${path('M-16 29L-15 21L-23 24L-29 14Q-25 1 -12 0H12Q25 1 29 14L23 24L15 21L16 29Q0 33 -16 29Z',base,ink,2.3)}
+      ${pair(`<g transform="translate(2 1) scale(.66 .72)">${path(motif,accent)}</g>`+line('M17 16L26 12',edge,2.4)+line('M19 20L26 17',accent,3))}
+      <g transform="translate(0 5) scale(.74 .36)">${path(bands,accent)}</g>
+      ${line('M-14 27Q0 30 14 27',edge,1.6)}${path('M-8 0L0 8L8 0Z',ink,edge,1.6)}
+      ${path('M-16 10L-12 19L-16 25M16 10L12 20L16 25',ink+'55')}</g>`;
+    return {name,art,field};
+  }
+  const practice=names.kits.map((name,i)=>practiceArt(i,name));
   function skatesArt(i,c){
     const ink='#102440', snow='#f3fbff', steel='#8eeaff';
     const shell=['#253956','#192d52',c,'#1654a6','#10343e','#401d39'][i];
@@ -465,5 +540,5 @@ window.Collection=(()=>{
   }
   // One uniform per match, including when a saved round is resumed.
   const opponent=(mode,completed)=>items.kits[(mode+completed)%items.kits.length];
-  return {items,opponent,terms:item=>item.price==null?'Форма соперников':`Ур. ${item.level} · ${item.price} 🪙`};
+  return {items,practice,opponent,terms:item=>item.price==null?'Форма соперников':`Ур. ${item.level} · ${item.price} 🪙`};
 })();

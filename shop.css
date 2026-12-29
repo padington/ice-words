@@ -164,3 +164,13 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
   #roomSection{font-size:15px}#profile #roomStatus{margin:3px 0;font-size:12px}.roomActions{margin-top:5px}
   #roomGear .teamPucks img{height:clamp(36px,6dvh,64px)}#roomGear .teamPucks span{min-height:25px}
 }
+/* The hanging jersey opens the team's practice rail, not a purchasable inventory slot. */
+#profile #roomStage #practiceHook{left:3%;top:17%;width:24%;height:45%;border-radius:6px;background:transparent;color:#fff0bf;box-shadow:none;border:0}
+#practiceHook span{position:absolute;bottom:-4%;left:0;width:100%;font:700 clamp(11px,1.3vw,14px) system-ui;background:#101f32eb;border:1px solid #d6ae6b;border-radius:4px}
+#practiceHook[aria-pressed=true] span{color:#92ffe8;border-color:currentColor}
+#profile #roomStage #practiceHook:focus-visible{outline:2px solid #ffd689}
+#roomSamples.trainingRail img{height:clamp(65px,13dvh,135px);filter:drop-shadow(1px 4px 3px #1f080fcc)}
+#roomSamples.trainingRail span{min-height:30px}
+#profile #locker #roomSamples.trainingRail button{padding-top:9px;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--shine) 48%,transparent),transparent 75%),linear-gradient(#29141c44 78%,#301c1c 79%)}
+#roomSamples.trainingRail button:before{height:8px;top:3px;left:34%;width:32%;border-radius:50% 50% 0 0;border:2px solid #dfb278;background:none;box-shadow:none}
+@media(max-width:700px){#roomSamples.trainingRail img{height:clamp(37px,6.5dvh,65px)}#roomSamples.trainingRail span{min-height:24px;font-size:10px}}
