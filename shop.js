@@ -2,7 +2,7 @@
   'use strict';
   const names={skates:'Коньки',goalie:'Вратарь',badges:'Символика',legends:'Легенды'};
   const panel=$('profile'), title=$('shopTitle'), grid=$('shopGrid');
-  const buildings=[['rink','arena'],['sticks','pucks'],['helmets','goalie'],['skates','gloves'],['fans','badges'],['goals','legends']];
+  const buildings=[['rink','arena'],['sticks','pucks'],['helmets','goalie'],['skates','gloves','practice'],['fans','badges'],['goals','legends']];
   let recipient='1';
   let plaza,celebrate=false;
   function victory(){
@@ -45,18 +45,23 @@
       grid.replaceChildren(...buildings[i].map(id=>{
         const button=document.createElement('button');
         button.dataset.section=id;
-        button.textContent=names[id]||Collection.items[id][0].label;
+        if(id==='practice'){
+          const shirt=new Image();shirt.alt='';
+          shirt.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(Collection.practice[0].art);
+          button.append(shirt,'Форма');
+          button.setAttribute('aria-label','Тренировочная форма');
+        }else button.textContent=names[id]||Collection.items[id][0].label;
         button.onclick=()=>showShelf(id);
         return button;
       }));
-      $('arenaLocker').hidden=i!==0;
+      $('arenaLocker').hidden=i!==0||!Equipment.inventory(club.wallet).length;
       $('arenaLocker').onclick=()=>openRoom(()=>enter(i,door,$('collection').dataset.kind));
       showShelf(section||buildings[i][0]);
     }
     title.focus();
   }
   // Disposable fitting room: no ownership or gameplay state is written.
-  const outfit={gloves:null,skates:null,helmets:null};
+  const outfit={gloves:null,skates:null,helmets:null,practice:null};
   const mirror=document.createElement('div');
   mirror.id='fitting';
   mirror.hidden=true;
@@ -144,7 +149,7 @@
       g.setAttribute('transform',`translate(${x} 91)`);
       lineup.append(g);
       visuals.player(g,'blue',n+1);
-      visuals.fitUniform(g,null,outfit.skates?.field,outfit.gloves,outfit.helmets?.field);
+      visuals.fitUniform(g,outfit.practice?.field,outfit.skates?.field,outfit.gloves,outfit.helmets?.field);
       visuals.fitStick(g,Equipment.stickFor(club.wallet,String(n+1)));
       visuals.glide(g,720,n*70,n===1?-1:1);
     }
@@ -167,8 +172,10 @@
     const rack=$('collection');
     rack.dataset.kind=id;
     mirror.hidden=id!=='goalie'&&!Object.hasOwn(outfit,id);
-    $('shopNote').textContent=(mirror.hidden?'':'Нажмите на модель для примерки. ')+'Ваш уровень: '+Equipment.levelFor(playedGames())+' · Цены предварительные, покупка пока недоступна.';
-    rack.replaceChildren(...Collection.items[id].map(item=>{
+    const training=id==='practice';
+    $('shopNote').textContent=training?'Тренировочная форма · Только примерка. В чемпионате — красная форма «Локо».':(mirror.hidden?'':'Нажмите на модель для примерки. ')+'Ваш уровень: '+Equipment.levelFor(playedGames())+' · Цены предварительные, покупка пока недоступна.';
+    const models=training?Collection.practice:Collection.items[id];
+    rack.replaceChildren(...models.map(item=>{
       const enabled=!mirror.hidden;
       const slot=document.createElement(!enabled?'article':'button');
       slot.className='displaySlot';
@@ -187,8 +194,7 @@
       label.textContent=item.name;
       tag.append(label);
       const price=document.createElement('small');
-      price.textContent=Collection.terms(item);
-      tag.append(price);
+      if(!training){price.textContent=Collection.terms(item);tag.append(price)}
       slot.append(product,tag);
       if(enabled){
         slot.type='button';
@@ -207,20 +213,24 @@
       }
       return slot;
     }));
+    if(training&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      rack.animate([{clipPath:'inset(0 0 95%)'},{clipPath:'inset(0)'}],{duration:270,easing:'ease-out'});
+    }
     if(!mirror.hidden)tryOn();
     panel.scrollTop=0;
   }
   const room=$('locker');
   let rack='sticks',returnFromRoom;
   function openRoom(from,kind='sticks'){
-    returnFromRoom=from;
     const inventory=Equipment.inventory(club.wallet);
-    rack=Equipment.stock[kind]&&!inventory.some(item=>item.kind===kind)?inventory[0]?.kind||kind:kind;
+    if(!inventory.length)return;
+    returnFromRoom=from;
+    rack=inventory.some(item=>item.kind===kind)?kind:inventory[0].kind;
     $('clubInfo').hidden=$('shopShelf').hidden=$('shopCatalog').hidden=true;
     $('plaza').hidden=$('plazaPause').hidden=true;
     $('shop').hidden=room.hidden=false;
     title.textContent='Раздевалка';
-    selectRack(rack);
+    drawRoom();
     panel.scrollTop=0;
     title.focus();
   }
@@ -238,21 +248,10 @@
     const previous=rack;
     enter(building,null,section,()=>openRoom(back,previous));
   }
-  const sections={helmets:'Шлемы',gloves:'Перчатки',skates:'Коньки',sticks:'Клюшки',pucks:'Шайба команды',goalie:'Вратарь'};
-  // Shared fitting for the forward line only. Never write it into the match or wallet.
-  let practiceShirt=null;
-  $('practiceHook').onclick=()=>{
-    selectRack('practice');
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      $('roomSamples').animate([{transform:'translateY(-12px)',clipPath:'inset(0 0 96%)'},{transform:'none',clipPath:'inset(0)'}],{duration:270,easing:'ease-out'});
-    }
-  };
-  let lastSkater='1';
-  const fittingByPlayer=new Map();
+  const sections={sticks:'Клюшки',pucks:'Шайба команды'};
   function selectRack(kind){
+    if(!Equipment.inventory(club.wallet).some(item=>item.kind===kind))return;
     rack=kind;
-    if(kind==='goalie')recipient='keeper';
-    else if(!Equipment.stock[kind]&&recipient==='keeper')recipient=lastSkater;
     drawRoom();
   }
   function keeperChoice(item){
@@ -260,39 +259,19 @@
     if(item.slot!=='set')goalieFit.set=null;
     goalieFit[item.slot]=active?null:item;
   }
-  // These are department signs, never additional items in the player's inventory.
-  const plainPuck='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 70"><path fill="#081425" d="M6 30a34 18 0 0 1 68 0v11a34 18 0 0 1-68 0Z"/><ellipse cx="40" cy="29" rx="32" ry="16" fill="#273647" stroke="#7b91a9" stroke-width="2"/></svg>');
-  function fillBench(){
+  function fillBench(bought){
+    $('roomBench').replaceChildren();
     for(const [kind,label] of Object.entries(sections)){
+      const owned=bought.filter(item=>item.kind===kind);
+      if(!owned.length)continue;
+      const model=owned.find(item=>kind==='sticks'?item.player===recipient:item.equipped)||owned[0];
       const button=document.createElement('button');button.dataset.bay=kind;
+      button.setAttribute('aria-pressed',String(kind===rack));
       const img=new Image();img.alt='';
+      img.src=illustration(kind,model.index);
       const caption=document.createElement('span');caption.textContent=label;
-      button.append(img,caption);button.onclick=()=>selectRack(kind);
+      button.append(img,caption);button.onclick=()=>{selectRack(kind);$('roomBench').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
       $('roomBench').append(button);
-    }
-  }
-  function showSamples(fit){
-    const keeper=rack==='goalie';
-    const list=$('roomSamples');list.replaceChildren();
-    const training=rack==='practice';
-    const current=training?practiceShirt?.name:keeper?Object.values(visibleKeeper()).filter(Boolean).map(x=>x.name).join(' · '):fit[rack]?.name;
-    $('roomStatus').textContent=training?'Примерка звена · '+(current||'Красная форма «Локо»')+' · В чемпионате — «Локо»':'Примерка без покупки · '+(current||'Базовая экипировка');
-    const models=training?Collection.practice:Collection.items[rack];
-    for(const [i,item] of models.entries()){
-      const b=document.createElement('button');
-      const active=training?practiceShirt===item:keeper?visibleKeeper()[item.slot]===item:fit[rack]===item;
-      b.setAttribute('aria-pressed',String(active));
-      const img=new Image();img.alt='';img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art);
-      const name=document.createElement('span');name.textContent=item.name;
-      b.append(img,name);
-      b.onclick=()=>{
-        if(training)practiceShirt=active?null:item;
-        else if(keeper)keeperChoice(item);
-        else fit[rack]=active?null:item;
-        drawRoom();list.children[i].focus({preventScroll:true});
-      };
-      list.append(b);
     }
   }
   // Keep SVG definitions isolated from the rink and other shelves.
@@ -329,7 +308,6 @@
         <text x="25" y="29" font-size="19" font-weight="900" text-anchor="middle" fill="white">${id==='keeper'?'В':id}</text></svg>`;
       button.onclick=()=>{
         recipient=id;
-        if(!Equipment.stock[rack])rack=id==='keeper'?'goalie':rack==='goalie'?'helmets':rack;
         drawRoom();squad.children[Equipment.roster.indexOf(id)].focus({preventScroll:true})};
       squad.append(button);
     }
@@ -379,45 +357,23 @@
     const actor=$('roomPlayer');
     actor.replaceChildren();
     const keeper=recipient==='keeper';
-    if(!keeper)lastSkater=recipient;
-    if(!fittingByPlayer.has(recipient))fittingByPlayer.set(recipient,{});
-    const fit=fittingByPlayer.get(recipient);
-    if(!$('roomBench').childElementCount)fillBench();
-    for(const button of $('roomBench').children){
-      const kind=button.dataset.bay;
-      button.setAttribute('aria-pressed',String(kind===rack));
-      const item=kind==='goalie'?goalieFit.set||goalieFit.mask:fit[kind];
-      const index=kind==='sticks'?Equipment.stickFor(wallet,recipient):wallet.pucks;
-      const source=kind==='pucks'&&index<0?plainPuck:Equipment.stock[kind]?illustration(kind,Math.max(0,index)):
-        'data:image/svg+xml;charset=utf-8,'+encodeURIComponent((item||Collection.items[kind][kind==='goalie'?3:0]).art);
-      if(button.firstChild.getAttribute('src')!==source)button.firstChild.src=source;
-    }
+    const bought=Equipment.inventory(wallet);
+    fillBench(bought);
     for(const part of $('roomStage').querySelectorAll('[data-part]')){
-      const kind=keeper&&!Equipment.stock[part.dataset.part]?'goalie':part.dataset.part;
-      part.setAttribute('aria-label','Выбрать: '+sections[kind]);
+      const kind=part.dataset.part;
+      part.hidden=!bought.some(item=>item.kind===kind);
       part.onclick=()=>selectRack(kind);
     }
     visuals.player(actor,keeper?'keeper':'blue',keeper?'1':recipient);
-    if(keeper)dressKeeper(actor);
-    else visuals.fitUniform(actor,practiceShirt?.field,fit.skates?.field,fit.gloves,fit.helmets?.field);
     visuals.fitStick(actor,Equipment.stickFor(wallet,recipient));
-    const bought=Equipment.inventory(wallet);
     const personal=bought.find(item=>item.kind==='sticks'&&item.player===recipient);
     $('roomKit').textContent=Equipment.playerName(recipient)+' · '+(personal?.name||'Базовая клюшка');
     showSquad(wallet);
     const list=$('roomGear'),status=$('roomStatus');
     list.replaceChildren();
-    const preview=!Equipment.stock[rack];
-    const training=rack==='practice';
-    $('roomSection').textContent=training?'Тренировочная форма':sections[rack];
-    $('roomSamples').classList.toggle('trainingRail',training);
-    $('roomShop').hidden=training;
-    $('practiceHook').setAttribute('aria-pressed',String(training));
-    $('roomSamples').hidden=!preview;
-    if(preview){showSamples(fit);return}
+    $('roomSection').textContent=sections[rack];
     const kind=rack;
     const items=bought.filter(item=>item.kind===kind);
-    status.textContent='Здесь появятся купленные '+(kind==='sticks'?'клюшки.':'шайбы для всей команды.');
     if(!items.length)return;
     if(kind==='sticks'){
       status.textContent='Бирка — номер игрока, «—» — свободна.';
@@ -467,8 +423,7 @@
     if(panel.open)return;
     plaza?.hide();
     room.hidden=true;
-    fittingByPlayer.clear();
-    practiceShirt=null;
+    outfit.practice=null;
     inspected=null;
     for(const key of Object.keys(goalieFit))goalieFit[key]=null;
     outfit.gloves=outfit.skates=outfit.helmets=null;

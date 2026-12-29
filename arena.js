@@ -47,7 +47,9 @@ function showClub(){
   $('club').classList.toggle('warn',!!storageProblem);
   $('saveStatus').textContent=storageProblem||'Автосохранение в этом браузере. При очистке данных сайта прогресс удалится.';
   $('clubStars').textContent=stars;
-  $('clubLocker').textContent='Раздевалка · Куплено: '+Equipment.inventory(club.wallet).length;
+  const purchases=Equipment.inventory(club.wallet).length;
+  $('clubLocker').disabled=!purchases;
+  $('clubLocker').textContent=purchases?'Раздевалка · Куплено: '+purchases:'Раздевалка откроется после первой покупки';
   $('games').textContent=playedGames();
   $('clubWallet').textContent='Ур. '+Equipment.levelFor(playedGames())+' · 🪙 '+club.wallet.coins;
   $('best').textContent=club.best[recordKey()]||'—';

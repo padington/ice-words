@@ -16,16 +16,37 @@ const assert=require('node:assert/strict');
           const dialog=document.querySelector('#profile'),stage=document.querySelector('#roomStage');
           return dialog.scrollWidth<=dialog.clientWidth+1&&dialog.scrollHeight<=dialog.clientHeight+1&&stage.scrollWidth<=stage.clientWidth+1;
         }),`${engine.name()} ${width}: ${await p.innerText('#roomSection')}`);
-        assert.ok(await p.isVisible('#roomBag'));
-        for(const kind of ['helmets','gloves','skates','sticks','pucks']){
-          await p.tap(`[data-part=${kind}]`);
-          assert.equal(await p.getAttribute(`[data-bay=${kind}]`,'aria-pressed'),'true');
-          if(await p.isVisible('#roomSamples'))await p.locator('#roomSamples button').last().tap();
-          await fits();
+        assert.ok(await p.isDisabled('#clubLocker'));
+        assert.ok(await p.isHidden('#locker'));
+        await p.tap('#clubInfo [data-shop]');
+        await p.tap('#plaza [data-id="0"]');
+        assert.ok(await p.isHidden('#arenaLocker'));
+        await p.tap('#shopBack');
+        await p.tap('#plaza [data-id="3"]');
+        await p.tap('[data-section=practice]');
+        const shirts=p.locator('#collection button');
+        assert.equal(await shirts.count(),12);
+        for(let i=0;i<12;i++){
+          await shirts.nth(i).tap();
+          assert.equal(await p.locator('#fitting .iw-jersey').count(),3);
+          assert.equal(await shirts.nth(i).getAttribute('aria-pressed'),'true');
         }
-        await p.tap('[data-bay=goalie]');await p.locator('#roomSamples button').last().tap();
-        assert.ok(await p.isVisible('#roomPlayer .iw-mitt'));await fits();
         assert.equal(initial,await wallet());
+        await p.tap('#shopBack');
+        await p.evaluate(()=>{club.wallet.coins=25});
+        await p.tap('#plaza [data-id="1"]');
+        assert.ok(await p.isHidden('#purchaseLocker'));
+        await p.locator('#equipment .slot').first().tap();
+        await p.tap('#equipment #buy');
+        await p.tap('#purchaseLocker');
+        assert.ok(await p.isVisible('#locker'));
+        assert.equal(await p.locator('#roomBench button').count(),1);
+        assert.equal(await p.locator('.stickRail button').count(),1);
+        assert.ok(await p.isHidden('[data-part=pucks]'));
+        assert.equal(JSON.parse(await wallet()).coins,0);
+        await p.reload();
+        assert.ok(await p.isVisible('#locker'));
+        assert.equal(await p.locator('#roomBench button').count(),1);
         await p.evaluate(()=>{
           club.wallet={...Equipment.empty(),owned:['sticks','pucks'].flatMap(k=>Equipment.stock[k].names.map((_,i)=>k+':'+i)),sticks:0};
         });
