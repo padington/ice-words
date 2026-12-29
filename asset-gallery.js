@@ -51,12 +51,12 @@
     });
   }
   const products=new Set(entries.filter(e=>Object.values(Equipment.stock).some(s=>s.label===e.group)));
-  for(const item of Object.values(Collection.items).flat()){
+  for(const item of Object.values(Collection.items).flat().concat(Collection.jerseys)){
     add(item.label,item.name,image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art)),null);
     const entry=entries.at(-1);
     entry.caption=Collection.terms(item);
-    if(item.price!=null){
-      entry.caption+=' · предварительно';
+    if(item.price!=null||item.label==='Тренировочная форма'){
+      if(!item.field||item.price==null)entry.caption='Только просмотр';
       products.add(entry);
     }
   }

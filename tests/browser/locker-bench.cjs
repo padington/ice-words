@@ -16,21 +16,18 @@ const assert=require('node:assert/strict');
           const dialog=document.querySelector('#profile'),stage=document.querySelector('#roomStage');
           return dialog.scrollWidth<=dialog.clientWidth+1&&dialog.scrollHeight<=dialog.clientHeight+1&&stage.scrollWidth<=stage.clientWidth+1;
         }),`${engine.name()} ${width}: ${await p.innerText('#roomSection')}`);
-        assert.ok(await p.isVisible('#roomBag'));
-        for(const kind of ['helmets','gloves','skates','sticks','pucks']){
-          await p.tap(`[data-part=${kind}]`);
-          assert.equal(await p.getAttribute(`[data-bay=${kind}]`,'aria-pressed'),'true');
-          if(await p.isVisible('#roomSamples'))await p.locator('#roomSamples button').last().tap();
-          await fits();
-        }
-        await p.tap('[data-bay=goalie]');await p.locator('#roomSamples button').last().tap();
-        assert.ok(await p.isVisible('#roomPlayer .iw-mitt'));await fits();
+        assert.ok(!await p.isVisible('#locker'));
+        assert.ok(await p.isVisible('#plaza'));
+        await p.tap('.place[data-id="0"]');assert.ok(!await p.isVisible('#arenaLocker'));
         assert.equal(initial,await wallet());
         await p.evaluate(()=>{
           club.wallet={...Equipment.empty(),owned:['sticks','pucks'].flatMap(k=>Equipment.stock[k].names.map((_,i)=>k+':'+i)),sticks:0};
         });
+        await p.evaluate(()=>$('clubLocker').click());
+        assert.equal(await p.locator('#roomBench button:visible').count(),2);
+        assert.ok(!await p.isVisible('#practiceHook'));
         await p.tap('[data-bay=sticks]');assert.equal(await p.locator('.stickRail button').count(),10);await fits();
-        await p.tap('[data-bay=pucks]');await p.locator('.teamPucks button').nth(1).tap();
+        await p.tap('[data-bay=pucks]');await p.locator('.teamPucks button').nth(1).tap();await p.tap('#wear');
         for(let i=0;i<6;i++){
           await p.locator('#roomSquad button').nth(i).tap();
           assert.match(await p.innerText('.teamPucks strong'),/Лайм/);

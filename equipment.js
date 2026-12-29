@@ -1,4 +1,4 @@
-// First-floor economy: unlock by completed games, purchase with club coins.
+// First-floor economy: unlock by completed games, purchase with earned stars.
 window.Equipment = (()=>{
   const stock={
     sticks:{label:'Клюшки',names:['Красная молния','Синий лёд','Кислота','Карбон','Тигр','Полярная','Огненная','Электро','Северное сияние','Золотая'],levels:[1,1,2,3,5,6,7,8,10,15]},
@@ -6,10 +6,11 @@ window.Equipment = (()=>{
   };
   const levelFor=games=>Math.min(20,Math.floor((1+Math.sqrt(1+8*games))/2));
   const prices=[25,25,100,150,250,350,500,700,1100,1600];
-  const reward=answers=>10+5*answers;
   const empty=()=>({coins:0,owned:[],sticks:-1,pucks:-1});
   const valid=w=>!!w&&Number.isSafeInteger(w.coins)&&w.coins>=0&&Array.isArray(w.owned)&&
-    w.owned.every(key=>/^(sticks|pucks):[0-9]$/.test(key))&&
+    Number.isSafeInteger(w.spentStars??0)&&(w.spentStars??0)>=0&&
+    w.owned.every(key=>typeof key==='string'&&/^[a-z]+:(0|[1-9]\d?)$/.test(key)&&product(key.split(':')[0],Number(key.split(':')[1])))&&validKit(w)&&
+    (w.practice===undefined||w.practice===-1||Number.isInteger(w.practice)&&w.owned.includes('practice:'+w.practice))&&
     Object.keys(stock).every(k=>w[k]===-1||Number.isInteger(w[k])&&w.owned.includes(k+':'+w[k]))&&validRack(w);
   // The attack shuffles positions every play. Bind equipment to shirt numbers.
   const roster=['1','2','3','4','9','keeper'];
@@ -42,7 +43,14 @@ window.Equipment = (()=>{
       name:stock.sticks.names[model],equipped:player!==null}));
     const pucks=stock.pucks.names.flatMap((name,index)=>w.owned.includes('pucks:'+index)
       ?[{kind:'pucks',index,name,equipped:w.pucks===index}]:[]);
-    return [...sticks,...pucks];
+    const gear=wearable.flatMap(kind=>(window.Collection?.items[kind]||[]).flatMap(({name},index)=>{
+      if(!w.owned.includes(kind+':'+index))return [];
+      const player=holder(w,kind,index);
+      return [{kind,index,name,player,equipped:!!player}];
+    }));
+    const shirts=window.Collection.jerseys.flatMap(({name},index)=>w.owned.includes('practice:'+index)
+      ?[{kind:'practice',index,name,equipped:w.practice===index}]:[]);
+    return [...sticks,...pucks,...gear,...shirts];
   }
   // A locker action identifies a particular slot. It can never charge the club.
   function issue(w,slot,player){
@@ -52,25 +60,94 @@ window.Equipment = (()=>{
     const next=rack.map((s,n)=>n===slot?{...s,player}:s.player===player?{...s,player:null}:s);
     return {...w,stickRack:next,sticks:next.find(s=>s.player==='1')?.model??-1};
   }
-  function select(w,level,kind,i,player='1',buyCopy=false){
-    if(!valid(w)||!Object.hasOwn(stock,kind)||!Number.isInteger(i)||i< -1||i>=prices.length)return null;
-    const key=kind+':'+i,owned=w.owned.includes(key);
-    const canBuy=Number.isInteger(level)&&level>=stock[kind].levels[i]&&w.coins>=prices[i];
-    if(kind==='pucks'){
-      if(i===-1||owned)return {...w,pucks:i};
-      return canBuy?{...w,pucks:i,coins:w.coins-prices[i],owned:[...w.owned,key]}:null;
+  const wearable=['helmets','gloves','skates','goalie'];
+  function product(kind,index){
+    if(!Number.isInteger(index)||index<0)return null;
+    if(kind==='practice'){
+      const shirt=window.Collection.jerseys[index];
+      return shirt?.price>0&&shirt.level>0?shirt:null;
     }
-    if(!roster.includes(player))return null;
-    if(i===-1)return issue(w,-1,player);
-    if(stickFor(w,player)===i)return w;
-    const rack=stickRack(w);
-    const free=rack.findIndex(s=>s.model===i&&!s.player);
-    if(free!==-1)return issue(w,free,player);
-    if(!canBuy||(owned&&!buyCopy))return null;
-    const purchased={...w,coins:w.coins-prices[i],owned:owned?w.owned:[...w.owned,key],
-      stickRack:[...rack,{model:i,player:null}]};
-    return issue(purchased,rack.length,player);
+    if(wearable.includes(kind))return window.Collection?.items[kind]?.[index]||null;
+    if(!Object.hasOwn(stock,kind)||index>=stock[kind].names.length)return null;
+    return {name:stock[kind].names[index],price:prices[index],level:stock[kind].levels[index]};
   }
+  function validKit(w){
+    if(w.kit===undefined)return true;
+    if(!w.kit||typeof w.kit!=='object'||Array.isArray(w.kit))return false;
+    const assigned=new Set();
+    for(const [id,slots] of Object.entries(w.kit)){
+      if(!roster.includes(id)||!slots||typeof slots!=='object'||Array.isArray(slots))return false;
+      for(const [slot,index] of Object.entries(slots)){
+        const kind=id==='keeper'?'goalie':slot;
+        const model=product(kind,index),key=kind+':'+index;
+        if(!wearable.includes(kind)||!model||(model.slot||kind)!==slot||assigned.has(key)||!w.owned.includes(key))return false;
+        assigned.add(key);
+      }
+    }
+    return true;
+  }
+  function outfit(w,id){
+    const result={};
+    for(const [slot,index] of Object.entries(w.kit?.[id]||{}))result[slot]=product(id==='keeper'?'goalie':slot,index);
+    return result;
+  }
+  function holder(w,kind,index){
+    const slot=product(kind,index)?.slot||kind;
+    return roster.find(id=>w.kit?.[id]?.[slot]===index);
+  }
+  // Purchase only adds inventory. Wearing and transferring are separate free actions.
+  function purchase(w,balance,level,kind,index){
+    const item=product(kind,index);
+    if(!valid(w)||!item||!Number.isSafeInteger(balance)||balance<item.price||!Number.isInteger(level)||level<item.level)return null;
+    const key=kind+':'+index,owned=w.owned.includes(key);
+    const next={...w,spentStars:(w.spentStars||0)+item.price,owned:owned?w.owned:[...w.owned,key]};
+    if(kind==='sticks'){
+      const rack=stickRack(w);
+      if(rack.some(s=>s.model===index&&!s.player)||rack.filter(s=>s.model===index).length>=roster.length)return null;
+      next.stickRack=[...rack,{model:index,player:null}];
+    }else if(owned)return null;
+    return valid(next)?next:null;
+  }
+  function wear(w,kind,index,id){
+    if(!valid(w)||!roster.includes(id)||!w.owned.includes(kind+':'+index))return null;
+    if(kind==='practice')return {...w,practice:w.practice===index?-1:index};
+    if(kind==='pucks')return {...w,pucks:w.pucks===index?-1:index};
+    if(!wearable.includes(kind)||(kind==='goalie')!==(id==='keeper'))return null;
+    const slot=product(kind,index).slot||kind,owner=holder(w,kind,index);
+    const kit={...w.kit};
+    if(owner){kit[owner]={...kit[owner]};delete kit[owner][slot]}
+    if(owner!==id){
+      kit[id]={...kit[id],[slot]:index};
+      if(kind==='goalie'&&slot!=='set')delete kit[id].set;
+    }
+    return {...w,kit};
+  }
+  // Preserve each live joint (and its animation) when swapping artwork mid-training.
+  const original=new WeakMap();
+  function dress(g,w,id,training=false){
+    const fit=outfit(w,id);
+    function paint(selector,art){
+      for(const node of g.querySelectorAll(selector)){
+        if(!original.has(node))original.set(node,node.innerHTML);
+        node.innerHTML=art||original.get(node);
+      }
+    }
+    if(id==='keeper'){
+      const {set,mask,mitt,pads}=fit;
+      paint('.iw-legs>g>g',set?.parts?.pads||pads?.field);
+      paint('.iw-mitt',set?.parts?.mitt||mitt?.field);
+      paint('.iw-helmet',(set||mask)?.field);
+      paint('.iw-grip',set?.parts?.blocker);
+    }else{
+      paint('.iw-jersey',training&&product('practice',w.practice)?.field);
+      paint('.iw-helmet',fit.helmets?.field);
+      paint('.iw-glove > g',fit.gloves?.field);
+      paint('.iw-grip > g',fit.gloves?.grip);
+      paint('.iw-foot > g,.iw-lead > g',fit.skates?.field);
+    }
+    window.visuals.fitStick(g,stickFor(w,id));
+  }
+  const star=`<svg class="goldStar" viewBox="0 0 32 32" width="21" height="21" role="img" aria-label="звёзд" style="vertical-align:middle;filter:drop-shadow(0 2px 1px #6d360e80)"><path d="M16 2L20 11 30 12 23 19 25 29 16 24 7 29 9 19 2 12 12 11Z" fill="#ffb517" stroke="#fff0a2" stroke-width="2" stroke-linejoin="round"/><path fill="#fff3a0" d="M16 3V16L4 13 13 12Z"/><path fill="#ec8218" d="M16 16L28 13 22 19 24 27Z"/></svg>`;
   // The rink and the keeper reference the same puck, without duplicating its ice shadow.
   function initPuck(ice){
     ice.querySelector('defs').insertAdjacentHTML('beforeend',`<radialGradient id="rubberTop" cx=".32" cy=".18" r=".87">
@@ -106,11 +183,17 @@ window.Equipment = (()=>{
       defs.append(item);
     });
   }
-  function apply(w,ice){
-    for(const player of ice.querySelectorAll('.club-skater'))window.visuals.fitStick(player,stickFor(w,player.dataset.player));
+  function apply(w,ice,training=false){
+    for(const player of ice.querySelectorAll('.club-skater')){
+      if(w.owned)dress(player,w,player.dataset.player,training);
+      else window.visuals.fitStick(player,w.sticks);
+    }
     if(!ice.querySelector('#matchPuck'))initPuck(ice);
+    ice.querySelector('#puckSkin').setAttribute('href',puckHref(w,ice));
+  }
+  function puckHref(w,ice){
     if(w.pucks>=0&&!ice.querySelector('#rinkPuck0'))loadPucks(ice);
-    ice.querySelector('#puckSkin').setAttribute('href',w.pucks>=0?'#rinkPuck'+w.pucks:'#plainPuck');
+    return w.pucks>=0?'#rinkPuck'+w.pucks:'#plainPuck';
   }
   function show(host,level=1,preview=false,account=null){
     const root=host.shadowRoot||host.attachShadow({mode:'open'});
@@ -130,31 +213,14 @@ window.Equipment = (()=>{
       .slot[data-owned] span{color:white;background:#18715d}.slot[data-equipped]{border-color:#95fce3}
       .controls{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
       button[disabled]{opacity:.75;cursor:default}.controls button:not([disabled]){color:#132844;background:#a6f8e3}
-      .money{color:#ffd776}button[hidden]{display:none}
-    </style><nav aria-label="Витрины"><button data-kind="sticks">Клюшки</button><button data-kind="pucks">Шайбы</button><select aria-label="Кому выдать клюшку" hidden></select><label></label><b class="money"></b></nav><section></section><output aria-live="polite"></output><div class="controls"><button id="buy" hidden></button><button id="reset" hidden>Вернуть стандартную</button></div>`;
+      .goldStar{width:1.25em;height:1.25em}button[hidden]{display:none}
+    </style><nav aria-label="Витрины"><button data-kind="sticks">Клюшки</button><button data-kind="pucks">Шайбы</button><label></label><b class="money"></b></nav><section></section><output aria-live="polite"></output>`;
     const shelf=root.querySelector('section'),note=root.querySelector('output'),badge=root.querySelector('label');
-    const buy=root.getElementById('buy'),reset=root.getElementById('reset');
     let kind=account?.initialKind||'sticks';
-    const recipient=root.querySelector('select');
-    for(const id of roster)recipient.add(new Option(playerName(id),id));
-    recipient.value=account?.player||'1';
-    recipient.onchange=()=>{account.onPlayer(recipient.value);render()};
-    function commit(i,copy=false){
-      const error=account.commit(kind,i,recipient.value,copy);
-      if(error){note.textContent=error;buy.hidden=reset.hidden=true;return}
-      render();
-      if(i!==-1)account.onEquipped?.(kind);
-      note.textContent=i===-1?'Стандартная модель снова на льду':stock[kind].names[i]+' · на льду!';
-    }
     function render(){
       const {names,levels}=stock[kind];
       const wallet=account?.read();
-      buy.hidden=true;
-      recipient.hidden=!wallet||kind!=='sticks';
-      const selected=wallet&&kind==='sticks'?stickFor(wallet,recipient.value):wallet?.[kind];
-      reset.hidden=!wallet||selected===-1;
-      reset.onclick=()=>commit(-1);
-      if(wallet)root.querySelector('.money').textContent='🪙 '+wallet.coins;
+      account?.clear();
       root.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===kind)));
       shelf.innerHTML=window.lokoArt[kind];
       shelf.firstElementChild.setAttribute('aria-hidden','true');
@@ -163,26 +229,17 @@ window.Equipment = (()=>{
         slot.className='slot';slot.style.left=`${(112+i%5*184)/9.6}%`;slot.style.top=`${(124+Math.floor(i/5)*200)/4.5}%`;
         slot.toggleAttribute('data-locked',locked);
         root.getElementById('item-'+i).classList.toggle('dim',locked);
-        const owned=wallet?.owned.includes(kind+':'+i),equipped=selected===i;
-        const busy=owned&&kind==='sticks'&&!stickRack(wallet).some(s=>s.model===i&&!s.player);
-        slot.toggleAttribute('data-owned',!!owned);slot.toggleAttribute('data-equipped',equipped);
-        slot.innerHTML='<span>'+(locked?'Ур. '+levels[i]:equipped?'✓ На льду':busy?'Выдана':owned?'Моя':wallet?prices[i]+' 🪙':name)+'</span>';
-        const status=name+' · '+(locked?'откроется на уровне '+levels[i]:equipped?'на льду':owned?'уже в коллекции':prices[i]+' монет');
+        const owned=wallet?.owned.includes(kind+':'+i);
+        slot.toggleAttribute('data-owned',!!owned);
+        slot.innerHTML='<span>'+(owned?'✓ Куплено':locked?'Ур. '+levels[i]:wallet?prices[i]+' '+star:name)+'</span>';
+        const status=name+' · '+(owned?'в раздевалке':locked?'откроется на уровне '+levels[i]:prices[i]+' звёзд');
         slot.setAttribute('aria-label',status);
         slot.onclick=()=>{
           note.textContent=status;
-          buy.hidden=!wallet||locked||equipped;
-          if(buy.hidden)return;
-          const missing=prices[i]-wallet.coins;
-          buy.disabled=(!owned||busy)&&missing>0;
-          if(busy){
-            note.textContent=name+' · Уже выдана. Передайте её в раздевалке или купите ещё одну.';
-            account.onEquipped(kind);
-          }
-          buy.textContent=owned&&!busy?'Надеть бесплатно':missing>0?'Не хватает: '+missing+' 🪙':
-            (busy?'Купить ещё одну':'Купить и надеть')+' · '+prices[i]+' 🪙';
-          buy.onclick=()=>commit(i,busy);
-        };shelf.append(slot);
+          for(const b of shelf.querySelectorAll('.slot'))b.toggleAttribute('data-equipped',b===slot);
+          account?.offer(kind,i);
+        };
+        shelf.append(slot);
       });
       const next=levels.find(n=>n>level);
       note.textContent=next?`Открыто ${levels.filter(n=>n<=level).length} из 10 · Следующая новинка на уровне ${next}`:'Открыты все 10 моделей';
@@ -195,5 +252,5 @@ window.Equipment = (()=>{
     root.querySelectorAll('[data-kind]').forEach(tab=>tab.onclick=()=>{kind=tab.dataset.kind;render()});
     render();
   }
-  return {show,inventory,roster,playerName,stickFor,stickRack,issue,levelFor,empty,valid,select,reward,apply,prices,stock};
+  return {show,inventory,roster,playerName,stickFor,stickRack,issue,levelFor,empty,valid,product,purchase,wear,holder,outfit,dress,star,puckHref,apply,prices,stock};
 })();

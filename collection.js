@@ -1,4 +1,4 @@
-// Proposed season catalogue. Not wallet keys: previews never unlock or charge.
+// Season catalogue. Only wearable sections are sold through Equipment.
 window.Collection=(()=>{
   const groups={
     kits:['Форма соперников',null,'e83a46 2675ed 149963 ffd047 ff8728 e2f9ff f59623 19b7bc 433784 9b44fe 41eac1 faba28'],
@@ -317,6 +317,8 @@ window.Collection=(()=>{
     const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><ellipse cx="60" cy="93" rx="34" ry="3" fill="#0c162e" opacity=".35"/><g transform="translate(57 60) scale(2.05)">${render(true)}</g></svg>`;
     return {card,field:render(false)};
   }
+  const prices=[0,25,50,100,150,250,350,450,500,600,700,800,900,1000,1100,1250,1400,1600,1800,2000,2500];
+  const jerseys=practice.map(shirt=>({...shirt,label:'Тренировочная форма'}));
   const items={};
   // Finishing layers in player coordinates; the shelf uses the very same surfaces.
   const padTrim=`<g fill="none" stroke-width=".7">
@@ -509,7 +511,7 @@ window.Collection=(()=>{
         return {name,label,art,field};
       }
       const level=levels[i];
-      const price=[0,25,50,100,150,250,350,450,500,600,700,800,900,1000,1100,1250,1400,1600,1800,2000,2500][level];
+      const price=prices[level];
       const model=wearable[kind]?.(i,color);
       return {name,label,level,price,art:model?.card??draw(kind,i,color),parts:model?.parts,slot:model?.slot,field:model?.field,grip:model?.grip};
     });
@@ -540,5 +542,5 @@ window.Collection=(()=>{
   }
   // One uniform per match, including when a saved round is resumed.
   const opponent=(mode,completed)=>items.kits[(mode+completed)%items.kits.length];
-  return {items,practice,opponent,terms:item=>item.price==null?'Форма соперников':`Ур. ${item.level} · ${item.price} 🪙`};
+  return {items,practice,jerseys,opponent,terms:item=>item.price==null?'Форма соперников':`Ур. ${item.level} · ${item.price} ★`};
 })();

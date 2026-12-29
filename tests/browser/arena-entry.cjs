@@ -31,7 +31,8 @@ async function check(browser,width,height,reducedMotion){
   await page.click('header [data-shop]');
   assert.equal(await gate.innerText(),'Арена');
   await gate.click();
-  await page.waitForSelector('#arenaLocker');
+  await page.waitForSelector('#shopShelf');
+  assert.equal(await page.isVisible('#arenaLocker'),false);
   await page.goto(base+'?visit=2');
   await gate.waitFor();
   assert.match(await gate.innerText(),/Продолжить/);

@@ -39,8 +39,14 @@ function matchStars(match){
   const value=match?.score?.stats?.total;
   return Number.isSafeInteger(value)&&value>0?value:0;
 }
+function starBalance(){
+  const earned=Object.values(club.matches).reduce((sum,m)=>sum+matchStars(m),club.stars);
+  return earned-(club.wallet.spentStars||0);
+}
 function showClub(){
-  const stars=Object.values(club.matches).reduce((sum,m)=>sum+matchStars(m),club.stars);
+  const stars=starBalance();
+  $('clubLocker').hidden=!club.wallet.owned.length;
+  $('shopStars').innerHTML=Equipment.star+' '+stars;
   $('points').textContent=`★ ${stars}`;
   if($('cupStars'))$('cupStars').textContent=`★ ${stars}`;
   $('club').textContent=storageProblem?'⚠ Не сохранено':`Клуб · ${stars} ★`;
@@ -49,7 +55,7 @@ function showClub(){
   $('clubStars').textContent=stars;
   $('clubLocker').textContent='Раздевалка · Куплено: '+Equipment.inventory(club.wallet).length;
   $('games').textContent=playedGames();
-  $('clubWallet').textContent='Ур. '+Equipment.levelFor(playedGames())+' · 🪙 '+club.wallet.coins;
+  $('clubWallet').textContent='Ур. '+Equipment.levelFor(playedGames());
   $('best').textContent=club.best[recordKey()]||'—';
   $('bestLabel').textContent=`${modes[mode][1]} · ${topics[topic].name}`;
 }
@@ -60,7 +66,6 @@ function saveMatch(next=false){
   club.mode=mode;club.topic=topic;
   if(next&&current+1===queue.length){
     if(!club.matches[key])return;
-    club.wallet.coins+=Equipment.reward(queue.length);
     const earned=scoring.summary().total;
     club.stars+=earned;
     club.best[key]=Math.max(earned,club.best[key]||0);
@@ -83,14 +88,19 @@ function persistClub(state){
   }catch{storageProblem='Не удалось сохранить. Проверь свободное место и настройки браузера.'}
   return !storageProblem;
 }
-function equipItem(kind,i,recipient,copy){
-  return saveEquipment(Equipment.select(club.wallet,Equipment.levelFor(playedGames()),kind,i,recipient,copy));
+function buyItem(kind,index){
+  const next=Equipment.purchase(club.wallet,starBalance(),Equipment.levelFor(playedGames()),kind,index);
+  if(!next)return 'Проверь уровень, баланс и покупки.';
+  if(!persistClub({...club,wallet:next})){showClub();return storageProblem}
+  club.wallet=next;
+  showClub();
+  return '';
 }
 function saveEquipment(wallet){
   if(!wallet)return 'Проверь уровень клуба и баланс.';
   if(!persistClub({...club,wallet})){showClub();return storageProblem}
   club.wallet=wallet;
-  Equipment.apply(wallet,$('ice'));
+  Equipment.apply(wallet,$('ice'),!cup);
   showClub();
   return '';
 }
@@ -127,7 +137,7 @@ function player(id,x,y,kind='blue',label=''){
     if(home){
       g.classList.add('club-skater');
       g.dataset.player=kind==='keeper'?'keeper':String(label);
-      visuals.fitStick(g,Equipment.stickFor(club.wallet,g.dataset.player));
+      Equipment.dress(g,club.wallet,g.dataset.player,!cup);
     }else if(kind!=='keeper'){
       visuals.fitUniform(g,rivalKit.field);
     }
@@ -533,7 +543,7 @@ function finish(){
   $('result').textContent=mode===5?'Пять сейвов!':'Гол за «Локо»!';
   $('report').textContent=demo?'Показ завершён. Теперь твоя очередь!':`Без ошибок и подсказок: ${queue.length-misses.size} из ${queue.length}`;
   $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К атаке →':'Дальше →';
-  if(!demo)$('report').textContent+=' · +'+Equipment.reward(queue.length)+' 🪙 · Ур. '+Equipment.levelFor(playedGames());
+  if(!demo)$('report').textContent+=' · Ур. '+Equipment.levelFor(playedGames());
   course?.results();
   $('summary').showModal();
   if(!demo)Rewards.tally($('breakdown'),scoring.summary());

@@ -57,7 +57,7 @@ test('Keeper shelf finishes stay inside the self-contained SVG, not on the match
     for(const piece of [field,...Object.values(parts||{})])assert.doesNotMatch(piece,/url\(|<defs/);
   }
 });
-test('Practice jerseys have their own art and never join opponent rotation or wallet',()=>{
+test('Practice art stays separate from jersey previews and opponent rotation',()=>{
   const {practice,opponent}=window.Collection;
   assert.equal(practice.length,12);
   assert.equal(new Set(practice.map(x=>x.art)).size,12);
@@ -65,6 +65,8 @@ test('Practice jerseys have their own art and never join opponent rotation or wa
   for(const [i,shirt] of practice.entries()){
     assert.equal(shirt.name,items.kits[i].name);
     assert.equal(shirt.price,undefined);
+    assert.equal(window.Collection.jerseys[i].field,shirt.field);
+    assert.equal(window.Collection.jerseys[i].price,undefined);
     assert.notEqual(shirt.field,items.kits[i].field);
     assert.equal(items.kits.includes(opponent(0,i)),true);
     assert.doesNotMatch(shirt.field,/undefined|NaN|\bid=|<text|<script|<image|href=/);

@@ -164,6 +164,18 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
   #roomSection{font-size:15px}#profile #roomStatus{margin:3px 0;font-size:12px}.roomActions{margin-top:5px}
   #roomGear .teamPucks img{height:clamp(36px,6dvh,64px)}#roomGear .teamPucks span{min-height:25px}
 }
+/* A purchase arrives on the bench. Only the locker can change the match kit. */
+#shopStars{display:inline-flex;align-items:center;gap:4px;letter-spacing:0;font:800 16px system-ui;color:#ffdf82}
+#shop svg.goldStar,.deliveryFlight svg.goldStar{display:inline-block;width:1.35em;height:1.35em;flex:none}
+#checkout{position:sticky;bottom:0;z-index:4;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;padding:7px;border-radius:12px;background:#0c2039;box-shadow:0 -3px 16px #07152688}
+#profile #checkout button,#profile #roomStatus button{width:auto;min-height:44px;font-size:15px;padding:6px 12px}
+#profile #checkout button:disabled{background:#324663;color:#ffdf92}
+#profile #roomStatus button+button{color:#c8e3ff;background:#1c3958}
+#profile #locker .delivered{outline:3px solid #ffda75;outline-offset:-3px}
+.deliveryFlight{position:fixed;z-index:15;pointer-events:none;object-fit:contain;filter:drop-shadow(0 0 12px #ffdc70)}
+#roomBench .unfilled:after{content:'';height:clamp(32px,7dvh,60px);width:55%;grid-row:1;border:2px dashed #ffddab66;border-radius:9px;align-self:center}
+#roomBench .unfilled span{color:#f3d2ad}
+@media(max-width:700px){#roomBench .unfilled:after{height:28px}#shopStars{font-size:13px}#profile #shop .line{flex-wrap:wrap}#profile #roomStatus button{padding:4px 8px;font-size:13px}}
 /* The hanging jersey opens the team's practice rail, not a purchasable inventory slot. */
 #profile #roomStage #practiceHook{left:3%;top:17%;width:24%;height:45%;border-radius:6px;background:transparent;color:#fff0bf;box-shadow:none;border:0}
 #practiceHook span{position:absolute;bottom:-4%;left:0;width:100%;font:700 clamp(11px,1.3vw,14px) system-ui;background:#101f32eb;border:1px solid #d6ae6b;border-radius:4px}
@@ -195,4 +207,17 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 }
 @media(orientation:portrait){
   #shop:has(#plaza[arrival]:not([hidden])) #shopTitle::after {display:block;margin:5px 0 0}
+#profile #shopGrid [data-section=practice]{display:flex;justify-content:center;align-items:center;gap:4px;padding:2px 6px;background:linear-gradient(#885b38,#43251d);border:1px solid #eab678;color:#ffeac3}
+#profile #shopGrid [data-section=practice][aria-pressed=true]{box-shadow:inset 0 -3px #9cffe9;color:#9cffe9}
+#shopGrid [data-section=practice] img{width:43px;height:39px;object-fit:contain}
+#collection[data-kind=practice]{--height:clamp(80px,13dvh,140px)}
+#collection[data-kind=practice] .product img{height:92%;bottom:0}
+#collection[data-kind=practice] .product:before{top:3px;left:34%;width:32%;height:9px;border:2px solid #f4c67a;border-bottom:0;background:none;border-radius:50% 50% 0 0}
+@media(max-width:760px){#shopGrid:has([data-section=practice]){flex-wrap:wrap}#profile #shopGrid:has([data-section=practice]) button{font-size:12px;padding:2px;letter-spacing:0}#shopGrid [data-section=practice] img{width:23px;height:29px}}
+@media(max-width:520px){.departments:has([data-section=practice]){display:grid;grid-template-columns:1fr}.departments:has([data-section=practice]) #shopBack{justify-self:start;min-height:36px}}
+@media(min-width:950px){#collection[data-kind=practice]{--columns:6;--height:clamp(82px,14dvh,158px)}}
+@media(max-width:760px){
+  #shopShelf #collection[data-kind=practice]{--columns:4;--height:clamp(55px,8.3dvh,90px)}
+  #collection[data-kind=practice] .shelfTag{padding:3px 0 5px}
+  #collection[data-kind=practice] strong{font-size:clamp(10px,2.6vw,13px);padding:3px 1px;overflow-wrap:anywhere}
 }
