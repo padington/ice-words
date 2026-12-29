@@ -10,6 +10,20 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
    const p=await b.newPage({hasTouch:true,reducedMotion:'reduce'});
    const errors=[];p.on('pageerror',e=>errors.push(e.message));
    p.setDefaultTimeout(8000);
+   // The entire signal (including the halo) belongs in the side gutter.
+   const checkSignals=async count=>{
+    const signals=await p.evaluate(()=>{
+      const ice=document.querySelector('#ice'),surface=ice.querySelector('.iw-surface path:last-child');
+      return [...ice.querySelectorAll('.iw-light')].map(light=>{
+        const m=ice.getScreenCTM().inverse().multiply(light.getScreenCTM());
+        const {x,y,width,height}=light.getBBox();
+        const corners=[x,x+width].flatMap(a=>[y,y+height].map(b=>new DOMPoint(a,b).matrixTransform(m)));
+        return corners.every(pt=>pt.x>0&&pt.x<ice.viewBox.baseVal.width&&pt.y>0&&pt.y<280&&
+          !surface.isPointInFill(pt)&&!surface.isPointInStroke(pt));
+      });
+    });
+    assert.deepEqual(signals,Array(count).fill(true));
+   };
    for(const [width,height] of [[768,1024],[1024,768],[375,667]]){
     await p.setViewportSize({width,height});
     await p.goto(new URL('animations.html#attacks',url).href);
@@ -30,7 +44,7 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
     const fixed=await geometry();
     assert.equal(await p.locator('#figures .iw-mitt').count(),2);
     assert.equal(await p.locator('.iw-net').count(),2);
-    assert.equal(await p.locator('.iw-light').count(),4);
+    await checkSignals(4);
     for(const t of [2.5,3,4,6,7.6,8.3,9.5,11,13]){
       await slider.evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input'))},t);
       assert.deepEqual(await geometry(),fixed);
@@ -85,6 +99,8 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
     await p.tap('[data-outcome=goal]');
     const goal=await positions(3.25,4,'Гол соперника · 0:1');
     assert.equal(await lit(),2);
+    assert.equal(await p.locator('#homeGoal .iw-light[opacity="1"]').count(),2);
+    await checkSignals(4);
     await positions(2.6,4,'Бросок прошёл');
     assert.equal(await lit(),0);
     await p.tap('[data-outcome=save]');
@@ -120,6 +136,7 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
     await p.goto(url+'?test='+n+'#attack-demo='+n);
     assert.equal(await p.locator('.iw-net').count(),1);
     assert.equal(await p.evaluate(()=>attack.k),n);
+    await checkSignals(2);
    }
    assert.deepEqual(errors,[]);
   }finally{await b.close()}

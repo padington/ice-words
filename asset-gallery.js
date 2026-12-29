@@ -70,7 +70,7 @@
   }
   for(const [word,symbol] of Object.entries(pictures)) add('Подсказки',word,icon(symbol),null,symbol+' '+(words.get(word)||''));
   const net=$('ice').querySelector('.iw-net').parentNode;
-  add('Площадка','Ворота и маяки',artwork(defs,net,'635 8 165 263'),()=>play('goal'));
+  add('Площадка','Ворота и сигнал за бортом',artwork(defs,net,'635 8 165 263'),()=>play('goal'));
   const rink=$('ice').cloneNode(true);
   for(const id of ['figures','disk','layer'])rink.querySelector('#'+id).remove();
   add('Площадка','Лёд и разметка',image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(rink))),()=>play('pass'));

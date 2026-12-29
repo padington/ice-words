@@ -44,6 +44,8 @@
   const pt=(...p)=>project(...p).map(n=>+n.toFixed(2)).join(' ');
   function rink(ice,wide=false,inset=0) {
     const extra=wide?62:0;
+    // On a wraparound only the boards and their signal move, not the net.
+    net?.querySelector('.iw-signals')?.setAttribute('transform',`translate(${extra} 0)`);
     ice.querySelector('.iw-surface')?.remove();
     const edge=(h=0)=>`M${pt(9,69,h)}Q${pt(9,12,h)} ${pt(73,12,h)}L${pt(727+extra,12,h)}Q${pt(791+extra,12,h)} ${pt(791+extra,69,h)}`;
     const rearTop=edge(22);
@@ -130,21 +132,25 @@
     <path d="M-6 -13H4L6 -7Q15 -6 12 -2H-7Z" fill="url(#iw-ink)"/><path d="M1 -9L5 -10M2 -6L6 -7" stroke="white" stroke-width="1.5"/>
     <path d="M-8 -21Q-2 -26 7 -21L5 -10H-6Z" fill="url(#iw-snow)"/><path d="M-6 -16H5" stroke="currentColor" stroke-width="4"/></g>`;
   const pad = x => `<g transform="translate(${x} 0) rotate(${x>0?-9:10})"><rect x="-10" y="-25" width="20" height="29" rx="5" fill="url(#iw-snow)"/><path d="M-7 -19H7M-7 -13H7M-7 -2H7" stroke="#7190ac" stroke-width="1.5"/><path d="M-8 -12L0 -7L8 -12V-7L0 -3L-8 -7" fill="currentColor" stroke="none"/></g>`;
-  function addBeacons(target,inset=0){
-    for (const [x,y] of [[752,32],[752,231]]) {
-      const beacon = group();
-      beacon.setAttribute('transform',`translate(${pt(x-inset,y)}) scale(.61)`);
-      beacon.innerHTML = `<ellipse cy="13" rx="19" ry="5" fill="#234c76" opacity=".3"/>
-        <path d="M-12 8V-2Q-12 -13 0 -13T12 -2V8Z" fill="#9d2337" stroke="#54243e" stroke-width="2"/>
-        <path d="M-8 2V-3Q-8 -8 -3 -9" stroke="#ff9987" stroke-width="3" fill="none"/>
+  function addBeacons(target){
+    // ViewBox coordinates, not ice coordinates. Leave the entire 26-unit
+    // glow outside the curved end boards. The home goal mirrors this group.
+    const signals=group();
+    signals.setAttribute('class','iw-signals');
+    signals.setAttribute('pointer-events','none');
+    for(const y of [115,160]){
+      const lamp=group();
+      lamp.setAttribute('transform',`translate(785 ${y})`);
+      lamp.innerHTML=`<rect x="-6" y="-10" width="12" height="20" rx="5" fill="#172c42" stroke="#62819b"/>
+        <rect x="-3" y="-7" width="6" height="14" rx="3" fill="#663142"/>
         <g class="iw-light" opacity="0">
-          <circle r="46" fill="url(#iw-beacon)"/>
-          <g class="iw-rays" fill="#ff233b"><path d="M0 0L-65 -12V12ZM0 0L65 -12V12Z" opacity=".5"/><path d="M0 0L-37 -3V3ZM0 0L37 -3V3Z" fill="#fff4b2"/></g>
-          <rect x="-10" y="-10" width="20" height="20" rx="8" fill="#ff3728"/>
-          <ellipse class="iw-bulb" rx="5" ry="8" fill="#fffac9"/>
-        </g><rect x="-15" y="7" width="30" height="7" rx="3" fill="url(#iw-ink)"/><path d="M-11 9H10" stroke="#92afc8" stroke-width="2"/>`;
-      target.append(beacon);
+          <circle r="13" fill="url(#iw-beacon)"/>
+          <rect x="-4" y="-8" width="8" height="16" rx="4" fill="#ff323d"/>
+          <rect x="-2" y="-6" width="4" height="12" rx="2" fill="#fff0b7"/>
+        </g>`;
+      signals.append(lamp);
     }
+    target.append(signals);
   }
   const skins=new Map();
   // Workshop only. Move the two goal lines inwards, never the boards or viewBox.
@@ -153,7 +159,7 @@
     rink(id('ice'),false,inset);
     net.innerHTML=goalFrame(inset);
     net.id='awayGoal';
-    addBeacons(net,inset);
+    addBeacons(net);
     const home=net.cloneNode(true);
     home.id='homeGoal';
     home.setAttribute('transform','translate(800 0) scale(-1 1)');
@@ -826,9 +832,8 @@
   }
   function goal() {
     for (const light of net.querySelectorAll('.iw-light')) {
-      animate(light,{opacity:[0,1,.55,1,.55,1,0]},1350);
-      animate(light.querySelector('.iw-rays'),{transform:['rotate(-30deg)','rotate(510deg)']},1350);
-      animate(light.querySelector('.iw-bulb'),{transform:[-5,5,-5,5,-5,5,-5].map(x=>`translateX(${x}px)`)},1350);
+      if(reduced())light.setAttribute('opacity','1');
+      else animate(light,{opacity:[0,1,.55,1,.55,1,0]},1350);
     }
     animate(net.querySelector('.iw-net'),{transform:['scale(1)','scaleX(1.05)','scaleX(.97)','scaleX(1.02)','scale(1)']},530);
     burst(...project(755,team.solo?116:162),true);
@@ -844,6 +849,7 @@
     burst(puck.m41,puck.m42,false);
   }
   function reset() {
+    net?.querySelectorAll('.iw-light').forEach(light=>light.setAttribute('opacity','0'));
     window.RinkTurn?.reset();
     id('disk')?.querySelector('.iw-wake')?.remove();
     id('disk')?.classList.remove('solo-carry');
