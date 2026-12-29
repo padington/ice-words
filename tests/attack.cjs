@@ -95,3 +95,19 @@ test('cup maps every attack to three restored prompts with a final shot',()=>{
     assert.deepEqual(restored.carriers,play.carriers);
   }
 });
+
+test('wraparounds enter fast, slow behind the net and keep the original release',()=>{
+  for(const k of [7,8]){
+    const play=draw(k,31),{entry,peak}=play.wrap;
+    const distance=t=>{
+      const [x,y]=play.paths[0](t-.06),[a,b]=play.paths[0](t+.06);
+      return Math.hypot(a-x,b-y);
+    };
+    assert.ok(play.wrap.catch<entry&&entry<peak&&peak<play.holds[1]);
+    assert.ok(distance(entry)>2*distance(peak-.1));
+    assert.ok(distance(peak+.4)>distance(peak-.1));
+    assert.equal(play.turns[1].a,k===7?4.4:3.75);
+    assert.equal(play.turns[1].from,0);
+  }
+  for(let k=0;k<7;k++)assert.equal(draw(k,31).wrap,undefined);
+});

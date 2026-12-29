@@ -40,6 +40,11 @@ const {pathToFileURL}=require('node:url');
           for(const c of queue[current][1])type(c);
         },k===8&&(i===0||i===1||i===4));
         await page.waitForFunction(i=>current===i+1,i);
+        if(i===1&&k===7){
+          await page.reload();await page.click('#cupEnter');
+          assert.deepEqual(await page.evaluate(()=>[attack.k,current,step,actors['blue-0'].dataset.facing]),[7,2,2,'left']);
+          assert.equal(await page.locator('#disk ~ use[href="#iw-turn-hook"]').count(),1);
+        }
         if(i===0&&k===7){
           await page.reload();await page.click('#cupEnter');
           assert.deepEqual(await page.evaluate(()=>[attack.k,current,step]),[7,1,1]);

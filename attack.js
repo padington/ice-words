@@ -21,6 +21,22 @@ function drawPlay(ticket){
  if(force>=0||k>=7)n=Math.floor(rand(plays[k][1],plays[k][2]+1));
  return {k,n,rand,pick,random};
 }
+// Match the two authored bends only. Timing stays in play seconds, including
+// the original catch, prompt and release; no turns from defenders' small drifts.
+function wrapRoute(path,travel){
+ let peak=0,entry=.12;
+ for(let i=1;i<=travel*100;i++)if(path(i/100)[0]>path(peak)[0])peak=i/100;
+ for(;entry<peak;entry+=.01){
+   const [x,y]=path(entry),[nx,ny]=path(entry+.13);
+   if(nx>x&&ny-y>2.5&&ny-y>.21*(nx-x))break;
+ }
+ const start=entry-.36,apex=entry+.46,end=peak+.36;
+ function clock(t){
+   if(t<=start||t>=end)return t;
+   return t+.31*(t<apex?smooth((t-start)/(apex-start)):1-smooth((t-apex)/(end-apex)));
+ }
+ return {entry,peak,path:t=>path(clock(t))};
+}
 function generate(force=-1,saved=null){
  const ticket=saved||{version:2,seed:Math.floor(Math.random()*4294967296),last,previous,finisher,force};
  const {k,n,rand,pick,random}=drawPlay(ticket);
@@ -51,6 +67,7 @@ function generate(force=-1,saved=null){
      const advance=start*(1-u)*(1-.14*u);
      return [x+dx-advance+Math.sin(v)*18,flip(y+dy+Math.cos(v)*13+Math.sin(u*3.14)*((j===0?1:j===1?-1:0)*19))]}
  });
+ let wrap;
  if(k>=7){
    // Route outside the posts. The release lane passes below the mesh, never through it.
    const route=k===7?[[425,97],[560,80],[687,76],[788,78],[814,144],[805,215],[727,230],[651,214]]:
@@ -61,6 +78,7 @@ function generate(force=-1,saved=null){
      const a=route[Math.max(0,i-1)],b=route[i],c=route[i+1],d=route[Math.min(route.length-1,i+2)];
      return b.map((v,j)=>v+.5*u*(c[j]-a[j]+u*(2*a[j]-5*v+4*c[j]-d[j]+u*(3*v-3*c[j]+d[j]-a[j]))));
    };
+   wrap=wrapRoute(paths[0],travel);paths[0]=wrap.path;
    paths[1]=t=>lerp([265,222],k===7?[515,154]:[562,214],smooth(clamp(t/duration)));
    if(k===8)paths[2]=t=>lerp([236,131],[435,117],smooth(clamp(t/duration)));
  }
@@ -104,11 +122,13 @@ function generate(force=-1,saved=null){
  const holds=turns.map((e,i)=>Math.max(i?turns[i-1].b:0,e.a-.20));
  const rush=holds.map(t=>paths.map(path=>path(t)));
  const carriers=turns.map(e=>e.from);
- return {ticket,k,n,title:plays[k][0],paths,defense,numbers,turns,holds,rush,carriers,puck,duration,end,goal};
+ if(wrap)Object.assign(wrap,{catch:turns[0].b,step:k===7?.54:.35});
+ return {ticket,k,n,wrap,title:plays[k][0],paths,defense,numbers,turns,holds,rush,carriers,puck,duration,end,goal};
 }
 // Widen only the ice and boards. Net, face-off markings and player coordinates stay fixed.
 function rink(wide){
  cancelAnimationFrame(frame);
+ window.RinkTurn?.reset();
  const ice=document.getElementById('ice');
  ice.setAttribute('viewBox',wide?'0 0 862 280':'0 0 800 280');
  visuals.rink(ice,wide);
@@ -123,33 +143,66 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false){
  cancelAnimationFrame(frame);
  const final=step===g.turns.length;
  const stop=final?g.end:g.holds[step];
+ // The cup can insert a reception prompt and a carry before the real shot.
+ const outIndex=g.wrap?g.turns.findIndex(e=>e.from===0&&!e.carry):-1;
+ const out=g.turns[outIndex],pass=g.turns[0];
+ const wrap=g.wrap&&{...g.wrap,hold:g.holds[outIndex]};
+ let receive,releasePoint;
  const sample=(t,override)=>{
-   g.paths.forEach((fn,j)=>player('blue-'+j,...fn(t),'blue',String(g.numbers[j])));
+   let runner;
+   g.paths.forEach((fn,j)=>{
+     const actor=player('blue-'+j,...fn(t),'blue',String(g.numbers[j]));
+     if(j===0&&wrap&&actor){runner=actor;actor.dataset.wrap='true'}
+   });
    g.defense.forEach((fn,j)=>player('red-'+j,...fn(t),'red',String(j+5)));
    const watch=g.puck(Math.max(0,Math.min(t-.22,g.duration)));
    const dive=smooth(clamp((t-g.duration)/.45));
    player('goalie',705-17*clamp(t/g.duration)+9*dive,155+(watch[1]-155)*.34+(g.goal[1]>135?12:-12)*dive,'keeper');
-   // A missed cup shot ends at the keeper, not in the back of the net.
+   // Logical positions (including the keeper's target) stay in rink space.
+   // Only the carrier's stick supplies the visible contact and release point.
    const shot=g.turns.at(-1);
-   if(blocked&&final&&t>=shot.a)override=lerp(shot.p,[693,155],clamp((t-shot.a)/(shot.b-shot.a)));
+   if(wrap&&runner){
+     if(t>=pass.a&&t<pass.b){
+       receive??=RinkTurn.atRest(runner,wrap.path(pass.b),false);
+       override??=lerp(pass.p,receive,(t-pass.a)/(pass.b-pass.a));
+     }else if(t>=wrap.catch&&t<=wrap.hold){
+       override??=RinkTurn.sample(runner,wrap,t);
+     }else if(t>=out.a){
+       if(runner.dataset.facing!=='left')RinkTurn.sample(runner,wrap,wrap.hold);
+       RinkTurn.release();
+       if(t<=out.b){
+         releasePoint??=RinkTurn.atRest(runner,wrap.path(out.a),true);
+         override=lerp(releasePoint,out.q,(t-out.a)/(out.b-out.a));
+       }
+     }
+   }
+   // A missed cup shot ends at the keeper, not in the back of the net.
+   if(blocked&&final&&t>=shot.a)override=lerp(releasePoint||shot.p,[693,155],clamp((t-shot.a)/(shot.b-shot.a)));
    puck(...(override||g.puck(t)));
  };
  if(!step||restoring){sample(stop);return 0}
  const event=g.turns[step-1],release=final?155:95;
  const factor=visuals.motionMs(1);
  const after=(stop-event.b)*1000/factor,ms=release+flight+after;
+ const disk=new DOMMatrix(getComputedStyle(document.getElementById('disk')).transform);
+ const visible=visuals.unproject(disk.m41,disk.m42);
  // Keep the whole skate around the net visible, not compressed into a pass.
  if(event.carry){
    const elapsed=(stop-event.a)*1000,started=performance.now();
    function skate(now){
      const t=Math.min(stop,event.a+Math.max(0,now-started)/1000);
      sample(t);
+     if(wrap&&t-event.a<.14){
+       // Blend out the last letter's visible offset before entering the bend.
+       const node=document.getElementById('disk'),m=new DOMMatrix(node.style.transform);
+       puck(...lerp(visible,visuals.unproject(m.e,m.f),smooth((t-event.a)/.14)));
+     }
      if(t<stop)frame=requestAnimationFrame(skate);
    }
    frame=requestAnimationFrame(skate);
    return Math.ceil(elapsed/factor);
  }
- const disk=new DOMMatrix(getComputedStyle(document.getElementById('disk')).transform);
+ if(event===out)releasePoint=RinkTurn.atRest(document.querySelector('#figures [data-wrap]'),wrap.path(out.a),true);
  const start=performance.now();let released=false;
  function tick(now){
    const dt=Math.max(0,now-start)/factor;
@@ -159,7 +212,7 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false){
      visuals.wake(...(blocked&&final?[693,155]:event.q),flight,power);
      released=true;
    }
-   sample(t,dt<release?lerp(visuals.unproject(disk.m41,disk.m42),event.p,dt/release):null);
+   sample(t,dt<release?lerp(visible,releasePoint||event.p,dt/release):null);
    if(dt<ms)frame=requestAnimationFrame(tick);
  }
  frame=requestAnimationFrame(tick);

@@ -127,6 +127,7 @@ function player(id,x,y,kind='blue',label=''){
     place(g,x,y);$('figures').append(g);actors[id]=g;
   }
   place(actors[id],x,y);
+  return actors[id];
 }
 const rinkMove=(ms,fn)=>move(visuals.motionMs(ms),fn);
 function draw(restoring=false,power=0,outcome={}){
@@ -207,9 +208,14 @@ function guard(id,phase='guard'){
   if(!attack)return markForward(rush,step,id,player,phase);
   const {id:marker,p:home}=Attack.challenge(attack,step);
   const [x,y]=rush[step][id];
-  const point=phase==='contact'?[x+54,y]:phase==='carry'?[Math.min(attack.k>=7?825:645,x+62),y>160?y-71:y+71]:home;
-  player('red-'+marker,...point,'red',String(marker+5));
-  return [point[0]-27,point[1]+3];
+  const left=actors['blue-'+id]?.dataset.facing==='left';
+  const side=left?-1:1;
+  // After the turn, skate away along the lower boards, not through the net.
+  const escape=left?[x-110,Math.min(238,y+10)]:[Math.min(attack.k>=7?825:645,x+62),y>160?y-71:y+71];
+  const point=phase==='contact'?[x+54*side,y]:phase==='carry'?escape:home;
+  const defender=player('red-'+marker,...point,'red',String(marker+5));
+  if(left)RinkTurn.faceDefender(defender,phase==='contact'||phase==='carry');
+  return [point[0]-27*side,point[1]+3];
 }
 let pressureFrame, challenger, stolen=false, returnUntil=0, previousStatus='';
 const meter=$('pressure');
@@ -258,6 +264,7 @@ function watchPossession(){
     red.classList.remove('charging');
     red.querySelector('.alert')?.remove();
     red.style.transitionDuration=$('disk').style.transitionDuration=visuals.motionMs(520)+'ms';
+    if(attack?.wrap)RinkTurn.release();
     puck(...guard(id,'carry'));
     visuals.glide(red,520);
     previousStatus=$('status').textContent;
@@ -272,7 +279,9 @@ function recoverPuck(){
   const [x,y]=rush[step][id];
   guard(id);
   $('disk').style.transitionDuration=visuals.motionMs(240)+'ms';
-  puck(x+(attack?27:36),y+(attack?3:4));
+  const carrier=actors['blue-'+id];
+  if(carrier.dataset.facing==='left')puck(...RinkTurn.recover(carrier,[x,y]));
+  else puck(x+(attack?27:36),y+(attack?3:4));
   returnUntil=performance.now()+visuals.motionMs(240);
   stolen=false;
   $('status').textContent=previousStatus;
@@ -463,7 +472,8 @@ function launchPuck(power,outcome){
   $('disk').style.transitionDuration=attack?'0ms':visuals.motionMs(flight)+'ms';
   if(attack)for(const actor of Object.values(actors))actor.style.transitionDuration='0ms';
   $('figures').style.setProperty('--skate',visuals.motionMs(Math.min(390,flight))+'ms');
-  if(!attack?.turns[step-1].carry)visuals.action({mode,step,total,power,actors,order,flight});
+  const carryOnly=attack?.turns[step-1].carry;
+  if(!carryOnly||attack.wrap)visuals.action({mode,step,total,power,actors,order,flight,carryOnly});
   draw(false,power,outcome);
 }
 function playAction(complete,power){

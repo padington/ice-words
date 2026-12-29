@@ -31,6 +31,11 @@
     const y=140+(py-139)/(.91*.94+.00072*(py-139));
     return [400+(px-400)/depth(y),y];
   }
+  // A local SVG point is on the billboard, not the tilted ice surface.
+  function contact(x,y,dx,dy,scale){
+    const [px,py]=project(x,y),s=depth(y)*scale;
+    return unproject(px+s*dx,py+s*dy);
+  }
   function projected(x,y,scale=1){
     const [px,py]=project(x,y);
     return point(px,py)+' scale('+depth(y)*scale+')';
@@ -527,6 +532,7 @@
     const g=active(mode,step,total,actors);
     if (!g || reduced() || [...reactions].some(a=>a.playState==='running')) return;
     stopReaction();
+    if(g.dataset.facing==='left')RinkTurn.track(g,motionMs(1350));
     const kind=mishap ?? nextMishap();
     // Coordinates are local to the skater; the keeper is mirrored.
     const side = new DOMMatrix(g.style.transform).m41<88 ? 1 : -1;
@@ -602,6 +608,7 @@
     carry=null;
   }
   function playTouches(g,parts,{ms,delay=0,progress=0,side=1,local=false,preview=false}){
+    const facing=local&&g.dataset.facing==='left'?-1:1;
     const actor=local?g.querySelector('.iw-stride'):g;
     const disk=id(local?'dribble':'disk'),stick=g.querySelector('.iw-stick');
     const strides=parts.reduce((n,p)=>n+p.steps,0),beat=ms/strides;
@@ -615,8 +622,8 @@
         if(start&&t===0)continue;
         const at=start+part.steps*t,offset=at/strides;
         const index=Math.min(strides-1,Math.floor(at));
-        carrier.push({offset,transform:local?point(x,y):projected(x,y)});
-        puck.push({offset,transform:local?point(px-36,py-4):projected(px,py)});
+        carrier.push({offset,transform:local?point(facing*x,y):projected(x,y)});
+        puck.push({offset,transform:local?point(facing*(px-36),py-4):projected(px,py)});
         blade.push({offset,transform:gripTransform(grip,poses[index],at-index)});
       }
       start+=part.steps;
@@ -631,6 +638,7 @@
     disk.getBoundingClientRect();
     actor.style.transitionProperty=disk.style.transitionProperty='';
     carry={stick,running:[...animations].filter(a=>!before.has(a))};
+    if(facing<0)RinkTurn.track(g,motionMs(ms+delay));
     g.dataset.touch=parts.map(p=>p.kind).join(' ');
   }
   function compareTouches(g,style){
@@ -641,7 +649,10 @@
   function takeTouch(g,{kind,to,ms,side,progress,local=false,finish=false}){
     const from=position(local?g.querySelector('.iw-stride'):g,local);
     const puck=position(id(local?'dribble':'disk'),local);
-    if(local){puck.x+=36;puck.y+=4}
+    if(local){
+      if(g.dataset.facing==='left'){from.x*=-1;puck.x*=-1}
+      puck.x+=36;puck.y+=4;
+    }
     stopCarry();
     const reach=local?50:55;
     const lane=kind==='cross'&&!finish?side*10:0;
@@ -676,6 +687,7 @@
   function clearStride(){
     stopCarry();
     for(const el of document.querySelectorAll('.iw-stride,#dribble'))el.style.transform='';
+    window.RinkTurn?.settle();
   }
   function letter({mode,step,total,actors,order,fraction,count,fast=false,miss=false,pressure=false}){
     if(reduced())return;
@@ -728,12 +740,12 @@
     }
     animate(joint('spray'),{opacity:[0,.92,0],transform:['translateX(0)','translateX(-12px)']},245,release*.74);
   }
-  function action({mode,step,total,power=.5,actors,flight=Math.round(460-240*power)}) {
+  function action({mode,step,total,power=.5,actors,carryOnly=false,flight=Math.round(460-240*power)}) {
     if(mode<4)settleCarry();
     if(mode!==4||reduced())clearStride();
     stopReaction();
     team = actors;
-    if (!step || reduced()) return;
+    if (!step || reduced() || carryOnly) return;
     const shot = step===total;
     if(shot && mode!==5)defend(mode===4?actors.rival:actors.goalie,mode===4?420:155,flight,mode===4);
     if (mode===5) {
@@ -755,10 +767,12 @@
       const order = window.passes.carriers[total];
       const at = t => actors['blue-'+order?.[t]];
       const sender = at(step-1);
+      if(sender?.dataset.facing==='left')RinkTurn.track(sender,motionMs(shot?155:95));
       swing(sender,shot?155:95,power,shot);
       if (!shot) {
-        for (const [key,g] of Object.entries(actors)) if (key.startsWith('blue-') && g!==sender) glide(g,Math.min(390,flight),95,step%2?1:-1);
+        for (const [key,g] of Object.entries(actors)) if (key.startsWith('blue-') && g!==sender&&!g.dataset.wrap) glide(g,Math.min(390,flight),95,step%2?1:-1);
         const receiver = at(step);
+        if(receiver?.dataset.wrap)return;
         turn(receiver,'stick',[0,-17,0,10+power*12,0],280,95+flight-140);
         turn(receiver,'core',[0,-9,0],185,95+flight-20);
       }
@@ -812,6 +826,7 @@
     burst(puck.m41,puck.m42,false);
   }
   function reset() {
+    window.RinkTurn?.reset();
     id('disk')?.querySelector('.iw-wake')?.remove();
     id('disk')?.classList.remove('solo-carry');
     stopReaction();
@@ -819,5 +834,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {project,unproject,place,rink,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {project,unproject,contact,place,rink,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();
