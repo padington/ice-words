@@ -1,9 +1,12 @@
 'use strict';
 // A friendly has its own checkpoint, never a club ledger entry. Derive goals
 // from completed tasks so a reload during the shot cannot count it twice.
+function penaltyGoal(faults) {
+  return !faults.has(5) && !faults.has(6);
+}
 function cupScore(done, faults) {
   const clean = [0,1,2].filter(i => i < done && !faults.has(i)).length;
-  const home = Number(done >= 3 && clean >= 2);
+  const home = Number(done >= 3 && clean >= 2) + Number(done === 7 && penaltyGoal(faults));
   const away = [3,4].filter(i => i < done && faults.has(i)).length;
   return {clean, home, away};
 }
@@ -97,11 +100,13 @@ else if(!window.courseRun) (() => {
   }
 })();
 
-// Same rink and rules for a friendly and one five-task period of a learning match.
+// Same rink and rules for a friendly and one period of a learning match.
 // Callers own their checkpoints; the friendly never writes to the course or club.
 function playCupPeriod({cards,saved,exit,checkpoint,period=0,prior={home:0,away:0},onBreak}){
   cup?.close();
-  const labels = ['Начало атаки','Розыгрыш','Бросок','Сейв № 1','Сейв № 2'];
+  const labels = ['Начало атаки','Розыгрыш','Бросок','Сейв № 1','Сейв № 2','Выход один на один','Бросок'];
+  const size=cards.length||saved.done; // Local season restores a completed break without the previous hand.
+  const modeAt=index=>index<3?0:index<5?5:4;
   const help = $('help'), helpText = help.textContent, helpLabel = help.getAttribute('aria-label');
   let ticket,phases;
   function close(){
@@ -133,7 +138,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=0,prior={home:0,away:
   }
   function open(){
     cup = {save, prompt, advance:completeTask, close, fault(reason){draft[reason]=true}};
-    resetArena(saved.done < 3 ? 0 : 5, false);
+    resetArena(modeAt(saved.done), false);
     document.querySelector('main').classList.add('inCup');
     $('cupBar').hidden = false;
     $('cupReplay').hidden = true;
@@ -152,14 +157,14 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=0,prior={home:0,away:
     current = saved.done;
     rivalKit = Collection.items.kits[5];
     scoreboard(current);
-    if (current === 5) { prepareIce(4); finishMatch(); return; }
+    if (current === size) { prepareIce(size-1); finishMatch(); return; }
     prepareIce(current);
     ask(period&&saved.typed?saved:undefined);
   }
   function prepareIce(index) {
     actors = {};
     $('figures').replaceChildren();
-    mode = index < 3 ? 0 : 5;
+    mode = modeAt(index);
     attack=mode===0 ? Attack.generate(-1,ticket) : null;
     Attack.rink(attack?.k>=7);
     if(attack){
@@ -169,7 +174,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=0,prior={home:0,away:
       step=phases[index];
       passes.carriers[total]=attack.carriers;
     }else{
-      total=2;step=index-3;
+      total=2;step=index-(mode===4?5:3);
       passes.carriers={...oldOrders};
     }
     rush=null;
@@ -180,11 +185,16 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=0,prior={home:0,away:
     $('disk').style.transition = '';
   }
   function prompt() {
-    $('title').textContent=attack?.title||(period?'Защита ворот':'Товарищеский матч');
+    $('title').textContent=attack?.title||(mode===4?'Буллит Локо':period?'Защита ворот':'Товарищеский матч');
     $('status').textContent=attack?.turns[step].carry?'Ведение':current===2&&attack.k===6?'Добивание':labels[current];
     if(period){
       $('count').textContent='Период '+period+' из 3';
-      $('number').textContent=(current+1)+' / 5';
+      $('number').textContent=(current+1)+' / '+size;
+      if(mode===4){
+        $('railLabel').textContent='Буллит';
+        $('explain').textContent='Два ответа без ошибок и подсказок — ещё один гол Локо.';
+        return;
+      }
       $('railLabel').textContent=attack?'Атака':'Защита';
       $('explain').textContent=attack?'Два самостоятельных ответа из трёх — гол. Время не ограничено.':'Ответь без ошибок и подсказок, чтобы отбить шайбу.';
       return;
@@ -199,7 +209,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=0,prior={home:0,away:
   function completeTask() {
     const done = current + 1;
     save(done);
-    const blocked = done === 3 && !cupScore(done, misses).home;
+    const blocked = done === 7 ? !penaltyGoal(misses) : done === 3 && !cupScore(done, misses).home;
     const conceded = mode === 5 && misses.has(current);
     // The trail reflects accuracy, never typing speed.
     const power=misses.has(current) ? .5 : .94;
@@ -215,21 +225,22 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=0,prior={home:0,away:
   }
   function afterTurn(done,blocked,conceded){
     $('feedback').textContent = misses.has(current) ? (period?'Ответ принят!':'Слово собрано!') : 'Чистый ответ!';
-    const impact = attack ? animationMs : flight + (mode === 5 ? 95 : 155);
+    const shot = done === 3 || done === 7;
+    const impact = attack ? animationMs : flight + (mode === 5 ? 95 : shot ? 420 : 0);
     rinkMove(impact, () => {
-      if (done === 3 && !blocked) visuals.goal();
+      if (shot && !blocked) visuals.goal();
       if (mode === 5 && !conceded) visuals.save();
       scoreboard(done);
-      $('banner').textContent = done < 3 ? (attack.turns[step-1].carry?'ПРОРЫВ!':attack.turns[step-1].shot?'ОТСКОК!':'ПАС!') : done === 3 ? (blocked ? 'ОТБИТО!' : 'ГОЛ!') :
-        conceded ? 'ГОЛ ВОЛКОВ!' : 'СЕЙВ!';
+      $('banner').textContent = done < 3 ? (attack.turns[step-1].carry?'ПРОРЫВ!':attack.turns[step-1].shot?'ОТСКОК!':'ПАС!') : shot ? (blocked ? 'ОТБИТО!' : 'ГОЛ!') :
+        done === 6 ? 'ПРОРЫВ!' : conceded ? 'ГОЛ ВОЛКОВ!' : 'СЕЙВ!';
     });
-    const wait = done < 3 ? 290 : done === 3 ? 1450 : flight + 320;
+    const wait = shot ? 1450 : mode === 5 ? flight + 320 : 290;
     const read=period&&(queue[current][3].kind===4||$('question').querySelector('.gapMark.solved'));
     move(Math.max(visuals.motionMs(impact+wait),read?950:0),()=>{
       $('banner').textContent = '';
       current = done;
-      if (done === 5) { finishMatch(); return; }
-      if (done === 3) prepareIce(done);
+      if (done === size) { finishMatch(); return; }
+      if (done === 3 || done === 5) prepareIce(done);
       ask();
     });
   }
@@ -239,9 +250,9 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=0,prior={home:0,away:
     Activities.clear();
     $('print').style.visibility = 'hidden';
     $('challenge').hidden = true;
-    scoreboard(5);
+    scoreboard(size);
     $('cupReplay').hidden=!!period;
-    const {home,away,clean}=cupScore(5,misses);
+    const {home,away,clean}=cupScore(size,misses);
     $('status').textContent = 'Матч окончен';
     $('count').textContent = '';
     $('progress').replaceChildren();

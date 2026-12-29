@@ -1,0 +1,73 @@
+// node tests/browser/coach-section.cjs [--shots]
+const {webkit,chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const url=require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
+async function check(browser,width,height,rematch){
+ const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
+ const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.setDefaultTimeout(7000);
+ await p.addInitScript(()=>{const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/60,...args)});
+ await p.goto(url+'?play');
+ await p.evaluate(()=>{
+   const old=JSON.parse(localStorage.getItem(saveKey));
+   old.junior={unit:2,step:5,finished:true,retry:true};
+   old.records['junior:matches']=3;old.stars=55;
+   localStorage.setItem(saveKey,JSON.stringify(old));
+ });
+ await p.reload();await p.tap('#coachBack');
+ const board=()=>p.waitForSelector('#coach[open]');
+ const ready=i=>p.waitForFunction(n=>!busy&&current===n&&!$('coach').open,i);
+ const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem(saveKey)).junior);
+ const games=()=>p.evaluate(()=>records['junior:matches']);
+ const shot=async tag=>{if(process.argv.includes('--shots'))await p.screenshot({path:`/tmp/iw-section-${width}-${tag}.png`})};
+ async function play(size,faults=0,restore=false){
+   await p.tap('#coachGo');await ready(0);
+   const cards=await p.evaluate(()=>queue);
+   assert.equal(cards.length,size);
+   for(let i=0;i<size;i++){
+     await ready(i);
+     const [,answer,,meta]=cards[i];
+     if(restore&&i>=5){
+       const before=await state();await p.reload();await ready(i);
+       assert.deepEqual(await state(),before);
+       assert.equal(await p.innerText('#number'),`${i+1} / 7`);
+       assert.equal(await p.evaluate(()=>mode),4);
+       await shot('extra'+i);
+     }
+     if(i<faults)await p.tap('#help');
+     await p.evaluate(()=>{
+       const answer=queue[current][1];
+       if(!Activities.interactive()){for(const c of answer)type(c);return}
+       for(const word of queue[current][3].kind===4?answer.split(' '):[answer]){
+         [...$('activities').children].find(b=>!b.disabled&&b.textContent===word).click();
+       }
+     });
+   }
+   await board();assert.deepEqual(errors,[]);return cards.map(c=>c[3].taskId);
+ }
+ async function match(size,retry){
+   const misses=size===7?4:3;
+   const before=await games();
+   const ids=[...await play(size,retry?misses+1:0,size===7),...await play(size),...await play(size)];
+   assert.equal(new Set(ids).size,size*3);
+   assert.equal(await games(),before+1);
+   if(retry){
+     assert.equal((await state()).review.length,5);
+     assert.ok((await state()).note.includes(size===7?'16/21':'11/15'));
+     await play(5);await play(size,misses);await play(size);await play(size);
+     assert.ok((await state()).note.includes(size===7?'17/21':'12/15'));
+     assert.equal(await games(),before+1);
+   }
+   return ids;
+ }
+ await board();assert.match(await p.innerText('#coachGo'),/1 из 4/);
+ await shot('numbers');
+ for(let i=0;i<4;i++)await play(5);
+ const numbers=await match(7,rematch);
+ assert.ok(numbers.includes('junior:2:2:0'));
+ assert.equal((await state()).finished,true);
+ await p.reload();await board();assert.equal(await games(),4);
+ console.log(browser.browserType().name(),width,rematch?'retry':'clean','OK');await p.close();
+}
+(async()=>{for(const engine of [chromium,webkit]){
+ const b=await engine.launch();try{await Promise.all([check(b,1024,768,false),check(b,768,1024,true),check(b,390,844,false)])}finally{await b.close()}
+}})();

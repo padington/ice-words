@@ -208,7 +208,7 @@ function draw(restoring=false,power=0,outcome={}){
     animationMs=Attack.animate(attack,step,flight,restoring,player,puck,power,outcome.blocked);
     if(cup){
       const progress=current+Number(!restoring);
-      $('progress').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<progress?'hit':i===progress?'current':''}"></i>`).join('');
+      $('progress').innerHTML=Array.from({length:queue.length},(_,i)=>`<i class="${i<progress?'hit':i===progress?'current':''}"></i>`).join('');
       return;
     }
     const event=attack.turns[step];
@@ -222,8 +222,8 @@ function draw(restoring=false,power=0,outcome={}){
     $('status').textContent=step>=total-1?'Бросок по воротам':`Пас № ${step+1}`;
     return;
   }
-  const progress=cup&&mode===5?step+3:step;
-  $('progress').innerHTML=Array.from({length:cup?5:total},(_,i)=>`<i class="${i<progress?'hit':i===progress?'current':''}"></i>`).join('');
+  const progress=cup?current+Number(!restoring):step;
+  $('progress').innerHTML=Array.from({length:cup?queue.length:total},(_,i)=>`<i class="${i<progress?'hit':i===progress?'current':''}"></i>`).join('');
   if(cup)return;
   $('count').textContent=mode===5?`Сейвы: ${step}/5`:mode===4?`Шаги: ${step}/${total}`:`Пасы: ${Math.min(step,total-1)}/${total-1}`;
   $('status').textContent=step===total?(mode===5?'Ворота на замке!':'Бросок!'):mode===5?['Верхний угол','По центру','Нижний угол'][order[step]]:step===total-1?'Бросок по воротам':mode===4?'Выход к воротам':`Пас № ${step+1}`;

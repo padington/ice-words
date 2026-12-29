@@ -6,7 +6,7 @@ function soloPosition(step,total){
   return [90+490*p,168-13*p-49*Math.sin(3*Math.PI*p)];
 }
 
-window.solo = function ({ step, total, flight, power=0, player, puck, move, layer }) {
+window.solo = function ({ step, total, flight, power=0, blocked=false, player, puck, move, layer }) {
   const [x,y]=soloPosition(step,total);
   player('solo', x, y, 'blue', '9');
   player('rival', 718, 161 + (y-155)*.34, 'keeper');
@@ -15,14 +15,18 @@ window.solo = function ({ step, total, flight, power=0, player, puck, move, laye
 
   if (step !== total) return;
 
-  const target=visuals.project(755,116);
+  const [tx,ty]=blocked?[696,130]:[755,116];
   move(420, () => {
     document.getElementById('disk').classList.remove('solo-carry');
-    visuals.wake(755,116,flight,power);
-    puck(755,116);
+    visuals.wake(tx,ty,flight,power);
+    puck(tx,ty);
   });
   move(420 + flight, () => {
-    const [px,py]=visuals.project(755,116);
+    if(blocked){
+      puck(620,82);
+      return;
+    }
+    const [px,py]=visuals.project(tx,ty);
     layer.innerHTML = `<circle cx="${px}" cy="${py}" r="8" fill="none" stroke="#ffac19" stroke-width="4" opacity="0">
       <animate attributeName="r" from="8" to="30" dur="${visuals.motionMs(500)}ms"/>
       <animate attributeName="opacity" from="1" to="0" dur="${visuals.motionMs(500)}ms"/>

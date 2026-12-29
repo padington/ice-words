@@ -54,3 +54,55 @@ test('friendly favors practice without repeating the last five or losing a deck 
   }
   assert.equal(new Set(all.slice(0,124)).size,124);
 });
+
+test('Seven cards: only two independent penalty answers add a goal, never a concession',()=>{
+  for(let mask=0;mask<128;mask++){
+    const faults=new Set(Array.from({length:7},(_,i)=>i).filter(i=>mask&(1<<i)));
+    const regular=cupScore(5,faults);
+    assert.deepEqual(cupScore(6,faults),regular);
+    assert.deepEqual(cupScore(7,faults),{...regular,home:regular.home+Number(!(mask&96))});
+  }
+});
+
+test('Penalty: resume either card, checkpoint each answer once and break only after the shot',()=>{
+  const vm=require('node:vm'),fs=require('node:fs');
+  for(const fault of [null,5,6]){
+    const nodes={},answers=[],path=[];
+    const $=id=>nodes[id]??={style:{},classList:{add(){},remove(){}},getAttribute(){},setAttribute(){},
+      getBoundingClientRect(){},replaceChildren(){},querySelector(){}};
+    let breaks=0,goals=0,saved={done:4,faults:[3]},score;
+    const cards=Array.from({length:7},(_,taskId)=>['','ice',null,{taskId}]);
+    const ctx={module:{},$,document:{querySelector:$,getElementById:$},cup:null,storageProblem:'',
+      queue:null,misses:null,current:0,rivalKit:null,actors:null,attack:null,mode:0,total:0,step:0,
+      rush:null,order:null,typed:'',busy:false,flight:240,passes:{},oldOrders:{},Attack:{rink(){}},
+      Collection:{items:{kits:[]}},Activities:{clear(){}},resetArena(){},showClub(){},
+      visuals:{motionMs:t=>t,goal(){goals++},save(){},wake(){},project:(x,y)=>[x,y]},
+      move:(ms,f)=>f(),rinkMove:(ms,f)=>f(),ask(state){ctx.typed=state?.typed||'';ctx.cup.prompt()},
+      draw(){},launchPuck(power,outcome){
+        if(ctx.mode===4)ctx.solo({...outcome,step:ctx.step,total:ctx.total,flight:ctx.flight,
+          player(){},puck:(x,y)=>path.push([x,y]),move:ctx.move,layer:$('layer')});
+      }};
+    ctx.window=ctx;vm.createContext(ctx);
+    for(const file of ['solo','cup'])vm.runInContext(fs.readFileSync(require.resolve(`../${file}.js`),'utf8'),ctx);
+    function resume(){ctx.playCupPeriod({cards,saved,period:2,prior:{home:1,away:2},onBreak(){breaks++},
+      checkpoint(state,result,answer){saved=state;score=result;if(answer)answers.push(answer)}})}
+    resume();
+    for(let i=4;i<7;i++){
+      assert.equal(breaks,0);
+      if(i===fault){ctx.misses.add(i);ctx.cup.fault('hint')}
+      if(i>=5){
+        ctx.typed='i';ctx.cup.save(i);resume();
+        assert.equal(ctx.mode,4);assert.equal(ctx.step,i-5);assert.equal(ctx.typed,'i');
+        assert.equal($('number').textContent,`${i+1} / 7`);
+        assert.equal($('cupScore').textContent,'2:3');
+      }
+      ctx.step++;ctx.cup.advance();
+    }
+    assert.deepEqual(answers.map(a=>a.taskId),[4,5,6]);
+    assert.deepEqual(answers.filter(a=>a.hint).map(a=>a.index),fault===null?[]:[fault]);
+    assert.equal(breaks,1);assert.equal(goals,Number(fault===null));
+    assert.equal(score.home,2+goals);assert.equal(score.away,3);
+    assert.equal(path.some(([x])=>x>=750),fault===null);
+    if(fault!==null)assert.ok(path.at(-1)[0]<path.at(-2)[0]);
+  }
+});

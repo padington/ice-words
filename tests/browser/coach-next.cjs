@@ -48,9 +48,9 @@ async function check(browser,width,height,legacy,rematch){
    assert.equal((await state()).review.length,5);await play();assert.match(await p.innerText('#coachGo'),/Реванш/);
    await play(1);await play(1);await play(1);
  }
- assert.equal((await state()).finished,true);
+ assert.equal((await state()).unit,3);
  assert.equal(await p.evaluate(()=>records['junior:matches']),3);
- await p.reload();await board();assert.match(await p.innerText('#coachGo'),/свободную игру/);
+ await p.reload();await board();assert.match(await p.innerText('#coachGo'),/1 из 4/);
  assert.deepEqual(errors,[]);console.log(browser.browserType().name(),width,legacy?'migration':'2→3',rematch?'review':'clean','OK');await p.close();
 }
 (async()=>{for(const engine of [chromium,webkit]){

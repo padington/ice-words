@@ -27,18 +27,43 @@ function firstCareer(){
         ['Две утки. There ___ two ducks.','are',['is','are']],
         ['Здесь три козы.','There are three goats'],['Число 2 по-английски','two'],['Здесь один лев.','There is one lion']
       ]}
-    ]}
+    ]},
+    {name:'Числа и жизнь волков',periodSize:7,lessons:[
+      {title:'Считаем до шести.',tip:'4 — four · 5 — five · 6 — six. Один волк — one wolf, два волка — two wolves.',tasks:[
+        ['Четыре волка. There are ___ wolves.','four',['three','four','five']],
+        ['Число 5 по-английски','five'],['Здесь шесть волков.','There are six wolves'],
+        ['Один волк. One ___.','wolf',['wolves','wolf']],['Число 4 по-английски','four']
+      ]},
+      {title:'Считаем до девяти.',tip:'7 — seven · 8 — eight · 9 — nine. Стая — a pack. Волки живут стаями — Wolves live in packs.',tasks:[
+        ['Число 7 по-английски','seven'],['Восемь волков. ___ wolves.','eight',['five','eight','nine']],
+        ['Здесь девять волков.','There are nine wolves'],['Стая волков. A ___ of wolves.','pack',['team','pack']],
+        ['Волки живут стаями.','Wolves live in packs']
+      ]},
+      {title:'Считаем до двенадцати.',tip:'10 — ten · 11 — eleven · 12 — twelve. Волчонок — a pup. Волчата — pups.',tasks:[
+        ['Число 10 по-английски','ten'],['Одиннадцать волков. ___ wolves.','eleven',['eleven','twelve','ten']],
+        ['Здесь двенадцать волков.','There are twelve wolves'],['Волчонок по-английски','pup'],
+        ['Здесь пять волчат.','There are five pups']
+      ]},
+      {title:'Читаем о стае.',tip:'Вспомни: one wolf, two wolves. Сосчитай взрослых волков и волчат вместе. Всего — in all.',tasks:[
+        ['There are four wolves and two pups. Сколько всего?','six',['two','six','four']],
+        ['There are seven wolves and one pup. Сколько всего?','eight',['nine','seven','eight']],
+        ['Три волка. Three ___.','wolves',['wolves','wolf']],
+        ['There are two pups. Сколько волчат? Напечатай число словом.','two'],
+        ['Здесь один волк.','There is one wolf']
+      ]}
+    ],prior:[[2,10]]}
   ];
   function state(){
     const s=club.junior??={unit:0,step:0};
-    // The last release marked a completed second match as the end of the route.
+    // A previous release may have ended at an earlier theme.
     if(s.finished&&s.unit+1<themes.length){
       s.unit++;s.step=0;delete s.finished;delete s.retry;
-      s.note='Прошлые матчи засчитаны. Теперь составим предложения о знакомых животных.';
+      s.note='Прошлые матчи засчитаны. Впереди новая тема!';
     }
     return s;
   }
   const series=s=>(themes[s.unit].lessons||themes[s.unit].sets).length;
+  const periodSize=s=>themes[s.unit].periodSize||5;
   const board=$('coach'),main=document.querySelector('main');
   let trainingKey='';
   function label(){
@@ -51,8 +76,8 @@ function firstCareer(){
   function locationMark(value){
     try{history.replaceState({...history.state,junior:value},'')}catch{}
   }
-  function plan(){
-    const s=state();
+  function plan(unit=state().unit){
+    const s={unit};
     const lessons=themes[s.unit].lessons;
     if(lessons)return lessons.flatMap(({tasks,tip},k)=>tasks.map(([prompt,en,choices],i)=>{
       const kind=choices?1:en.includes(' ')?4:0;
@@ -64,12 +89,18 @@ function firstCareer(){
       return [ru,en,'Ответ: '+en,{kind:0,taskId:`junior:${s.unit}:${k}:${i}`}];
     }));
   }
+  function deck(s){
+    const all=plan(s.unit);
+    for(const [unit,index] of themes[s.unit].prior||[])all.push(plan(unit)[index]);
+    return all;
+  }
   function cards(){
-    const s=state(),all=plan();
+    const s=state(),all=deck(s);
     if(s.review&&!themes[s.unit].lessons)return s.review.map(i=>all[i]);
     const count=series(s);
-    const offset=(s.step<count?s.step:s.step-count)*5;
-    const list=s.review?s.review.map(i=>all[i]):s.step<count?all.slice(offset,offset+5):s.draw.slice(offset,offset+5).map(i=>all[i]);
+    const size=s.step<count?5:periodSize(s);
+    const offset=(s.step<count?s.step:s.step-count)*size;
+    const list=s.review?s.review.map(i=>all[i]):s.step<count?all.slice(offset,offset+5):s.draw.slice(offset,offset+size).map(i=>all[i]);
     if(themes[s.unit].lessons)return list.map(([prompt,answer,hint,meta])=>{
       if(!meta.options)return [prompt,answer,hint,meta];
       const options=shuffle([...meta.options]);
@@ -99,7 +130,7 @@ function firstCareer(){
     const words=$('coachWords');
     words.hidden=s.finished||(!s.review&&s.step>=series(s));
     if(!words.hidden){
-      const list=plan();
+      const list=deck(s);
       const batch=s.review?s.review.map(i=>list[i]):list.slice(s.step*5,s.step*5+5);
       const lesson=themes[s.unit].lessons?.[s.step];
       words.textContent=lesson?lesson.title+' '+lesson.tip:themes[s.unit].lessons?
@@ -108,7 +139,7 @@ function firstCareer(){
     const resume=s.period||club.matches[key()];
     if(resume&&!storageProblem){
       const n=(resume.done??resume.current)+1;
-      $('coachNote').textContent=s.period?'Матч с «Полярными волками». Период '+(s.step-series(s)+1)+' из 3. Задание '+n+' из 5.':'Ты остановился на задании '+n+' из 5. Продолжай с этого места.';
+      $('coachNote').textContent=s.period?'Матч с «Полярными волками». Период '+(s.step-series(s)+1)+' из 3. Задание '+n+' из '+periodSize(s)+'.':'Ты остановился на задании '+n+' из 5. Продолжай с этого места.';
     }
     $('coachGo').textContent=(resume?'Продолжить · ':'')+label()+' →';
     $('coachFree').hidden=!!s.finished;
@@ -121,7 +152,8 @@ function firstCareer(){
     if(s.review){delete s.review;s.step=series(s);s.retry=true;s.note='Разбор завершён. Сыграй ещё раз — повторять подготовку не нужно.'}
     else{
       s.step++;
-      s.note=s.step===series(s)?'Подготовка завершена! В каждом периоде — три задания в атаке и два в защите. Для зачёта ответь самостоятельно на 12 из 15.':`Тренировка ${s.step} из ${series(s)} завершена. До матча ещё ${series(s)-s.step}.`;
+      const rules=periodSize(s)===7?'В каждом периоде после двух сейвов — выход и бросок. Для зачёта нужно 17 из 21 без помощи.':'В каждом периоде — три задания в атаке и два в защите. Для зачёта ответь самостоятельно на 12 из 15.';
+      s.note=s.step===series(s)?'Подготовка завершена! '+rules:`Тренировка ${s.step} из ${series(s)} завершена. До матча ещё ${series(s)-s.step}.`;
     }
     s.note+=' Награда: +'+scoring.summary().total+' ★';
     locationMark('board');
@@ -135,7 +167,8 @@ function firstCareer(){
       return;
     }
     trainingKey='';
-    s.draw??=shuffle(plan().map((_,i)=>i));
+    const size=periodSize(s),total=size*3,required=Math.ceil(total*.8);
+    s.draw??=shuffle(deck(s).map((_,i)=>i));
     const period=s.step-series(s)+1;
     const saved=s.period??={done:0,faults:[],cards:cards()};
     $('cupExit').textContent='← К тренеру';
@@ -143,20 +176,20 @@ function firstCareer(){
       checkpoint(snapshot,score){
         if(s.period!==saved)return;
         Object.assign(saved,snapshot,{score});
-        if(snapshot.done===5){
+        if(snapshot.done===size){
           s.score=score;s.wrong??=[];
-          for(const i of snapshot.faults)s.wrong.push(s.draw[(period-1)*5+i]);
+          for(const i of snapshot.faults)s.wrong.push(s.draw[(period-1)*size+i]);
           delete s.period;
           const result=`Локомотив ${score.home}:${score.away} Полярные волки`;
           if(period<3){s.step++;s.note=`Перерыв после ${period}-го периода. ${result}.`}
           else{
-            const clean=15-s.wrong.length;
+            const clean=total-s.wrong.length;
             const title=score.home===score.away?'Ничья':score.home>score.away?'Победа!':'Поражение';
-            s.note=`${title} ${result}. Самостоятельно: ${clean}/15. `;
+            s.note=`${title} ${result}. Самостоятельно: ${clean}/${total}. `;
             if(!s.retry)records['junior:matches']=(records['junior:matches']||0)+1;
-            if(clean<12){
+            if(clean<required){
               s.review=[...new Set([...s.wrong,...s.draw])].slice(0,5);
-              s.note+='Нужно 12. Разбери трудные задания и сыграй реванш.';
+              s.note+=`Нужно ${required}. Разбери трудные задания и сыграй реванш.`;
             }else if(s.unit+1<themes.length){
               s.note+='Тема пройдена! Следующая цель — подготовка к новому матчу.';
               s.step=0;s.unit++;delete s.retry;
