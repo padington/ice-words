@@ -128,7 +128,12 @@ const rinkMove=(ms,fn)=>move(visuals.motionMs(ms),fn);
 function draw(restoring=false,power=0,outcome={}){
   $('layer').replaceChildren();
   if(attack){
-    animationMs=Attack.animate(attack,step,flight,restoring,player,puck,power);
+    animationMs=Attack.animate(attack,step,flight,restoring,player,puck,power,outcome.blocked);
+    if(cup){
+      const progress=current+Number(!restoring);
+      $('progress').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<progress?'hit':i===progress?'current':''}"></i>`).join('');
+      return;
+    }
     const event=attack.turns[step];
     $('count').textContent='Пасы: '+Math.min(step,attack.n);
     $('status').textContent=!event?'Бросок!':event.shot?(step>attack.n?'Добивание!':'Бросок по воротам'):event.label;
@@ -446,7 +451,7 @@ function launchPuck(power,outcome){
   $('disk').style.transitionDuration=attack?'0ms':visuals.motionMs(flight)+'ms';
   if(attack)for(const actor of Object.values(actors))actor.style.transitionDuration='0ms';
   $('figures').style.setProperty('--skate',visuals.motionMs(Math.min(390,flight))+'ms');
-  visuals.action({mode,step,total,power,actors,order,flight});
+  if(!attack?.turns[step-1].carry)visuals.action({mode,step,total,power,actors,order,flight});
   draw(false,power,outcome);
 }
 function playAction(complete,power){
@@ -560,4 +565,33 @@ $('size').onclick=()=>{
 };
 visuals.init();
 visuals.setRate();
-start();
+// Workshop playback runs directly on the rink: no deal, lesson, club write or prize.
+function playScene(id){
+  resetArena(0,true);
+  visuals.setRate(1);
+  document.querySelector('main').classList.add('sceneDemo');
+  $('sceneControls').hidden=false;
+  $('sceneReplay').onclick=()=>playScene(id);
+  $('banner').textContent='';
+  $('print').style.visibility='hidden';
+  attack=Attack.generate(id);
+  rivalKit=Collection.opponent(0,0);
+  total=attack.turns.length;
+  passes.carriers[total]=attack.carriers;
+  Attack.rink(attack.k>=7);
+  $('title').textContent=attack.title;
+  draw(true);
+  function nextTurn(){
+    step++;
+    launchPuck(.85);
+    if(attack.k>=7&&step===1)$('status').textContent='За воротами!';
+    rinkMove(animationMs+60,()=>{
+      if(step<total){nextTurn();return}
+      $('banner').textContent='ГОЛ!';
+      visuals.goal();
+    });
+  }
+  move(550,nextTurn);
+}
+const sceneLink=!course&&/^#attack-demo=([0-8])$/.exec(location.hash);
+if(sceneLink)playScene(Number(sceneLink[1]));else start();

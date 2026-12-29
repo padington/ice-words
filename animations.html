@@ -12,6 +12,12 @@ main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,32px)}header{flex-wrap:
 #tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(148px,43%),1fr));gap:10px}#tiles button{display:flex;flex-direction:column;align-items:center;justify-content:start;gap:5px;padding:9px;min-width:0;overflow-wrap:anywhere}#tiles button:hover{border-color:#99f4de}#tiles small,#countAssets{color:#adcee6;font-weight:500}
 .thumb,#large{display:grid;place-items:center;width:100%;height:98px;color:#99f4de;font-size:48px;background:linear-gradient(145deg,#234965,#0c2037);border-radius:9px;overflow:hidden}
 #large{font-size:94px;height:min(40vh,310px);margin:14px auto}#large img,#large svg,#large video,.thumb svg,.thumb img{width:100%;height:100%;object-fit:contain;min-height:0}#large audio{max-width:95%}#detail{width:min(94vw,460px);padding:17px;border:1px solid #5881a2;border-radius:18px;color:white;background:#102740;text-align:center}#detail::backdrop{background:#020d20bd}#detail h2{font-size:20px;color:white;margin:8px 44px 16px;overflow-wrap:anywhere}#detail form{float:right}#tryAsset{background:#99f4de;color:#102740;margin-top:10px}
+#attacks{margin-bottom:12px;background:#102740;border:1px solid #355977;border-radius:12px;padding:0 12px;scroll-margin-top:8px}
+#attacks summary{cursor:pointer;padding:12px 0;color:#99f4de;font-weight:700;min-height:44px}
+#attackLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;padding-bottom:12px}
+#attackLinks a{display:flex;align-items:center;gap:8px;min-height:44px;border:1px solid #42627e;border-radius:10px;padding:9px;background:#183651;color:#eef8ff;font:600 15px system-ui}
+#attackLinks a::before{content:'▶';color:#99f4de;font-size:12px}
+#attackLinks a:hover,#attackLinks a:focus-visible{border-color:#99f4de}
 </style>
 <main><header><strong>❄ СЕВЕР　/　МАСТЕРСКАЯ</strong><a href="index.html">На лёд ↗</a></header>
 <div class="views"><button id="motions" aria-pressed="true">Движения</button><button id="library" aria-pressed="false">Все ассеты</button><a href="skating.html" style="margin-left:auto;font-weight:700">Катание ↗</a></div>
@@ -21,6 +27,8 @@ main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,32px)}header{flex-wrap:
 <dialog id="detail" aria-labelledby="assetName"><form method="dialog"><button aria-label="Закрыть">×</button></form><h2 id="assetName"></h2><div id="large"></div><p id="assetGroup"></p><button id="tryAsset">На лёд →</button></dialog>
 </div>
 <div id="motionView">
+<details id="attacks" hidden><summary>Атаки · показ на арене</summary>
+<div id="attackLinks"></div></details>
 <div class="controls"><label>Форма <select id="skin"><option value="base">Игровая</option><option value="classic">Вратарь · прежняя форма</option><option value="alt">Пробная · Полярная ночь</option></select></label>
 <label>Клюшка <select id="sticks"></select></label>
 <label>Шайба <select id="pucks"></select></label>
@@ -35,4 +43,4 @@ main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,32px)}header{flex-wrap:
 <p id="info"></p></div><div id="catalog"></div>
 </div><p>Это тренировочный просмотр. Очки и прогресс не меняются.</p></main>
 <!-- asset-index -->
-<script src="topics.js?v=1"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=4"></script><script src="passes.js?v=26"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="visuals.js?v=28"></script><script src="rewards.js?v=26"></script><script src="animations.js?v=26"></script><script src="collection.js?v=9"></script><script src="asset-gallery.js?v=3"></script></html>
+<script src="topics.js?v=1"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=4"></script><script src="passes.js?v=26"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="visuals.js?v=28"></script><script src="rewards.js?v=26"></script><script src="attack.js?v=2"></script><script src="animations.js?v=27"></script><script src="collection.js?v=9"></script><script src="asset-gallery.js?v=3"></script></html>

@@ -17,11 +17,26 @@ function validCup(state, poolSize) {
     faults.every(i => Number.isInteger(i) && i >= 0 && i <= done && i < 5);
 }
 
-if (typeof module !== 'undefined') module.exports = {cupScore, validCup};
+// Three prompts, irrespective of how many individual passes the play contains.
+// A short play splits the receiver's skate into reception and carry.
+function cupPhases(play){
+  if(play.turns.length===2){
+    const [pass,shot]=play.turns;
+    const from=shot.from, start=pass.b, stop=shot.a-.02;
+    play.turns.splice(1,0,{from,to:from,carry:true,a:start,b:stop,p:play.puck(start),q:play.puck(stop)});
+    play.holds.splice(1,1,start,stop);
+    play.carriers.splice(1,0,from);
+    play.rush=play.holds.map(t=>play.paths.map(path=>path(t)));
+  }
+  const last=play.turns.length-1;
+  return [0,Math.ceil(last/2),last,last+1];
+}
+
+if (typeof module !== 'undefined') module.exports = {cupScore, validCup, cupPhases};
 else if(!window.courseRun) (() => {
   const key = 'iceWords.cup.friendly.v1';
   const pool = [...topics[2].items, ...topics[3].items].filter(card => !card[1].includes(' '));
-  const labels = ['Пас № 1','Пас № 2','Бросок','Сейв № 1','Сейв № 2'];
+  const labels = ['Начало атаки','Розыгрыш','Бросок','Сейв № 1','Сейв № 2'];
   const help = $('help'), helpText = help.textContent, helpLabel = help.getAttribute('aria-label');
   const enter = document.createElement('button');
   enter.id = 'cupEnter';
@@ -38,10 +53,10 @@ else if(!window.courseRun) (() => {
     start(club.mode);
   };
 
-  let ids;
+  let ids, ticket, phases;
   function save(done) {
     try {
-      localStorage.setItem(key, JSON.stringify({ids, done, faults:[...misses]}));
+      localStorage.setItem(key, JSON.stringify({ids, done, ticket, faults:[...misses]}));
       $('cupSave').textContent = '';
     } catch { $('cupSave').textContent = 'Матч не сохранён'; }
   }
@@ -67,6 +82,9 @@ else if(!window.courseRun) (() => {
     $('banner').textContent = '';
     $('title').textContent = 'Товарищеский матч';
     ids = saved.ids;
+    const t=saved.ticket;
+    ticket=t?.version===2 && t.force===-1 && Number.isInteger(t.seed) &&
+      [t.last,t.previous,t.finisher].every(Number.isInteger) ? t : null;
     queue = ids.map(i => pool[i]);
     misses = new Set(saved.faults);
     current = saved.done;
@@ -80,9 +98,19 @@ else if(!window.courseRun) (() => {
     actors = {};
     $('figures').replaceChildren();
     mode = index < 3 ? 0 : 5;
-    step = mode === 0 ? index : index - 3;
-    total = mode === 0 ? 3 : 2;
-    rush = mode === 0 ? makeRush(2,3) : null;
+    attack=mode===0 ? Attack.generate(-1,ticket) : null;
+    Attack.rink(attack?.k>=7);
+    if(attack){
+      ticket=attack.ticket;
+      phases=cupPhases(attack);
+      total=attack.turns.length;
+      step=phases[index];
+      passes.carriers[total]=attack.carriers;
+    }else{
+      total=2;step=index-3;
+      passes.carriers={...oldOrders};
+    }
+    rush=null;
     order = [0,2];
     $('disk').style.transition = 'none';
     draw(true);
@@ -90,14 +118,14 @@ else if(!window.courseRun) (() => {
     $('disk').style.transition = '';
   }
   function prompt() {
-    const attack = current < 3;
-    $('status').textContent = labels[current];
+    $('title').textContent=attack?.title||'Товарищеский матч';
+    $('status').textContent=attack?.turns[step].carry?'Ведение':current===2&&attack.k===6?'Добивание':labels[current];
     $('count').textContent = '1 период · без наград';
     $('railLabel').textContent = attack ? 'Атака' : 'Защита';
     $('feedback').textContent = misses.has(current) ? 'Не считается чистым. Закончи слово!' :
       attack ? `Чистых ответов: ${cupScore(current, misses).clean} из 3. Для гола нужно 2.` :
       'Без ошибок и подсказок — сейв!';
-    $('explain').textContent = 'Два паса и бросок: для гола нужны два ответа без ошибок и подсказок. Затем два сейва: ошибка или подсказка — гол волков. Закончи каждое слово. Время не ограничено.';
+    $('explain').textContent = 'Три задания в атаке: для гола нужны два ответа без ошибок и подсказок. Затем два сейва: ошибка или подсказка — гол волков. Закончи каждое слово. Время не ограничено.';
   }
   function completeTask() {
     const done = current + 1;
@@ -105,14 +133,25 @@ else if(!window.courseRun) (() => {
     const blocked = done === 3 && !cupScore(done, misses).home;
     const conceded = mode === 5 && misses.has(current);
     // The trail reflects accuracy, never typing speed.
-    launchPuck(misses.has(current) ? .5 : .94, {blocked, conceded});
+    const power=misses.has(current) ? .5 : .94;
+    function playTurn(){
+      launchPuck(power,{blocked,conceded});
+      if(attack && step<phases[done]){
+        rinkMove(animationMs+45,()=>{step++;playTurn()});
+        return;
+      }
+      afterTurn(done,blocked,conceded);
+    }
+    playTurn();
+  }
+  function afterTurn(done,blocked,conceded){
     $('feedback').textContent = misses.has(current) ? 'Слово собрано!' : 'Чистый ответ!';
-    const impact = flight + (mode === 5 ? 95 : 155);
+    const impact = attack ? animationMs : flight + (mode === 5 ? 95 : 155);
     rinkMove(impact, () => {
       if (done === 3 && !blocked) visuals.goal();
       if (mode === 5 && !conceded) visuals.save();
       scoreboard(done);
-      $('banner').textContent = done < 3 ? 'ПАС!' : done === 3 ? (blocked ? 'ОТБИТО!' : 'ГОЛ!') :
+      $('banner').textContent = done < 3 ? (attack.turns[step-1].carry?'ПРОРЫВ!':attack.turns[step-1].shot?'ОТСКОК!':'ПАС!') : done === 3 ? (blocked ? 'ОТБИТО!' : 'ГОЛ!') :
         conceded ? 'ГОЛ ВОЛКОВ!' : 'СЕЙВ!';
     });
     const wait = done < 3 ? 290 : done === 3 ? 1450 : flight + 320;

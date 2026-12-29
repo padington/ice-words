@@ -2,6 +2,24 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
+  if(window.Attack?.plays?.length){
+    const attacks=$('attacks');
+    Attack.plays.forEach(([name],index)=>{
+      const link=document.createElement('a');
+      link.href='index.html#attack-demo='+index;
+      link.textContent=name;
+      $('attackLinks').append(link);
+    });
+    attacks.hidden=false;
+    const revealAttacks=()=>{
+      if(location.hash!=='#attacks')return;
+      if($('motionView').hidden)$('motions').click();
+      attacks.open=true;
+      attacks.scrollIntoView();
+    };
+    window.addEventListener('hashchange',revealAttacks);
+    revealAttacks();
+  }
   const groups={
     'Полевой игрок':[
       ['touches','Толчок шайбы','Четыре шага на одной дистанции. Сравни работу крюка и свободный ход шайбы.'],

@@ -60,3 +60,38 @@ test('a seven-pass draw following a positional attack still has a valid alternat
   assert.ok(a.carriers.every(id=>typeof a.paths[id]==='function'));
   assert.deepEqual(g.Attack.generate(-1,a.ticket).turns,a.turns);
 });
+
+test('new draws raise the wraparound threshold without rerolling older saves',()=>{
+  const old={seed:9,last:-1,previous:0,finisher:0,force:-1};
+  assert.equal(g.Attack.generate(-1,old).k,6);
+  assert.equal(g.Attack.generate(-1,{...old,version:2}).k,8);
+  assert.equal(g.Attack.generate().ticket.version,2);
+  // Sequential integer seeds correlate with each other; the browser uses independent draws.
+  let seed=123456, last=-1,previous=0,behind=0;
+  for(let i=0;i<100000;i++){
+    seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;
+    const play=g.Attack.drawPlay({...old,seed:seed>>>0,version:2,last,previous});
+    previous=play.n;
+    if(play.k>=7){assert.ok(last<7);behind++}
+    last=play.k;
+  }
+  console.log(`Behind the net: ${behind}/100000`);
+  assert.ok(behind>=15000&&behind<=20000,`${behind} / 100000`);
+});
+
+test('cup maps every attack to three restored prompts with a final shot',()=>{
+  const {cupPhases}=require('../cup.js');
+  for(let i=0;i<54;i++){
+    const play=draw(i%9,i*54321);
+    const phases=cupPhases(play);
+    assert.equal(phases.length,4);
+    assert.equal(phases[0],0);
+    assert.ok(phases.slice(1).every((v,j)=>v>phases[j]));
+    assert.equal(phases[3],play.turns.length);
+    assert.ok(play.turns[phases[2]].shot);
+    const restored=g.Attack.generate(-1,play.ticket);
+    assert.deepEqual(cupPhases(restored),phases);
+    assert.deepEqual(restored.rush,play.rush);
+    assert.deepEqual(restored.carriers,play.carriers);
+  }
+});

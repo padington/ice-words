@@ -304,3 +304,9 @@ footer a {margin-left:auto}
   #rail[data-kind="0"] + #challenge #question {font-size:20px;margin-bottom:6px}
   #answer .flaps {--pitch:clamp(21px,calc(99cqw / var(--slots)),42px)}
 }
+
+main.sceneDemo :is(header,nav,article,footer){display:none}
+main.sceneDemo .grid{display:block}
+main.sceneDemo #ice{max-height:68dvh}
+#sceneControls:not([hidden]){display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+#sceneControls a{color:var(--mint);font-weight:700;padding:10px 0}

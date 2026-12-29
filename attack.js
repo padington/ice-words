@@ -1,24 +1,30 @@
-// Each saved attack retains the draw and seed. The workshop still uses legacy passes.js.
+// Keep the draw version in the ticket: replaying a pre-v2 seed must not change its lesson.
 window.Attack=(()=>{
 'use strict';
 const clamp=t=>Math.max(0,Math.min(1,t)),mix=(a,b,t)=>a+(b-a)*t,lerp=(p,q,t)=>p.map((v,j)=>mix(v,q[j],t)),smooth=t=>t*t*(3-2*t);
 const plays=[['Контратака',1,2],['Треугольник',2,4],['Смена фланга',2,5],['От синей линии',3,6],['Позиционная атака',4,7],['На пустой угол',1,3],['Добивание',2,5]];
 plays.push(['Объезд ворот',1,1],['Пас из-за ворот',2,2]);
 let last=-1,previous=0,finisher=0,frame;
-function generate(force=-1,saved=null){
- const ticket=saved||{seed:Math.floor(Math.random()*4294967296),last,previous,finisher,force};
+function drawPlay(ticket){
+ const {last,previous,force}=ticket;
  let seed=ticket.seed;
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const rand=(a,b)=>a+random()*(b-a),pick=a=>a[Math.floor(random()*a.length)];
- ({last,previous,finisher,force}=ticket);
  const draw=rand(0,100);let n=[10,30,55,75,87,95,100].findIndex(v=>draw<v)+1;
  if(previous>=6&&n>=6)n=pick([2,3,4]);
  // Only the positional play supports seven passes. Avoid an empty draw after it.
  if(n===7&&last===4)n=5;
  const options=plays.slice(0,7).map((p,i)=>i).filter(i=>plays[i][1]<=n&&plays[i][2]>=n);
- const k=force>=0?force:last<7&&random()<.06?pick([7,8]):pick(options.filter(i=>i!==last));
+ // No consecutive wraparounds: p/(1+p) = 1/6 of all random draws.
+ const chance=ticket.version===2 ? .20 : .06;
+ const k=force>=0?force:last<7&&random()<chance?pick([7,8]):pick(options.filter(i=>i!==last));
  if(force>=0||k>=7)n=Math.floor(rand(plays[k][1],plays[k][2]+1));
- last=k;previous=n;
+ return {k,n,rand,pick,random};
+}
+function generate(force=-1,saved=null){
+ const ticket=saved||{version:2,seed:Math.floor(Math.random()*4294967296),last,previous,finisher,force};
+ const {k,n,rand,pick,random}=drawPlay(ticket);
+ last=k;previous=n;finisher=ticket.finisher;
  const count=[2,3,pick([3,4]),4,4,pick([2,3]),3,2,3][k],reds=k>=7?2:k===0?1:Math.min(count,pick([2,2,3,4]));
  const side=pick([-1,1]),flip=y=>side===1?y:320-y;
  // Positions are roles, not jersey numbers: high wing, low wing, point, slot.
@@ -113,7 +119,7 @@ function challenge(g,step){
  const cost=([a,b])=>g.k>=7&&step===1?-b:Math.hypot(a-x-54,b-y);
  return options.sort((a,b)=>cost(a.p)-cost(b.p))[0];
 }
-function animate(g,step,flight,restoring,player,puck,power){
+function animate(g,step,flight,restoring,player,puck,power,blocked=false){
  cancelAnimationFrame(frame);
  const final=step===g.turns.length;
  const stop=final?g.end:g.holds[step];
@@ -123,12 +129,26 @@ function animate(g,step,flight,restoring,player,puck,power){
    const watch=g.puck(Math.max(0,Math.min(t-.22,g.duration)));
    const dive=smooth(clamp((t-g.duration)/.45));
    player('goalie',705-17*clamp(t/g.duration)+9*dive,155+(watch[1]-155)*.34+(g.goal[1]>135?12:-12)*dive,'keeper');
+   // A missed cup shot ends at the keeper, not in the back of the net.
+   const shot=g.turns.at(-1);
+   if(blocked&&final&&t>=shot.a)override=lerp(shot.p,[693,155],clamp((t-shot.a)/(shot.b-shot.a)));
    puck(...(override||g.puck(t)));
  };
  if(!step||restoring){sample(stop);return 0}
  const event=g.turns[step-1],release=final?155:95;
  const factor=visuals.motionMs(1);
  const after=(stop-event.b)*1000/factor,ms=release+flight+after;
+ // Keep the whole skate around the net visible, not compressed into a pass.
+ if(event.carry){
+   const elapsed=(stop-event.a)*1000,started=performance.now();
+   function skate(now){
+     const t=Math.min(stop,event.a+Math.max(0,now-started)/1000);
+     sample(t);
+     if(t<stop)frame=requestAnimationFrame(skate);
+   }
+   frame=requestAnimationFrame(skate);
+   return Math.ceil(elapsed/factor);
+ }
  const disk=new DOMMatrix(getComputedStyle(document.getElementById('disk')).transform);
  const start=performance.now();let released=false;
  function tick(now){
@@ -136,7 +156,7 @@ function animate(g,step,flight,restoring,player,puck,power){
    const t=dt<release?mix(g.holds[step-1],event.a,dt/release):dt<release+flight?
      mix(event.a,event.b,(dt-release)/flight):Math.min(stop,event.b+(dt-release-flight)*factor/1000);
    if(dt>=release&&!released){
-     visuals.wake(...event.q,flight,power);
+     visuals.wake(...(blocked&&final?[693,155]:event.q),flight,power);
      released=true;
    }
    sample(t,dt<release?lerp(visuals.unproject(disk.m41,disk.m42),event.p,dt/release):null);
@@ -145,5 +165,5 @@ function animate(g,step,flight,restoring,player,puck,power){
  frame=requestAnimationFrame(tick);
  return Math.ceil(ms);
 }
-return {generate,rink,animate,challenge};
+return {plays,drawPlay,generate,rink,animate,challenge};
 })();
