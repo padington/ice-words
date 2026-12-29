@@ -116,3 +116,30 @@ test('assembly distinguishes sentences, questions and phrases across the decks a
   assert.equal(cards.filter(c=>goal(c)==='sentence').length,21);
   assert.equal(cards.filter(c=>goal(c)==='phrase').length,22);
 });
+test('one delayed vocabulary review, not in a demo, short attack, same theme or unfinished second hand',()=>{
+  const g=game(),a=g.Activities,cat=g.topics[6].items[0];
+  let list=a.updateReview(undefined,cat,true,0);
+  list=a.updateReview(list,cat,true,0);
+  assert.equal(list.length,1);
+  const deal=(count,size=5,matches={})=>a.dealSeries(size,null,{count,list,matches});
+  const reviews=hand=>hand.filter(c=>c[3]?.revisit);
+  g.topic=7;
+  assert.equal(reviews(deal(1)).length,0);
+  for(const size of [2,3,4,5,6,7,8]){
+    const hand=deal(2,size),expected=size>=4?1:0;
+    assert.equal(hand.length,size);
+    assert.equal(reviews(hand).length,expected);
+    assert.deepEqual(Array.from(hand.filter(c=>!c[3]?.revisit),c=>c[1]),
+      Array.from(g.topics[7].items.slice(0,size-expected),c=>c[1]));
+  }
+  g.topic=6;assert.equal(reviews(deal(2)).length,0);
+  g.topic=8;g.demo=true;assert.equal(reviews(deal(2)).length,0);
+  g.demo=false;const queue=deal(2);
+  assert.equal(queue.length,5);assert.equal(reviews(queue).length,1);
+  assert.equal(queue[1][1],'cat');assert.equal(new Set(queue[1][3].options).size,3);
+  assert.equal(reviews(deal(2,5,{other:{queue}})).length,0);
+  list=a.updateReview(list,queue[1],true,2);
+  assert.equal(reviews(deal(3)).length,0);
+  assert.equal(reviews(deal(4)).length,1);
+  assert.equal(a.updateReview(list,queue[1],false,4),undefined);
+});

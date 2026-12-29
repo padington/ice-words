@@ -86,6 +86,9 @@ function saveMatch(next=false){
   if(demo)return;
   const key=recordKey();
   club.mode=mode;club.topic=topic;
+  if(next&&!course&&club.matches[key]){
+    club.wordReview=Activities.updateReview(club.wordReview,queue[current],misses.has(current),playedGames());
+  }
   if(next&&current+1===queue.length){
     if(!club.matches[key])return;
     const earned=scoring.summary().total;
@@ -362,7 +365,9 @@ function start(m=mode,preview=false,fresh=false){
   const size=m===4?(saved?.queue.length??(2+Math.floor(Math.random()*3))):(attack?.turns.length??oldSize);
   if(attack)passes.carriers[size]=attack.carriers;
   rush=attack?.rush??(m<4?makeRush(modes[m][2],size):null);
-  queue=saved?.queue||(course?course.deal(topics[topic],shuffle):Activities.dealSeries(size,attack));
+  queue=saved?.queue||(course?course.deal(topics[topic],shuffle):Activities.dealSeries(size,attack,{
+    list:club.wordReview,count:playedGames(),matches:club.matches
+  }));
   if(saved){
     if(!course&&topic===0)queue=queue.map(Activities.restorePronoun);
     current=saved.current;step=saved.step;misses=new Set(saved.misses);

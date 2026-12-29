@@ -50,8 +50,42 @@ window.Activities=(()=>{
     const wrong=shuffle([...new Set(pool)].filter(a=>a!==answer&&!a.includes(' '))).slice(0,2);
     return wrong.length?[prompt,answer,hint,{kind:1,options:shuffle([answer,...wrong])}]:card;
   }
-  function dealSeries(size,attack=null){
-    if(topic!==topics.length-1)return deal(size).map(topicCard);
+  // Public practice only. The pack for a local course has its own learning history.
+  const vocabulary=new Map();
+  topics.forEach(({items},index)=>{
+    if(!wordTheme(index))return;
+    for(const card of items)if(/^[a-z]+$/.test(card[1]))vocabulary.set(card[1],{index,card});
+  });
+  function wordTheme(index){return index>=1&&index<topics.length-1&&index!==4&&index!==5}
+  function updateReview(list,card,assisted,count){
+    const [prompt,word]=card;
+    const entry=vocabulary.get(word);
+    if(!entry||entry.card[0]!==prompt)return list;
+    const pending=Array.isArray(list)?list.filter(item=>item?.word!==word&&vocabulary.has(item?.word)):[];
+    // Wait for the current series and a full intervening one, not a wall-clock timer.
+    if(assisted)pending.push({word,due:count+2});
+    return pending.length?pending:undefined;
+  }
+  function reviewCard(list,count,matches){
+    if(!Array.isArray(list)||!list.length)return null;
+    const reserved=new Set(Object.values(matches).flatMap(m=>(m.queue||[]).slice(m.current||0).filter(c=>c[3]?.revisit).map(c=>c[1])));
+    for(const item of list){
+      const entry=vocabulary.get(item?.word);
+      if(!entry||entry.index===topic||!(item.due<=count)||reserved.has(item.word))continue;
+      const [prompt,answer,hint]=entry.card;
+      const choices=topics[entry.index].items.map(c=>c[1]).filter(w=>w!==answer&&vocabulary.has(w));
+      const options=shuffle([answer,...shuffle(choices).slice(0,2)]);
+      return [prompt,answer,hint,{kind:1,revisit:true,options}];
+    }
+    return null;
+  }
+  function dealSeries(size,attack=null,review=null){
+    if(topic!==topics.length-1){
+      const revisit=!demo&&size>=4&&wordTheme(topic)&&review?reviewCard(review.list,review.count,review.matches):null;
+      const hand=deal(size-Number(!!revisit));
+      if(revisit)hand.splice(1,0,revisit);
+      return hand.map((card,i)=>card===revisit?card:topicCard(card,i));
+    }
     const sequence=decks.lessonTurn||0;
     if(!demo)decks.lessonTurn=sequence+1;
     const lesson=sequence%rounds.length;
@@ -154,7 +188,7 @@ window.Activities=(()=>{
     const label=kind===4?({phrase:'Собери словосочетание',question:'Собери вопрос',sentence:formats[4]})[orderGoal(card)]
       :m?.pronoun||card[0].includes('___')?(kind?'Выбери пропущенное слово':'Впиши пропущенное слово')
       :!m?(card[1].includes(' ')?'Напечатай фразу по-английски':'Напечатай слово по-английски'):formats[kind];
-    $('action').textContent=(demo?'Показ · ':'')+label;
+    $('action').textContent=m?.revisit?'Вспомни слово':(demo?'Показ · ':'')+label;
     if(!m)return;
     const source=rounds[m.lesson]?.[kind];
     $('print').style.visibility='hidden';
@@ -326,5 +360,5 @@ function dragTile(b,word){
     if(e.type==='pointerup'&&inside(e))check(word,b);
   };
 }
-  return {orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
+  return {updateReview,orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
 })();

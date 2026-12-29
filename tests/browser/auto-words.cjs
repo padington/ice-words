@@ -17,7 +17,9 @@ async function check(browser,width,height){
   await page.selectOption('#topic','11');
   await page.locator('#modes button').nth(1).tap();
   async function finish(){
-    for(let i=0;i<5;i++){
+    const size=await page.evaluate(()=>queue.length);
+    assert.ok(size>=2&&size<=4);
+    for(let i=0;i<size;i++){
       await page.waitForFunction(i=>!busy&&current===i,i);
       await page.evaluate(()=>{
         const target=queue[current][1];
