@@ -325,6 +325,61 @@ window.Collection=(()=>{
     return {...shirt,label:'Тренировочная форма',priceBand,price:prices[priceBand]};
   });
   const items={};
+  // One club mascot. Cards and the dressed character use the same five accessory layers.
+  const mascot=(()=>{
+    const p=(d,f='none',w=2,s='#251a24')=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`,e=(x,y,a,b,c,w=0)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${c}" stroke="#291c26" stroke-width="${w}"/>`,t=(x,y,z,v,c='white')=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="1000" text-anchor="middle" fill="${c}" font-family="Arial,sans-serif">${v}</text>`,pair=fn=>[-1,1].map(k=>`<g transform="scale(${k} 1)">${fn(k)}</g>`).join(''),R='#ed253e',N='#132a4d',W='#fff9e7',G='#ffc645';
+    const gear=[p('M-41 3Q-39 -30 -5 -35Q27 -38 41 3Z',R,3)
+          +pair(()=>p('M12 -30Q24 -23 24 -6M3 -32V-5','none',2,'#ac142c'))
+          +p('M-44 -9Q0 -17 44 -9L45 5Q0 -1 -45 5Z',N,2)
+          +p('M-41 -6L-17 -8M41 -6L17 -8','none',3,W)+Array.from({length:11},(_,n)=>p('M'+(n*5-25)+' -21l2 3l2 -3','none',1,'#ff957f')).join('')+t(0,-2,10,'ЛОКО')+e(-2,-38,11,10,W,2),
+    p('M15 3L29 0L45 45L25 52Z',R,3)
+          +p('M26 44L43 38M23 36L40 30','none',4,W)
+          +p('M29 50L30 55M36 48L37 53M42 46L44 51','none',3,N)
+          +p('M-40 -8Q0 5 40 -8L38 8Q0 21 -38 8Z',N,3)
+          +pair(()=>p('M18 -1L17 10M25 -2L24 9','none',4,W))+t(0,10,11,'ЛОКО'),
+    p('M-24 0L-15 0L0 24L15 0H24L4 34H-4Z','#3183ec',2)+e(0,37,14,14,'#b86b22',2)+e(0,35,13,13,G)+e(0,35,10,10,'#ed9225')
+          +p('M0 26L3 32L9 32L5 37L6 43L0 40L-6 43L-5 37L-9 32H-3Z',W,0),
+    p('M0 7V-85','none',5,N)
+          +p('M0 7V-85','none',2,'#ead3a7')+e(0,-86,4,4,G,1)
+          +p('M0 -82Q17 -89 33 -82T65 -82L61 -65L65 -47Q50 -40 32 -47T0 -47Z',R,2)
+          +p('M2 -54Q15 -60 34 -54T62 -54','none',4,W)+t(31,-61,15,'ЛОКО'),
+    p('M-14 0L-17 -21L-22 -33Q-20 -40 -14 -36L-9 -30L-10 -59Q-7 -68 0 -60L2 -34Q7 -40 12 -34Q18 -36 20 -29L18 -9L13 0Z',R,3)
+          +p('M-12 -5H13','none',4,W)+t(3,-12,20,'1')];
+    const at=(x,y,v,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})">${v}</g>`;
+    function render(worn,id){const on=new Set(worn.map(index=>index-1)),F=`url(#f${id})`,J=`url(#j${id})`,ears=40,eye=7,hy=87,sy=1;const acc=(n,x,y,s)=>on.has(n)?at(x,y,gear[n],s):'';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-119 0 238 270" stroke-linejoin="round" stroke-linecap="round"><defs><radialGradient id="f${id}" cx=".43" cy=".25" r=".75"><stop stop-color="${'#e5ab6b'}"/><stop offset=".7" stop-color="${'#b86a37'}"/><stop offset="1" stop-color="#6a341f"/></radialGradient><linearGradient id="j${id}" x2=".2" y2="1"><stop stop-color="#ff6661"/><stop offset=".47" stop-color="#ee213a"/><stop offset="1" stop-color="#95122d"/></linearGradient></defs>`+e(0,252,78,10,'#06111d88')+acc(3,64,171,.75)
+          +pair(k=>p('M4 197H47L54 236H9Z',F,3)
+          +p('M5 206H46L48 218H6Z',N,2)
+          +p('M8 219H47','none',4,W)
+          +p('M9 243Q12 222 35 225Q63 224 64 245Q60 255 11 250Z',F,3)
+          +p('M42 238L43 245M53 238L55 244','none',2,'#6e3923')
+          +p('M32 125Q66 122 77 163L49 180L32 148Z',J,3)
+          +p('M49 166L72 154','none',10,N)
+          +p('M49 161L69 151','none',4,W)+e(64,176,16,17,F,3)
+          +p('M60 182L62 189M69 180L71 187','none',2,'#6a331e'))+acc(4,-64,181,.87)
+          +p('M-36 122Q0 108 36 122Q56 159 51 210Q0 224 -51 210Q-56 159 -36 122Z',J,3)
+          +pair(()=>p('M33 139L38 162L36 180L42 199L32 192L33 160Z','#a50f2f',0))
+          +p('M-44 196Q0 207 44 196','none',13,N)
+          +p('M-44 189Q0 201 44 189M-44 203Q0 215 44 203','none',4,W)
+          +p('M-24 124L0 147L24 124',N,4,W)+(on.has(2)?'':t(0,180,20,'ЛОКО'))
+          +pair(()=>p('M37 155l3 16m-8 10l-4 6M12 185l21 -2','none',1.2,'#ff8782'))+acc(2,0,133,.88)+acc(1,0,132,1)+at(0,hy,pair(()=>e(ears,-29,18,19,F,3)+e(ears,-29,11,11,'#5e3028')+e(ears,-27,8,7,'#a35642'))
+          +p('M-50 -2Q-48 -38 -14 -43L-18 -50L-1 -45L8 -52L13 -43Q46 -41 50 -2L58 9L51 9L55 21L45 20Q37 46 0 46Q-37 46 -45 20L-55 21L-51 9L-58 9Z',F,3)
+          +pair(()=>e(20,-3,eye+6,eye+7,'#80402266')+e(20,-3,eye+2,eye+3,W)+e(19,-2,eye,eye+1,'#271b22')+e(17,-5,eye*.39,eye*.39,'white')
+          +p('M13 -17Q21 -24 28 -18','none',4,'#472323')+e(34,11,7,3,'#ff906f99'))
+          +pair(()=>p('M31 -25l5 4m-2 1l5 4M40 3l3 4M36 16l2 3M29 29l4 -4','none',1.7,'#f6c280')
+          +p('M9 -31l4 3m-1 -8l5 4M23 -29l3 2','none',1.6,'#b5743c'))+e(0,20,29,23,'#ffcf91')+e(0,16,25,17,'#ffe1ae')
+          +p('M-16 21Q0 29 16 21Q13 36 0 36Q-13 36 -16 21Z','#421c29',2)+e(1,32,8,3,'#ff7885')
+          +p('M0 17V24','none',2)
+          +p('M-13 10Q-13 3 0 4Q13 3 13 10Q0 27 -13 10Z','#251d26',2)+e(-4,8,5,2,'#786369')
+          +pair(()=>e(17,16,1,1,'#8e5537')+e(21,13,1,1,'#8e5537'))+acc(0,0,-24,1.08),sy)+'</svg>'}
+    const boxes=['-50 -50 100 64','-50 -12 100 70','-36 -4 72 60','-12 -95 92 110','-36 -67 72 74'];
+    items.mascot=['Медведь','Шапка','Шарф','Медаль','Флаг','Лапа № 1'].map((name,i)=>({
+      name,label:'Талисман',price:[250,100,100,150,150,250][i],
+      art:i?'<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+boxes[i-1]+'" stroke-linejoin="round" stroke-linecap="round">'+gear[i-1]+'</svg>':render([],'card')
+    }));
+    return worn=>render(worn||[],'bear');
+  })();
+
   // Finishing layers in player coordinates; the shelf uses the very same surfaces.
   const padTrim=`<g fill="none" stroke-width=".7">
     <path stroke="#102440" opacity=".52" d="M-9 -19L4 -19M-9 -4L5 -4M4 -25L5 2"/>
@@ -574,5 +629,5 @@ window.Collection=(()=>{
   }
   // One uniform per match, including when a saved round is resumed.
   const opponent=(mode,completed)=>items.kits[(mode+completed)%items.kits.length];
-  return {items,practice,jerseys,opponent,terms:item=>item.price==null?item.label:`${item.price} ★`};
+  return {items,mascot,practice,jerseys,opponent,terms:item=>item.price==null?item.label:`${item.price} ★`};
 })();

@@ -89,3 +89,20 @@ test('club progress counts from each level floor and never offers level 21',()=>
     assert.equal(E.levelFor(count+left),level+1);
   }
 });
+test('The one Loko bear owns his accessories, separately from skaters',()=>{
+  const buy=(w,i)=>E.purchase(w,E.product('mascot',i).price,'mascot',i);
+  assert.equal(buy(E.empty(),1),null);
+  let w=E.empty();
+  for(let i=0;i<6;i++){
+    assert.equal(E.purchase(w,E.product('mascot',i).price-1,'mascot',i),null);
+    w=buy(w,i);assert.ok(w);assert.equal(buy(w,i),null);
+    w=E.wear(w,'mascot',i,'1');
+  }
+  assert.equal(w.spentStars,1000);
+  assert.deepEqual(Array.from(w.mascot),[0,1,3,4,5]);
+  assert.ok(!E.valid({...w,mascot:[0,2,3]}));
+  const off=E.wear(w,'mascot',0,'1');assert.ok(!off.mascot.includes(0));
+  const back=E.wear(off,'mascot',0,'1');assert.equal(back.spentStars,1000);
+  assert.ok(E.valid(JSON.parse(JSON.stringify(back))));
+  assert.equal(E.inventory(back).length,6);
+});

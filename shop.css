@@ -266,3 +266,13 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
   #shopShelf.homeArena #collection{--columns:2;--height:64px}
 }
 @media(prefers-reduced-motion:no-preference){#homeView button span{transition:transform .2s ease-out}#homeView [aria-pressed=true] span{transform:translateY(-4px)}}
+#profile #homeView [data-section=mascot]{left:65%;top:0;width:19%;height:48%;flex-direction:column;align-items:center}
+#homeView [data-section=mascot] img{height:74%;width:100%;object-fit:contain;filter:drop-shadow(1px 2px 2px #0b182a)}
+#homeView [data-section=mascot] span{margin-top:-5px}
+#shopShelf.homeArena:has([data-kind=mascot]) #homeView{width:min(100%,max(320px,61dvh))}
+#shopShelf.homeArena #collection[data-kind=mascot]{--columns:6;--height:clamp(87px,16dvh,164px);border-color:#784432}
+#collection[data-kind=mascot] .product{background:radial-gradient(ellipse at top,#ffe9ab8a,transparent 80%),repeating-linear-gradient(90deg,#572232 0,#aa1830 9%,#5f2334 18%)}
+#collection[data-kind=mascot] .product img{height:86%;bottom:6%}
+#roomStage.bearRoom #lockerPuck{display:none}
+#roomBench:has([data-bay=mascot]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){#shopShelf.homeArena #collection[data-kind=mascot]{--columns:3;--height:clamp(63px,9dvh,92px)}#homeView [data-section=mascot] span{font-size:11px}}
