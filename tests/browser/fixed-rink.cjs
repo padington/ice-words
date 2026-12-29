@@ -13,7 +13,7 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
    for(const [width,height] of [[768,1024],[1024,768],[375,667]]){
     await p.setViewportSize({width,height});
     await p.goto(new URL('animations.html#attacks',url).href);
-    await p.tap('.defRink');
+    await p.tap('[href="index.html#defense-demo"]');
     await p.waitForSelector('#homeGoal');
     const slider=p.locator('#sceneControls + input');
     assert.equal(await slider.inputValue(),'0');
@@ -39,6 +39,40 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
     assert.deepEqual(await geometry(),fixed);
     assert.equal(await p.evaluate(()=>localStorage.getItem(saveKey)),null);
     console.log(engine.name(),width,height,'fixed');
+    await p.goto(new URL('animations.html#attacks',url).href);
+    await p.tap('[href="index.html#cross-pass"]');
+    await p.waitForSelector('#comparePass');
+    const positions=async(t,actor,label)=>{
+      await slider.fill(String(t));
+      assert.deepEqual(await geometry(),fixed);
+      const state=await p.evaluate(i=>{
+        const player=$('figures').children[i];
+        const blade=player.querySelector('.iw-blade');
+        const tip=new DOMPoint(36,3).matrixTransform(blade.getCTM());
+        const disc=$('disk').getCTM();
+        return {x:disc.e,y:disc.f,gap:Math.hypot(tip.x-disc.e,tip.y-disc.f),label:$('status').textContent};
+      },actor);
+      assert.equal(state.label,label);
+      return state;
+    };
+    const start=await positions(2.5,2,'Пас на пятак');
+    assert.ok(start.gap<1);
+    const cut=await positions(3.1,1,'Перехват № 4!');
+    assert.ok(cut.gap<1);
+    const outlet=await positions(6,0,'Контратака →');
+    assert.ok(outlet.gap<1&&outlet.x>cut.x);
+    await p.tap('#comparePass');
+    assert.deepEqual(await positions(2.5,2,'Пас на пятак'),start);
+    const miss=await positions(3.1,1,'Пас на пятак');
+    assert.ok(miss.gap>15&&Math.hypot(cut.x-miss.x,cut.y-miss.y)<10);
+    const received=await positions(3.7,3,'Пас прошёл');
+    assert.ok(received.gap<1&&received.y>cut.y);
+    const shot=await positions(4.5,3,'Бросок!');
+    const save=await positions(5.1,4,'Сейв!');
+    assert.ok(save.x<shot.x);
+    await p.tap('#comparePass');
+    assert.deepEqual(await positions(3.1,1,'Перехват № 4!'),cut);
+    assert.equal(await p.evaluate(()=>localStorage.getItem(saveKey)),null);
    }
    await p.emulateMedia({reducedMotion:'no-preference'});
    for(let n=0;n<9;n++){

@@ -639,9 +639,9 @@ let arriving=!course&&!location.hash&&!new URLSearchParams(location.search).has(
   && !(performance.getEntriesByType('navigation')[0]?.type==='reload'&&history.state?.onIce);
 if(!arriving){
   document.querySelector('main').hidden=false;
-  if(!course&&location.hash==='#defense-demo'){
+  if(!course&&['#defense-demo','#cross-pass'].includes(location.hash)){
     resetArena(0,true);
-    window.showDefenseDemo();
+    window.showDefenseDemo(location.hash==='#cross-pass');
   }else if(sceneLink)playScene(Number(sceneLink[1]));
   else start();
 }
