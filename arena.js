@@ -214,7 +214,7 @@ function drawAttackSteps(){
 function draw(restoring=false,power=0,outcome={}){
   $('layer').replaceChildren();
   if(attack){
-    animationMs=Attack.animate(attack,step,flight,restoring,player,puck,power,outcome.blocked);
+    animationMs=Attack.animate(attack,step,flight,restoring,player,puck,power,outcome.blocked,passLayer);
     if(cup){
       const progress=current+Number(!restoring);
       $('progress').innerHTML=Array.from({length:queue.length},(_,i)=>`<i class="${i<progress?'hit':i===progress?'current':''}"></i>`).join('');
@@ -289,6 +289,27 @@ function deal(size){
 }
 // Only live passing rounds have an inactivity clock. A turnover never
 // consumes a word or changes the route of the next pass.
+// Score a whole escape once, not just its endpoint. Include both the
+// defender and the puck against the projected silhouettes ahead of them.
+function escapeLane(x,y,marker){
+  const occupied=rush[step].concat(attack.defense.filter((_,i)=>i!==marker).map(f=>f(attack.holds[step])));
+  const bodies=occupied.map(([a,b])=>visuals.project(a,b));
+  const limit=attack.k>=7?825:645,dy=y>160?-71:71;
+  let best,score=-Infinity;
+  for(const [dx,shift] of [[62,dy],[62,-dy],[114,0],[106,dy],[106,-dy]]){
+    const end=[Math.min(limit,x+dx),Math.max(80,Math.min(238,y+shift))];
+    let gap=1;
+    for(let i=1;i<=6;i++){
+      const t=i/6,px=x+66+(end[0]-x-66)*t,py=y+(end[1]-y)*t;
+      const [a,b]=visuals.project(px,py),[u,v]=visuals.project(...Attack.contact([px,py],-1));
+      for(const [cx,cy] of bodies){
+        gap=Math.min(gap,Math.hypot((cx-a)/42,(cy-b)/55),Math.hypot((cx-u)/32,(cy-22-v)/36));
+      }
+    }
+    if(gap>score){score=gap;best=end}
+  }
+  return best;
+}
 function guard(id,phase='guard'){
   if(!attack)return markForward(rush,step,id,player,phase);
   const {id:marker,p:home}=Attack.challenge(attack,step);
@@ -296,17 +317,19 @@ function guard(id,phase='guard'){
   const left=actors['blue-'+id]?.dataset.facing==='left';
   const side=left?-1:1;
   // After the turn, skate away along the lower boards, not through the net.
-  const escape=left?[x-110,Math.min(238,y+10)]:[Math.min(attack.k>=7?825:645,x+62),y>160?y-71:y+71];
-  const point=phase==='contact'?[x+54*side,y]:phase==='carry'?escape:home;
+  let point=home;
+  if(phase==='contact')point=[x+66*side,y];
+  if(phase==='carry')point=left?[x-110,Math.min(238,y+10)]:escapeLane(x,y,marker);
   const defender=player('red-'+marker,...point,'red',String(marker+5));
   if(left)RinkTurn.faceDefender(defender,phase==='contact'||phase==='carry');
-  return [point[0]-27*side,point[1]+3];
+  return Attack.contact(point,-side);
 }
 let pressureFrame, challenger, stolen=false, returnUntil=0, previousStatus='';
 const meter=$('pressure');
 function stopPressure(){
   cancelAnimationFrame(pressureFrame);
   meter.hidden=true;
+  $('disk').style.transitionTimingFunction='';
   if(!challenger)return;
   const {id,red}=challenger;
   red.classList.remove('warning','charging');
@@ -350,6 +373,7 @@ function watchPossession(){
     red.querySelector('.alert')?.remove();
     red.style.transitionDuration=$('disk').style.transitionDuration=visuals.motionMs(520)+'ms';
     if(attack?.wrap)RinkTurn.release();
+    if(attack)$('disk').style.transitionTimingFunction='cubic-bezier(.33,0,.57,1)';
     puck(...guard(id,'carry'));
     visuals.glide(red,520);
     previousStatus=$('status').textContent;
@@ -366,14 +390,29 @@ function recoverPuck(){
   $('disk').style.transitionDuration=visuals.motionMs(240)+'ms';
   const carrier=actors['blue-'+id];
   if(carrier.dataset.facing==='left')puck(...RinkTurn.recover(carrier,[x,y]));
-  else puck(x+(attack?27:36),y+(attack?3:4));
+  else puck(...(attack?Attack.contact([x,y]):[x+36,y+4]));
   returnUntil=performance.now()+visuals.motionMs(240);
   stolen=false;
   $('status').textContent=previousStatus;
   $('feedback').textContent='Шайба у нас!';
 }
 let rivalKit;
+// Keep puck, wake and mask together. Generated shots use route samples,
+// not a second timer; CSS passes change layer before their transition.
+function passLayer(low){
+  const disk=$('disk'),figures=$('figures');
+  const plane=disk.parentNode===$('ice')?disk:disk.parentNode; // keep the net mask attached
+  const behind=!!(plane.compareDocumentPosition(figures)&Node.DOCUMENT_POSITION_FOLLOWING);
+  if(low===behind)return;
+  if(low)figures.before(plane);
+  else{
+    const hook=plane===disk&&disk.nextElementSibling;
+    figures.after(plane);
+    if(hook&&hook.matches('use[href="#iw-turn-hook"]'))disk.after(hook);
+  }
+}
 function resetArena(m,preview){
+  passLayer(false);
   LessonCards.clear();
   stopPressure();stolen=false;returnUntil=0;
   visuals.reset();Rewards.reset();scoring=Scoring.create();
@@ -455,6 +494,7 @@ function updateNav(){
 }
 
 function ask(saved){
+  passLayer(false);
   typed=saved?.typed||'';busy=demo;wordStart=performance.now();
   watchPossession();
   if(!cup&&!demo&&!saved?.score.round)scoring.begin(queue[current][1],Activities.interactive());
@@ -567,6 +607,7 @@ function launchPuck(power,outcome){
   $('figures').style.setProperty('--skate',visuals.motionMs(Math.min(390,flight))+'ms');
   const carryOnly=attack?.turns[step-1].carry;
   if(!carryOnly||attack.wrap)visuals.action({mode,step,total,power,actors,order,flight,carryOnly,slap:attack?.k===3});
+  passLayer(mode<4&&step<total&&!attack?.turns[step-1].shot);
   draw(false,power,outcome);
 }
 function playAction(power){

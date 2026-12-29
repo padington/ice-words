@@ -37,6 +37,33 @@ function wrapRoute(path,travel){
  }
  return {entry,peak,path:t=>path(clock(t))};
 }
+// Non-wrap roles share the advance and angular speed. The difference of
+// two unit waves is bounded by 2|sin(Δphase/2)|, even between prompts.
+// Keep the point behind both the slot and the high wing. Where a wing
+// can reach the slot's x lane, reserve vertical space before cutting in.
+function spaceLanes([high,low,point,slot]){
+ const swing=(a,b)=>2*Math.abs(Math.sin((a.phase-b.phase)/2));
+ const gapX=(a,b)=>a.x-b.x-18*swing(a,b);
+ if(slot){
+   // Taper extra clearance for the closest point/slot approaches.
+   const gap=gapX(slot,point),pad=Math.min(10,Math.max(0,25-gap));
+   point.x-=Math.max(0,34+pad-gap,34-gapX(high,point));
+ }
+ // The stand camera compresses vertical gaps. Keep the near helmet below
+ // the far number (0.75 scale), or leave enough x for perspective drift.
+ const across=42,vertical=48;
+ high.x+=Math.max(0,across-gapX(high,point));
+ if(!slot)return;
+ if(gapX(high,slot)<across)slot.y=Math.max(slot.y,high.y+vertical);
+ for(const wing of [high,low]){
+   if(gapX(wing,slot)>=across)continue;
+   const sign=Math.sign(wing.cut),wave=13*swing(wing,slot);
+   const room=sign*(slot.y-wing.y)-vertical;
+   wing.cut=sign*Math.min(19,Math.max(0,room-wave));
+   // Blend only the cross-ice wave, never push a wing towards the boards.
+   if(wave>room)wing.follow={phase:slot.phase,weight:1-room/wave};
+ }
+}
 function generate(force=-1,saved=null){
  const ticket=saved||{version:2,seed:Math.floor(Math.random()*4294967296),last,previous,finisher,force};
  const {k,n,rand,pick,random}=drawPlay(ticket);
@@ -61,11 +88,16 @@ function generate(force=-1,saved=null){
  const rebound=k===6,quick=k===5||k===2||random()<.23;
  const start=k===0?rand(270,355):k===4?rand(25,95):Math.min(rand(140,330),n*95+65);
  const duration=k===7?4.4:k===8?4.65:n*1.12+(quick?.22:.69),end=duration+(rebound?1.26:.44),goal=[rand(740,756),pick([rand(92,111),rand(151,174)])];
- const paths=shape.slice(0,count).map(([x,y],j)=>{
+ const lanes=shape.slice(0,count).map(([x,y],j)=>{
    const phase=rand(0,6.28),dx=rand(-18,18),dy=rand(-9,9);
-   return t=>{const u=clamp(t/duration),v=phase+u*(2.5+n*.83);
+   return {phase,x:x+dx,y:y+dy,cut:j===0?19:j===1?-19:0};
+ });
+ if(ticket.version===2&&k>=2&&k<=4)spaceLanes(lanes);
+ const paths=lanes.map(({phase,x,y,cut,follow})=>{
+   return t=>{const u=clamp(t/duration),angle=u*(2.5+n*.83),v=phase+angle;
      const advance=start*(1-u)*(1-.14*u);
-     return [x+dx-advance+Math.sin(v)*18,flip(y+dy+Math.cos(v)*13+Math.sin(u*3.14)*((j===0?1:j===1?-1:0)*19))]}
+     const sway=follow?mix(Math.cos(v),Math.cos(follow.phase+angle),follow.weight):Math.cos(v);
+     return [x-advance+Math.sin(v)*18,flip(y+sway*13+Math.sin(u*3.14)*cut)]}
  });
  let wrap;
  if(k>=7){
@@ -82,8 +114,59 @@ function generate(force=-1,saved=null){
    paths[1]=t=>lerp([265,222],k===7?[515,154]:[562,214],smooth(clamp(t/duration)));
    if(k===8)paths[2]=t=>lerp([236,131],[435,117],smooth(clamp(t/duration)));
  }
+ // #90: only the point carrying behind the slot needs the extra lane.
+ // At .75 scale: reach + puck radius + rear skate, with 2 units for depth.
+ const passes=order.slice(1).map((to,i)=>{
+   const b=k===8&&i===1?4.15:(i+1)*1.12;
+   return {a:k===8&&i===1?3.75:b-rand(.42,.58),b,from:order[i],to};
+ });
+ if(ticket.version===2&&count===4&&order.includes(2)){
+   let shift=0;
+   function reserve(t,reach){
+     const [x,y]=paths[2](t),[sx,sy]=paths[3](t);
+     if(sy-y < -24||sy-y > 35)return;
+     shift=Math.max(shift,.75*(reach+15.1+26)+2-(sx-x));
+   }
+   order.forEach((role,i)=>{
+     if(role!==2)return;
+     const catchAt=i?passes[i-1].b:0,release=passes[i]?.a??duration;
+     if(i)reserve(catchAt,44);
+     reserve(Math.max(catchAt,release-.20),i===n?66:78);
+   });
+   if(shift>0){
+     const path=paths[2];
+     paths[2]=t=>{const [x,y]=path(t);return [x-shift,y]};
+   }
+ }
+ // #90: reserve the rear skate only when it lies in the current carrier's
+ // projected puck lane. Leave the shot route and both board margins intact.
+ if(ticket.version===2&&k>=1&&k<=4){
+   const dx=paths.map(()=>0),depth=y=>1/(1-(y-140)*.00072);
+   function reserve(i,t,reach){
+     const [x,y]=paths[i](t),z=depth(y);
+     for(let j=0;j<count;j++)if(j!==i){
+       const [u,v]=paths[j](t),r=depth(v)/z;
+       const gap=(u+dx[j]-400)*r-(x+dx[i]-400);
+       if(gap<0||j===scorer)continue;
+       // In local units, the two cross cuts end at -10 / +18. At
+       // reception the puck instead sits at +11. Round off the rim.
+       const h=.94*((v-140)*r-(y-140))/.75;
+       const d=Math.max(0,h-25*r-(reach===44?11:18),(reach===44?11:-10)-h-6*r)/10.4;
+       if(d>=1)continue;
+       const need=.75*(reach+15.1*Math.sqrt(1-d*d)+26*r)-gap;
+       if(need<=0)continue;
+       if(lanes[j].x+dx[j]+(need+1)/r+18<=645)dx[j]+=(need+1)/r;
+     }
+   }
+   order.forEach((i,h)=>{
+     const b=h?passes[h-1].b:0;
+     if(h)reserve(i,b,44);
+     reserve(i,Math.max(b,(passes[h]?.a??duration)-.20),h===n?66:78);
+   });
+   paths.forEach((path,i)=>{if(dx[i])paths[i]=t=>{const [x,y]=path(t);return [x+dx[i],y]}});
+ }
  const blade=(j,t)=>{const [x,y]=paths[j](t);return [x+27,y+3]};
- const events=order.slice(1).map((j,i)=>{const b=k===8&&i===1?4.15:(i+1)*1.12,a=k===8&&i===1?3.75:b-rand(.42,.58);return {a,b,from:order[i],to:j,p:blade(order[i],a),q:blade(j,b),label:'Пас на № '+numbers[j]}});
+ const events=passes.map(({a,b,from,to})=>({a,b,from,to,p:blade(from,a),q:blade(to,b),label:'Пас на № '+numbers[to]}));
 
  const shot=(a,b,from,q,label)=>({a,b,from,to:null,p:blade(from,a),q,label,shot:true});
  if(rebound){events.push(shot(duration,duration+.31,0,[680,133],'Бросок!'),{a:duration+.31,b:duration+.79,p:[680,133],q:blade(1,duration+.79),from:null,to:1,label:'Вратарь отбил!'},shot(duration+1.01,end,1,goal,'Добивание!'))}
@@ -142,7 +225,10 @@ function challenge(g,step){
  const cost=([a,b])=>g.k>=7&&step===1?-b:Math.hypot(a-x-54,b-y);
  return options.sort((a,b)=>cost(a.p)-cost(b.p))[0];
 }
-function animate(g,step,flight,restoring,player,puck,power,blocked=false){
+// Resting blade in skater space. The near edge of the blade touches the
+// back rim of the puck; neither the carrier nor the logical play is shifted.
+function contact(point,side=1){return visuals.contact(...point,44*side,11,.75)}
+function animate(g,step,flight,restoring,player,puck,power,blocked=false,shotLayer){
  cancelAnimationFrame(frame);
  const final=step===g.turns.length;
  const stop=final?g.end:g.holds[step];
@@ -150,7 +236,13 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false){
  const outIndex=g.wrap?g.turns.findIndex(e=>e.from===0&&!e.carry):-1;
  const out=g.turns[outIndex],pass=g.turns[0];
  const wrap=g.wrap&&{...g.wrap,hold:g.holds[outIndex]};
+ const event=g.turns[step-1];
+ const passing=event&&!event.shot&&!event.carry;
  let receive,releasePoint;
+ if(passing){
+   releasePoint=contact(g.paths[event.from](event.a));
+   receive=contact(g.paths[event.to](event.b));
+ }
  const sample=(t,override)=>{
    let runner;
    g.paths.forEach((fn,j)=>{
@@ -164,27 +256,34 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false){
    // Logical positions (including the keeper's target) stay in rink space.
    // Only the carrier's stick supplies the visible contact and release point.
    const shot=g.turns.at(-1);
+   if(!override&&passing&&t>=event.a&&t<event.b){
+     if(wrap&&event===pass&&runner)receive=RinkTurn.atRest(runner,wrap.path(pass.b),false);
+     override=lerp(releasePoint,receive,(t-event.a)/(event.b-event.a));
+   }
+   if(!override&&!final&&(!event||!event.shot)){
+     override=contact(g.paths[g.carriers[step]](t));
+   }
    if(wrap&&runner){
-     if(t>=pass.a&&t<pass.b){
-       receive??=RinkTurn.atRest(runner,wrap.path(pass.b),false);
-       override??=lerp(pass.p,receive,(t-pass.a)/(pass.b-pass.a));
-     }else if(t>=wrap.catch&&t<=wrap.hold){
-       override??=RinkTurn.sample(runner,wrap,t);
+     if(t>=wrap.catch&&t<=wrap.hold){
+       override=RinkTurn.sample(runner,wrap,t);
      }else if(t>=out.a){
        if(runner.dataset.facing!=='left')RinkTurn.sample(runner,wrap,wrap.hold);
        RinkTurn.release();
        if(t<=out.b){
          releasePoint??=RinkTurn.atRest(runner,wrap.path(out.a),true);
-         override=lerp(releasePoint,out.q,(t-out.a)/(out.b-out.a));
+         override=lerp(releasePoint,receive||out.q,(t-out.a)/(out.b-out.a));
        }
      }
    }
    // A missed cup shot ends at the keeper, not in the back of the net.
    if(blocked&&final&&t>=shot.a)override=lerp(releasePoint||shot.p,[693,155],clamp((t-shot.a)/(shot.b-shot.a)));
+   // The exact contact and the catch belong in front. Only the open
+   // interval is screened by skaters, including the shot before a rebound.
+   if(event?.shot)shotLayer?.(t>event.a&&t<event.b);
    puck(...(override||g.puck(t)));
  };
  if(!step||restoring){sample(stop);return 0}
- const event=g.turns[step-1],release=final?155:95;
+ const release=final?155:95;
  const factor=visuals.motionMs(1);
  const after=(stop-event.b)*1000/factor,ms=release+flight+after;
  const disk=new DOMMatrix(getComputedStyle(document.getElementById('disk')).transform);
@@ -216,7 +315,7 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false){
      // Keep the original flight clock: no extra wait before the next prompt.
      const slap=final&&g.k===3&&window.SlapShot?.running();
      if(slap)sample(event.a,event.p);
-     visuals.wake(...(blocked&&final?[693,155]:event.q),flight,power);
+     visuals.wake(...(blocked&&final?[693,155]:receive||event.q),flight,power);
      released=true;
      if(slap&&dt<release+flight){frame=requestAnimationFrame(tick);return}
    }
@@ -226,5 +325,5 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false){
  frame=requestAnimationFrame(tick);
  return Math.ceil(ms);
 }
-return {plays,drawPlay,generate,rink,animate,challenge};
+return {plays,drawPlay,generate,rink,animate,challenge,contact};
 })();

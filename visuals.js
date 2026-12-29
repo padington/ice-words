@@ -793,7 +793,7 @@
     carry.stick.style.transform='';
     carry=null;
   }
-  function playTouches(g,parts,{ms,delay=0,progress=0,side=1,local=false,preview=false}){
+  function playTouches(g,parts,{ms,delay=0,progress=0,side=1,local=false,origin,preview=false}){
     const facing=local&&g.dataset.facing==='left'?-1:1;
     const actor=local?g.querySelector('.iw-stride'):g;
     const disk=id(local?'dribble':'disk'),stick=g.querySelector('.iw-stick');
@@ -809,7 +809,7 @@
         const at=start+part.steps*t,offset=at/strides;
         const index=Math.min(strides-1,Math.floor(at));
         carrier.push({offset,transform:local?point(facing*x,y):projected(x,y)});
-        puck.push({offset,transform:local?point(facing*(px-36),py-4):projected(px,py)});
+        puck.push({offset,transform:local?point(facing*(px-origin.x),py-origin.y):projected(px,py)});
         blade.push({offset,transform:gripTransform(grip,poses[index],at-index)});
       }
       start+=part.steps;
@@ -835,9 +835,14 @@
   function takeTouch(g,{kind,to,ms,side,progress,local=false,finish=false}){
     const from=position(local?g.querySelector('.iw-stride'):g,local);
     const puck=position(id(local?'dribble':'disk'),local);
+    // A letter starts at the actual rest contact, including perspective and
+    // the reversed grip. Use the destination matrix even during a recovery.
+    let origin;
     if(local){
+      const rest=new DOMMatrix(g.style.transform).inverse().multiply(new DOMMatrix(id('disk').style.transform));
+      origin={x:Math.abs(rest.e),y:rest.f};
       if(g.dataset.facing==='left'){from.x*=-1;puck.x*=-1}
-      puck.x+=36;puck.y+=4;
+      puck.x+=origin.x;puck.y+=origin.y;
     }
     stopCarry();
     const reach=local?50:55;
@@ -850,11 +855,11 @@
       const out=PuckMoves.clip({kind,from,to:mid,puck,reach,side,lane:side*10,nextSide:-side});
       const last=out.frames.at(-1);
       const back=PuckMoves.clip({kind,from:mid,to,puck:{x:last.px,y:last.py},reach,side:-side});
-      playTouches(g,[out,back],{ms,side,progress,local});
+      playTouches(g,[out,back],{ms,side,progress,local,origin});
     }else{
       const part=PuckMoves.clip({kind,from,to,puck,reach,side:direction,lane,
         nextSide:kind==='cross'&&!finish?-direction:0});
-      playTouches(g,[part],{ms,side,progress,local});
+      playTouches(g,[part],{ms,side,progress,local,origin});
     }
   }
   // Carry the visible puck position into the pass instead of pulling the
