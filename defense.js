@@ -18,6 +18,11 @@ window.showDefenseDemo=function(scene,live){
     const home=i<2||i===4;
     visuals.player(g,i>=4?'keeper':home?'blue':'red',number,home);
     if(live)live.dress(g,number,home,i>=4);
+    RinkTurn.faceDefender(g,i<=4);
+    if(i<4){
+      g.querySelector('.iw-foot').style.transformOrigin='-14px 1px';
+      g.querySelector('.iw-lead').style.transformOrigin='15px 4px';
+    }
     g.style.transition='none';
     $('figures').append(g);
     return {g,parts:Object.fromEntries(['body','foot','lead','core','head','stick','mitt','grip','left-pad','right-pad','blade'].map(k=>[k,g.querySelector('.iw-'+k)]))};
@@ -236,7 +241,8 @@ window.showDefenseDemo=function(scene,live){
     if(i===1){
       pose.core+=` rotate(${reach*(boards?17:23)}deg)`;
       pose.body+=` translateX(${reach*(boards?1:6)}px)`;
-      pose.stick+=` translateX(${reach*(boards?2:6)}px) rotate(${boards?reach*20:0}deg)`;
+      // Extend in blade space after the turn, so both tips meet at the poke.
+      pose.stick+=` translateX(${reach*(boards?2:6)}px) rotate(${boards?reach*20:0}deg) translate(${reach*(boards?6.4:5.2)}px,${reach*(boards?4.6:-1.3)}px)`;
     }else if(i===2){
       const recoil=ramp(t,2.8,3.05)*(1-ramp(t,3.05,3.8));
       pose.core+=` rotate(${-14*recoil}deg)`;
@@ -246,7 +252,8 @@ window.showDefenseDemo=function(scene,live){
   function duelPuck(t,tips){
     if(t<=2.8)return tips[2];
     // A short loose puck along the yellow line, or a diagonal poke into space.
-    const start=boards?[276,243]:[298,154];
+    // Release at the 2.8 s tip, independent of the subsequent recoil.
+    const start=boards?[278.61,244.21]:[300.57,155.37];
     const loose=boards?[246,246]:[350,194];
     if(t<3.8)return blend(start,loose,1-(3.8-t)**2);
     if(t<4.2)return blend(loose,tips[1],ramp(t,3.8,4.2));
@@ -315,22 +322,73 @@ window.showDefenseDemo=function(scene,live){
     return blend(tips[1],tips[0],ramp(t,6,7));
   }
   const homeGoal=$('homeGoal');
-  // Puck paths are anchored to the actual stick, including during turns.
-  function facesRight(i,t){
-    if(i>=4)return i===4;
-    if(saves)return i===1||t>=5.2;
-    if(twoOnOne)return i===1||t>=(outcome==='cut'?4.4:outcome==='chase'?6.35:6.7);
-    if(duel)return i===1||t>=[3.1,0,3.9,3.6][i];
-    if(block)return i===1||(outcome==='block'&&t>=(i===0?3.5:4.1));
-    if(cross)return i===1||(intercept&&t>=3.4);
-    return i<2?t<3.15||t>=8.45:t>=9.5;
+  // Turn cues belong to the play, not the sign of dx (backchecking is often
+  // backwards). Keep the jersey and number front-facing throughout the pivot.
+  const ease=u=>u*u*(3-2*u);
+  function heading(i,t){
+    const pivot=at=>2*ease(ramp(t,at-.24,at+.24))-1;
+    if(!saves&&!twoOnOne&&!duel&&!block&&!cross){
+      if(i>=2)return pivot(9.5);
+      return t<6?-pivot(3.15):pivot(8.45);
+    }
+    if(i===1)return 1;
+    if(saves)return pivot(5.2);
+    if(twoOnOne)return pivot(outcome==='cut'?4.4:outcome==='chase'?6.35:6.7);
+    if(duel)return pivot([3.1,0,3.9,3.6][i]);
+    if(block)return outcome==='block'?pivot(i===0?3.5:4.1):-1;
+    return intercept?pivot(3.4):-1;
+  }
+  // Integrate arc length from the keys, never from the last rendered frame.
+  // A seek, a restored answer and an interrupted keystroke get the same pose.
+  function distance(keys,i,t){
+    const x=1+2*i,y=x+1;
+    let d=0;
+    for(let j=1;j<keys.length;j++){
+      const a=keys[j-1],b=keys[j];
+      d+=Math.hypot(b[x]-a[x],b[y]-a[y])*ramp(t,a[0],b[0]);
+      if(t<=b[0])break;
+    }
+    return d;
+  }
+  function skate(i,t,yaw,drop){
+    const keys=track(),d=distance(keys,i,t);
+    const phase=d/22+i*.5,step=Math.floor(phase),u=phase-step;
+    const side=step%2?-1:1,edge=1-yaw*yaw;
+    const travel=distance(keys,i,t+.11)-distance(keys,i,t-.11);
+    const power=reduce.matches?0:ease(ramp(travel,1,11))*(1-drop)*(1-.65*edge);
+    const pulse=(a,b,c,e)=>power*ease(ramp(u,a,b))*(1-ease(ramp(u,c,e)));
+    const load=pulse(0,.18,.23,.48),push=pulse(.16,.44,.48,.76);
+    const lift=pulse(.42,.57,.62,.82),weight=pulse(.08,.42,.63,.91);
+    const dip=6*load+2*edge,hips=side*weight*2.5-2*load*yaw;
+    const pose=visuals.skatePose({side,contact:0,lift:0,crouch:0,dip,sway:hips/2,
+      lean:yaw*(.32+.6*load+.24*push),rise:.5,turn:0});
+    // The support blade stays down. Only the unloaded foot recovers, then
+    // both glide. Skating backwards reverses extension but not the gaze.
+    const x=1+2*i;
+    const dx=keys.reduce((v,b,j)=>{
+      if(!j)return v;
+      const a=keys[j-1];
+      return v+(b[x]-a[x])*(ramp(t+.1,a[0],b[0])-ramp(t-.1,a[0],b[0]));
+    },0);
+    const forward=Math.max(-1,Math.min(1,dx/7));
+    for(const [name,k] of [['foot',1],['lead',-1]]){
+      const drive=side===k,reach=drive?push:0,h=drive?lift:0;
+      const angle=forward*(reach*12+h*18)+k*edge*12;
+      const px=k===1?-14:15,py=k===1?1:4;
+      pose[name]=`translate(${-hips-10*forward*reach-k*edge*3}px,${-dip-10*h}px) rotate(${angle}deg) skewX(${-8*load}deg)`;
+    }
+    pose.head=`translate(${6*yaw}px,-55px) rotate(${-yaw*(3+6*load)}deg) scaleX(${(yaw<0?-1:1)*(1-.24*edge)})`;
+    // The whole stick, including both gloves, turns in one plane. Keep a
+    // thin edge even at the apex, correcting its width about the contact.
+    const plane=(yaw<0?-1:1)*Math.max(.08,Math.abs(yaw));
+    pose.stick=`translate(${36*(yaw-plane)-hips+.8*yaw}px,${4*edge-dip}px) scaleX(${plane})`;
+    return pose;
   }
   function render(t,goal=0){
     const pos=positions(t);
     actors.forEach(({g,parts},i)=>{
       const [x,y]=pos[i];
       visuals.place(g,x,y,scale);
-      RinkTurn.faceDefender(g,facesRight(i,t));
       if(i>=4){
         if(saves&&i===4){keeperPose(t,parts);return}
         const saveTime=twoOnOne?5.9:block?3.25:cross?5.2:8.3;
@@ -340,23 +398,25 @@ window.showDefenseDemo=function(scene,live){
         parts.mitt.style.transform=`rotate(${-24*save}deg)`;
         return;
       }
-      const p=t*2.7+i, push=Math.sin(p*Math.PI),load=Math.abs(push);
-      const pose=visuals.skatePose({side:push>0?1:-1,contact:load,lift:load*.55,crouch:.3*load,dip:4*load,sway:push*.5,lean:.45,rise:.6,turn:0});
+      const drop=block&&i===1&&outcome==='block'?ramp(t,2,2.63)*(1-ramp(t,3.2,4)):0;
+      const pose=skate(i,t,heading(i,t),drop);
+      if(twoOnOne&&outcome==='cut'&&i===1){
+        // Meet the same passing lane as the two branches without an interception.
+        const reach=ease(ramp(t,3.4,4))*(1-ease(ramp(t,4,4.6)));
+        pose.stick+=` translate(${3.4*reach}px,${-reach}px)`;
+      }
       if(twoOnOne&&outcome==='chase'&&i===0){
         const reach=ramp(t,4.7,5.3)*(1-ramp(t,5.3,5.85));
         pose.core+=` rotate(${reach*16}deg)`;
-        pose.stick+=` translateX(${reach*7}px) rotate(${-reach*34}deg) scaleX(${1+reach*.85})`;
+        pose.stick+=` translate(${reach*3.6}px,${reach}px) rotate(${-reach*34}deg) scaleX(${1+reach*.85})`;
       }
       if(duel)duelPose(pose,t,i);
-      if(block&&i===1&&outcome==='block'){
-        const drop=ramp(t,2,2.63)*(1-ramp(t,3.2,4));
-        if(drop){
-          pose.body=`translateY(${14*drop}px)`;
-          pose.foot=`translate(${-11*drop}px,${-12*drop}px) rotate(${-67*drop}deg)`;
-          pose.lead=`translate(${7*drop}px,${-14*drop}px) rotate(${-12*drop}deg)`;
-          pose.core=`rotate(${21*drop}deg)`;
-          pose.stick=`translateY(${-14*drop}px) rotate(${-8*drop}deg)`;
-        }
+      if(drop){
+        pose.body+=` translateY(${14*drop}px)`;
+        pose.foot+=` translate(${-11*drop}px,${-12*drop}px) rotate(${-67*drop}deg)`;
+        pose.lead+=` translate(${7*drop}px,${-14*drop}px) rotate(${-12*drop}deg)`;
+        pose.core+=` rotate(${21*drop}deg)`;
+        pose.stick+=` translateY(${-14*drop}px) rotate(${-8*drop}deg)`;
       }
       for(const name in pose)parts[name].style.transform=pose[name];
     });
@@ -397,7 +457,7 @@ window.showDefenseDemo=function(scene,live){
       const near=pos[4][1]<145;
       disc=blend(disc,[104,near?171:109],goal);
     }
-    visuals.place($('disk'),...disc,scale);
+    visuals.defensePuck(disc,pos,scale);
     if(goal===1)visuals.signalAt(homeGoal,650);
     if(live){if(goal===1)$('status').textContent='Гол соперника';else if(t>0)$('status').textContent=label;return}
     if($('status').textContent!==label)$('status').textContent=label;
