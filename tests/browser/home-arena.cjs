@@ -65,6 +65,14 @@ async function visit(browser,width,height){
     for(let i=0;i<n;i++){
       const prev=await scene.innerHTML();
       await cards.nth(i).tap();
+      if(id==='fans'){
+        const image=scene.locator('image[data-stand]');
+        assert.equal(await image.getAttribute('data-stand'),String(i+1));
+        assert.ok(await image.evaluate(async el=>{
+          const img=new Image();img.src=el.getAttribute('href');await img.decode();
+          return img.naturalWidth>0&&decodeURIComponent(img.src).includes('Я Р О С Л А В Л Ь')=== (el.dataset.stand==='1');
+        }));
+      }
       await checkIce();
       assert.notEqual(await scene.innerHTML(),prev);
       assert.equal(await scene.locator('[data-club="loko"]').count(),2);
