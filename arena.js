@@ -639,7 +639,7 @@ let arriving=!course&&!location.hash&&!new URLSearchParams(location.search).has(
   && !(performance.getEntriesByType('navigation')[0]?.type==='reload'&&history.state?.onIce);
 if(!arriving){
   document.querySelector('main').hidden=false;
-  if(!course&&['#defense-demo','#cross-pass','#block-shot'].includes(location.hash)){
+  if(!course&&['#defense-demo','#cross-pass','#block-shot','#poke-check','#board-battle'].includes(location.hash)){
     resetArena(0,true);
     window.showDefenseDemo(location.hash);
   }else if(sceneLink)playScene(Number(sceneLink[1]));

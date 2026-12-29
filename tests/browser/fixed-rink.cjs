@@ -94,7 +94,26 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
     await p.tap('[data-outcome=block]');
     assert.deepEqual(await positions(2.9,1,'Блок № 4!'),contact);
     assert.equal(await p.evaluate(()=>localStorage.getItem(saveKey)),null);
-    assert.equal(await p.evaluate(()=>localStorage.getItem(saveKey)),null);
+    for(const scene of ['poke-check','board-battle']){
+      const boards=scene==='board-battle';
+      await p.goto(new URL('animations.html#attacks',url).href);
+      await p.tap(`[href="index.html#${scene}"]`);
+      await p.waitForSelector('#homeGoal');
+      const touch=boards?'Борьба у борта':'Выбил шайбу!';
+      assert.ok((await positions(2.8,2,touch)).gap<1);
+      const stick=await positions(2.8,1,touch);
+      assert.ok(stick.gap<6);
+      const loose=await positions(3.8,1,boards?'Вдоль борта':'Шайба свободна');
+      assert.ok(boards?loose.x<stick.x:loose.x>stick.x);
+      if(boards)assert.ok(Math.abs(loose.y-stick.y)<6);
+      const won=await positions(4.2,1,'Подбор № 4');
+      const pass=await positions(6.5,0,'Контратака →');
+      assert.ok(won.gap<1&&pass.gap<1&&pass.x>won.x);
+      await p.tap('#sceneReplay');
+      await p.waitForFunction(()=>document.querySelector('#sceneControls + input').valueAsNumber>0);
+      assert.deepEqual(await positions(2.8,1,touch),stick);
+      assert.equal(await p.evaluate(()=>localStorage.getItem(saveKey)),null);
+    }
    }
    await p.emulateMedia({reducedMotion:'no-preference'});
    for(let n=0;n<9;n++){

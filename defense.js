@@ -78,7 +78,60 @@ window.showDefenseDemo=function(scene){
   ];
   const originalPhases=[[0,'Атака «Локо» →'],[2.5,'Передача в центр'],[3,'Перехват!'],[4,'← Возвращаемся в защиту'],[7.6,'Бросок!'],[8.2,'Сейв!'],[9.5,'Подбор'],[11,'Контратака →']];
   const blend=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u);
+  // DEF-04. Keep both blades together at 2.8 s, not the skaters' centres.
+  // The two routes differ before contact and during recovery, not just in y.
+  const duel=scene==='#poke-check'||scene==='#board-battle';
+  const boards=scene==='#board-battle';
+  const duelKeys=boards?[
+    [0, 424,101,303,138,473,171,382,74],
+    [1.5,386,95,270,173,361,213,319,76],
+    [2.4,369,94,254,212,321,238,293,82],
+    [2.8,365,95,251,229,306,242,283,85],
+    [3.3,370,101,239,229,295,241,281,87],
+    [4.2,403,110,216,238,310,208,306,91],
+    [5.5,456,121,324,238,365,168,353,78],
+    [6.5,515,118,395,208,420,145,392,72],
+    [8,591,104,485,183,529,150,463,78]
+  ]:[
+    [0, 398,223,218,133,492,104,405,74],
+    [1.5,352,222,238,146,391,126,335,75],
+    [2.4,332,221,253,153,347,146,292,80],
+    [2.8,329,217,260,154,328,153,278,81],
+    [3.3,340,217,270,167,330,144,270,82],
+    [4.2,394,225,316,191,344,118,281,73],
+    [5.5,473,215,390,146,406,85,344,79],
+    [6.5,530,203,439,126,466,96,393,81],
+    [8,597,164,493,108,542,88,453,76]
+  ];
+  const duelPhases=[
+    [0,boards?'К борту!':'Выход один в один'],
+    [2.8,boards?'Борьба у борта':'Выбил шайбу!'],
+    [3.4,boards?'Вдоль борта':'Шайба свободна'],
+    [4.2,'Подбор № 4'],[5.5,'Первый пас →'],[6.5,'Контратака →']
+  ];
+  function duelPose(pose,t,i){
+    const reach=ramp(t,2.15,2.8)*(1-ramp(t,2.8,3.55));
+    if(i===1){
+      pose.core+=` rotate(${reach*(boards?17:23)}deg)`;
+      pose.body+=` translateX(${reach*(boards?1:6)}px)`;
+      pose.stick+=` translateX(${reach*(boards?2:6)}px) rotate(${boards?reach*20:0}deg)`;
+    }else if(i===2){
+      const recoil=ramp(t,2.8,3.05)*(1-ramp(t,3.05,3.8));
+      pose.core+=` rotate(${-14*recoil}deg)`;
+      pose.stick+=` rotate(${-23*recoil}deg)`;
+    }
+  }
+  function duelPuck(t,tips){
+    if(t<=2.8)return tips[2];
+    // A short loose puck along the yellow line, or a diagonal poke into space.
+    const start=boards?[276,243]:[298,154];
+    const loose=boards?[246,246]:[350,194];
+    if(t<3.8)return blend(start,loose,1-(3.8-t)**2);
+    if(t<4.2)return blend(loose,tips[1],ramp(t,3.8,4.2));
+    return blend(tips[1],tips[0],ramp(t,5.5,6.5));
+  }
   const track=()=>{
+    if(duel)return duelKeys;
     if(block)return outcome==='block'?recovery:unblocked;
     if(cross)return intercept?takeaway:shot;
     return original;
@@ -90,6 +143,11 @@ window.showDefenseDemo=function(scene){
     while(j<keys.length-1&&keys[j][0]<t)j++;
     const a=keys[j-1],b=keys[j],frame=blend(a,b,(t-a[0])/(b[0]-a[0]));
     const pos=[1,3,5,7].map(i=>frame.slice(i,i+2));
+    if(duel){
+      const watch=blend(pos[2],pos[1],ramp(t,2.8,4.2));
+      pos.push([154,144+(watch[1]-140)*.21],[648,144+(pos[0][1]-140)*.19]);
+      return pos;
+    }
     if(block){
       const slide=ramp(t,2.5,3.2);
       const y=outcome==='goal'?128-9*slide:136+24*slide-14*ramp(t,5,8);
@@ -127,25 +185,30 @@ window.showDefenseDemo=function(scene){
   }
   const lights=[...$('homeGoal').querySelectorAll('.iw-light')];
   // Puck paths are anchored to the actual stick, including during turns.
+  function facesRight(i,t){
+    if(i>=4)return i===4;
+    if(duel)return i===1||t>=[3.1,0,3.9,3.6][i];
+    if(block)return i===1||(outcome==='block'&&t>=(i===0?3.5:4.1));
+    if(cross)return i===1||(intercept&&t>=3.4);
+    return i<2?t<3.15||t>=8.45:t>=9.5;
+  }
   function render(t){
     const pos=positions(t);
     actors.forEach(({g,parts},i)=>{
       const [x,y]=pos[i];
       visuals.place(g,x,y,scale);
-      const right=block ? (i===4||i===1||(i<4&&outcome==='block'&&t>=(i===0?3.5:4.1))) : i===4 || (i<4&&(cross
-        ? (i===1 || (intercept&&t>=3.4))
-        : (i<2?t<3.15||t>=8.45:t>=9.5)));
-      RinkTurn.faceDefender(g,right);
+      RinkTurn.faceDefender(g,facesRight(i,t));
       if(i>=4){
         const saveTime=block?3.25:cross?5.2:8.3;
         const saving=block?outcome==='save':!(cross&&intercept);
-        const save=i===4&&saving?Math.max(0,1-Math.abs(t-saveTime)/.58):0;
+        const save=!duel&&i===4&&saving?Math.max(0,1-Math.abs(t-saveTime)/.58):0;
         parts.body.style.transform=`translateY(${save*6}px)`;
         parts.mitt.style.transform=`rotate(${-24*save}deg)`;
         return;
       }
       const p=t*2.7+i, push=Math.sin(p*Math.PI),load=Math.abs(push);
       const pose=visuals.skatePose({side:push>0?1:-1,contact:load,lift:load*.55,crouch:.3*load,dip:4*load,sway:push*.5,lean:.45,rise:.6,turn:0});
+      if(duel)duelPose(pose,t,i);
       if(block&&i===1&&outcome==='block'){
         const drop=ramp(t,2,2.63)*(1-ramp(t,3.2,4));
         if(drop){
@@ -168,15 +231,20 @@ window.showDefenseDemo=function(scene){
       return visuals.unproject(point.x,point.y);
     });
     // Start and end a pass while both sticks have a stable facing.
-    const path=cross?(intercept?stealPasses:shotPasses):passes;
-    const phases=cross?(intercept?stealPhases:shotPhases):originalPhases;
-    let disc=tips[path[0][2]];
-    for(const [a,b,from,to] of path){
-      if(t<a)break;
-      disc=blend(tips[from],tips[to],Math.min(1,(t-a)/(b-a)));
-    }
-    let label=phases.filter(([start])=>start<=t).at(-1)[1];
-    if(block){
+    let disc,label;
+    if(duel){
+      disc=duelPuck(t,tips);
+      label=duelPhases.filter(([start])=>start<=t).at(-1)[1];
+    }else if(!block){
+      const path=cross?(intercept?stealPasses:shotPasses):passes;
+      const phases=cross?(intercept?stealPhases:shotPhases):originalPhases;
+      disc=tips[path[0][2]];
+      for(const [a,b,from,to] of path){
+        if(t<a)break;
+        disc=blend(tips[from],tips[to],Math.min(1,(t-a)/(b-a)));
+      }
+      label=phases.filter(([start])=>start<=t).at(-1)[1];
+    }else{
       disc=blockPuck(t,tips,pos);
       label=blockPhases.filter(([start])=>start<=t).at(-1)[1];
       if(outcome!=='block')label=t<2.5?'Бросок от синей':t<3.25?'Бросок прошёл':outcome==='goal'?'Гол соперника · 0:1':'Сейв!';
