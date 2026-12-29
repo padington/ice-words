@@ -32,10 +32,10 @@ const assert=require('node:assert/strict');
     assert.ok(await page.isDisabled('#buy'));
     await page.evaluate(()=>{
       const state=JSON.parse(localStorage.getItem(saveKey));state.wallet=Equipment.empty();
-      state.stars=31950;state.records={};localStorage.setItem(saveKey,JSON.stringify(state));
+      state.stars=37350;state.records={};localStorage.setItem(saveKey,JSON.stringify(state));
     });
     await page.reload();
-    const shops=[['rink','arena'],['sticks','pucks'],['helmets','goalie'],['skates','gloves','practice'],['fans','badges'],['goals','legends']];
+    const shops=[['rink','arena'],['sticks','pucks'],['helmets','visors','goalie'],['skates','gloves','practice'],['fans','badges'],['goals','legends']];
     let total=0,spent=0,previews=0;
     for(const [id,departments] of shops.entries()){
       await door(id);
@@ -56,23 +56,23 @@ const assert=require('node:assert/strict');
           assert.doesNotMatch(await page.innerText('#checkout'),/Уровень|Ур\.|🔒/);
           assert.ok(await page.isEnabled('#buy'));
           await tap('#buy');total++;spent+=item.price;
-          assert.equal(await page.evaluate(()=>starBalance()),31950-spent);
+          assert.equal(await page.evaluate(()=>starBalance()),37350-spent);
           assert.equal(await page.evaluate(()=>Equipment.levelFor(playedGames())),1);
           assert.equal(await page.evaluate(()=>Equipment.inventory(club.wallet).length),total);
           assert.equal(await page.locator('#roomSamples button,#roomGear button').count(),index+1);
           assert.equal(await page.locator('.delivered').count(),1);
           await tap('.delivered');assert.ok(await page.isVisible('#wear'));
           await tap('#wear');
-          assert.equal(await page.evaluate(()=>starBalance()),31950-spent);
+          assert.equal(await page.evaluate(()=>starBalance()),37350-spent);
           await tap('#roomBack');
         }
         console.log(kind,n);
       }
       await tap(id===1?'#plazaBack':'#shopBack');
     }
-    assert.equal(spent,31950);assert.equal(total,60);assert.equal(previews,26);
+    assert.equal(spent,37350);assert.equal(total,66);assert.equal(previews,26);
     await page.reload();assert.equal(await page.evaluate(()=>Equipment.inventory(club.wallet).length),total);
-    assert.equal(await page.evaluate(()=>starBalance()),31950-spent);
+    assert.equal(await page.evaluate(()=>starBalance()),37350-spent);
     assert.deepEqual(errors,[]);console.log({total,spent,previews});
   }finally{await browser.close()}
 })();

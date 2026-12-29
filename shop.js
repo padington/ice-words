@@ -2,7 +2,7 @@
   'use strict';
   const names={skates:'Коньки',goalie:'Вратарь',badges:'Символика',legends:'Легенды'};
   const panel=$('profile'), title=$('shopTitle'), grid=$('shopGrid');
-  const buildings=[['rink','arena'],['sticks','pucks'],['helmets','goalie'],['skates','gloves','practice'],['fans','badges'],['goals','legends']];
+  const buildings=[['rink','arena'],['sticks','pucks'],['helmets','visors','goalie'],['skates','gloves','practice'],['fans','badges'],['goals','legends']];
   let recipient='1';
   let plaza,celebrate=false;
   function victory(){
@@ -173,7 +173,7 @@
     const models=id==='practice'?Collection.jerseys:Collection.items[id];
     const enabled=!!Equipment.product(id,0);
     checkout.hidden=true;
-    $('shopNote').textContent=id==='practice'?'Форма звена только для тренировок. В матче — красный «Локо».':
+    $('shopNote').textContent=id==='visors'?'Один визор для одного полевого игрока. Подходит к любому шлему. Примерка после покупки.':id==='practice'?'Форма звена только для тренировок. В матче — красный «Локо».':
       enabled?'Осмотрите вещь. Примерка — в раздевалке после покупки.':'Коллекция для просмотра';
     rack.replaceChildren(...models.map((item,index)=>{
       const slot=document.createElement(!enabled?'article':'button');
@@ -240,7 +240,7 @@
     const previous=rack;
     enter(building,null,section,()=>openRoom(back,previous));
   }
-  const sections={helmets:'Шлемы',gloves:'Перчатки',skates:'Коньки',sticks:'Клюшки',pucks:'Шайба команды',goalie:'Вратарь'};
+  const sections={helmets:'Шлемы',visors:'Визоры',gloves:'Перчатки',skates:'Коньки',sticks:'Клюшки',pucks:'Шайба команды',goalie:'Вратарь'};
 
   $('practiceHook').onclick=()=>{
     selectRack('practice');
@@ -413,6 +413,15 @@
     }
     visuals.player(actor,keeper?'keeper':'blue',keeper?'1':recipient);
     Equipment.dress(actor,shown,recipient,true);
+    const lens=$('visorMirror');
+    lens.toggleAttribute('hidden',rack!=='visors'||keeper);
+    lens.replaceChildren();
+    if(!lens.hasAttribute('hidden')){
+      const head=actor.querySelector('.iw-head').cloneNode(true);
+      head.removeAttribute('transform');
+      lens.append(head);
+      lens.setAttribute('aria-label','Крупный план: '+(Equipment.outfit(shown,recipient).visors?.name||'Штатное стекло'));
+    }
     $('practiceHook').hidden=!bought.some(x=>x.kind==='practice');
     $('lockerPuck').setAttribute('href',Equipment.puckHref(shown,$('ice')));
     const personal=Equipment.stock.sticks.names[Equipment.stickFor(shown,recipient)];
@@ -431,7 +440,7 @@
     status.textContent='Пока нет покупок в этом разделе.';
     if(!items.length)return;
     if(!Equipment.stock[kind]){
-      status.textContent='Выберите вещь для примерки.';
+      status.textContent=kind==='visors'?'Нажмите на визор для примерки. На надетый — чтобы снять.':'Выберите вещь для примерки.';
       showPurchased(items);return;
     }
     if(kind==='sticks'){
