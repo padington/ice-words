@@ -397,3 +397,11 @@ main.sceneDemo #ice{max-height:68dvh}
   .attackRoute [aria-current] span {animation:attackStep .22s ease-out}
   @keyframes attackStep {from{transform:scale(.9)}to{transform:scale(1.1)}}
 }
+
+/* In landscape, share the existing controls row without shrinking the ice. */
+@media (orientation:landscape) and (min-width:900px) and (max-height:820px){
+  main:not(.junior,.inCup,.sceneDemo):has(#modes:not([hidden])) #coachBack:not([hidden]) {
+    float:inline-start;margin:0 10px 0 0;min-height:44px;padding:4px 12px;
+  }
+  main:not(.junior,.inCup,.sceneDemo):has(#coachBack:not([hidden])) #modes {min-height:44px;align-items:stretch}
+}

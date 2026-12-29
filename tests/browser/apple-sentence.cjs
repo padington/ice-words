@@ -16,7 +16,14 @@ async function check(browser,width,height){
   assert.match(await p.textContent('#question'),/Где яблоко/);
   assert.equal(await answer.textContent(),'Используй все 6 слов');
   assert(await p.evaluate(()=>$('feedback').getBoundingClientRect().bottom<=innerHeight));
+  const before=await p.locator('#activities').boundingBox();
+  if(width>height)assert(await p.evaluate(()=>{
+    const back=$('coachBack').getBoundingClientRect(),modes=$('modes').getBoundingClientRect();
+    return back.right<=modes.left&&back.top===modes.top&&back.height>=44;
+  }),'coach board shares the row without covering modes');
   await button('on').tap();
+  assert.deepEqual(await p.locator('#activities').boundingBox(),before);
+  assert(await p.evaluate(()=>$('feedback').getBoundingClientRect().bottom<=innerHeight));
   assert.equal(await answer.textContent(),'Используй все 6 слов');
   const articles=p.locator('#activities button').filter({hasText:/^the$/i});
   await articles.last().tap();
