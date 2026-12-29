@@ -9,6 +9,18 @@ select{position:absolute;bottom:6px;left:6px;max-width:26%;padding:5px;border:1p
   #stars,#night,#orb circle{transition:opacity 1.8s,fill 1.8s}
   #orb{transition:transform 1.8s}
 }
+
+:host([arrival]) button[data-id="0"] span {
+  background:linear-gradient(#ff5151,#b40e32);border:2px solid #fff0cd;color:#fff;
+  font-size:clamp(15px,2.45cqw,32px);padding:.26em 1.05em;font-weight:850;
+  box-shadow:0 3px #76152d,0 6px 22px #17294d88;
+}
+:host([arrival]) button[data-id="0"]:is(:hover,:focus-visible) span {background:#ffdf86;color:#142745}
+@media(prefers-reduced-motion:no-preference){
+  :host([entering]) .gateLeft {transform:translateX(-28px);transition:transform .22s ease-out}
+  :host([entering]) .gateRight {transform:translateX(28px);transition:transform .22s ease-out}
+  :host([entering]) button {opacity:0;transition:opacity .12s}
+}
 </style>
 <svg aria-hidden="true" viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%"><defs><linearGradient id="glazing" x2="0" y2="1"><stop stop-color="#3bd7fa"/><stop offset=".35" stop-color="#276fa4"/><stop offset=".66" stop-color="#193d6b"/><stop offset="1" stop-color="#ffb562"/></linearGradient>
 <linearGradient id="sky" x2="0" y2="1"><stop offset="0" stop-color="#03051c"/><stop offset="0.5" stop-color="#101947"/><stop offset="1" stop-color="#775795"/></linearGradient><linearGradient id="snow" x2="0" y2="1"><stop offset="0" stop-color="#465489"/><stop offset="0.5" stop-color="#243568"/><stop offset="1" stop-color="#080e2d"/></linearGradient><linearGradient id="gold" x2="0" y2="1"><stop offset="0" stop-color="#fffbc8"/><stop offset="0.5" stop-color="#ffaf42"/><stop offset="1" stop-color="#b35420"/></linearGradient><linearGradient id="roof" x2="0" y2="1"><stop offset="0" stop-color="#4988ac"/><stop offset="0.5" stop-color="#18345c"/><stop offset="1" stop-color="#0f254a"/></linearGradient><linearGradient id="glass" x2="0" y2="1"><stop offset="0" stop-color="#18284a"/><stop offset="0.5" stop-color="#286383"/><stop offset="1" stop-color="#96f2ef"/></linearGradient><linearGradient id="wood" x2="0" y2="1"><stop offset="0" stop-color="#763747"/><stop offset="1" stop-color="#341e38"/></linearGradient><linearGradient id="light" x2="0" y2="1"><stop offset="0" stop-color="#fffad1"/><stop offset="0.5" stop-color="#ffb238"/><stop offset="1" stop-color="#ed592b"/></linearGradient>
@@ -150,6 +162,12 @@ select{position:absolute;bottom:6px;left:6px;max-width:26%;padding:5px;border:1p
 <button class="place" style="left:84.16666666666667%;top:84.86842105263159%" data-id="5"><span>Зал славы</span></button>
 <select aria-label="Время суток"><option value="auto">Авто · 8 с</option><option value="0">Утро</option><option value="1">День</option><option value="2">Вечер</option><option value="3">Ночь</option></select>`;
 root.querySelectorAll('button').forEach(button=>button.onclick=()=>enter(+button.dataset.id,button));
+const gate=root.querySelector('[data-id="0"]');
+function arrival(active,resume){
+  host.toggleAttribute('arrival',active);
+  host.removeAttribute('entering');
+  gate.querySelector('span').textContent=active?(resume?'Продолжить →':'На лёд →'):'Арена';
+}
 const byId=id=>root.getElementById(id);
 const many=(count,fn)=>Array.from({length:count},(_,i)=>fn(i)).join('');
 const group=(x,y,scale,body)=>`<g transform="translate(${x} ${y}) scale(${scale})">${body}</g>`;
@@ -195,7 +213,8 @@ function arena(){
   ${box(-162,-161,324,59,'#731d35',6)}${box(-162,-164,324,56,'#cd203c',6)}
   <text y="-123" fill="white" font-size="35" letter-spacing="2" font-weight="1000" text-anchor="middle">ЛОКОМОТИВ</text>
   ${box(-132,-75,264,76,'#0d2546')}
-  ${many(8,i=>box(-123+i*31,-68,27,66,'url(#light)')+line(`M${-110+i*31} -65v61`,'#563248',2))}
+  ${box(-30,-62,60,59,'#b4e6ff')}
+  ${many(8,i=>`<g class="${i===3?'gateLeft':i===4?'gateRight':''}">`+box(-123+i*31,-68,27,66,'url(#light)')+line(`M${-110+i*31} -65v61`,'#563248',2)+'</g>')}
   <path d="M-162 -67L-134 -92H134L162 -67Z" fill="#e2f5ff"/>
   ${box(-162,-68,324,11,'#0c2843',3)}${many(19,i=>dot(i*17-153,-62,2.5,'#ffefa1'))}
   ${many(5,i=>box(-135-i*7,-3+i*7,270+i*14,7,'#6186ad')+box(-135-i*7,-3+i*7,270+i*14,3,'#e1f6ff'))}
@@ -529,5 +548,5 @@ pause.onclick=()=>{paused=!paused;sync()};
 reduced.addEventListener('change',()=>{paused=reduced.matches;sync()});
 document.addEventListener('visibilitychange',sync);
 draw(0);sync();
-return {show(){visible=true;sync()},hide(){visible=false;sync()},salute};
+return {arrival,show(){visible=true;sync()},hide(){visible=false;sync()},salute};
 };

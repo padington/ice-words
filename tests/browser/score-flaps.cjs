@@ -7,7 +7,7 @@ const {pathToFileURL}=require('node:url');
   try{
     for(const reducedMotion of ['reduce','no-preference']){
       const page=await browser.newPage({viewport:{width:768,height:1024},reducedMotion});
-      await page.goto(pathToFileURL(require.resolve('../../index.html')).href);
+      await page.goto(pathToFileURL(require.resolve('../../index.html')).href+'?play');
       const data=await page.evaluate(()=>{
         // Exercise the real spelling board and the real results renderer.
         queue=[['Пример','cat']];current=0;typed='';prepareBoard();

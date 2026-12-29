@@ -105,6 +105,13 @@ $('club').onclick=openClub;
 $('profile').addEventListener('close',()=>{
   if($('profile').open)return;
   const now=performance.now();
+  if(arriving){
+    arriving=false;
+    try{history.replaceState({...history.state,onIce:true},'')}catch{}
+    document.querySelector('main').hidden=false;
+    start();
+    return;
+  }
   scoring.excludeBreak(clubOpenedAt,now);
   wordStart+=now-Math.max(wordStart,clubOpenedAt);
   if(!busy&&!stolen)watchPossession();
@@ -578,7 +585,7 @@ for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
   const div=document.createElement('div');for(const c of row){const key=document.createElement('button');key.textContent=c===' '?'Пробел':c;key.id=c===' '?'space':'key'+c;if(c===' ')key.className='space';key.onclick=()=>type(c);div.append(key)}$('keys').append(div);
 }
 document.addEventListener('keydown',e=>{
-  if(course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
+  if(arriving||course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
   if(Activities.interactive())return Activities.chooseByKey(e);
   const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
 $('size').onclick=()=>{
@@ -617,4 +624,11 @@ function playScene(id){
   move(550,nextTurn);
 }
 const sceneLink=!course&&/^#attack-demo=([0-8])$/.exec(location.hash);
-if(sceneLink)playScene(Number(sceneLink[1]));else start();
+// The square is the front door, not a pause in an already timed exercise.
+let arriving=!course&&!location.hash&&!new URLSearchParams(location.search).has('play')
+  && !(performance.getEntriesByType('navigation')[0]?.type==='reload'&&history.state?.onIce);
+if(!arriving){
+  document.querySelector('main').hidden=false;
+  if(sceneLink)playScene(Number(sceneLink[1]));
+  else start();
+}

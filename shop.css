@@ -174,3 +174,25 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #profile #locker #roomSamples.trainingRail button{padding-top:9px;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--shine) 48%,transparent),transparent 75%),linear-gradient(#29141c44 78%,#301c1c 79%)}
 #roomSamples.trainingRail button:before{height:8px;top:3px;left:34%;width:32%;border-radius:50% 50% 0 0;border:2px solid #dfb278;background:none;box-shadow:none}
 @media(max-width:700px){#roomSamples.trainingRail img{height:clamp(37px,6.5dvh,65px)}#roomSamples.trainingRail span{min-height:24px;font-size:10px}}
+
+/* Arrival at the arena: the square itself is the opening screen. */
+#profile:has(#plaza[arrival])::backdrop {background:radial-gradient(ellipse at 50% 30%,#24476b,#06162d 76%)}
+#profile:has(#plaza[arrival]:not([hidden])) {
+  width:min(100%,calc((100dvh - 78px)*1.57895));max-width:none;max-height:100dvh;
+  background:none;border:0;box-shadow:none;overflow:visible;padding:0;
+}
+#shop:has(#plaza[arrival]:not([hidden])) .line {margin:0 12px 12px;gap:12px}
+#shop:has(#plaza[arrival]:not([hidden])) form {display:none}
+#plaza[arrival] {transform-origin:50% 42%}
+#plaza[entering] {pointer-events:none}
+#profile #shop #plaza[arrival] {width:100%;box-shadow:0 16px 54px #0005}
+#shop:has(#plaza[arrival]:not([hidden])) #shopTitle {
+  font:1000 italic clamp(24px,3.6vw,38px)/1 system-ui;letter-spacing:.02em;color:white;
+}
+#shop:has(#plaza[arrival]:not([hidden])) #shopTitle::after {
+  content:'Хоккей на английском';font:600 clamp(14px,2vw,20px)/1.3 system-ui;
+  color:#b5d7f5;margin-left:16px;letter-spacing:0;
+}
+@media(orientation:portrait){
+  #shop:has(#plaza[arrival]:not([hidden])) #shopTitle::after {display:block;margin:5px 0 0}
+}

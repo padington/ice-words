@@ -2,7 +2,7 @@
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
-const url=pathToFileURL(require.resolve('../../index.html')).href;
+const url=pathToFileURL(require.resolve('../../index.html')).href+'?play';
 async function check(browser,width,height,large){
   const page=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:large?'reduce':'no-preference'});
   const errors=[];

@@ -11,14 +11,26 @@
   }
   document.addEventListener('club:victory',victory);
   function square(){
-    title.textContent='У арены';
+    title.textContent=arriving?'ЛОКО':'У арены';
     $('shopCatalog').hidden=$('shopShelf').hidden=true;
     $('plaza').hidden=$('plazaPause').hidden=false;
     plaza??=createPlaza($('plaza'),enter,$('plazaPause'));
+    plaza.arrival(arriving,!!club.matches[recordKey()]);
     plaza.show();
     if(celebrate){plaza.salute();celebrate=false}
   }
   function enter(i,door,section,returnToRoom){
+    if(arriving&&i===0){
+      const city=$('plaza');
+      if(!city.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){panel.close();return}
+      if(city.hasAttribute('entering'))return;
+      city.setAttribute('entering','');
+      city.animate([{transform:'scale(1)'},{transform:'scale(1.18)',opacity:1,offset:.5},
+        {transform:'scale(2.4)',opacity:0}],{duration:470,easing:'ease-in'}).onfinish=()=>{
+          if(arriving&&panel.open)panel.close();
+        };
+      return;
+    }
     plaza?.hide();
     $('shopCatalog').hidden=$('shopShelf').hidden=true;
     panel.scrollTop=0;
@@ -453,19 +465,19 @@
     }
     list.append(group);
   }
-  for(const trigger of document.querySelectorAll('[data-shop]')){
-    trigger.onclick=()=>{
-      $('clubInfo').hidden=true;
-      $('shop').hidden=false;
-      square();
-      openClub();
-      panel.scrollTop=0;
-      title.focus();
-    };
+  function openSquare(){
+    $('clubInfo').hidden=true;
+    $('shop').hidden=false;
+    square();
+    openClub();
+    panel.scrollTop=0;
+    title.focus();
   }
+  for(const trigger of document.querySelectorAll('[data-shop]'))trigger.onclick=openSquare;
   panel.addEventListener('close',()=>{
     if(panel.open)return;
     plaza?.hide();
+    plaza?.arrival(false);
     room.hidden=true;
     fittingByPlayer.clear();
     practiceShirt=null;
@@ -475,6 +487,7 @@
     $('shop').hidden=true;
     $('clubInfo').hidden=false;
   });
+  if(arriving)openSquare();
   if(location.hash==='#locker'){openClub();$('clubLocker').click()}
   if(location.hash==="#shop") document.querySelector("header [data-shop]").click();
 })();

@@ -8,7 +8,7 @@ const {pathToFileURL}=require('node:url');
   const page=await browser.newPage({hasTouch:true,viewport:{width:768,height:1024},reducedMotion:process.argv.includes('--motion')?'no-preference':'reduce'});
   page.setDefaultTimeout(6000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(pathToFileURL(require.resolve('../../index.html')).href);
+  await page.goto(pathToFileURL(require.resolve('../../index.html')).href+'?play');
   await page.evaluate(()=>{
     const saved=JSON.parse(localStorage.getItem(saveKey));
     saved.stars=500;
