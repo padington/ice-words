@@ -54,6 +54,9 @@ const {pathToFileURL}=require('node:url');
   await mode(2);
   for(let i=0;i<5;i++)await answer();
   await page.waitForSelector('#summary[open]');
+  assert.equal(await page.textContent('#resultLevel b'),'Уровень клуба 2');
+  assert.equal(await page.textContent('#resultLevel span'),'До уровня 3 ещё 2 тренировки');
+  assert.equal(await page.textContent('#clubWallet'),'Уровень клуба 2');
   const earned=await page.evaluate(()=>scoring.summary().total);
   await page.waitForFunction(()=>document.querySelector('.rw-score>div:last-child b')?.textContent===String(scoring.summary().total));
   for(const [width,height] of [[768,1024],[1024,768],[390,844]]){

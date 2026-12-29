@@ -77,3 +77,15 @@ test('A visor travels separately from the helmet and never replaces a goalie mas
   assert.equal(E.purchase(moved,2000,'visors',0),null);
   assert.equal(moved.spentStars,w.spentStars);
 });
+
+test('club progress counts from each level floor and never offers level 21',()=>{
+  for(let count=0;count<=203;count++){
+    const {level,done,left}=E.clubProgress(count);
+    assert.equal(level,E.levelFor(count));
+    assert.equal(done+left,level);
+    if(level===20){assert.equal(left,0);continue}
+    assert.ok(left>0);
+    assert.equal(E.levelFor(count+left-1),level);
+    assert.equal(E.levelFor(count+left),level+1);
+  }
+});

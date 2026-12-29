@@ -33,7 +33,7 @@ if(!Equipment.valid(club.wallet)){
   club.wallet=Equipment.empty();
 }
 Equipment.apply(club.wallet,$('ice'));
-const playedGames=()=>Object.values(records).reduce((sum,n)=>sum+n,0);
+const playedGames=()=>course?.clubGames?.(records)??Object.values(records).reduce((sum,n)=>sum+n,0);
 // A checkpoint owns its earned stars until completion or an explicit restart.
 function matchStars(match){
   const value=match?.score?.stats?.total;
@@ -43,19 +43,36 @@ function starBalance(){
   const earned=Object.values(club.matches).reduce((sum,m)=>sum+matchStars(m),club.stars);
   return earned-(club.wallet.spentStars||0);
 }
+function levelMeter(node,count){
+  const {level,done,left}=Equipment.clubProgress(count);
+  const meter=node.querySelector('progress');
+  meter.max=level;meter.value=done;
+  const noun=left===1?'тренировка':left<5?'тренировки':'тренировок';
+  const remaining=course?.clubGames?left+' '+(left===1?'шаг':left<5?'шага':'шагов'):left+' '+noun;
+  node.querySelector('span').textContent=left?'До уровня '+(level+1)+' ещё '+remaining:'Максимальный уровень клуба';
+  node.querySelector('b').textContent='Уровень клуба '+level;
+}
+function showLevelResult(intermission=false){
+  const node=$('resultLevel');
+  node.hidden=demo||intermission||!!storageProblem;
+  if(!node.hidden)levelMeter(node,playedGames());
+  if(storageProblem&&!demo)$('report').textContent=storageProblem;
+}
 function showClub(){
+  const count=playedGames();
   const stars=starBalance();
   $('clubLocker').hidden=!club.wallet.owned.length;
   $('shopStars').innerHTML=Equipment.star+' '+stars;
   $('points').textContent=`★ ${stars}`;
   if($('cupStars'))$('cupStars').textContent=`★ ${stars}`;
-  $('club').textContent=storageProblem?'⚠ Не сохранено':`Клуб · ${stars} ★`;
+  $('club').textContent=storageProblem?'⚠ Не сохранено':'Клуб · ур. '+Equipment.levelFor(count);
   $('club').classList.toggle('warn',!!storageProblem);
   $('saveStatus').textContent=storageProblem||'Автосохранение в этом браузере. При очистке данных сайта прогресс удалится.';
   $('clubStars').textContent=stars;
   $('clubLocker').textContent='Раздевалка · Куплено: '+Equipment.inventory(club.wallet).length;
-  $('games').textContent=playedGames();
-  $('clubWallet').textContent='Ур. '+Equipment.levelFor(playedGames());
+  $('games').textContent=storageProblem?'—':count;
+  $('profileLevel').hidden=!!storageProblem;
+  if(!storageProblem)levelMeter($('profileLevel'),count);
   $('best').textContent=club.best[recordKey()]||'—';
   $('bestLabel').textContent=`${modes[mode][1]} · ${topics[topic].name}`;
 }
@@ -315,7 +332,7 @@ function resetArena(m,preview){
   stopPressure();stolen=false;returnUntil=0;
   visuals.reset();Rewards.reset();scoring=Scoring.create();
   $('railLabel').textContent=preview?'Без очков':'';
-  $('summary').close();$('showResults').hidden=true;
+  $('summary').close();$('showResults').hidden=true;$('resultLevel').hidden=true;
   $('challenge').hidden=false;$('breakdown').replaceChildren();
   timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
   attack=null; Attack.rink(false); passes.carriers={...oldOrders};
@@ -550,8 +567,8 @@ function finish(){
   $('result').textContent=mode===5?'Пять сейвов!':'Гол за «Локо»!';
   $('report').textContent=demo?'Показ завершён. Теперь твоя очередь!':`Без ошибок и подсказок: ${queue.length-misses.size} из ${queue.length}`;
   $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К атаке →':'Дальше →';
-  if(!demo)$('report').textContent+=' · Ур. '+Equipment.levelFor(playedGames());
   course?.results();
+  if(!course?.clubGames)showLevelResult();
   $('summary').showModal();
   if(!demo)Rewards.tally($('breakdown'),scoring.summary());
 }

@@ -42,6 +42,7 @@ window.courseRun=(()=>{
     function onBreak(){
       const {home,away}=ice.score;
       outcome=ice.outcome;
+      showClub();
       results();
       const status=s.period!==3?'Перерыв':home>away?'Победа':home<away?'Поражение':'Ничья';
       $('report').textContent=`${status} · Локомотив ${home}:${away} Полярные волки\n`+$('report').textContent;
@@ -160,6 +161,19 @@ window.courseRun=(()=>{
       $('topic').value=String(topic);start();
     };
   }
+  // In the local season a legacy series may be a single period. Both players
+  // store the final result under the same fixture key, even after a rematch.
+  function clubGames(records){
+    let count=0;
+    for(const [key,n] of Object.entries(records)){
+      const section=sections[Number(key.split(':')[1])];
+      if(section&&section.phase!=='period')count+=n;
+    }
+    for(const key of Object.keys(state?.results||{})){
+      if(sections[key]?.period===1)count++;
+    }
+    return count;
+  }
   function results(){
     const last=topic===sections.length-1;
     $('repeat').textContent=demo?'Играть':'Повторить';
@@ -167,7 +181,16 @@ window.courseRun=(()=>{
     if(season&&!demo){
       const s=sections[topic],next=sections[state.cursor];
       $('result').textContent=outcome.title;
-      $('report').textContent=outcome.detail+(s.phase==='period'?'':' '+$('report').textContent);
+      const answers=$('report').textContent;
+      $('report').textContent=outcome.detail+(s.phase==='period'?'':' '+answers);
+      if(s.phase==='training'){
+        let first=topic;
+        while(first>0&&sections[first-1].phase==='training'&&sections[first-1].group===s.group)first--;
+        const done=topic-first+1;
+        $('report').textContent='Подготовка к матчу: '+done+' из '+(done+s.remaining-1)+'. '+
+          (s.remaining===1?'Впереди матч! ':'')+answers;
+      }
+      showLevelResult(s.phase==='period'&&s.period!==3);
       $('repeat').hidden=s.phase!=='practice';
       $('next').textContent=!next||state.cursor===pack.end?'Свободная практика':s.phase==='practice'?'К маршруту →':
         next.phase==='retry'?'Разобрать ошибки →':next.period===1?(state.attempt?'Реванш →':next.cup?'Кубок →':'Начать матч →'):
@@ -253,5 +276,5 @@ window.courseRun=(()=>{
     else if(meta.skill==='listen')$('question').textContent=meta.spoken;
     if(meta.skill==='choose'&&!demo)$('feedback').textContent='';
   }
-  return {playPeriod:season?playPeriod:null,setup,completed,results,welcome,deal,intro,present,silence,saveKey:`iceWords.course.v1:${pack.id}:${pack.revision}`};
+  return {clubGames:season?clubGames:null,playPeriod:season?playPeriod:null,setup,completed,results,welcome,deal,intro,present,silence,saveKey:`iceWords.course.v1:${pack.id}:${pack.revision}`};
 })();

@@ -79,25 +79,35 @@ async function check(browser,width,height,withVoice){
         assert.equal(await p.evaluate(()=>localStorage.getItem(saveKey)),checkpoint);
       }
     }
+    const step=await p.evaluate(()=>({phase:topics[topic].phase,period:topics[topic].period,
+      games:playedGames(),level:$('resultLevel').hidden,report:$('report').textContent}));
+    if(step.phase==='training')assert.ok(step.report.includes(`Подготовка к матчу: ${step.games} из 4`));
+    if(step.period)assert.equal(step.level,step.period<3);
     const cursor=await p.evaluate(()=>club.season.cursor);
     await p.tap('#next');
     await p.waitForFunction(i=>topic===i&&(course.intro.open||(!busy&&current===0&&cup)),cursor);
     return cursor;
   }
   for(let i=1;i<=4;i++)assert.equal(await play(),i);
+  const games=()=>p.evaluate(()=>playedGames());
+  assert.equal(await games(),4);
   const balance=await ledger();
   assert.equal(await play([0,3],'1:1',true),5);
+  assert.equal(await games(),4);
   const snapshot=await p.evaluate(()=>club.season.match);await p.reload();
   assert.deepEqual(await p.evaluate(()=>club.season.match),snapshot);
   assert.equal(await play([0],'2:1'),6);assert.equal(await play([0],'3:1',true),7);
   assert.deepEqual(await ledger(),balance);
+  assert.equal(await games(),5);
   assert.equal(await p.evaluate(()=>topics[topic].phase),'retry');
   const result=await p.evaluate(()=>club.season.results[4]);
   assert.equal(result.clean,11);assert.equal(result.reading,withVoice?0:2);
   assert.equal(result.review.filter(q=>q.wrong&&q.hint).length,3);
   assert.equal(result.review.filter(q=>!q.wrong&&q.hint).length,1);
   assert.equal(await play(),4);
+  assert.equal(await games(),6);
   assert.equal(await play([3],'1:1'),5);assert.equal(await play([3],'2:2'),6);assert.equal(await play([3],'3:3',true),8);
+  assert.equal(await games(),6);
   assert.equal(await p.evaluate(()=>club.season.results[4].clean),12);
   assert.equal(await p.evaluate(()=>topics[topic].group),'2. Кого видно на картинке?');
   assert(dragged&&typedAgain);
@@ -105,6 +115,20 @@ async function check(browser,width,height,withVoice){
   await p.selectOption('#topic',await p.evaluate(()=>String(topics.findIndex(s=>s.phase==='practice'))));
   await p.tap('#routeBack');
   assert.equal(await p.evaluate(()=>topic),8);
+  // Both old period records and the new rink share one result per fixture.
+  const route=await p.evaluate(()=>{
+    const pack=JSON.parse($('course-pack').textContent),engine=learningSeason(pack);
+    const clean=engine.initial(),log={},totals=[];
+    while(clean.cursor<pack.end){
+      const i=clean.cursor,section=pack.sections[i];
+      log['0:'+i]=1;
+      engine.complete(clean,i,engine.deal(clean,i,1,a=>a),new Set(),1);
+      club.season.results=clean.results;
+      if(section.cup&&section.period===3)totals.push(course.clubGames(log));
+    }
+    return totals;
+  });
+  assert.deepEqual(route,[19,40,59,78,97,118,139,160,179,203]);
   assert.deepEqual(errors,[]);
   console.log(browser.browserType().name(),width,height,withVoice?'mock voice':'reading','3:1 (11/15), 3:3 (12/15), practice, reload OK');
   await p.close();
