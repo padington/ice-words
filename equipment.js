@@ -219,7 +219,33 @@ window.Equipment = (()=>{
       defs.append(item);
     });
   }
+  // Reserve the straight part of the far board (y < 38). The mascot owns x=311…357.
+  // The layer is a sibling of #dots: changing rink width rebuilds #dots, not club art.
+  function dressTerrace(w,ice){
+    const rail=ice.querySelector('#clubTerrace');
+    if(!rail)return;
+    const placed=new Set(w.terrace);
+    const art=[];
+    function hang(index,x,y,width,height){
+      if(!placed.has(index)||!w.owned?.includes('terrace:'+index))return;
+      const image=document.createElementNS(ice.namespaceURI,'image');
+      image.dataset.terrace=index;
+      for(const [key,value] of Object.entries({x,y,width,height}))image.setAttribute(key,value);
+      image.setAttribute('href','data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.Collection.items.terrace[index].art));
+      art.push(image);
+    }
+    for(const mirror of [false,true]){
+      hang(1,mirror?661:83,1,56,35);
+      hang(4,mirror?596:140,1,64,36);
+      hang(0,mirror?536:206,0,58,36);
+      hang(2,mirror?489:265,5,46,30);
+    }
+    hang(3,371,1,56,35);
+    hang(5,437,0,52,35);
+    rail.replaceChildren(...art);
+  }
   function apply(w,ice,training=false){
+    dressTerrace(w,ice);
     const mascot=ice.querySelector('#clubMascot');
     if(mascot){
       if(w.mascot?.includes(0))mascot.setAttribute('href','data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.Collection.mascot(w.mascot)));

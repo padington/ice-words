@@ -12,6 +12,8 @@ async function check(browser,width,height){
   const cards=page.locator('#collection .displaySlot');
   const balance=()=>page.evaluate(()=>starBalance());
   const saved=()=>page.evaluate(()=>localStorage.getItem(saveKey));
+  const live=()=>page.evaluate(()=>[...new Set([...document.querySelectorAll('#clubTerrace image')].map(im=>Number(im.dataset.terrace)))].sort());
+  assert.deepEqual(await live(),[]);
   await enter();
   assert.equal(await cards.count(),6);
   assert.equal(await page.locator('#collection .shortfall').count(),6);
@@ -33,9 +35,12 @@ async function check(browser,width,height){
     await tap('#buy');left-=[2000,3000,4000,5000,7500,10000][i];
     assert.equal(await balance(),left);
     const bought=await saved();
+    assert.ok(!(await live()).includes(i));
     await tap('.delivered');await tap('#roomStatus button:last-child');
     assert.equal(await saved(),bought);
+    assert.ok(!(await live()).includes(i));
     await tap(`#roomSamples [data-model="${i}"]`);await tap('#wear');
+    assert.ok((await live()).includes(i));
     await tap('#roomBack');
     assert.ok(await page.locator(`#homeView [data-terrace="${i}"]`).count());
     assert.equal(await balance(),left);
@@ -46,6 +51,7 @@ async function check(browser,width,height){
   assert.ok(await page.evaluate(()=>profile.scrollWidth<=profile.clientWidth+1));
   await cards.first().tap();assert.ok(!await page.isVisible('#buy'));
   await tap('#checkout button');await tap('#roomSamples [data-model="0"]');await tap('#wear');await tap('#roomBack');
+  assert.deepEqual(await live(),[1,2,3,4,5]);
   assert.equal(await decor(),5);assert.equal(await balance(),0);
   await cards.first().tap();await tap('#checkout button');
   await tap('#roomSamples [data-model="0"]');await tap('#wear');await tap('#roomBack');
@@ -62,6 +68,23 @@ async function check(browser,width,height){
   }));
   await tap('#homeReset');assert.equal(await decor(),6);
   assert.equal(await page.getAttribute('#collection','data-kind'),'fans');
+  await page.reload();
+  const checkRail=async()=>{
+    assert.deepEqual(await live(),[0,1,2,3,4,5]);
+    assert.ok(await page.evaluate(()=>{
+      const rail=$('clubTerrace'),bear=$('clubMascot').parentNode;
+      const fieldY=visuals.project(400,12)[1];
+      return getComputedStyle(rail).pointerEvents==='none'&&
+        ['figures','disk'].every(id=>rail.compareDocumentPosition($(id))&Node.DOCUMENT_POSITION_FOLLOWING)&&
+        [...rail.children].every(el=>{
+          const {x,y,width,height}=el.getBBox();
+          return y>=0&&y+height<fieldY&&(x+width<=bear.x.baseVal.value||x>=bear.x.baseVal.value+bear.width.baseVal.value);
+        });
+    }));
+  };
+  await page.evaluate(()=>start(0,false,true));
+  await tap('#shop form button');await checkRail();
+  await tap('#cupEnter');await checkRail();
   assert.deepEqual(errors,[]);console.log(browser.browserType().name(),width,'OK');await page.close();
 }
 (async()=>{for(const engine of [webkit,chromium]){
