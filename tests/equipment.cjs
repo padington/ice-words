@@ -9,19 +9,18 @@ test('completed matches unlock levels at 1, 3, 6, 10 … 190, capped at 20',()=>
 });
 const E=window.Equipment;
 runInNewContext(readFileSync(require.resolve('../collection.js'),'utf8'),{window});
-test('star checkout honours price and level for every wearable and adds exactly one unequipped item',()=>{
+test('star checkout requires only the price for every wearable and adds exactly one unequipped item',()=>{
   const w={...E.empty(),coins:5000};
   let tested=0;
-  for(const kind of ['sticks','pucks','gloves','helmets','skates','goalie']){
-    const count=E.stock[kind]?.names.length||window.Collection.items[kind].length;
+  for(const kind of ['sticks','pucks','gloves','helmets','skates','goalie','practice']){
+    const count=kind==='practice'?window.Collection.jerseys.length:E.stock[kind]?.names.length||window.Collection.items[kind].length;
     for(let i=0;i<count;i++){
-      const {level,price}=E.product(kind,i);
-      assert.equal(E.purchase(w,price-1,level,kind,i),null);
-      assert.equal(E.purchase(w,price,level-1,kind,i),null);
-      const next=E.purchase(w,price,level,kind,i);
+      const {price}=E.product(kind,i);
+      assert.equal(E.purchase(w,price-1,kind,i),null);
+      const next=E.purchase(w,price,kind,i);
       assert.equal(next.spentStars,price);assert.equal(next.coins,5000);
       assert.equal(E.inventory(next).length,1);assert.equal(E.inventory(next)[0].equipped,false);
-      assert.equal(E.purchase(next,price,level,kind,i),null);
+      assert.equal(E.purchase(next,price,kind,i),null);
       const owner=kind==='goalie'?'keeper':'1';
       const equipped=kind==='sticks'?E.issue(next,0,owner):E.wear(next,kind,i,owner);
       assert.ok(E.valid(JSON.parse(JSON.stringify(equipped))));
@@ -31,11 +30,11 @@ test('star checkout honours price and level for every wearable and adds exactly 
       tested++;
     }
   }
-  assert.equal(tested,48);assert.equal(E.inventory(w).length,0);
-  for(const k of ['arena','rink','fans','badges','goals','legends','kits','practice','unknown'])assert.equal(E.purchase(w,9999,20,k,0),null);
+  assert.equal(tested,60);assert.equal(E.inventory(w).length,0);
+  for(const k of ['arena','rink','fans','badges','goals','legends','kits','unknown'])assert.equal(E.purchase(w,9999,k,0),null);
 });
 test('a personal item moves between players; only owned items may be worn',()=>{
-  const w=E.purchase(E.empty(),200,5,'helmets',0);
+  const w=E.purchase(E.empty(),200,'helmets',0);
   const first=E.wear(w,'helmets',0,'2');
   const next=E.wear(first,'helmets',0,'9');
   assert.equal(E.holder(first,'helmets',0),'2');assert.equal(E.holder(next,'helmets',0),'9');
@@ -46,7 +45,7 @@ test('a personal item moves between players; only owned items may be worn',()=>{
 });
 test('keeper set covers individual pieces without deleting them',()=>{
   let w=E.empty();
-  for(const i of [0,2,3,6])w=E.wear(E.purchase(w,5000,20,'goalie',i),'goalie',i,'keeper');
+  for(const i of [0,2,3,6])w=E.wear(E.purchase(w,5000,'goalie',i),'goalie',i,'keeper');
   assert.ok(E.outfit(w,'keeper').set.parts);
   w=E.wear(w,'goalie',6,'keeper');
   const fit=E.outfit(w,'keeper');assert.ok(fit.pads&&fit.mask&&fit.mitt&&!fit.set);
@@ -60,9 +59,9 @@ test('legacy ownership and paid copies survive reload without double charging',(
   assert.equal(E.stickFor(moved,'1'),-1);assert.equal(E.stickFor(moved,'keeper'),2);
   assert.equal(E.issue(moved,2,'1'),null);assert.equal(E.issue(moved,0,'unknown'),null);
   assert.equal(E.stickFor({sticks:3},'1'),3);
-  const two=E.purchase(moved,100,2,'sticks',2);
+  const two=E.purchase(moved,100,'sticks',2);
   assert.equal(two.spentStars,100);assert.equal(E.stickRack(two).length,3);
-  assert.equal(E.purchase(two,100,2,'sticks',2),null);
+  assert.equal(E.purchase(two,100,'sticks',2),null);
   const restored=JSON.parse(JSON.stringify(E.issue(two,2,'9')));
   assert.ok(E.valid(restored));assert.equal(E.stickFor(restored,'9'),2);
   assert.equal(E.stickFor(restored,'keeper'),2);assert.equal(restored.spentStars,100);

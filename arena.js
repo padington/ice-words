@@ -94,8 +94,8 @@ function persistClub(state){
   return !storageProblem;
 }
 function buyItem(kind,index){
-  const next=Equipment.purchase(club.wallet,starBalance(),Equipment.levelFor(playedGames()),kind,index);
-  if(!next)return 'Проверь уровень, баланс и покупки.';
+  const next=Equipment.purchase(club.wallet,starBalance(),kind,index);
+  if(!next)return 'Проверь баланс и покупки.';
   if(!persistClub({...club,wallet:next})){showClub();return storageProblem}
   club.wallet=next;
   showClub();

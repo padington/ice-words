@@ -318,7 +318,10 @@ window.Collection=(()=>{
     return {card,field:render(false)};
   }
   const prices=[0,25,50,100,150,250,350,450,500,600,700,800,900,1000,1100,1250,1400,1600,1800,2000,2500];
-  const jerseys=practice.map(shirt=>({...shirt,label:'Тренировочная форма'}));
+  const jerseys=practice.map((shirt,i)=>{
+    const priceBand=[2,2,3,4,5,6,8,10,12,14,16,18][i];
+    return {...shirt,label:'Тренировочная форма',priceBand,price:prices[priceBand]};
+  });
   const items={};
   // Finishing layers in player coordinates; the shelf uses the very same surfaces.
   const padTrim=`<g fill="none" stroke-width=".7">
@@ -502,7 +505,7 @@ window.Collection=(()=>{
       </defs><ellipse cx="60" cy="92" rx="44" ry="5" fill="#081527" opacity=".45" stroke="none"/>${display}</svg>`;
   }
   const wearable={goalie:goalieArt,skates:skatesArt,gloves:glovesArt,helmets:helmetsArt};
-  for(const [kind,[label,levels,palette]] of Object.entries(groups)){
+  for(const [kind,[label,bands,palette]] of Object.entries(groups)){
     const colors=palette.split(' ');
     items[kind]=names[kind].map((name,i)=>{
       const color='#'+colors[i];
@@ -510,10 +513,10 @@ window.Collection=(()=>{
         const {card:art,field}=kitsArt(i,color);
         return {name,label,art,field};
       }
-      const level=levels[i];
-      const price=prices[level];
+      const priceBand=bands[i];
+      const price=prices[priceBand];
       const model=wearable[kind]?.(i,color);
-      return {name,label,level,price,art:model?.card??draw(kind,i,color),parts:model?.parts,slot:model?.slot,field:model?.field,grip:model?.grip};
+      return {name,label,priceBand,price,art:model?.card??draw(kind,i,color),parts:model?.parts,slot:model?.slot,field:model?.field,grip:model?.grip};
     });
   }
   function draw(kind,i,c){
@@ -542,5 +545,5 @@ window.Collection=(()=>{
   }
   // One uniform per match, including when a saved round is resumed.
   const opponent=(mode,completed)=>items.kits[(mode+completed)%items.kits.length];
-  return {items,practice,jerseys,opponent,terms:item=>item.price==null?'Форма соперников':`Ур. ${item.level} · ${item.price} ★`};
+  return {items,practice,jerseys,opponent,terms:item=>item.price==null?'Форма соперников':`${item.price} ★`};
 })();

@@ -1,8 +1,8 @@
-// First-floor economy: unlock by completed games, purchase with earned stars.
+// First-floor economy: earned stars buy gear; completed games only measure progress.
 window.Equipment = (()=>{
   const stock={
-    sticks:{label:'Клюшки',names:['Красная молния','Синий лёд','Кислота','Карбон','Тигр','Полярная','Огненная','Электро','Северное сияние','Золотая'],levels:[1,1,2,3,5,6,7,8,10,15]},
-    pucks:{label:'Шайбы',names:['Апельсин','Лайм','Рубин','Снежинка','Мишень','Неон','Ледяная','Метеорит','Молния','Галактика'],levels:[1,1,2,3,5,6,7,8,12,16]}
+    sticks:{label:'Клюшки',names:['Красная молния','Синий лёд','Кислота','Карбон','Тигр','Полярная','Огненная','Электро','Северное сияние','Золотая']},
+    pucks:{label:'Шайбы',names:['Апельсин','Лайм','Рубин','Снежинка','Мишень','Неон','Ледяная','Метеорит','Молния','Галактика']}
   };
   const levelFor=games=>Math.min(20,Math.floor((1+Math.sqrt(1+8*games))/2));
   const prices=[25,25,100,150,250,350,500,700,1100,1600];
@@ -63,13 +63,10 @@ window.Equipment = (()=>{
   const wearable=['helmets','gloves','skates','goalie'];
   function product(kind,index){
     if(!Number.isInteger(index)||index<0)return null;
-    if(kind==='practice'){
-      const shirt=window.Collection.jerseys[index];
-      return shirt?.price>0&&shirt.level>0?shirt:null;
-    }
+    if(kind==='practice')return window.Collection.jerseys[index]||null;
     if(wearable.includes(kind))return window.Collection?.items[kind]?.[index]||null;
     if(!Object.hasOwn(stock,kind)||index>=stock[kind].names.length)return null;
-    return {name:stock[kind].names[index],price:prices[index],level:stock[kind].levels[index]};
+    return {name:stock[kind].names[index],price:prices[index]};
   }
   function validKit(w){
     if(w.kit===undefined)return true;
@@ -96,9 +93,9 @@ window.Equipment = (()=>{
     return roster.find(id=>w.kit?.[id]?.[slot]===index);
   }
   // Purchase only adds inventory. Wearing and transferring are separate free actions.
-  function purchase(w,balance,level,kind,index){
+  function purchase(w,balance,kind,index){
     const item=product(kind,index);
-    if(!valid(w)||!item||!Number.isSafeInteger(balance)||balance<item.price||!Number.isInteger(level)||level<item.level)return null;
+    if(!valid(w)||!item||!Number.isSafeInteger(balance)||balance<item.price)return null;
     const key=kind+':'+index,owned=w.owned.includes(key);
     const next={...w,spentStars:(w.spentStars||0)+item.price,owned:owned?w.owned:[...w.owned,key]};
     if(kind==='sticks'){
@@ -195,7 +192,24 @@ window.Equipment = (()=>{
     if(w.pucks>=0&&!ice.querySelector('#rinkPuck0'))loadPucks(ice);
     return w.pucks>=0?'#rinkPuck'+w.pucks:'#plainPuck';
   }
-  function show(host,level=1,preview=false,account=null){
+  function starCount(n){
+    const unit=n%10,teen=n%100>=11&&n%100<=14;
+    return n+' '+(teen?'звёзд':unit===1?'звезда':unit>=2&&unit<=4?'звезды':'звёзд');
+  }
+  // Both the SVG counter and the wooden shelves use the same receipt.
+  function priceTag(button,tag,item,owned,balance){
+    const missing=owned?0:Math.max(0,item.price-balance);
+    tag.innerHTML=owned?'✓ Куплено':item.price+' '+star;
+    if(missing){
+      const extra=document.createElement('b');extra.className='shortfall';
+      extra.innerHTML='Ещё '+missing+' '+star;
+      tag.append(extra);
+    }
+    const text=item.name+' · '+(owned?'Куплено':item.price+' ★'+(missing?' · Ещё '+missing+' ★':''));
+    button.setAttribute('aria-label',text.replace(/(\d+) ★/g,(_,n)=>starCount(Number(n))));
+    return text;
+  }
+  function show(host,account=null){
     const root=host.shadowRoot||host.attachShadow({mode:'open'});
     root.innerHTML=`<style>
       :host{display:block;max-width:960px;margin:auto;color:white;font:600 15px system-ui}
@@ -206,36 +220,35 @@ window.Equipment = (()=>{
       section>svg{display:block;width:100%;height:auto}
       .slot{position:absolute;width:18.75%;height:42%;transform:translate(-50%,-38%);background:none;border:2px solid transparent;border-radius:12px;padding:0;display:flex;justify-content:center;align-items:flex-end;min-height:0}
       .slot:is(:focus-visible,:hover){border-color:#ffe399}.slot span{background:#0b243d;color:#affeea;padding:.29em .65em;border-radius:1em;font-size:clamp(9px,1.72cqw,17px);white-space:nowrap}
-      .slot[data-locked] span{color:#f1e1c7;background:#17273b}.slot[data-locked]::before{position:absolute;content:'🔒';font-size:clamp(12px,2.5cqw,24px);top:30%;background:#0c203cdd;padding:.15em .3em;border-radius:12px}
-      .dim{opacity:.38;filter:saturate(.25) brightness(.62)}
       output{display:block;text-align:center;color:#c9e7fa;padding:10px 2px;min-height:42px}
       @media(max-width:560px){:host{font-size:12px}nav button,select{padding:5px}.slot span{font-size:2cqw;padding:2px}}
+      .slot span{padding:2px 5px;border-radius:6px;line-height:1.2;text-align:center}
+      .shortfall{display:block;margin:2px -4px -1px;padding:1px 3px;border-radius:4px;background:linear-gradient(#ffe2a0,#ffb647);color:#472300;font-size:.94em}
+      @media(max-width:560px){.slot span{font-size:clamp(9px,2.55cqw,13px)}.shortfall{font-size:inherit}.slot .goldStar{width:1em;height:1em}}
       .slot[data-owned] span{color:white;background:#18715d}.slot[data-equipped]{border-color:#95fce3}
       .controls{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
       button[disabled]{opacity:.75;cursor:default}.controls button:not([disabled]){color:#132844;background:#a6f8e3}
       .goldStar{width:1.25em;height:1.25em}button[hidden]{display:none}
-    </style><nav aria-label="Витрины"><button data-kind="sticks">Клюшки</button><button data-kind="pucks">Шайбы</button><label></label><b class="money"></b></nav><section></section><output aria-live="polite"></output>`;
-    const shelf=root.querySelector('section'),note=root.querySelector('output'),badge=root.querySelector('label');
+    </style><nav aria-label="Витрины"><button data-kind="sticks">Клюшки</button><button data-kind="pucks">Шайбы</button></nav><section></section><output aria-live="polite"></output>`;
+    const shelf=root.querySelector('section'),note=root.querySelector('output');
     const departments=account?.grid||root.querySelector('nav');
     if(account?.grid)root.querySelector('nav').remove();
     let kind=account?.initialKind||'sticks';
     function render(){
-      const {names,levels}=stock[kind];
+      const {names}=stock[kind];
       const wallet=account?.read();
       account?.clear();
       departments.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===kind)));
       shelf.innerHTML=window.lokoArt[kind];
       shelf.firstElementChild.setAttribute('aria-hidden','true');
       names.forEach((name,i)=>{
-        const locked=levels[i]>level,slot=document.createElement('button');
+        const slot=document.createElement('button');
         slot.className='slot';slot.style.left=`${(112+i%5*184)/9.6}%`;slot.style.top=`${(124+Math.floor(i/5)*200)/4.5}%`;
-        slot.toggleAttribute('data-locked',locked);
-        root.getElementById('item-'+i).classList.toggle('dim',locked);
         const owned=wallet?.owned.includes(kind+':'+i);
         slot.toggleAttribute('data-owned',!!owned);
-        slot.innerHTML='<span>'+(owned?'✓ Куплено':locked?'Ур. '+levels[i]:wallet?prices[i]+' '+star:name)+'</span>';
-        const status=name+' · '+(owned?'в раздевалке':locked?'откроется на уровне '+levels[i]:prices[i]+' звёзд');
-        slot.setAttribute('aria-label',status);
+        const tag=document.createElement('span');slot.append(tag);
+        tag.textContent=name;
+        const status=wallet?priceTag(slot,tag,{name,price:prices[i]},owned,account.balance()):name;
         slot.onclick=()=>{
           note.textContent=status;
           for(const b of shelf.querySelectorAll('.slot'))b.toggleAttribute('data-equipped',b===slot);
@@ -244,16 +257,10 @@ window.Equipment = (()=>{
         shelf.append(slot);
       });
       account?.revealShelf?.(shelf);
-      const next=levels.find(n=>n>level);
-      note.textContent=next?`Открыто ${levels.filter(n=>n<=level).length} из 10 · Следующая новинка на уровне ${next}`:'Открыты все 10 моделей';
-    }
-    badge.textContent=preview?'Пример уровня ':'Уровень '+level;
-    if(preview){
-      const choose=document.createElement('select');for(let i=1;i<=20;i++)choose.add(new Option(i,i));
-      choose.value=level;choose.onchange=()=>{level=+choose.value;render()};badge.append(choose);
+      note.textContent='Выберите вещь. Покупка отправится в раздевалку.';
     }
     departments.querySelectorAll('[data-kind]').forEach(tab=>tab.onclick=()=>{kind=tab.dataset.kind;render()});
     render();
   }
-  return {show,inventory,roster,playerName,stickFor,stickRack,issue,levelFor,empty,valid,product,purchase,wear,holder,outfit,dress,star,puckHref,apply,prices,stock};
+  return {show,priceTag,inventory,roster,playerName,stickFor,stickRack,issue,levelFor,empty,valid,product,purchase,wear,holder,outfit,dress,star,puckHref,apply,prices,stock};
 })();

@@ -77,8 +77,8 @@
       $('shopCatalog').hidden=false;
       $('equipment').hidden=false;
       $('equipment').after(checkout);
-      Equipment.show($('equipment'),Equipment.levelFor(playedGames()),false,{
-        grid,revealShelf,read:()=>club.wallet,initialKind:section,clear:()=>{checkout.hidden=true},
+      Equipment.show($('equipment'),{
+        grid,revealShelf,balance:starBalance,read:()=>club.wallet,initialKind:section,clear:()=>{checkout.hidden=true},
         offer(kind,index){
           returnToShelf=returnToRoom?returnFromRoom:()=>enter(i,door,kind);
           offer(kind,index);
@@ -100,7 +100,7 @@
   let returnToShelf;
   function offer(kind,index){
     const item=Equipment.product(kind,index);
-    const {name,level,price}=item;
+    const {name,price}=item;
 
     const owned=club.wallet.owned.includes(kind+':'+index);
     const copies=kind==='sticks'?Equipment.stickRack(club.wallet).filter(s=>s.model===index):[];
@@ -113,12 +113,13 @@
       const visit=document.createElement('button');visit.textContent='В раздевалку';visit.onclick=open;
       checkout.append(visit);
     }
-    if(!owned||canRepeat){
+    if(!owned||(canRepeat&&starBalance()>=price)){
       const buy=document.createElement('button');buy.id='buy';
-      const missing=price-starBalance(),locked=level>Equipment.levelFor(playedGames());
-      buy.disabled=locked||missing>0;
-      buy.innerHTML=locked?'Уровень '+level:missing>0?'Не хватает '+missing+' '+Equipment.star:
+      const missing=price-starBalance();
+      buy.disabled=missing>0;
+      buy.innerHTML=missing>0?'Не хватает '+missing+' '+Equipment.star:
         (owned?'Купить ещё одну':'Купить')+' · '+price+' '+Equipment.star;
+      if(missing>0)buy.setAttribute('aria-label','Не хватает '+missing+(missing%10===1&&missing%100!==11?' звезды':' звёзд'));
       buy.onclick=()=>{
         buy.disabled=true;
         if(!checkout.contains(buy)||checkout.hidden)return;
@@ -172,7 +173,7 @@
     const models=id==='practice'?Collection.jerseys:Collection.items[id];
     const enabled=!!Equipment.product(id,0);
     checkout.hidden=true;
-    $('shopNote').textContent=id==='practice'&&!enabled?'Тренировочная форма · Только просмотр':
+    $('shopNote').textContent=id==='practice'?'Форма звена только для тренировок. В матче — красный «Локо».':
       enabled?'Осмотрите вещь. Примерка — в раздевалке после покупки.':'Коллекция для просмотра';
     rack.replaceChildren(...models.map((item,index)=>{
       const slot=document.createElement(!enabled?'article':'button');
@@ -193,8 +194,7 @@
       tag.append(label);
       const price=document.createElement('small');
       if(!enabled)price.textContent='Скоро';
-      else if(club.wallet.owned.includes(id+':'+index))price.textContent='✓ Куплено';
-      else price.innerHTML='Ур. '+item.level+' · '+item.price+' '+Equipment.star;
+      else Equipment.priceTag(slot,price,item,club.wallet.owned.includes(id+':'+index),starBalance());
       tag.append(price);
       slot.append(product,tag);
       if(enabled){

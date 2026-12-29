@@ -16,11 +16,11 @@ const {pathToFileURL}=require('node:url');
         await page.goto(pathToFileURL(require.resolve('../../index.html')).href+'#locker');
         await page.evaluate(()=>{
           const state=JSON.parse(localStorage.getItem(saveKey));
-          state.stars=5000;state.records={other:220};localStorage.setItem(saveKey,JSON.stringify(state));
+          state.stars=5000;state.records={};localStorage.setItem(saveKey,JSON.stringify(state));
         });
         await page.reload();
         assert.ok(!await page.isVisible('#locker'));
-        for(const [kind,floor] of Object.entries({sticks:1,pucks:1,helmets:2,gloves:3,skates:3,goalie:2})){
+        for(const [kind,floor] of Object.entries({sticks:1,pucks:1,helmets:2,gloves:3,skates:3,goalie:2,practice:3})){
           if(kind!=='sticks'){
             assert.ok(!await page.isVisible(kind==='practice'?'#practiceHook':'[data-bay='+kind+']'));
             await tap('#roomBack');await tap(['pucks','helmets'].includes(kind)?'#plazaBack':'#shopBack');
@@ -62,7 +62,7 @@ const {pathToFileURL}=require('node:url');
             const expected=document.createElementNS('http://www.w3.org/2000/svg','g');
             visuals.player(expected,'blue','1',true);
             const c=Collection.items;
-            visuals.fitUniform(expected,null,c.skates[0].field,c.gloves[0],c.helmets[0].field);
+            visuals.fitUniform(expected,cup?null:Collection.practice[0].field,c.skates[0].field,c.gloves[0],c.helmets[0].field);
             return ['.iw-jersey','.iw-helmet','.iw-glove > g','.iw-lead > g'].every(sel=>g.querySelector(sel).innerHTML===expected.querySelector(sel).innerHTML)&&
               g.querySelector('.iw-shaft .iw-custom rect')&&$('puckSkin').getAttribute('href')==='#rinkPuck0';
           }));

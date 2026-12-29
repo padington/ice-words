@@ -12,10 +12,27 @@ const assert=require('node:assert/strict');
     const tap=selector=>page.locator(selector).first().tap();
     const door=id=>tap(`.place[data-id="${id}"]`);
     await door(1);await tap('.slot');assert.ok(await page.isDisabled('#buy'));
-    await page.locator('.slot').nth(3).tap();assert.match(await page.innerText('#buy'),/Уровень/);
+    await page.locator('.slot').nth(3).tap();assert.match(await page.innerText('#buy'),/Не хватает 150/);
+    assert.ok(await page.isDisabled('#buy'));
+    assert.equal(await page.evaluate(()=>Equipment.inventory(club.wallet).length),0);
+    assert.equal(await page.locator('.slot .shortfall').count(),10);
     await page.evaluate(()=>{
-      const state=JSON.parse(localStorage.getItem(saveKey));
-      state.stars=100000;state.records={other:200};localStorage.setItem(saveKey,JSON.stringify(state));
+      const state=JSON.parse(localStorage.getItem(saveKey));state.stars=45;
+      localStorage.setItem(saveKey,JSON.stringify(state));
+    });
+    await page.reload();await door(1);
+    assert.equal(await page.locator('.slot .shortfall').count(),8);
+    await tap('.slot');await tap('#buy');await tap('#roomBack');
+    assert.equal(await page.locator('.slot').first().locator('.shortfall').count(),0);
+    assert.match(await page.locator('.slot').nth(1).getAttribute('aria-label'),/25 звёзд · Ещё 5 звёзд/);
+    await tap('#plazaBack');await door(3);await tap('[data-section=practice]');
+    assert.equal(await page.locator('.displaySlot .shortfall').count(),12);
+    assert.match(await page.locator('.displaySlot').first().getAttribute('aria-label'),/50 звёзд · Ещё 30 звёзд/);
+    await tap('.displaySlot');assert.match(await page.innerText('#buy'),/Не хватает 30/);
+    assert.ok(await page.isDisabled('#buy'));
+    await page.evaluate(()=>{
+      const state=JSON.parse(localStorage.getItem(saveKey));state.wallet=Equipment.empty();
+      state.stars=31950;state.records={};localStorage.setItem(saveKey,JSON.stringify(state));
     });
     await page.reload();
     const shops=[['rink','arena'],['sticks','pucks'],['helmets','goalie'],['skates','gloves','practice'],['fans','badges'],['goals','legends']];
@@ -26,9 +43,7 @@ const assert=require('node:assert/strict');
         await tap(id===1?`[data-kind=${kind}]`:`[data-section=${kind}]`);
         const cards=page.locator(id===1?'.slot':'.displaySlot');
         const n=await cards.count();assert.ok(n>0);
-        if(![1,2,3].includes(id)||kind==='practice'){
-          assert.ok(!await page.isVisible('#practiceHook'));
-          assert.ok(await cards.evaluateAll(async nodes=>{await Promise.all(nodes.map(n=>n.querySelector('img').decode()));return true}));
+        if(![1,2,3].includes(id)){
           assert.equal(await page.locator('article.displaySlot').count(),n);
           assert.ok(!await page.isVisible('#checkout'));previews+=n;continue;
         }
@@ -36,26 +51,28 @@ const assert=require('node:assert/strict');
           await cards.nth(index).tap();
           const item=await page.evaluate(([k,i])=>{const {name,price}=Equipment.product(k,i);return {name,price}},[kind,index]);
           assert.ok((await page.innerText('#checkout')).includes(item.name));
-          assert.equal(await page.locator('#fitting').count(),0);
+          assert.equal(await page.locator('#fitting,.shortfall,[data-locked]').count(),0);
           if(id!==1)assert.ok(await cards.nth(index).locator('img').first().evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
+          assert.doesNotMatch(await page.innerText('#checkout'),/Уровень|Ур\.|🔒/);
+          assert.ok(await page.isEnabled('#buy'));
           await tap('#buy');total++;spent+=item.price;
-          assert.equal(await page.evaluate(()=>starBalance()),100000-spent);
-          assert.equal(await page.evaluate(()=>Equipment.levelFor(playedGames())),20);
+          assert.equal(await page.evaluate(()=>starBalance()),31950-spent);
+          assert.equal(await page.evaluate(()=>Equipment.levelFor(playedGames())),1);
           assert.equal(await page.evaluate(()=>Equipment.inventory(club.wallet).length),total);
           assert.equal(await page.locator('#roomSamples button,#roomGear button').count(),index+1);
           assert.equal(await page.locator('.delivered').count(),1);
           await tap('.delivered');assert.ok(await page.isVisible('#wear'));
           await tap('#wear');
-          assert.equal(await page.evaluate(()=>starBalance()),100000-spent);
+          assert.equal(await page.evaluate(()=>starBalance()),31950-spent);
           await tap('#roomBack');
         }
         console.log(kind,n);
       }
       await tap(id===1?'#plazaBack':'#shopBack');
     }
-    assert.equal(total,48);assert.equal(previews,38);
+    assert.equal(spent,31950);assert.equal(total,60);assert.equal(previews,26);
     await page.reload();assert.equal(await page.evaluate(()=>Equipment.inventory(club.wallet).length),total);
-    assert.equal(await page.evaluate(()=>starBalance()),100000-spent);
+    assert.equal(await page.evaluate(()=>starBalance()),31950-spent);
     assert.deepEqual(errors,[]);console.log({total,spent,previews});
   }finally{await browser.close()}
 })();

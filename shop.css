@@ -179,7 +179,9 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #shop svg.goldStar,.deliveryFlight svg.goldStar{display:inline-block;width:1.35em;height:1.35em;flex:none}
 #checkout{position:sticky;bottom:0;z-index:4;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;padding:7px;border-radius:12px;background:#0c2039;box-shadow:0 -3px 16px #07152688}
 #profile #checkout button,#profile #roomStatus button{width:auto;min-height:44px;font-size:15px;padding:6px 12px}
-#profile #checkout button:disabled{background:#324663;color:#ffdf92}
+#profile #checkout button:disabled,.shelfTag .shortfall{color:#472300;background:linear-gradient(#ffe2a0,#ffb647);opacity:1}
+.shelfTag .shortfall{display:block;border-radius:4px;white-space:nowrap;margin:2px -3px -3px;padding:2px 3px;font-size:clamp(11px,1.5vw,14px)}
+.shelfTag .shortfall .goldStar{width:1.1em;height:1.1em}
 #profile #roomStatus button+button{color:#c8e3ff;background:#1c3958}
 #profile #locker .delivered{outline:3px solid #ffda75;outline-offset:-3px}
 .deliveryFlight{position:fixed;z-index:15;pointer-events:none;object-fit:contain;filter:drop-shadow(0 0 12px #ffdc70)}
@@ -227,3 +229,4 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
   #collection[data-kind=practice] .shelfTag{padding:3px 0 5px}
   #collection[data-kind=practice] strong{font-size:clamp(10px,2.6vw,13px);padding:3px 1px;overflow-wrap:anywhere}
 }
+@media(max-width:520px){#shopShelf #collection[data-kind=practice]{--columns:3}}
