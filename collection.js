@@ -316,16 +316,82 @@ window.Collection=(()=>{
       <path fill="#112a48" opacity=".35" stroke="none" d="M24 -21L30 -18V-6L27 -3H12L23 -8Z"/></g>`;
     return {pads,mitt,blocker};
   }
+  // Studio pass: keep the rink silhouette, model paint, hardware and leather at shelf scale.
+  function studioMask(i,field){
+    const accent=['#74cfee','#4ee5fa','#ffb732','#bafaff','#70ffe4'][i-3];
+    const pins=[[-12,2],[-7,-5],[17,-7],[15,10],[-3,10]].map(([x,y])=>
+      `<g transform="translate(${x} ${y})"><circle r="1.35" fill="url(#chrome)" stroke="#0a2037" stroke-width=".44"/><path d="M-.5 .4L.5 -.4" stroke="#293a50" stroke-width=".4"/></g>`).join('');
+    const paint=[
+      `<path fill="#bad9ec" d="M-16 -4L-13 -14L-11 -13L-9 -16L-6 -10L-12 -1L-11 -6Z"/>
+       <path fill="white" d="M-16 -7L-13 -13L-12 -10L-10 -12L-8 -9L-12 -6L-11 -9Z"/>
+       <path fill="#24435d" d="M-9 -15L-.6 -13L-4 -10L-7 -11ZM16 -15L9 -13L12 -10L15 -11Z"/>
+       <path stroke="#80faff" stroke-width=".9" d="M-6 -12.4L-3.8 -12M12 -12L14 -12.6"/>
+       <path fill="#f8ffff" d="M-4 -9Q5 -17 12 -9L7 -8L4 -9L2 -8Z"/><path fill="#172b41" d="M1 -13Q4 -14 7 -13L4 -10Z"/>
+       <path stroke="#4e83ae" stroke-width=".4" d="M0 -10L-4 -9M0 -9L-3 -8M9 -10L14 -9"/>`,
+      `<path fill="#0e6996" d="M-15 -4L-10 -9L-9 -3L-6 -6L-9 3L-14 5Z"/>
+       <path fill="#b9faff" d="M-16 3L-15 -2L-13 0L-9 -3L-11 3L-13 1Z"/>
+       <path fill="#051b34" d="M-5 -15L7 -10L1 -10Q-3 -10 -5 -15Z"/><circle cx=".2" cy="-12" r="1.25" fill="#ffdc32"/><circle cx=".4" cy="-12" r=".65" fill="#082236"/>
+       <path stroke="#95faff" stroke-width=".6" d="M-14 -6L-12 -10M-11 -5L-9 -9M-8 -5L-6 -8"/>
+       <path fill="#a6faff" d="M-10 -18L-1 -24L-3 -20Z"/>`,
+      `<path fill="#ffe599" d="M-18 -19L-11 -15L-14 -13ZM13 -14L16 -18L16 -13Z"/>
+       <path fill="#ffda4a" d="M-18 -5L-15 -2L-13 -9L-9 -6L-10 -14L-6 -8L-9 -1L-14 3Z"/>
+       <path fill="#a62720" d="M-16 0L-13 -5L-12 -2L-9 -5L-11 2Z"/>
+       <path fill="#fff9a7" d="M-4 -14L3 -11L-1 -11ZM15 -14L10 -11L14 -11Z"/>
+       <path stroke="#721024" stroke-width=".6" d="M-1 -13V-11M13 -13V-11"/>
+       <path stroke="#ffb634" stroke-width=".54" fill="none" d="M-7 -16l3 2 3 -2 3 2 3 -2 3 2 3 -2M-3 -18l3 2 3 -2 3 2 3 -2"/>`,
+      `<path fill="#1e83ab" d="M-16 -14L-12 -8L-8 -10L-10 -3L-15 1ZM-4 -20L0 -9L-5 -13ZM10 -22L8 -10L5 -12Z"/>
+       <path fill="none" stroke="#fff" stroke-width=".8" d="M-14 -6L-10 -10L-5 -8L-2 -15L4 -10L10 -16M-5 -8L-6 -13M4 -10L5 -15"/>`,
+      `<path fill="#201d42" d="M-16 -10L-13 -14L-9 -12L-7 -8L-12 -2ZM12 -12L16 -13L18 -9L13 -8Z"/>
+       <path stroke="#61fff1" stroke-width=".65" fill="none" d="M-16 -5H-12L-8 -9H-6M10 -10H14L16 -12M-6 -17H6"/>
+       <path fill="#ffe97e" d="M-11 -4H-9V-2H-11ZM-15 -7H-13V-5H-15Z"/>`
+    ][i-3];
+    const cage='M-6 -5Q3 -8 18 -6L20 -3L18 6L13 12Q7 14 0 12L-5 6ZM-5 1Q7 3 19 0M-3 6Q6 9 18 5M0 -6Q-1 4 4 12M8 -6Q6 2 9 12M15 -6Q13 4 13 11';
+    return `${field}<g stroke="none">${paint}
+      <path fill="url(#lacquer)" d="M-17 4Q-20 -19 0 -19Q16 -19 19 -6L11 16H0L-9 4Z"/>
+      <path fill="#07192e" d="M-6 -5Q3 -8 18 -6L20 -3L18 6L13 12H0L-5 6Z"/>
+      <path fill="#5181a0" opacity=".5" d="M-4 -4Q7 -6 18 -4L17 -2L-3 0Z"/>
+      ${i===4?'<path fill="#ffeee2" d="M-6 -6L-2 -2L0 -7L4 -2L6 -7L10 -2L12 -7L16 -2L19 -7ZM-1 12L2 8L5 12L8 8L10 12L14 8L14 12Z"/>':''}
+      <path fill="none" stroke="#071425" stroke-width="2.1" d="${cage}"/>
+      <path fill="none" stroke="url(#${i===5?'brass':'chrome'})" stroke-width="1.22" d="${cage}"/>
+      <path stroke="white" stroke-width=".33" fill="none" d="M-4 .6Q7 2.6 18 -.4M-2 5.6Q6 8.6 17 4.6M7.8 -5Q6 3 8.8 11"/>
+      <path stroke="#0b2036" stroke-width="1.4" d="M-16 -1L-14 -3M-15 1L-13 -1M-14 3L-12 1M2 15H10"/>
+      <path fill="none" stroke="${accent}" stroke-width=".6" d="M-8 3L-6 7L0 14L10 14M-16 -6L-14 -11"/>
+      <path fill="#fff" opacity=".7" d="M-12 -13Q-5 -21 8 -17Q-5 -18 -12 -13Z"/>
+      ${pins}</g>`;
+  }
+  function studioPads(field){
+    const buckles=[-21,-13,-6].map(y=>`<g transform="translate(6 ${y})"><rect width="5" height="3.4" rx=".6" fill="url(#chrome)" stroke="#122842" stroke-width=".48"/><path d="M1.4 1.7H4.8" stroke="#223750" stroke-width="1.8"/><path d="M2 1H4" stroke="#fff" stroke-width=".3"/></g>`).join('');
+    const rolls=[-24,-21,-4,-1].map(y=>`<rect x="-8" y="${y}" width="12" height="2.4" rx=".85" fill="url(#roll)" stroke="#10243a" stroke-width=".26"/>`).join('');
+    return `<path fill="#243c5a" stroke-width="1" d="M5 -26L11 -24L14 -1L11 3H6Z"/>${field}
+      <g stroke="none"><path fill="url(#lacquer)" d="M-10 -24L-6 -27L9 -25L10 2H-9Z"/>
+      ${rolls}${buckles}<path stroke="white" stroke-width=".44" stroke-dasharray=".4 1" d="M-8 -17V-6M4 -16V-7M-6 2H6"/>
+      <path stroke="#fff" opacity=".7" fill="none" stroke-width=".55" d="M-9 1V-23Q-8 -26 2 -26"/>
+      <path fill="#152f4e" d="M-9 1L5 0L8 3H-9Z"/><path d="M-6 2L2 1.6" stroke="url(#chrome)" stroke-width=".9"/></g>`;
+  }
+  function studioMitt(field){
+    const laces=Array.from({length:11},(_,j)=>`<g transform="rotate(${j*16-44} 35 -17)"><path d="M34 -26L35.5 -28.8" stroke="#132a42" stroke-width="1.3"/><path d="M34 -26L35.5 -28.8" stroke="#fff2d1" stroke-width=".86"/></g>`).join('');
+    return `${field}<g fill="none"><path fill="url(#lacquer)" stroke="none" d="M16 -10Q11 -20 19 -26L25 -22Q35 -35 46 -25Q51 -13 40 -6L21 0Z"/>
+      <path d="M24 -21Q35 -31 44 -22Q49 -12 36 -8L29 -9Z" stroke="#13314a" stroke-width="1.2"/>
+      <path d="M24 -21Q35 -31 44 -22Q49 -12 36 -8L29 -9Z" stroke="#ebd9b9" stroke-width=".58"/>
+      <path d="M26 -21L37 -10M30 -24L42 -13M36 -25L45 -17M26 -16L36 -25M31 -11L43 -22M37 -10L45 -17" stroke="#123047" stroke-width=".55"/>
+      ${laces}<path d="M16 -18L21 -14L25 -10M16 -15L20 -12L23 -9M17 -8L22 -5" stroke="#142c4a" stroke-width=".68"/>
+      <path d="M20 -23L29 -12L34 -10" stroke="white" stroke-width=".6" stroke-dasharray=".7 1"/></g>`;
+  }
+  function studioBlocker(field){
+    return `${field}<g transform="rotate(-14 18 -13)"><rect x="8" y="-23" width="22" height="20" rx="3" fill="url(#lacquer)" stroke="url(#chrome)" stroke-width=".7"/>
+      <path stroke="#0d2341" stroke-width="1.1" d="M11 -19V-8M27 -19V-8M14 -5H24"/>
+      <path stroke="#fff" stroke-width=".55" stroke-dasharray=".5 1.2" d="M12 -18V-9M26 -18V-9M13 -21H25"/></g>`;
+  }
   function goalieArt(i,c){
     if(i>=3){
       const field=keeperMask(i),parts=i>=6?keeperSet(i):null;
       const display=parts?
-        `<g transform="translate(60 31) scale(1.25)">${field}</g>
-         <g transform="translate(44 89) scale(-1.2 1.2)">${parts.pads}</g>
-         <g transform="translate(76 89) scale(1.2)">${parts.pads}</g>
-         <g transform="translate(-15 73)">${parts.mitt}</g>
-         <g transform="translate(84 71)">${parts.blocker}</g>`:
-        `<g transform="translate(58 56) scale(2.14)">${field}</g>`;
+        `<g transform="translate(60 31) scale(1.25)">${studioMask(i,field)}</g>
+         <g transform="translate(44 89) scale(-1.2 1.2)">${studioPads(parts.pads)}</g>
+         <g transform="translate(76 89) scale(1.2)">${studioPads(parts.pads)}</g>
+         <g transform="translate(-8 68) scale(.93)">${studioMitt(parts.mitt)}</g>
+         <g transform="translate(84 71)">${studioBlocker(parts.blocker)}</g>`:
+        `<g transform="translate(56 55) rotate(-6) scale(2.06)">${studioMask(i,field)}</g>`;
       return {field,parts,slot:parts?'set':'mask',card:keeperCard(display)};
     }
     const mitt=i===2;
@@ -345,12 +411,18 @@ window.Collection=(()=>{
       <path d="M-6 -22H4M-6 -19H4M-6 -2H4M-6 1H4" stroke="#04193e" stroke-width=".8" opacity=".35"/>
       <path d="M6 -12L9 -12M6 -9H9M6 -5H9M6 -2H9" stroke="#9bbedc" stroke-width=".8"/>
       <path fill="none" stroke="#607593" stroke-width="1" d="M-8 -18H4M-8 -6H4M-8 2L8 1"/>${padTrim}`;
-    const display=mitt?`<g transform="translate(-14 88) scale(2.4)">${field}</g>`:
-      [-1,1].map(s=>`<g transform="translate(${60+s*28} 79) scale(${s*2.25} 2.55)">${field}</g>`).join('');
+    const display=mitt?`<g transform="translate(-24 91) rotate(3) scale(2.59)">${studioMitt(field)}</g>`:
+      [-1,1].map(s=>`<g transform="translate(${60+s*25} 81) scale(${s*2.17} 2.68)">${studioPads(field)}</g>`).join('');
     return {field,card:keeperCard(display),slot:mitt?'mitt':'pads'};
   }
   function keeperCard(display){
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" stroke="#102440" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${display}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" stroke="#102440" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+      <defs>
+        <linearGradient id="chrome" x2=".27" y2="1"><stop stop-color="#fff"/><stop offset=".29" stop-color="#89a5c2"/><stop offset=".46" stop-color="#fff"/><stop offset=".58" stop-color="#b5d7ee"/><stop offset=".83" stop-color="#647f9c"/><stop offset="1" stop-color="#fff"/></linearGradient>
+        <linearGradient id="brass" x2=".3" y2="1"><stop stop-color="#fff6a1"/><stop offset=".4" stop-color="#f7af31"/><stop offset=".6" stop-color="#fff4aa"/><stop offset="1" stop-color="#ce7020"/></linearGradient>
+        <linearGradient id="roll" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#f2f8ff"/><stop offset="1" stop-color="#7792ae"/></linearGradient>
+        <radialGradient id="lacquer" cx=".32" cy=".2" r=".82"><stop stop-color="white" stop-opacity=".48"/><stop offset=".35" stop-color="white" stop-opacity=".03"/><stop offset=".67" stop-color="#00162e" stop-opacity=".1"/><stop offset="1" stop-color="#021632" stop-opacity=".61"/></radialGradient>
+      </defs><ellipse cx="60" cy="92" rx="44" ry="5" fill="#081527" opacity=".45" stroke="none"/>${display}</svg>`;
   }
   const wearable={goalie:goalieArt,skates:skatesArt,gloves:glovesArt,helmets:helmetsArt};
   for(const [kind,[label,levels,palette]] of Object.entries(groups)){
