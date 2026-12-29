@@ -110,7 +110,7 @@
     }
     return svg;
   }
-  function goalFrame(inset=0) {
+  function goalPaths(inset) {
     const pt=(x,y,z)=>project(x-inset,y,z).map(n=>+n.toFixed(2)).join(' ');
     // Share anchors between the steel and mesh. Only the fabric moves on impact.
     const h=29,far=pt(730,92),near=pt(730,188),top=pt(730,92,h),bottom=pt(730,188,h);
@@ -118,6 +118,10 @@
     const rim=(x,z)=>`M${pt(730,92,z)}L${pt(x-15,92,z)}Q${pt(x,92,z)} ${pt(x,107,z)}L${pt(x,173,z)}Q${pt(x,188,z)} ${pt(x-15,188,z)}L${pt(730,188,z)}`;
     const roof=rim(764,h),base=rim(778,0);
     const wall=`M${pt(764,107,h)}L${pt(778,107)}L${pt(778,173)}Q${pt(778,188)} ${pt(763,188)}L${near}L${bottom}L${pt(749,188,h)}Q${pt(764,188,h)} ${pt(764,173,h)}Z`;
+    return {base,roof,wall,frame,nearRail:`M${pt(763,188)}L${near}`,brace:`M${pt(749,188,h)}L${pt(763,188)}`};
+  }
+  function goalFrame(inset=0) {
+    const {base,roof,wall,frame,brace}=goalPaths(inset);
     return `<path d="${base}Z" fill="#25558538"/>
       <g class="iw-net" style="transform-origin:695px 139px">
         <path d="${wall}" fill="#aecfe3"/>
@@ -127,11 +131,28 @@
       </g>
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">
         <path d="${base}" stroke="#ad3945" stroke-width="3"/>
-        <path d="${roof}M${pt(749,188,h)}L${pt(763,188)}" stroke="white" stroke-width="2.5"/>
+        <path d="${roof}${brace}" stroke="white" stroke-width="2.5"/>
         <path d="${frame}" stroke="#8e2839" stroke-width="7"/>
         <path d="${frame}" stroke="#ee3547" stroke-width="5"/>
         <path d="${frame}" transform="translate(-1 -1)" stroke="#ff9492" stroke-width="1.5"/>
       </g>`;
+  }
+  // A stationary luminance mask clips only the flying puck and its wake.
+  // The opaque net backing, beacons and players stay in their original order.
+  let puckPlane;
+  function netScreen(inset=0){
+    const {nearRail,roof,wall,frame,brace}=goalPaths(inset);
+    const screen=`<g class="iw-threads" style="transform-origin:695px 139px">
+        <path d="${wall} ${roof}Z" fill="#ccc"/>
+        <path d="${wall} ${roof}Z" fill="url(#iw-thread-pattern)"/>
+      </g>
+      <g fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round">
+        <path d="${nearRail}" stroke-width="3"/>
+        <path d="${roof}${brace}" stroke-width="2.5"/>
+        <path d="${frame}" stroke-width="7"/>
+      </g>`;
+    id('iw-screen').innerHTML=`<rect x="-100" y="-100" width="1000" height="480" fill="white"/>
+      ${screen}${inset?`<g transform="translate(800 0) scale(-1 1)">${screen}</g>`:''}`;
   }
   function init() {
     const ice = id('ice');
@@ -147,6 +168,19 @@
       `<radialGradient id="iw-shadow"><stop stop-color="#144265" stop-opacity=".56"/><stop offset="1" stop-color="#174666" stop-opacity="0"/></radialGradient>`,
       `<pattern id="iw-boards" width="56" height="20" patternUnits="userSpaceOnUse"><rect width="56" height="20" fill="#d5ebff"/><path d="M0 0V20M3 0V20" stroke="#76a1c4"/><path d="M16 0L6 20H20L30 0" fill="white" opacity=".7"/></pattern>`
     ].join(''));
+    const disk=id('disk');
+    if(disk){
+      const threads=ice.querySelector('#mesh').cloneNode(true);
+      threads.id='iw-thread-pattern';
+      threads.querySelector('path').setAttribute('stroke','black');
+      const mask=document.createElementNS(ice.namespaceURI,'mask');
+      mask.id='iw-screen';
+      ice.querySelector('defs').append(threads,mask);
+      netScreen();
+      puckPlane=group();
+      disk.before(puckPlane);
+      puckPlane.append(disk);
+    }
     if(id('figures')) rink(ice);
     net = group();
     net.innerHTML = goalFrame();
@@ -278,6 +312,8 @@
   function fullRink() {
     const inset=58;
     rink(id('ice'),false,inset);
+    netScreen(inset);
+    puckPlane.setAttribute('mask','url(#iw-screen)');
     net.innerHTML=goalFrame(inset);
     net.id='awayGoal';
     addBeacons(net);
@@ -601,6 +637,10 @@
   }
   // The moving disk owns the wake; it can never outrun the puck or draw ahead of it.
   function wake(x,y,flight,power){
+    // Enable before CSS interpolation, including reduced motion. A wraparound
+    // receiver behind the cage must not bring the mask along on the turn.
+    if(x>=730&&x<=778&&y>=92&&y<=188)puckPlane.setAttribute('mask','url(#iw-screen)');
+    else puckPlane.removeAttribute('mask');
     window.SlapShot?.contact();
     const disk=id('disk');
     disk.querySelector('.iw-wake')?.remove();
@@ -942,7 +982,9 @@
   function goal() {
     window.SlapShot?.reset();
     celebrateGoal();
-    animate(net.querySelector('.iw-net'),{transform:['scale(1)','scaleX(1.05)','scaleX(.97)','scaleX(1.02)','scale(1)']},530);
+    for(const fabric of [net.querySelector('.iw-net'),id('iw-screen').querySelector('.iw-threads')]){
+      animate(fabric,{transform:['scale(1)','scaleX(1.05)','scaleX(.97)','scaleX(1.02)','scale(1)']},530);
+    }
     for (const [key,g] of Object.entries(team)) if (key==='solo'||key.startsWith('blue-')) {
       animate(g.querySelector('.iw-body'),{transform:['translateY(0)','translateY(-11px)','translateY(0)','translateY(-6px)','translateY(0)']},760);
       turn(g,'stick',[0,-83,-72,-80,0],950);
@@ -956,6 +998,7 @@
   }
   function reset() {
     window.SlapShot?.reset();
+    puckPlane?.removeAttribute('mask');
     stopSignal();
     window.RinkTurn?.reset();
     id('disk')?.querySelector('.iw-wake')?.remove();

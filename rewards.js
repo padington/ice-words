@@ -111,7 +111,7 @@
     const duration=2440;
     play(byId('banner'),[{opacity:1},{offset:.31,opacity:1},{offset:.45,opacity:0},{opacity:0}],duration+100);
     for (const [id,g] of Object.entries(actors)) {
-      if (id.startsWith('red-') || id==='goalie') {
+      if (id.startsWith('red-')) {
         play(g,[{opacity:1},{offset:.36,opacity:.16},{offset:.84,opacity:.16},{opacity:1}],duration);
       }
     }
