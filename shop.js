@@ -18,7 +18,7 @@
     $('shopCatalog').hidden=$('shopShelf').hidden=true;
     $('plaza').hidden=$('plazaPause').hidden=false;
     plaza??=createPlaza($('plaza'),enter,$('plazaPause'));
-    plaza.arrival(arriving,!!club.matches[recordKey()]);
+    plaza.arrival(arriving,!!(club.matches[recordKey()]||club.junior?.step||club.junior?.unit||club.matches['junior:0:0']));
     plaza.show();
     if(celebrate){plaza.salute();celebrate=false}
   }

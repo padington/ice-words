@@ -1,6 +1,13 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Локо · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=23"><link rel="stylesheet" href="shop.css?v=23"><link rel="stylesheet" href="layout.css?v=8"></head>
 <body><main hidden>
 <header><div class="score-lane"><div id="points" title="Всего звёзд клуба" aria-live="polite">★ 0</div></div><strong>❄ ЛОКО <small> / 02</small></strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
+<button id="coachBack" hidden>▤ Доска тренера</button>
+<dialog id="coach" aria-labelledby="coachTitle">
+  <div class="clip"></div><b>ЛОКОМОТИВ · ПЛАН ТРЕНЕРА</b><h2 id="coachTitle"></h2>
+  <div id="coachTrack"></div><p id="coachNote"></p><p id="coachWords"></p>
+  <button id="coachGo" autofocus></button><button id="coachFree">Свободная игра</button>
+</dialog>
+<script src="career.js?v=1"></script>
 <nav id="modes" aria-label="Режим игры"></nav>
 <div id="sceneControls" hidden><a href="animations.html#attacks">← Все атаки</a><button id="sceneReplay">↻ Ещё раз</button><a href="index.html">В игру</a></div>
 <div id="cupBar" hidden>

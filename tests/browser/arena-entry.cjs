@@ -23,6 +23,9 @@ async function check(browser,width,height,reducedMotion){
   assert.equal(await saved(),null);
   assert.match(await gate.innerText(),/На лёд/);
   if(reducedMotion==='reduce')await gate.press('Enter');else await gate.tap();
+  await page.waitForSelector('#coach[open]');
+  assert.equal(await saved(),null);
+  await page.tap('#coachFree');
   await page.waitForFunction(()=>queue.length>0&&!$('profile').open);
   const checkpoint=await saved();
   assert(checkpoint);
@@ -38,6 +41,7 @@ async function check(browser,width,height,reducedMotion){
   assert.match(await gate.innerText(),/Продолжить/);
   const previous=await saved();
   await gate.tap();
+  await page.tap('#coachFree');
   await page.waitForFunction(()=>queue.length>0);
   assert.deepEqual(await page.evaluate(()=>queue),Object.values(JSON.parse(previous).matches)[0].queue);
   assert.deepEqual(errors,[]);

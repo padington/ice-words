@@ -14,7 +14,8 @@ const modes = [
 const course=window.courseRun;
 let mode=0, topic=course?0:topics.length-1, current=0, typed='', step=0, total, busy=false, demo=false, queue=[], order=[], timers=[], actors={}, misses=new Set(), records={};
 if(!course)try { records=JSON.parse(localStorage.iceSeason2||'{}') || {}; } catch {}
-const recordKey=()=>`${mode}:${topic}`;
+let career;
+const recordKey=()=>career?.training||`${mode}:${topic}`;
 // Write the round and the ledger together: refreshing during a goal cannot pay twice.
 const saveKey=course?.saveKey||'iceWords.club.v1';
 let club={stars:0,best:{},matches:{},records,mode,topic},revision=null,storageProblem='';
@@ -85,8 +86,8 @@ function saveMatch(next=false){
   if(cup){cup.save(current);return}
   if(demo)return;
   const key=recordKey();
-  club.mode=mode;club.topic=topic;
-  if(next&&!course&&club.matches[key]){
+  if(!career?.training){club.mode=mode;club.topic=topic}
+  if(next&&!career?.training&&!course&&club.matches[key]){
     club.wordReview=Activities.updateReview(club.wordReview,queue[current],misses.has(current),playedGames());
   }
   if(next&&current+1===queue.length){
@@ -96,7 +97,8 @@ function saveMatch(next=false){
     club.best[key]=Math.max(earned,club.best[key]||0);
     records[key]=(records[key]||0)+1;
     delete club.matches[key];
-    if(course)club.topic=course.completed?.()??Math.min(topic+1,topics.length-1);
+    if(career?.training)career.completed();
+    else if(course)club.topic=course.completed?.()??Math.min(topic+1,topics.length-1);
     else club.topic=nextPractice();
   }else{
     club.matches[key]={queue,current:current+Number(next),typed:next?'':typed,step,misses:[...misses],score:scoring.snapshot(),attack:attack?.ticket,rush:attack?undefined:rush,markers:rush?.markers};
@@ -145,7 +147,7 @@ $('profile').addEventListener('close',()=>{
     arriving=false;
     try{history.replaceState({...history.state,onIce:true},'')}catch{}
     document.querySelector('main').hidden=false;
-    start();
+    career.show();
     return;
   }
   scoring.excludeBreak(clubOpenedAt,now);
@@ -346,7 +348,7 @@ function start(m=mode,preview=false,fresh=false){
   cup?.close();
   if(!preview&&course?.playPeriod?.())return;
   if(course)m=modes.findIndex(row=>row[3]===(topics[topic].size??topics[topic].items.length));
-  else if(m<4){
+  else if(!career?.training&&m<4){
     const unfinished=i=>club.matches[i+':'+topic];
     m=preview||fresh?0:([m,0,1,2,3].find(unfinished)??0);
   }
@@ -359,17 +361,17 @@ function start(m=mode,preview=false,fresh=false){
   }
   const saved=(!preview&&!fresh)?club.matches[recordKey()]:null;
   const [,title,,oldSize]=modes[m];
-  attack=!course&&m<4&&(!saved||saved.attack)?Attack.generate(-1,saved?.attack):null;
+  attack=!career?.training&&!course&&m<4&&(!saved||saved.attack)?Attack.generate(-1,saved?.attack):null;
   Attack.rink(attack?.k>=7);
   passes.carriers={...oldOrders};
   const size=m===4?(saved?.queue.length??(2+Math.floor(Math.random()*3))):(attack?.turns.length??oldSize);
   if(attack)passes.carriers[size]=attack.carriers;
   rush=attack?.rush??(m<4?makeRush(modes[m][2],size):null);
-  queue=saved?.queue||(course?course.deal(topics[topic],shuffle):Activities.dealSeries(size,attack,{
+  queue=saved?.queue||(career?.training?career.cards():course?course.deal(topics[topic],shuffle):Activities.dealSeries(size,attack,{
     list:club.wordReview,count:playedGames(),matches:club.matches
   }));
   if(saved){
-    if(!course&&topic===0)queue=queue.map(Activities.restorePronoun);
+    if(!career?.training&&!course&&topic===0)queue=queue.map(Activities.restorePronoun);
     current=saved.current;step=saved.step;misses=new Set(saved.misses);
     scoring=Scoring.create(saved.score);
     if(saved.rush)rush=Object.assign(saved.rush,{markers:saved.markers});
@@ -578,6 +580,7 @@ function finish(){
   $('result').textContent=mode===5?'Пять сейвов!':'Гол за «Локо»!';
   $('report').textContent=demo?'Показ завершён. Теперь твоя очередь!':`Без ошибок и подсказок: ${queue.length-misses.size} из ${queue.length}`;
   $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К атаке →':'Дальше →';
+  if(career?.training){career.show();return}
   const suggest=!course&&!demo;
   $('summary').classList.toggle('suggest-topic',suggest);
   if(suggest){
@@ -640,7 +643,7 @@ for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
   const div=document.createElement('div');for(const c of row){const key=document.createElement('button');key.textContent=c===' '?'Пробел':c;key.id=c===' '?'space':'key'+c;if(c===' ')key.className='space';key.onclick=()=>type(c);div.append(key)}$('keys').append(div);
 }
 document.addEventListener('keydown',e=>{
-  if(arriving||course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
+  if(arriving||$('coach').open||course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
   if(Activities.interactive())return Activities.chooseByKey(e);
   const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
 $('size').onclick=()=>{
@@ -682,11 +685,17 @@ const sceneLink=!course&&/^#attack-demo=([0-8])$/.exec(location.hash);
 // The square is the front door, not a pause in an already timed exercise.
 let arriving=!course&&!location.hash&&!new URLSearchParams(location.search).has('play')
   && !(performance.getEntriesByType('navigation')[0]?.type==='reload'&&history.state?.onIce);
+if(!course){
+  career=firstCareer();$('coachBack').hidden=false;
+}
 if(!arriving){
   document.querySelector('main').hidden=false;
   if(!course&&['#defense-demo','#cross-pass','#block-shot','#poke-check','#board-battle'].includes(location.hash)){
     resetArena(0,true);
     window.showDefenseDemo(location.hash);
   }else if(sceneLink)playScene(Number(sceneLink[1]));
+  else if(career&&history.state?.junior){
+    document.addEventListener('DOMContentLoaded',()=>history.state.junior==='play'?career.play():career.show(),{once:true});
+  }
   else start();
 }
