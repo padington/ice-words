@@ -76,7 +76,16 @@
       </g>
       <path d="${rearTop}L${pt(791+extra,69)}Q${pt(791+extra,12)} ${pt(727+extra,12)}L${pt(73,12)}Q${pt(9,12)} ${pt(9,69)}Z" fill="url(#iw-boards)"/>
       <path d="${rearTop}" fill="none" stroke="#4584b5" stroke-width="4"/>
-      <path d="${edge()}" fill="none" stroke="#f9bc46" stroke-width="3"/>`;
+      <path d="${edge()}" fill="none" stroke="#f9bc46" stroke-width="3"/>
+      <radialGradient id="iw-quiet"><stop offset=".74" stop-color="black"/><stop offset="1" stop-color="white"/></radialGradient>
+      <mask id="iw-puck-window" maskUnits="userSpaceOnUse" x="0" y="0" width="862" height="280">
+        <rect width="862" height="280" fill="white"/>
+        <circle id="iw-quiet-zone" r="46" fill="url(#iw-quiet)"/>
+      </mask>
+      <clipPath id="iw-ice-only"><path d="${outline(0)}"/></clipPath>
+      <g mask="url(#iw-puck-window)" clip-path="url(#iw-ice-only)" pointer-events="none">
+        ${reflection(extra,false)}${inset?reflection(0,true):''}
+      </g>`;
   }
   function goalFrame(inset=0) {
     const pt=(x,y,z)=>project(x-inset,y,z).map(n=>+n.toFixed(2)).join(' ');
@@ -88,7 +97,9 @@
     const wall=`M${pt(764,107,h)}L${pt(778,107)}L${pt(778,173)}Q${pt(778,188)} ${pt(763,188)}L${near}L${bottom}L${pt(749,188,h)}Q${pt(764,188,h)} ${pt(764,173,h)}Z`;
     return `<path d="${base}Z" fill="#25558538"/>
       <g class="iw-net" style="transform-origin:695px 139px">
-        <path d="${wall}" fill="#aecfe3"/><path d="${wall}" fill="url(#mesh)"/>
+        <path d="${wall}" fill="#aecfe3"/>
+        ${hues.map((_,k)=>`<path class="iw-net-glint" d="${wall}" opacity="0" fill="url(#iw-glow${k})"/>`).join('')}
+        <path d="${wall}" fill="url(#mesh)"/>
         <path d="${roof}Z" fill="#ffffffcd"/><path d="${roof}Z" fill="url(#mesh)"/>
       </g>
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -103,7 +114,7 @@
     const ice = id('ice');
     if (fx?.parentNode === ice) return;
     ice.querySelector('defs').insertAdjacentHTML('beforeend', [
-      `<radialGradient id="iw-beacon"><stop stop-color="#fff6b2"/><stop offset=".25" stop-color="#ff3528"/><stop offset="1" stop-color="#ff002e" stop-opacity="0"/></radialGradient>`,
+      signalDefs(),
       gradient('blue','234294 227bf2 47c5ff 1364df 102c86'),
       gradient('red','982347 f14437 ff9161 ea3331 9e173b'),
       gradient('ink','0b1731 334e76 152d52 091734'),
@@ -132,25 +143,112 @@
     <path d="M-6 -13H4L6 -7Q15 -6 12 -2H-7Z" fill="url(#iw-ink)"/><path d="M1 -9L5 -10M2 -6L6 -7" stroke="white" stroke-width="1.5"/>
     <path d="M-8 -21Q-2 -26 7 -21L5 -10H-6Z" fill="url(#iw-snow)"/><path d="M-6 -16H5" stroke="currentColor" stroke-width="4"/></g>`;
   const pad = x => `<g transform="translate(${x} 0) rotate(${x>0?-9:10})"><rect x="-10" y="-25" width="20" height="29" rx="5" fill="url(#iw-snow)"/><path d="M-7 -19H7M-7 -13H7M-7 -2H7" stroke="#7190ac" stroke-width="1.5"/><path d="M-8 -12L0 -7L8 -12V-7L0 -3L-8 -7" fill="currentColor" stroke="none"/></g>`;
+  // Two opposing lenses per pedestal. The full hardware and its halo stay
+  // inside the side gutter. Only the reflected light belongs to the ice.
+  const hues=['#ff2446','#137aff'];
+  function signalDefs(){
+    return gradient('metal','253a55 91b4d0 f2fbff 627d99 213853')+
+      gradient('dome','941734 ff354c a30e36 174bad 22acff 0d3265')+
+      hues.map((color,k)=>`<radialGradient id="iw-glow${k}">
+        <stop stop-color="white"/><stop offset=".3" stop-color="${color}"/>
+        <stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`).join('');
+  }
   function addBeacons(target){
-    // ViewBox coordinates, not ice coordinates. Leave the entire 26-unit
-    // glow outside the curved end boards. The home goal mirrors this group.
     const signals=group();
     signals.setAttribute('class','iw-signals');
     signals.setAttribute('pointer-events','none');
-    for(const y of [115,160]){
-      const lamp=group();
-      lamp.setAttribute('transform',`translate(785 ${y})`);
-      lamp.innerHTML=`<rect x="-6" y="-10" width="12" height="20" rx="5" fill="#172c42" stroke="#62819b"/>
-        <rect x="-3" y="-7" width="6" height="14" rx="3" fill="#663142"/>
+    signals.innerHTML=[[777,90,.92],[787,168,.8]].map(([x,y,s])=>`
+      <g transform="translate(${x} ${y}) scale(${s})">
+        <ellipse cy="24" rx="15" ry="4" fill="#071326" opacity=".65"/>
+        <g stroke="#13243b" stroke-width="1.5" fill="url(#iw-metal)">
+          <path d="M-14 20Q0 16 14 20V24Q0 29-14 24Z"/>
+          <path d="M-7 4H7L9 20Q0 24-9 20Z"/>
+          <path d="M-13 2H13V7Q0 11-13 7Z" fill="#17283e" stroke="#7896b1"/>
+          <path d="M-12 2V-9Q-12-20 0-20T12-9V2Q0 6-12 2" fill="url(#iw-dome)"/>
+        </g>
+        <path d="M0-19V4" stroke="#142545" stroke-width="1.5"/>
+        <path d="M-6 13Q0 15 6 13" fill="none" stroke="#ffba66" stroke-width="2"/>
         <g class="iw-light" opacity="0">
-          <circle r="13" fill="url(#iw-beacon)"/>
-          <rect x="-4" y="-8" width="8" height="16" rx="4" fill="#ff323d"/>
-          <rect x="-2" y="-6" width="4" height="12" rx="2" fill="#fff0b7"/>
-        </g>`;
-      signals.append(lamp);
-    }
+          ${hues.map((color,k)=>`<g transform="translate(${k?5:-5} -7)">
+            <ellipse rx="10" ry="18" fill="url(#iw-glow${k})"/>
+            <rect x="-4.5" y="-8" width="9" height="17" rx="4.5" fill="${color}"/>
+            <rect x="-2" y="-7" width="4" height="14" rx="2" fill="white"/>
+            <path d="M-9 0H9M-5 14H5M-3 26H3M-6 30H5" stroke="${color}" stroke-width="2"/>
+          </g>`).join('')}
+        </g>
+        <path d="M-8-10Q-8-16-2-17M6-15L8-12M-11 2Q0 5 11 2" stroke="white" stroke-width="1.6" fill="none"/>
+      </g>`).join('');
     target.append(signals);
+  }
+  function reflection(extra,home){
+    // Scratches are stationary. A short specular highlight slides along them.
+    return `<g class="iw-reflection" opacity="0" transform="${home?'translate(800 0) scale(-1 1)':`translate(${extra} 0)`}">
+      ${[96,178].map((y,i)=>`<g transform="translate(${i?762:742} ${y})">
+        ${hues.map((color,k)=>`<g fill="url(#iw-glow${k})">
+          <ellipse rx="51" ry="25"/><ellipse cx="-50" rx="100" ry="19"/>
+          <ellipse cx="-32" cy="-5" rx="81" ry="6"/>
+          <ellipse cx="-64" cy="6" rx="61" ry="4"/>
+          <ellipse cx="-25" rx="41" ry="2" fill="white" opacity=".65"/>
+        </g>`).join('')}
+        <path d="${Array.from({length:21},(_,j)=>`M${-8-j*37%125} ${j*17%29-14}l${4+j*7%18} -1`).join('')}" stroke="white" opacity=".8"/>
+      </g>`).join('')}
+    </g>`;
+  }
+  const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+  // The two-goal workshop scrubs its own clock, including backwards.
+  function signalAt(target,ms){
+    const home=target.id==='homeGoal';
+    if(home&&ms>=0&&ms<1250)protectPuck();
+    const reflection=id('dots').querySelectorAll('.iw-reflection')[home?1:0];
+    const still=reduced();
+    const t=still?(ms>=0&&ms<850?650:0):ms;
+    const power=smooth((t-100)/160)*smooth((1550-t)/300);
+    const bounce=.68*smooth((t-150)/110)*smooth((1250-t)/400);
+    const phase=Math.PI*smooth((t-180)/680);
+    const lag=Math.PI*smooth((t-240)/680);
+    reflection.setAttribute('opacity',bounce);
+    target.querySelectorAll('.iw-light').forEach((lamp,i)=>{
+      lamp.setAttribute('opacity',power);
+      if(!power&&!bounce)return;
+      const patch=reflection.children[i];
+      for(let k=0;k<2;k++){
+        const sign=i===k?1:-1;
+        const lens=lamp.children[k],lobe=patch.children[k];
+        lens.setAttribute('opacity',.58+sign*.42*Math.cos(phase));
+        lens.querySelector('rect[fill="white"]').setAttribute('x',-2+sign*2.5*Math.sin(phase));
+        lobe.setAttribute('opacity',.58+sign*.42*Math.cos(lag));
+        lobe.setAttribute('transform',`rotate(${sign*4*Math.sin(lag)}) scale(${.8+sign*.2*Math.cos(lag)} 1)`);
+      }
+    });
+    target.querySelectorAll('.iw-net-glint').forEach((glint,k)=>{
+      glint.setAttribute('opacity',.52*bounce*(.5+(k?-.5:.5)*Math.cos(lag)));
+    });
+  }
+  let signalFrame,signalTimer;
+  function stopSignal(){
+    cancelAnimationFrame(signalFrame);clearTimeout(signalTimer);
+    if(net?.querySelector('.iw-light'))signalAt(net,-1);
+  }
+  function protectPuck(){
+    const puck=new DOMMatrix(id('disk').style.transform);
+    const zone=id('iw-quiet-zone');
+    zone.setAttribute('cx',puck.m41);zone.setAttribute('cy',puck.m42);
+  }
+  function celebrateGoal(){
+    protectPuck();
+    stopSignal();
+    if(reduced()){
+      signalAt(net,0);
+      signalTimer=setTimeout(stopSignal,850);
+      return;
+    }
+    const start=performance.now(),duration=motionMs(1550);
+    function draw(now){
+      const progress=(now-start)/duration;
+      signalAt(net,1550*progress);
+      if(progress<1)signalFrame=requestAnimationFrame(draw);
+    }
+    signalFrame=requestAnimationFrame(draw);
   }
   const skins=new Map();
   // Workshop only. Move the two goal lines inwards, never the boards or viewBox.
@@ -803,40 +901,22 @@
     }
 
   }
-  function burst(x,y,big) {
+  function saveBurst(x,y) {
     if (reduced()) return;
     const cloud = group(); fx.append(cloud);
     const ring = group();
     ring.innerHTML = '<circle r="25" stroke="white" stroke-width="4" fill="none"/><path d="M0 -55L8 -9L45 -30L14 0L56 17L8 12L0 50L-7 10L-47 25L-16 0L-48 -23L-7 -9Z" fill="#fff9aa"/>';
     cloud.append(ring);
     const origin = `translate(${x}px,${y}px)`;
-    animate(ring,{transform:[origin+' scale(.25)',origin+` scale(${big?2:1})`],opacity:[1,.9,0]},360);
-    if (big) {
-      const palette = ['#ff496e','#13cba2','#ffb11b','#6550ea','#1894ff','#fff'];
-      for (let i=0;i<94;i++) {
-        const piece = group();
-        piece.innerHTML = `<rect x="-4" y="-7" width="8" height="14" rx="2" fill="${palette[i%6]}"/>`;
-        cloud.append(piece);
-        const start = i%2?62:738, dx = (i%2?1:-1)*(50+Math.random()*580);
-        const height = 70+Math.random()*20+i%8*22;
-        animate(piece,[0,.25,.5,.75,1].map(t=>({
-          transform:`translate(${start+t*dx}px,${210-4*t*(1-t)*height+90*t}px) rotate(${i*35+t*680}deg) scaleX(${.3+Math.abs(Math.sin(i+t*9))})`,
-          opacity:t===1?0:1
-        })),900+Math.random()*360,Math.random()*75);
-      }
-    }
+    animate(ring,{transform:[origin+' scale(.25)',origin+` scale(1)`],opacity:[1,.9,0]},360);
     // A single lifetime for the whole burst, also cancelled by reset().
-    const lifetime = animate(cloud,{opacity:[1,1]},big?1350:380);
+    const lifetime = animate(cloud,{opacity:[1,1]},380);
     if (lifetime) lifetime.addEventListener('finish',()=>cloud.remove());
     else cloud.remove();
   }
   function goal() {
-    for (const light of net.querySelectorAll('.iw-light')) {
-      if(reduced())light.setAttribute('opacity','1');
-      else animate(light,{opacity:[0,1,.55,1,.55,1,0]},1350);
-    }
+    celebrateGoal();
     animate(net.querySelector('.iw-net'),{transform:['scale(1)','scaleX(1.05)','scaleX(.97)','scaleX(1.02)','scale(1)']},530);
-    burst(...project(755,team.solo?116:162),true);
     for (const [key,g] of Object.entries(team)) if (key==='solo'||key.startsWith('blue-')) {
       animate(g.querySelector('.iw-body'),{transform:['translateY(0)','translateY(-11px)','translateY(0)','translateY(-6px)','translateY(0)']},760);
       turn(g,'stick',[0,-83,-72,-80,0],950);
@@ -846,10 +926,10 @@
     turn(team.keeper,'mitt',[0,24,-9,0],265);
     turn(team.keeper,'core',[0,-10,0],240);
     const puck=new DOMMatrix(id('disk').style.transform);
-    burst(puck.m41,puck.m42,false);
+    saveBurst(puck.m41,puck.m42);
   }
   function reset() {
-    net?.querySelectorAll('.iw-light').forEach(light=>light.setAttribute('opacity','0'));
+    stopSignal();
     window.RinkTurn?.reset();
     id('disk')?.querySelector('.iw-wake')?.remove();
     id('disk')?.classList.remove('solo-carry');
@@ -858,5 +938,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {project,unproject,contact,place,rink,fullRink,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {project,unproject,contact,place,rink,fullRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

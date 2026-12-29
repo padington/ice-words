@@ -183,7 +183,7 @@ window.showDefenseDemo=function(scene){
     if(t<4.7)return blend(bounce,tips[1],ramp(t,4.1,4.7));
     return blend(tips[1],tips[0],ramp(t,6,7));
   }
-  const lights=[...$('homeGoal').querySelectorAll('.iw-light')];
+  const homeGoal=$('homeGoal');
   // Puck paths are anchored to the actual stick, including during turns.
   function facesRight(i,t){
     if(i>=4)return i===4;
@@ -248,7 +248,7 @@ window.showDefenseDemo=function(scene){
       disc=blockPuck(t,tips,pos);
       label=blockPhases.filter(([start])=>start<=t).at(-1)[1];
       if(outcome!=='block')label=t<2.5?'Бросок от синей':t<3.25?'Бросок прошёл':outcome==='goal'?'Гол соперника · 0:1':'Сейв!';
-      for(const light of lights)light.setAttribute('opacity',outcome==='goal'&&t>=3.25?'1':'0');
+      visuals.signalAt(homeGoal,outcome==='goal'?(t-3.25)*1000:-1);
     }
     visuals.place($('disk'),...disc,scale);
     if($('status').textContent!==label)$('status').textContent=label;
