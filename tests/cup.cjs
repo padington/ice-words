@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {cupScore, validCup} = require('../cup.js');
+const {cupScore, validCup, friendlyPrior, friendlyDraw, friendlyPool} = require('../cup.js');
 
 test('Friendly: two clean answers suffice, goal only after shot', () => {
   assert.equal(cupScore(2,new Set()).home,0);
@@ -24,8 +24,51 @@ test('Malformed checkpoints cannot supply arena cards or future faults', () => {
     assert.equal(validCup({...base,...patch},5),false);
 });
 
+test('A break is a completed hand, not a spent goal in the next hand', () => {
+  const ids = Array.from({length:15},(_,i)=>i);
+  const state = {ids, past:[[1,3]], done:5, faults:[0,2,3,4]};
+  assert.ok(validCup(state,124));
+  const before = friendlyPrior(state.past);
+  assert.deepEqual(before,{home:1,away:1,clean:2});
+  const past = [...state.past,state.faults];
+  const next = {ids,past,done:0,faults:[]};
+  assert.ok(validCup(next,124));
+  assert.deepEqual(friendlyPrior(JSON.parse(JSON.stringify(past))),{home:1,away:3,clean:3});
+  assert.deepEqual(friendlyPrior(state.past),before);
+  for (const patch of [{past:[[],[],[]]},{past:[null]},{past:[[5]]},{past:[[1,1]]},
+    {ids:ids.slice(0,5)},{ids:ids.slice(0,10)},{ids:[...ids.slice(0,-1),0]},{faults:[1]}])
+    assert.equal(validCup({...next,...patch},124),false);
+});
+
+test('The first 15-card deal honours a legacy deck; reshuffles never change an existing hand',()=>{
+  const shuffle = list => list.reverse();
+  let prev = friendlyDraw(124,null,shuffle);
+  const seen = [...prev.ids];
+  for (let i=0;i<30;i++) {
+    const original = JSON.stringify(prev);
+    const hand = friendlyDraw(124,prev,shuffle,[],15);
+    assert.equal(JSON.stringify(prev),original);
+    assert.deepEqual(hand.ids.slice(0,prev.rest.length),prev.rest.slice(0,15));
+    assert.equal(new Set(hand.ids).size,15);
+    assert.ok(hand.ids.every(id=>!prev.ids.includes(id)));
+    seen.push(...hand.ids);
+    prev=hand;
+  }
+  assert.equal(new Set(seen.slice(0,124)).size,124);
+});
+
+test('15-card priority respects the old deck tail and skips the whole previous match',()=>{
+  const previous={ids:Array.from({length:15},(_,i)=>i),rest:[101,102,103,104]};
+  const recent=Array.from({length:15},(_,i)=>70-i);
+  const priority=[...previous.ids,102,...recent];
+  const hand=friendlyDraw(124,previous,list=>list,priority,15);
+  assert.deepEqual(hand.ids,[...previous.rest,...recent.slice(0,11)]);
+  assert.equal(new Set([...hand.ids,...hand.rest]).size,124);
+  const next=friendlyDraw(124,hand,list=>list,priority,15);
+  assert.deepEqual(next.ids,previous.ids);
+});
+
 test('friendly keeps original ids, deals the full vocabulary and avoids back-to-back repeats',()=>{
-  const {friendlyPool,friendlyDraw}=require('../cup.js');
   const context={};context.window=context;
   require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../topics.js'),'utf8'),context);
   const pool=friendlyPool(context.topics),answers=pool.map(c=>c[1]);
@@ -42,7 +85,6 @@ test('friendly keeps original ids, deals the full vocabulary and avoids back-to-
 });
 
 test('friendly favors practice without repeating the last five or losing a deck tail',()=>{
-  const {friendlyDraw}=require('../cup.js');
   const first=friendlyDraw(124,null,a=>a,[25,26,27,28,29]);
   assert.deepEqual(first.ids,[25,26,27,28,29]);
   let hand=first;const all=[...hand.ids];
