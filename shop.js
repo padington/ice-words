@@ -1,8 +1,8 @@
 (() => {
   'use strict';
-  const names={skates:'Коньки',goalie:'Вратарь',badges:'Символика',legends:'Легенды'};
+  const names={skates:'Коньки',goalie:'Вратарь',legends:'Легенды'};
   const panel=$('profile'), title=$('shopTitle'), grid=$('shopGrid');
-  const buildings=[['rink','arena'],['sticks','pucks'],['helmets','visors','goalie'],['skates','gloves','practice'],['fans','badges'],['goals','legends']];
+  const buildings=[['rink','arena'],['sticks','pucks'],['helmets','visors','goalie'],['skates','gloves','practice'],['fans'],['goals','legends']];
   const panorama=$('homeView');
   const home=createHomeArena(panorama,showShelf);
   $('homeReset').onclick=()=>{home.reset(starBalance());showShelf($('collection').dataset.kind)};

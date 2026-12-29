@@ -12,9 +12,10 @@ async function visit(browser,width,height){
   await page.tap('[data-id="0"]');
   const scene=page.locator('.arenaDrawing');
   const before=await scene.innerHTML();
+  assert.equal(await page.locator('[data-section=badges]').count(),0);
   const cards=page.locator('#collection .displaySlot');
   assert.equal(await page.getAttribute('#collection','data-kind'),'rink');
-  for(const [id,n] of Object.entries({rink:4,fans:4,arena:4,badges:6})){
+  for(const [id,n] of Object.entries({rink:4,fans:4,arena:4})){
     const zone=page.locator(`#homeView [data-section=${id}]`);
     const rect=await zone.boundingBox();assert.ok(rect.width>=44&&rect.height>=44);
     await zone.press('Enter');
@@ -26,6 +27,7 @@ async function visit(browser,width,height){
       const prev=await scene.innerHTML();
       await cards.nth(i).tap();
       assert.notEqual(await scene.innerHTML(),prev);
+      assert.equal(await scene.locator('[data-club="loko"]').count(),2);
       assert.equal(await page.locator('#collection [aria-pressed=true]').count(),id==='rink'?i+1:1);
       assert.equal(await saved(),state);
     }

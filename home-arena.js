@@ -1,7 +1,7 @@
 // A visit to the stands is a local sketch, never a change to the club or match.
 window.createHomeArena=function(host,onSection){
-  const names={fans:'Трибуны',arena:'Табло и свет',badges:'Эмблема',rink:'Лёд'};
-  const fresh=()=>({fans:-1,arena:-1,badges:-1,rink:new Set()});
+  const names={fans:'Трибуны',arena:'Табло и свет',rink:'Лёд'};
+  const fresh=()=>({fans:-1,arena:-1,rink:new Set()});
   let look=fresh();
   const picture=document.createElement('div');
   picture.className='arenaDrawing';picture.setAttribute('aria-hidden','true');
@@ -26,9 +26,8 @@ window.createHomeArena=function(host,onSection){
     }));
   }
   function draw(balance){
-    const {fans,arena,badges,rink}=look;
-    const crest=badges<0?'<path d="M-35-32H35V4Q30 28 0 42Q-30 28-35 4Z" fill="#d33147" stroke="white" stroke-width="4"/><path d="M-13-23H23L4-4H18L-14 26L-6 5H-22Z" fill="white"/>':
-      `<image x="-60" y="-50" width="120" height="100" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(Collection.items.badges[badges].art)}"/>`;
+    const {fans,arena,rink}=look;
+    const crest='<path d="M-35-32H35V4Q30 28 0 42Q-30 28-35 4Z" fill="#d33147" stroke="white" stroke-width="4"/><path d="M-13-23H23L4-4H18L-14 26L-6 5H-22Z" fill="white"/>';
     const full=arena===3,lights=arena>=2;
     const rim=full?'#ffce70':'#72a4be';
     const line=rink.has(2)?'#e32f4f':'#e18896';
@@ -56,7 +55,7 @@ window.createHomeArena=function(host,onSection){
         <rect x="-100" y="-38" width="200" height="76" rx="9" fill="#071625" stroke="${rim}" stroke-width="5"/>
         <text fill="#ffda78" font-family="system-ui" font-weight="900" text-anchor="middle" y="13" font-size="${balance>99999?26:36}">★ ${balance}</text>
       </g>
-      <g transform="translate(766 94)"><path d="M-53-66H53V46L0 76-53 46Z" fill="#981f38" stroke="${rim}" stroke-width="5"/>${crest}</g>
+      <g transform="translate(766 94)"><path d="M-53-66H53V46L0 76-53 46Z" fill="#981f38" stroke="${rim}" stroke-width="5"/><g data-club="loko">${crest}</g></g>
       <path d="M0 177H900V400H0Z" fill="#174363"/>
       <path d="M139 185H761Q810 185 831 220L895 340Q913 389 827 389H73Q-13 389 5 340L69 220Q90 185 139 185Z" fill="url(#haIce)" stroke="${rink.has(3)?'#62ffe8':'#e5f2fe'}" stroke-width="${rink.has(3)?15:9}"/>
       <path d="M76 204Q97 179 132 179H768Q803 179 824 204" fill="none" stroke="${rink.has(0)?'#bd233f':'#406d94'}" stroke-width="23"/>
@@ -65,7 +64,7 @@ window.createHomeArena=function(host,onSection){
       <path d="M450 191V384M170 192L94 381M730 192L806 381" stroke="${line}" stroke-width="4"/>
       ${repeat(4,i=>`<g transform="translate(${i%2?669:231} ${i<2?235:343})"><ellipse rx="43" ry="19" fill="none" stroke="${line}" stroke-width="3"/><circle r="5" fill="${line}"/></g>`)}
       <ellipse cx="450" cy="278" rx="98" ry="46" fill="${rink.has(2)?'#255480':'#ceeaf3'}" stroke="#4795bf" stroke-width="4"/>
-      <g transform="translate(450 276) scale(1.36 .94)">${crest}</g>${goal(-1)}${goal(1)}
+      <g transform="translate(450 276) scale(1.36 .94)"><g data-club="loko">${crest}</g></g>${goal(-1)}${goal(1)}
       ${rink.has(3)?'<path d="M9 339Q-4 384 78 384H822Q904 384 891 339" stroke="white" stroke-width="5" fill="none"/>':''}
     </svg>`;
   }

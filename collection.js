@@ -8,7 +8,7 @@ window.Collection=(()=>{
     helmets:['Шлемы',[4,4,5,6,8,10,13,17],'ed3548 207af8 29354a f4fbff 23bec6 ff9729 8776ec ffc431'],
     goalie:['Экипировка вратаря',[5,5,5,7,9,11,14,18],'f6364a 157bfc b5d1eb edffff 16bdcf ef542e 86edff 9785fe'],
     goals:['Празднования',[6,7,9,11,14,17],'54f4cb ffd049 4baaff ff6370 b585ff ff932f'],
-    badges:['Символика клуба',[8,9,10,12,14,16],'93befc d99f6e f89723 22ced6 ffc52a fc5341'],
+    badges:['Эмблемы соперников',null,'93befc d99f6e f89723 22ced6 ffc52a fc5341'],
     fans:['Болельщики',[10,12,15,18],'68b8ff 44eccb ff5964 ffc442'],
     rink:['Ледовая площадка',[12,13,15,17],'1aacde f94457 195ff3 33ffcf'],
     arena:['Арена',[15,16,18,19],'5fbafa 35fcb6 ffe675 ffb63f'],
@@ -537,6 +537,7 @@ window.Collection=(()=>{
     const colors=palette.split(' ');
     items[kind]=names[kind].map((name,i)=>{
       const color='#'+colors[i];
+      if(kind==='badges')return {name,label,art:draw(kind,i,color)};
       if(kind==='kits'){
         const {card:art,field}=kitsArt(i,color);
         return {name,label,art,field};
@@ -573,5 +574,5 @@ window.Collection=(()=>{
   }
   // One uniform per match, including when a saved round is resumed.
   const opponent=(mode,completed)=>items.kits[(mode+completed)%items.kits.length];
-  return {items,practice,jerseys,opponent,terms:item=>item.price==null?'Форма соперников':`${item.price} ★`};
+  return {items,practice,jerseys,opponent,terms:item=>item.price==null?item.label:`${item.price} ★`};
 })();
