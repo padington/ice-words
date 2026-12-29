@@ -12,7 +12,7 @@ runInNewContext(readFileSync(require.resolve('../collection.js'),'utf8'),{window
 test('star checkout requires only the price for every wearable and adds exactly one unequipped item',()=>{
   const w={...E.empty(),coins:5000};
   let tested=0;
-  for(const kind of ['sticks','pucks','gloves','helmets','skates','goalie','practice']){
+  for(const kind of ['sticks','pucks','gloves','helmets','visors','skates','goalie','practice']){
     const count=kind==='practice'?window.Collection.jerseys.length:E.stock[kind]?.names.length||window.Collection.items[kind].length;
     for(let i=0;i<count;i++){
       const {price}=E.product(kind,i);
@@ -30,7 +30,7 @@ test('star checkout requires only the price for every wearable and adds exactly 
       tested++;
     }
   }
-  assert.equal(tested,60);assert.equal(E.inventory(w).length,0);
+  assert.equal(tested,66);assert.equal(E.inventory(w).length,0);
   for(const k of ['arena','rink','fans','badges','goals','legends','kits','unknown'])assert.equal(E.purchase(w,9999,k,0),null);
 });
 test('a personal item moves between players; only owned items may be worn',()=>{
@@ -66,4 +66,14 @@ test('legacy ownership and paid copies survive reload without double charging',(
   assert.ok(E.valid(restored));assert.equal(E.stickFor(restored,'9'),2);
   assert.equal(E.stickFor(restored,'keeper'),2);assert.equal(restored.spentStars,100);
   assert.ok(!E.valid({...restored,stickRack:[...restored.stickRack,{model:2,player:'9'}]}));
+});
+test('A visor travels separately from the helmet and never replaces a goalie mask',()=>{
+  let w=E.empty();
+  for(const k of ['helmets','visors'])w=E.wear(E.purchase(w,2000,k,0),k,0,'1');
+  const moved=E.wear(w,'visors',0,'9');
+  assert.equal(E.holder(moved,'helmets',0),'1');
+  assert.equal(E.holder(moved,'visors',0),'9');
+  assert.equal(E.wear(moved,'visors',0,'keeper'),null);
+  assert.equal(E.purchase(moved,2000,'visors',0),null);
+  assert.equal(moved.spentStars,w.spentStars);
 });

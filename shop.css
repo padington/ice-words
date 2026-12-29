@@ -230,3 +230,13 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
   #collection[data-kind=practice] strong{font-size:clamp(10px,2.6vw,13px);padding:3px 1px;overflow-wrap:anywhere}
 }
 @media(max-width:520px){#shopShelf #collection[data-kind=practice]{--columns:3}}
+/* Optical display: cool edge lighting, brushed rails and glass plinths. */
+#shopShelf #collection[data-kind=visors]{--columns:3;--height:clamp(100px,17dvh,180px);border-color:#48647b;background:#132436;gap:2px}
+#collection[data-kind=visors] .product{background:radial-gradient(ellipse at top,#a5efff85,transparent 65%),linear-gradient(112deg,#081629 5%,#29445d 36%,#132b48 37% 74%,#0a1e34 74%)}
+#collection[data-kind=visors] .product:before{left:13%;width:74%;background:#d0fdff;box-shadow:0 0 8px #8deaff,0 5px 22px #64daff}
+#collection[data-kind=visors] .product:after{background:linear-gradient(#537b94,#dcfaff 50%,#82dffc 60%,#39556d 68%,#192536);box-shadow:0 -2px 14px #7dddfa66}
+#collection[data-kind=visors] .shelfTag{background:linear-gradient(#233c54,#0b1b2c);border-bottom:2px solid #7299b1}
+#shop #roomStage #visorMirror{position:absolute;top:6%;right:3%;width:31%;border:2px solid #b4f8ff;border-radius:50%;background:radial-gradient(#edfeff,#75aac4);box-shadow:0 3px 10px #041226;stroke:#10203c;pointer-events:none}
+#shop #roomStage #visorMirror[hidden]{display:none}
+#roomBench:has([data-bay=visors]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){#shopShelf #collection[data-kind=visors]{--height:clamp(69px,11dvh,100px)}#collection[data-kind=visors] .shelfTag strong{font-size:12px}}

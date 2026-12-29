@@ -225,7 +225,7 @@
       <path d="M-3 -3L4 -2M9 -2L14 -3.5M3 10Q7 13 11 9" stroke-width="1.9" fill="none"/>`;
     const helmet=`<path d="M-10 2L-4 13L3 16H8" fill="none" stroke-width="3.5"/>
       <path d="M-3 13L1 15" stroke="#98b5cc" stroke-width="1.6"/>
-      <path d="M-8 -6L18 -7L17 4Q13 8 -1 6L-7 3Z" fill="url(#iw-glass)" fill-opacity=".19" stroke="#254d71" stroke-width="1.3"/>
+      <path data-glass="" d="M-8 -6L18 -7L17 4Q13 8 -1 6L-7 3Z" fill="url(#iw-glass)" fill-opacity=".19" stroke="#254d71" stroke-width="1.3"/>
       <path d="M-2 -4L-5 1M7 -4L5 1M16 -3L15 0M1 5.5Q9 7 15 5" stroke="white" opacity=".82" fill="none" stroke-width="1.2"/>
       <path d="M-18 0Q-20 -20 0 -21Q16 -21 18 -10L21 -6L-6 -5L-7 6Q-12 9 -17 5Z" fill="${jersey}"/>
       <path d="M-17 -5L-9 -9L-6 -6L-8 5L-15 5ZM-3 -8L16 -10L19 -7L-6 -6Z" fill="${trim}" stroke="none"/>

@@ -1,6 +1,7 @@
 // Season catalogue. Only wearable sections are sold through Equipment.
 window.Collection=(()=>{
   const groups={
+    visors:['Визоры',[10,10,12,12,14,14],'00bfff ffab13 ff2763 974dff 00d891 ff6024'],
     kits:['Форма соперников',null,'e83a46 2675ed 149963 ffd047 ff8728 e2f9ff f59623 19b7bc 433784 9b44fe 41eac1 faba28'],
     gloves:['Перчатки',[2,2,3,5,8,12],'ed364d 298aff e2f6ff ff9324 36e7ba 9865ff'],
     skates:['Коньки',[3,3,5,7,11,15],'ff4354 328bff ccddef 8ffaff 91ff40 ff6b18'],
@@ -14,6 +15,7 @@ window.Collection=(()=>{
     legends:['Легендарная коллекция',[20,20],'ffc936 ad81ff']
   };
   const names={
+    visors:['Ледник','Янтарь','Рубин','Аметист','Мята','Закат'],
     kits:["Красная команда","Синяя команда","Лес","Пчёлы","Апельсин","Полярники","Тигры","Акулы","Ночная лига","Киберхоккей","Северное сияние","Чемпионы"],
     gloves:["Красный старт","Синий лёд","Полярные","Тигровые","Импульс","Космос"],
     skates:["Красные шнурки","Синие шнурки","Серебряные","Снежные","Турбо","Огненные"],
@@ -298,7 +300,7 @@ window.Collection=(()=>{
       return `<g stroke="${ink}" stroke-width="${card?1.15:2}" stroke-linejoin="round" stroke-linecap="round">
         <path d="M-11 1L-5 12L3 15H8" fill="none" stroke-width="${card?2:3}"/>
         <path d="M-5 12L1 14" stroke="#96afc5" stroke-width="1"/>
-        <path d="M-7 -6H18L17 4Q11 8 -1 6L-7 3Z" fill="${visor}" fill-opacity="${card ? .75 : i===6 ? .29 : .14}" stroke="#36537b" stroke-width="1.1"/>
+        <path data-glass="" d="M-7 -6H18L17 4Q11 8 -1 6L-7 3Z" fill="${visor}" fill-opacity="${card ? .75 : i===6 ? .29 : .14}" stroke="#36537b" stroke-width="1.1"/>
         <path d="M-2 -4L-5 1M8 -4L6 -1M16 -3L15 0M1 5Q8 7 14 5" stroke="white" opacity=".8" fill="none" stroke-width="1"/>
         ${i===6?'<path d="M-5 3Q6 6 16 3L15 5Q5 9 -3 5Z" fill="#95ffef" stroke="none"/>':''}
         <path stroke="#fff" opacity=".7" stroke-width=".6" fill="none" d="M-5 1.6H16M0 -5L2 4M7 -5L8 4M14 -5L13 4M0 6.6H14"/>
@@ -504,7 +506,33 @@ window.Collection=(()=>{
         <radialGradient id="lacquer" cx=".32" cy=".2" r=".82"><stop stop-color="white" stop-opacity=".48"/><stop offset=".35" stop-color="white" stop-opacity=".03"/><stop offset=".67" stop-color="#00162e" stop-opacity=".1"/><stop offset="1" stop-color="#021632" stop-opacity=".61"/></radialGradient>
       </defs><ellipse cx="60" cy="92" rx="44" ry="5" fill="#081527" opacity=".45" stroke="none"/>${display}</svg>`;
   }
-  const wearable={goalie:goalieArt,skates:skatesArt,gloves:glovesArt,helmets:helmetsArt};
+  // Local gradients live only in standalone shelf images. On ice the lens has no IDs.
+  function visorArt(i,c){
+    const edge=['#9ef7ff','#ffdf7a','#ff92bc','#ccbaff','#70ffb7','#ffb569'][i];
+    const dark=['#07469b','#b54909','#990442','#44249c','#006c6c','#b01a4a'][i];
+    const glass='M8 29Q51 15 112 30L109 52Q106 68 77 72Q39 74 15 58L9 53Z';
+    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">
+    <defs>
+    <linearGradient id="lens" x2=".28" y2="1"><stop stop-color="${dark}"/><stop offset=".4" stop-color="${c}"/><stop offset=".74" stop-color="${edge}" stop-opacity=".87"/><stop offset="1" stop-color="${dark}"/></linearGradient>
+    <linearGradient id="metal"><stop stop-color="#34506c"/><stop offset=".28" stop-color="#e0f6ff"/><stop offset=".52" stop-color="#658498"/><stop offset=".88" stop-color="#152c41"/><stop offset="1" stop-color="#adc5d5"/></linearGradient>
+    <clipPath id="rim"><path d="${glass}"/></clipPath></defs>
+    <ellipse cx="62" cy="90" rx="43" ry="6" fill="#051120" opacity=".8"/>
+    <path d="M25 85Q59 76 99 85V90Q62 97 25 90Z" fill="url(#metal)" stroke="#112636"/>
+    <ellipse cx="62" cy="85" rx="37" ry="4.6" fill="#0d2035" stroke="${edge}"/>
+    <path d="M49 87L55 59H69L75 87Z" fill="url(#metal)"/>
+    <path d="M10 30Q59 1 111 31L105 47Q63 26 18 47Z" fill="${dark}" fill-opacity=".55" stroke="${edge}"/>
+    <path d="${glass}" fill="url(#lens)" stroke="#08213a" stroke-width="3"/>
+    <g clip-path="url(#rim)"><path d="M1 43Q65 18 125 45V28H0Z" fill="#071835" opacity=".42"/>
+    <path d="M15 60L40 16H58L31 69ZM39 67L68 12H72L43 69ZM83 76L108 23H118L91 79Z" fill="white" opacity=".25"/>
+    <path d="M19 37Q54 23 101 35M67 68Q91 68 99 60" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/>
+    <path d="M27 48Q64 39 99 51" fill="none" stroke="white" stroke-dasharray="6 3" opacity=".52"/>
+    <path d="M11 51Q44 73 78 67T111 47V75H11Z" fill="${dark}" opacity=".55"/></g>
+    <path d="${glass}" fill="none" stroke="${edge}" stroke-width="1.4"/>
+    ${[5,101].map(x=>`<g transform="translate(${x} 29)"><rect width="14" height="22" rx="4" fill="url(#metal)" stroke="#0d2035"/><circle cx="7" cy="8" r="4" fill="#20384d" stroke="white"/><path d="M5 10L9 6M4 17H10" stroke="#eaffff" stroke-width="1.5"/></g>`).join('')}</svg>`;
+    const field=`<path data-tint="${i}" d="M-7 -5H18L17 4Q11 8 -1 6L-7 3Z" fill="${c}" fill-opacity=".31" stroke="${dark}" stroke-width="1"/><path d="M-6 -4H17M-4 3Q6 8 16 4" fill="none" stroke="${edge}" stroke-width="1.65"/>`;
+    return {card,field};
+  }
+  const wearable={visors:visorArt,goalie:goalieArt,skates:skatesArt,gloves:glovesArt,helmets:helmetsArt};
   for(const [kind,[label,bands,palette]] of Object.entries(groups)){
     const colors=palette.split(' ');
     items[kind]=names[kind].map((name,i)=>{

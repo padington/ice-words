@@ -60,7 +60,7 @@ window.Equipment = (()=>{
     const next=rack.map((s,n)=>n===slot?{...s,player}:s.player===player?{...s,player:null}:s);
     return {...w,stickRack:next,sticks:next.find(s=>s.player==='1')?.model??-1};
   }
-  const wearable=['helmets','gloves','skates','goalie'];
+  const wearable=['visors','helmets','gloves','skates','goalie'];
   function product(kind,index){
     if(!Number.isInteger(index)||index<0)return null;
     if(kind==='practice')return window.Collection.jerseys[index]||null;
@@ -138,6 +138,10 @@ window.Equipment = (()=>{
     }else{
       paint('.iw-jersey',training&&product('practice',w.practice)?.field);
       paint('.iw-helmet',fit.helmets?.field);
+      if(fit.visors){
+        const glass=g.querySelector('.iw-helmet [data-glass]');
+        if(glass)glass.outerHTML=fit.visors.field;
+      }
       paint('.iw-glove > g',fit.gloves?.field);
       paint('.iw-grip > g',fit.gloves?.grip);
       paint('.iw-foot > g,.iw-lead > g',fit.skates?.field);
