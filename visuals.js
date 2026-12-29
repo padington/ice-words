@@ -304,8 +304,8 @@
       part.querySelector('.iw-standard').style.display=markup?'none':'';
     }
   }
-  function artwork(kind) {
-    const blue = kind==='blue', keeper = kind==='keeper';
+  function artwork(kind,home) {
+    const blue=!home, keeper=kind==='keeper';
     const jersey = blue?'url(#iw-blue)':'url(#iw-red)';
     const base={
       shirt: `<path d="M-10 -48Q-24 -48 -28 -33L-23 -23L-13 -25L-16 -19Q-2 -15 16 -20L15 -28L22 -23L29 -32Q24 -47 10 -48Z" fill="${jersey}"/>
@@ -337,7 +337,7 @@
       lead: `${leg(12,2)}`,
       mitt: `<path d="M18 -12Q13 -27 24 -22C32 -34 46 -22 42 -11Q35 3 18 -12" fill="url(#iw-snow)"/><path d="M25 -16Q31 -25 38 -17Q36 -6 26 -10Z" fill="#d68942"/><path d="M23 -9L33 -5" stroke="currentColor" stroke-width="4"/>`
     };
-    const kit={...base,...(keeper?goalieKit(base):skaterKit(kind))};
+    const kit={...base,...(keeper?goalieKit(base):skaterKit(home?'red':'blue'))};
     const paint=skins.get(kind);
     return paint ? {...kit,...paint({...kit},kind,base)} : kit;
   }
@@ -352,11 +352,12 @@
     }
     return issues;
   }
-  function player(g,kind,label) {
+  // Legacy kind controls facing, joints and movement; team controls paint only.
+  function player(g,kind,label,home=kind!=='red') {
     const blue=kind==='blue',keeper=kind==='keeper',sign=blue?1:-1;
-    const art=artwork(kind);
+    const art=artwork(kind,home);
     g.innerHTML = `<g class="iw-stride"><ellipse cx="-3" cy="4" rx="44" ry="12" fill="url(#iw-shadow)"/>
-      <g transform="scale(${sign} 1)" stroke="#102440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="${blue?'#1676ea':'#f74235'}">
+      <g transform="scale(${sign} 1)" stroke="#102440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="${home?'#f74235':'#1676ea'}">
       <g class="iw-spray" opacity="0" fill="white" stroke="none"><path d="M-14 2L-63 -5L-42 1L-72 5Z"/><circle cx="-40" cy="-8" r="2"/><circle cx="-53" cy="-11" r="3"/></g>
       <g class="iw-snap" opacity="0" style="transform-origin:20px -6px"><path d="M20 -23L23 -12L35 -17L27 -6L38 0L26 1L23 11L17 1L6 6L12 -5L3 -12L15 -11Z" fill="#ffda31" stroke="#ff7825"/></g>
       <g class="iw-body">

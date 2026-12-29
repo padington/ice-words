@@ -115,8 +115,9 @@ function puck(x,y){place($('disk'),x,y)}
 function player(id,x,y,kind='blue',label=''){
   if(!actors[id]){
     const g=document.createElementNS('http://www.w3.org/2000/svg','g');
-    visuals.player(g,kind,label);
-    if(mode===5?kind==='keeper':kind==='blue'){
+    const home=mode===5?kind==='keeper':kind==='blue';
+    visuals.player(g,kind,label,home);
+    if(home){
       g.classList.add('club-skater');
       g.dataset.player=kind==='keeper'?'keeper':String(label);
       visuals.fitStick(g,Equipment.stickFor(club.wallet,g.dataset.player));

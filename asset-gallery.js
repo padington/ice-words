@@ -31,7 +31,7 @@
     for(const [part,[label,box]] of Object.entries(parts)){
       const joint=g.querySelector('.iw-'+part);if(!joint)continue;
       const swatch=joint.cloneNode(true);
-      swatch.setAttribute('stroke','#102440');swatch.setAttribute('stroke-width','2.4');swatch.setAttribute('stroke-linejoin','round');swatch.setAttribute('color',kind==='blue'?'#1676ea':'#f74235');
+      swatch.setAttribute('stroke','#102440');swatch.setAttribute('stroke-width','2.4');swatch.setAttribute('stroke-linejoin','round');swatch.setAttribute('color',kind==='red'?'#1676ea':'#f74235');
       add('Детали',`${name} · ${label}`,artwork(defs,swatch,box),()=>play(scene));
     }
   }
