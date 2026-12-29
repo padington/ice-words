@@ -23,3 +23,8 @@ main #challenge[data-course=choose]:not([hidden]),main #challenge[data-course=ga
 @media(min-width:831px) and (orientation:landscape){body:has(#challenge[data-course=choose]) #ice,body:has(#challenge[data-course=gap]) #ice{max-height:clamp(200px,100dvh - 392px,442px)}}
 .courseIcon.groupCue{font-size:48px;white-space:nowrap}
 @media(orientation:landscape) and (max-height:820px){body:has(#challenge.withCue .groupCue) #ice{max-height:clamp(185px,100dvh - 458px,338px)}}
+
+/* Preserve question → choices → feedback in the combined arena. */
+main #challenge[data-course][data-exercise]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+#challenge[data-course][data-exercise] #question{margin:0 auto 12px}
+#challenge[data-course][data-exercise] #activities button[data-key]{padding-inline:38px}
