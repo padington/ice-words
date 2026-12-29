@@ -215,3 +215,88 @@ footer a {margin-left:auto}
   #challenge[data-exercise="order"] #answer {min-height:44px;padding:6px}
   #challenge[data-exercise] #activities .audioPicture .drawing {height:52px;width:78px}
 }
+
+/* Split-flap spelling board. The prompt and keys share a compact central area. */
+#rail[data-kind="0"] + #challenge:not([hidden]) {
+  max-width:1020px;margin:auto;gap:clamp(14px,3vw,40px);padding-block:10px;
+}
+#rail[data-kind="0"] + #challenge:has(#keys[hidden]) {grid-template-columns:1fr}
+#rail[data-kind="0"] + #challenge #prompt {text-align:center;container-type:inline-size}
+#rail[data-kind="0"] + #challenge #question {
+  font-size:clamp(23px,2.35vw,31px);margin:0 0 12px;justify-content:center;text-wrap:balance;
+}
+#rail[data-kind="0"] + #challenge #feedback {margin-top:10px;color:#c2d9eb;min-height:36px}
+#rail[data-kind="0"] + #challenge .activityPicture {font-size:42px}
+#answer .flaps {
+  --pitch:clamp(23px,calc(99cqw / var(--slots)),58px);
+  display:flex;justify-content:center;flex-wrap:wrap;row-gap:8px;
+  font:800 clamp(17px,calc(var(--pitch)*.75),43px)/1 system-ui;
+  letter-spacing:0;
+}
+.flapWord {display:flex;flex-wrap:wrap;justify-content:center;max-width:100%}
+.flap {
+  --top:#203d57;--bottom:#172e46;
+  position:relative;display:grid;place-items:center;isolation:isolate;
+  width:calc(var(--pitch)*.89);margin-inline:calc(var(--pitch)*.055);
+  height:clamp(34px,calc(var(--pitch)*1.18),66px);color:#a2ffe1;
+  background:linear-gradient(var(--top) 50%,var(--bottom) 50%);
+  border:2px solid #6887a2;border-radius:clamp(5px,.65vw,9px);
+  box-shadow:0 3px #05121f,inset 0 1px #ffffff19;
+}
+.flap::after {
+  content:'';position:absolute;z-index:2;top:50%;left:0;right:0;height:1px;
+  background:#07172877;box-shadow:0 1px #ffffff12;pointer-events:none;
+}
+.flap.current {--top:#514633;--bottom:#3c352d;border-color:#ffda71;color:#ffdf8b;box-shadow:0 0 0 2px #ffca4e25,0 0 14px #ffc84f30}
+.flap.current:not(.spaceSlot)::before {content:'';width:3px;height:55%;border-radius:2px;background:#ffe095}
+.flap.filled {border-color:#58bfaf;--top:#1e4852;--bottom:#123642}
+.flap.spaceSlot {width:calc(var(--pitch)*.65);border-style:dashed;font-size:.74em}
+.flap.spaceSlot::before {content:'␣';font-family:monospace;color:#9bbad0}
+.flap.spaceSlot.current::before {color:#ffda71}
+.flap.spaceSlot.filled::before {content:'✓';color:#85f1ca}
+#keys #space.expected {border-color:#ffda71;color:#ffda71}
+@media(prefers-reduced-motion:no-preference){
+  /* A blank upper leaf folds down, then the new lower half settles. */
+  .flap.turn:not(.spaceSlot)::before,.flap.turn>div::after {
+    position:absolute;inset:0;border-radius:inherit;display:grid;place-items:center;
+    backface-visibility:hidden;pointer-events:none;
+  }
+  .flap.turn:not(.spaceSlot)::before {
+    content:'';z-index:1;background:var(--top);clip-path:inset(0 0 50% 0);
+    animation:flap-close .12s ease-in both;
+  }
+  .flap.turn>div {animation:flap-mask .27s steps(1) both}
+  .flap.turn>div::after {
+    content:attr(data-letter);background:var(--bottom);clip-path:inset(50% 0 0 0);
+    animation:flap-open .15s .12s ease-out both;
+  }
+  @keyframes flap-close {
+    from {transform:perspective(180px) rotateX(0)}
+    to {transform:perspective(180px) rotateX(-90deg);filter:brightness(.45)}
+  }
+  @keyframes flap-mask {
+    from {color:transparent;background:linear-gradient(#a2ffe1 50%,transparent 50%);background-clip:text}
+    to {color:#a2ffe1}
+  }
+  @keyframes flap-open {
+    from {transform:perspective(180px) rotateX(90deg);filter:brightness(.5);color:#a2ffe1}
+    80% {transform:perspective(180px) rotateX(-8deg)}
+    99% {color:#a2ffe1}
+    to {transform:perspective(180px) rotateX(0);filter:brightness(1);visibility:hidden}
+  }
+}
+@media(orientation:portrait),(max-width:780px){
+  #rail[data-kind="0"] + #challenge:not([hidden]) {gap:4px}
+  #rail[data-kind="0"] + #challenge #feedback {min-height:24px}
+}
+@media(orientation:landscape) and (max-height:800px){
+  #rail[data-kind="0"] + #challenge #question {font-size:23px;margin-bottom:8px}
+  #rail[data-kind="0"] + #challenge #feedback {margin-top:8px}
+  #answer .flaps {--pitch:clamp(23px,calc(99cqw / var(--slots)),50px)}
+}
+@media(max-width:480px) and (max-height:760px){
+  main:has(#rail[data-kind="0"]) #ice {max-height:max(110px,100dvh - 480px)}
+  #rail[data-kind="0"] + #challenge:not([hidden]) {padding:6px 10px}
+  #rail[data-kind="0"] + #challenge #question {font-size:20px;margin-bottom:6px}
+  #answer .flaps {--pitch:clamp(21px,calc(99cqw / var(--slots)),42px)}
+}

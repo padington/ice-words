@@ -328,9 +328,9 @@ function ask(saved){
   $('action').textContent=demo?'ПОКАЗ · БЕЗ ОЧКОВ':queue[current][2]?'Печатай местоимение':'Печатай по-английски';
   $('number').textContent=attack?'':`${current+1} / ${queue.length}`;
   drawPicture(queue[current]);
-  $('question').textContent=queue[current][0];$('feedback').textContent=demo?'Нажми «Играть», чтобы попробовать самому.':'Набирай по буквам — ход сработает сам.';
-  renderAnswer();
+  $('question').textContent=queue[current][0];$('feedback').textContent=demo?'Нажми «Играть», чтобы попробовать самому.':'Печатай по букве — начни с золотой рамки.';
   Activities.show();
+  if(!Activities.interactive())prepareBoard();
   course?.present(queue[current]);
   // Choice cards have no letter events. Settle the puck while the question
   // is already available; a tap can interrupt this movement immediately.
@@ -342,10 +342,48 @@ function ask(saved){
   if(cup)cup.prompt();
   saveMatch();
 }
-function renderAnswer(){
+// Build once per prompt. Only a newly accepted character turns a flap;
+// restoring a match and backspacing must not replay earlier letters.
+function prepareBoard(){
+  const board=$('answer');
   const target=queue[current][1];
-  $('answer').textContent=target.slice(0,typed.length).replaceAll(' ','\u00a0');
-  const rest=document.createElement('span');rest.textContent=target.slice(typed.length).replace(/[a-z]/gi,'_').replaceAll(' ','\u00a0');$('answer').append(rest);
+  $('rail').append($('help'));
+  board.replaceChildren();
+  board.setAttribute('role','group');
+  const panel=document.createElement('div');
+  panel.className='flaps';panel.setAttribute('aria-hidden','true');
+  panel.style.setProperty('--slots',Math.min(target.length,21));
+  for(const part of target.match(/[^ ]+ ?/g)){
+    const word=document.createElement('div');word.className='flapWord';
+    for(const char of part){
+      const tile=document.createElement('div');tile.className='flap';
+      if(char===' ')tile.classList.add('spaceSlot');
+      word.append(tile);
+    }
+    panel.append(word);
+  }
+  board.append(panel);
+  renderAnswer();
+}
+function renderAnswer(turn=false){
+  const board=$('answer'),target=queue[current][1];
+  const n=typed.length;
+  board.querySelectorAll('.flap').forEach((tile,i)=>{
+    const filled=i<n;
+    tile.classList.toggle('current',i===n);
+    if(filled===tile.classList.contains('filled'))return;
+    tile.classList.toggle('filled',filled);
+    tile.classList.toggle('turn',filled&&turn&&i===n-1);
+    tile.replaceChildren();
+    if(filled&&target[i]!==' '){
+      const face=document.createElement('div');
+      face.textContent=face.dataset.letter=target[i];
+      tile.append(face);
+    }
+  });
+  const next=target[n]===' ' ? ' Нажми пробел.' : '';
+  board.setAttribute('aria-label',`Введено ${n} из ${target.length}: ${typed}.${next}`);
+  $('space').classList.toggle('expected',target[n]===' ');
 }
 function positionInWord(){
   const start=typed.lastIndexOf(' ')+1;
@@ -366,7 +404,7 @@ function respond(pressure=false){
 function auto(){
   if(Activities.interactive()){Activities.auto();return}
   const a=queue[current][1];
-  typed=a.slice(0,typed.length+1);renderAnswer();respond();
+  typed=a.slice(0,typed.length+1);renderAnswer(true);respond();
   if(typed.length<a.length&&!(mode===4&&typed.endsWith(' ')))move(185,auto);
 }
 function advance(complete){
@@ -459,13 +497,18 @@ function type(c){
   const a=queue[current][1].toLowerCase();
   if(c==='⌫'){
     if(!typed.endsWith(' ')||mode!==4)typed=typed.slice(0,-1);
-    visuals.clearStride();if(mode===4)positionInWord();renderAnswer();saveMatch();return;
+    visuals.clearStride();if(mode===4)positionInWord();renderAnswer();
+    $('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Продолжай с золотой рамки.';saveMatch();return;
   }
   const ok=a[typed.length]===c.toLowerCase(), key=$(c===' '?'space':'key'+c.toUpperCase());
   scoring.key(ok);
   if(key){key.classList.add(ok?'flash':'bad');setTimeout(()=>key.classList.remove('flash','bad'),160)}
-  if(!ok){visuals.fall({mode,step,total,actors});misses.add(current);saveMatch();$('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
-  typed+=c.toLowerCase();renderAnswer();$('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Верно!';
+  if(!ok){
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      $('answer').querySelector('.current')?.animate?.([{borderColor:'#ff736c',transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'none'}],200);
+    }
+    visuals.fall({mode,step,total,actors});misses.add(current);saveMatch();$('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
+  typed+=c.toLowerCase();renderAnswer(true);$('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Верно!';
   const pressure=!!challenger||stolen;
   if(stolen)recoverPuck();
   if(rush && typed.length<a.length)watchPossession();

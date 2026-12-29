@@ -68,6 +68,9 @@ window.Activities=(()=>{
   }
   function clear(){
     release();heard=false;
+    $('space').classList.remove('expected');
+    $('answer').replaceChildren();
+    $('answer').removeAttribute('role');$('answer').removeAttribute('aria-label');
     if($('help').parentElement===$('rail'))$('answer').after($('help'));
     delete $('challenge').dataset.exercise;
     $('activities').replaceChildren();$('activities').hidden=true;
