@@ -50,3 +50,10 @@ test('Goalie fitting uses shelf artwork in three independent slots and two full 
     assert.doesNotMatch(item.field,/undefined|NaN|\bid=|<script|href=/);
   }
 });
+test('Keeper shelf finishes stay inside the self-contained SVG, not on the match rig',()=>{
+  for(const {art,field,parts} of items.goalie){
+    assert.match(art,/fill="url\(#lacquer\)"/);
+    for(const [,ref] of art.matchAll(/url\(#([\w-]+)\)/g))assert.ok(art.includes(`id="${ref}"`));
+    for(const piece of [field,...Object.values(parts||{})])assert.doesNotMatch(piece,/url\(|<defs/);
+  }
+});

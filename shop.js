@@ -65,6 +65,18 @@
     <g class="lineup"></g></svg>
     <div><strong aria-live="polite"></strong><button type="button">Сбросить</button></div>`;
   $('collection').before(mirror);
+  const detail=new Image();
+  detail.className='keeper-detail';
+  const loupe=document.createElement('button');
+  loupe.type='button';loupe.className='keeper-loupe';loupe.hidden=true;
+  loupe.append(detail);mirror.append(loupe);
+  function enlarge(on){
+    mirror.classList.toggle('magnified',on);
+    loupe.setAttribute('aria-expanded',String(on));
+    loupe.setAttribute('aria-label',(on?'Уменьшить: ':'Увеличить: ')+detail.alt);
+  }
+  loupe.onclick=()=>enlarge(!mirror.classList.contains('magnified'));
+  let inspected=null;
   const goalieFit={pads:null,mitt:null,mask:null,set:null};
   // A full kit temporarily covers the separate choices, without losing them.
   const visibleKeeper=()=>goalieFit.set?{set:goalieFit.set}:goalieFit;
@@ -92,6 +104,7 @@
     dressKeeper(player);
     const mitt=player.querySelector('.iw-mitt');
     save.onclick=()=>{
+      enlarge(false);
       const y=[20,62,99][lane++%3];
       const puck=ice.querySelector('.fit-puck');
       ice.querySelector('.fit-lane').setAttribute('d','M43 '+y+'L260 74');
@@ -106,6 +119,14 @@
     const keeper=$('collection').dataset.kind==='goalie';
     const selected=keeper?visibleKeeper():outfit;
     mirror.classList.toggle('keeper-fit',keeper);
+    loupe.hidden=!keeper;
+    if(!keeper)enlarge(false);
+    if(keeper){
+      const model=inspected||Collection.items.goalie[3];
+      detail.alt=model.name;
+      enlarge(false);
+      detail.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(model.art);
+    }
     save.hidden=!keeper;
     ice.setAttribute('aria-label',keeper?'Вратарь на примерке':'Примерка на звене Локомотива');
     ice.innerHTML=keeper?`<rect width="438" height="113" rx="16" fill="url(#snow)"/>
@@ -132,7 +153,13 @@
       button.setAttribute('aria-pressed',String(active));
     }
   }
-  mirror.querySelector('button').onclick=()=>{const set=$('collection').dataset.kind==='goalie'?goalieFit:outfit;for(const key of Object.keys(set))set[key]=null;tryOn()};
+  mirror.querySelector('button').onclick=()=>{
+    const keeper=$('collection').dataset.kind==='goalie';
+    if(keeper)inspected=null;
+    const set=keeper?goalieFit:outfit;
+    for(const key of Object.keys(set))set[key]=null;
+    tryOn();
+  };
   function showShelf(id){
     for(const button of grid.children)button.setAttribute('aria-pressed',String(button.dataset.section===id));
     const rack=$('collection');
@@ -169,7 +196,10 @@
         slot.dataset.item=item.name;
         slot.onclick=()=>{
           const active=slot.getAttribute('aria-pressed')==='true';
-          if(id==='goalie'&&key!=='set')goalieFit.set=null;
+          if(id==='goalie'){
+            inspected=item;
+            if(key!=='set')goalieFit.set=null;
+          }
           set[key]=active?null:item;
           tryOn();
         };
@@ -277,6 +307,7 @@
     if(panel.open)return;
     plaza?.hide();
     room.hidden=true;
+    inspected=null;
     for(const key of Object.keys(goalieFit))goalieFit[key]=null;
     outfit.gloves=outfit.skates=outfit.helmets=null;
     $('shop').hidden=true;
