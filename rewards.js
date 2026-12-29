@@ -28,6 +28,43 @@
     return a;
   }
 
+  // Keep place values anchored on the right. Prepending a hundreds tile must
+  // not recreate (or animate) an unchanged tens or units tile.
+  function score(node,value,places=0){
+    const text=String(value);
+    if(node.dataset.score===text)return;
+    const flip=node.dataset.score!==undefined&&motion();
+    let strip=node.lastElementChild;
+    if(!strip){
+      strip=document.createElement('span');
+      strip.className='score-strip';
+      node.replaceChildren(strip);
+    }
+    node.dataset.score=text;
+    strip.style.setProperty('--places',Math.max(4,places,text.length));
+    while(strip.children.length>text.length)strip.firstElementChild.remove();
+    for(let i=1;i<=text.length;i++){
+      const digit=text.at(-i),old=strip.children[strip.children.length-i];
+      if(old?.textContent===digit)continue;
+      const tile=document.createElement('span');
+      tile.className='flap score-digit'+(flip?' turning':'');
+      tile.textContent=digit;
+      if(flip){
+        const leaf=document.createElement('i');
+        leaf.setAttribute('aria-hidden','true');
+        leaf.dataset.old=old?.textContent||'';
+        leaf.dataset.next=digit;
+        tile.append(leaf);
+        leaf.addEventListener('animationend',event=>{
+          if(event.animationName==='flap-open'){
+            leaf.remove();tile.classList.remove('turning');
+          }
+        });
+      }
+      if(old)old.replaceWith(tile);else strip.prepend(tile);
+    }
+  }
+
   function gain(points) {
     const counter=byId('points');
     if (!counter) return;
@@ -184,36 +221,52 @@
     // Use the scorer's awarded amounts, including the end-of-round time bonus.
     const rows=Scoring.breakdown(stats).map(([label,value])=>{
       const node=row(label);
-      if(value<0)node.style.color='#ffcc90';
+      if(value<0)node.className='deduction';
       return [node,value];
     });
     if (stats.timeBonus) rows.at(-1)[0].parentNode.style.color='#ffdb87';
-    row('Активное время').textContent=`${Math.floor(stats.seconds/60)}:${String(stats.seconds%60).padStart(2,'0')}`;
+    const clock=row('Активное время');
+    const time=seconds=>`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
     const total=row('★ За серию');
     container.replaceChildren(board);
-    const interval=225, duration=rows.length*interval;
-    const draw=elapsed=>{
-      let sum=0;
-      rows.forEach(([node,value],i)=>{
-        const n=Math.round(value*Math.max(0,Math.min(1,elapsed/interval-i)));
-        node.textContent=(n<0?'':'+')+n; sum+=n;
-      });
-      total.textContent=String(elapsed>=duration?stats.total:sum);
-    };
-    if (!motion()) { draw(duration); return; }
-    rows.forEach(([node],i)=>play(node.parentNode,{
-      opacity:[.35,1,1],transform:['translateX(-7px)','translateX(0)','translateX(0)'],
-      backgroundColor:['#20516900','#205169','#20516900']
-    },335,i*interval));
-    play(total.parentNode,{transform:['scale(1)','scale(1.035)','scale(1)'],backgroundColor:['#223c53','#39616a','#223c53']},440,duration);
-    const start=performance.now();
-    function tick(now) {
-      if (!container.contains(total)) return;
-      const elapsed=(now-start)/visuals.motionMs(1);
-      draw(elapsed);
-      if (elapsed<duration) frame=requestAnimationFrame(tick);
+    // One visible point per update, including deductions. Never skip a number
+    // to catch up after a dropped frame. Clock and points can run in parallel.
+    const steps=rows.reduce((n,[,v])=>n+Math.abs(v),0);
+    const places=String(rows.reduce((n,[,v])=>n+Math.max(0,v),0)).length;
+    const signed=n=>(n>0?'+':'')+n;
+    const animated=motion();
+    for(const [node,value] of rows)score(node,animated?0:signed(value),String(Math.abs(value)).length+1);
+    score(clock,time(animated?0:stats.seconds),time(stats.seconds).length);
+    score(total,animated?0:stats.total,places);
+    if(!animated)return;
+    const beat=visuals.motionMs(Math.max(12,Math.min(32,2600/Math.max(1,steps))));
+    board.style.setProperty('--beat',beat+'ms');
+    const clockStart=Math.max(0,steps-stats.seconds);
+    let next=performance.now()+beat,index=0,amount=0,sum=0,seconds=0,progress=0;
+    function tick(now){
+      if(!container.contains(total))return;
+      if(now>=next){
+        next=Math.max(now,next+beat);
+        while(index<rows.length&&!rows[index][1])index++;
+        if(index<rows.length){
+          const [node,value]=rows[index];
+          if(!amount)node.parentNode.classList.add('counting');
+          amount+=Math.sign(value);
+          sum+=Math.sign(value);
+          score(node,signed(amount),String(Math.abs(value)).length+1);
+          if(amount===value){
+            node.parentNode.classList.remove('counting');
+            amount=0;index++;
+          }
+          score(total,progress+1===steps?stats.total:sum,places);
+        }
+        if(progress>=clockStart&&seconds<stats.seconds)score(clock,time(++seconds),time(stats.seconds).length);
+        progress++;
+      }
+      if(progress<steps||seconds<stats.seconds)frame=requestAnimationFrame(tick);
+      else play(total.parentNode,{backgroundColor:['#223c53','#39616a','#223c53']},440);
     }
-    tick(start);
+    frame=requestAnimationFrame(tick);
   }
   window.Rewards={reset,gain,teamParty,victory,tally};
 })();

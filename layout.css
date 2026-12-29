@@ -321,3 +321,40 @@ main.sceneDemo #ice{max-height:68dvh}
 }
 .gapMark {color:#ffda71;letter-spacing:.05em}
 #challenge:has(.gapContext) #feedback {min-height:36px}
+
+/* Split-flap numbers in the series breakdown only. */
+.score-strip {display:flex;align-items:center;justify-content:flex-end;flex:1;min-width:0;line-height:1;container-type:inline-size;font-variant-numeric:tabular-nums}
+#summary .rw-score>div {align-items:center}
+#summary .rw-score>div:not(:last-child) .score-strip {width:clamp(84px,24vw,116px)}
+#summary .rw-score>div:not(:last-child) .score-digit {
+  --top:#1e4852;--bottom:#123642;color:#99f4de;border-color:#58bfaf;
+}
+#summary .rw-score>div:nth-last-child(2) b .score-digit {
+  --top:#25425c;--bottom:#152d42;color:#c1deef;border-color:#678ca9;
+}
+#summary .rw-score>div .deduction .score-digit {
+  --top:#513c32;--bottom:#3c2924;color:#ffcc90;border-color:#d89769;
+}
+#summary .score-strip {width:clamp(94px,28vw,148px);font-size:inherit}
+#summary .score-digit {height:1.42em}
+.score-strip .score-digit {
+  --pitch:calc(100% / var(--places));--top:#414239;--bottom:#252e35;
+  width:calc(var(--pitch)*.92);height:32px;border:1px solid #cea966;border-radius:5px;
+  margin-inline:calc(var(--pitch)*.04);color:#ffdf8b;font-weight:850;
+  font-size:min(1em,calc(118cqw / var(--places)));
+}
+@media(prefers-reduced-motion:no-preference){
+  #summary .rw-score>div.counting {background:#205169}
+  .score-digit.turning i,.score-digit.turning i::before,.score-digit.turning i::after {
+    display:grid;place-items:center;position:absolute;inset:0;border-radius:inherit;
+    backface-visibility:hidden;pointer-events:none;font:inherit;
+  }
+  .score-digit.turning i::before {
+    content:attr(data-old);background:var(--top);clip-path:inset(0 0 50% 0);
+    animation:flap-close calc(var(--beat)*.4) ease-in forwards;
+  }
+  .score-digit.turning i::after {
+    content:attr(data-next);background:var(--bottom);clip-path:inset(50% 0 0 0);
+    animation:flap-open calc(var(--beat)*.5) calc(var(--beat)*.4) ease-out backwards;
+  }
+}
