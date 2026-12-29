@@ -70,7 +70,16 @@ async function visit(browser,width,height){
         assert.equal(await image.getAttribute('data-stand'),String(i+1));
         assert.ok(await image.evaluate(async el=>{
           const img=new Image();img.src=el.getAttribute('href');await img.decode();
-          return img.naturalWidth>0&&decodeURIComponent(img.src).includes('Я Р О С Л А В Л Ь')=== (el.dataset.stand==='1');
+          // Round details on the spectators must remain round in arena coordinates.
+          const svg=new DOMParser().parseFromString(decodeURIComponent(img.src.split(',')[1]),'image/svg+xml').documentElement;
+          const spot=svg.querySelector('[data-fan] ellipse');
+          if(!spot)return false;
+          let scale=el.width.baseVal.value/svg.viewBox.baseVal.width/(el.height.baseVal.value/svg.viewBox.baseVal.height);
+          for(let node=spot.parentElement;node!==svg;node=node.parentElement){
+            const m=node.transform.baseVal.consolidate()?.matrix;
+            if(m)scale*=Math.abs(m.a/m.d);
+          }
+          return Math.abs(scale-1)<.001&&img.naturalWidth>0&&decodeURIComponent(img.src).includes('Я Р О С Л А В Л Ь')=== (el.dataset.stand==='1');
         }));
       }
       await checkIce();

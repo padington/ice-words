@@ -99,9 +99,9 @@ window.Supporters=(()=>{
       + shape(kid?'M-7.5-1Q-8-9 0-9Q8-9 7.5-1Q9 7 0 7Q-9 7-7.5-1Z':'M-7.3-2Q-8-9 0-9Q8-9 7.3-2L7 2Q6 7.6 0 7.6Q-6 7.6-7 2Z',skin,'#492439',.7)
       + shape('M-7-3Q-1-6 5-4Q8 5-2 7Q8 8 7-2V-7H-7Z','#83243a38')
       + (beard ? shape('M-7-1L-4 3Q0 1 4 3L7-1L6 5Q0 12-6 5Z',hair) : pair(()=>oval(4.9,2.3,1.5,.9,'#f5555b99')));
-    const eyes = pair(()=>pen(save?'M1.6-2.9L4.8-2':goal?'M1.7-2.5Q3-4 5-2.5':'M1.7-2L4.8-2.6',ink,.92)
+    const eyes = pair(side=>pen(save?'M1.6-2.9L4.8-2':goal?'M1.7-2.5Q3-4 5-2.5':'M1.6-2.2Q3-3 4.7-2.2',ink,.92)
       + (goal && n%3!==0 ? pen('M1.5 .8Q3-1.7 4.7 .7',ink,1.35)
-        : oval(3,.25,kid?1.35:1.13,save?1.65:1.35,ink)+oval(2.65,-.22,.38,.39,snow)))
+        : oval(3,.25,kid?1.35:1.13,save?1.65:1.35,ink)+oval(3-side*.32,-.22,.36,.36,snow)))
       + (glasses ? pen('M-7-1.2H-1Q-.6 2.4-4 2.3Q-6.5 2.3-6.5-1M1-1.2H7L6.5 0Q6 2.5 3 2.3Q1 2 1-1M-1 0H1',navy,.85):'');
     const mouth = goal ? shape('M-3 2.5Q0 3 3 2.5Q2.7 6.6 0 6.6Q-2.7 6.6-3 2.5Z','#52152b',ink,.5)
       + pen('M-2 3.2Q0 3.6 2 3.2',snow,1.05)+oval(0,5.7,1.55,.65,'#ff7080')
@@ -122,7 +122,7 @@ window.Supporters=(()=>{
         +pen('M-6-7Q-1-9 6-7',band,1.3)+shape('M-8.8-6Q0-7.5 8.8-6V-3Q0-4-8.8-3Z',band,ink,.7)
         +pen('M-6-5.7V-4M-3-6V-4.4M0-6V-4.5M3-6V-4.4M6-5.7V-4',shade,1.05);
     }
-    const head = group(`translate(0 ${kid?-8:-9}) rotate(${(n%5-2)*(goal?4:2)}) scale(${kid?1.1:1})`,back+face+eyes+mouth+hat());
+    const head = group(`translate(0 ${kid?-8:-9}) scale(${kid?1.1:1})`,back+face+eyes+mouth+hat());
     const arms = pair(k=>{
       const x = up ? (wrap?13:11+n%3) : save ? 2.45 : 9+n%3;
       const y = up ? (wrap?-23:-22+(k===1?n%3:0)) : save ? 2+k*.55 : 7+(n%2);
@@ -133,7 +133,7 @@ window.Supporters=(()=>{
           +pen('M-2 0L0 .5','#84333e80',.85)+pen('M0-2H1',shine,.9));
     });
     const banner = up && wrap ? group('translate(0 -25) scale(.95)',scarf()) : '';
-    return `<g stroke-linejoin="round" stroke-linecap="round" transform="${kid?'translate(0 2.4) scale(.84 .8)':'scale(1)'}">${body+neck+head+arms+banner}</g>`;
+    return `<g stroke-linejoin="round" stroke-linecap="round" transform="${kid?'translate(0 2.4) scale(.84)':'scale(1)'}">${body+neck+head+arms+banner}</g>`;
   };
   // Panorama: stages 0 (empty) through 4 (sold out).
   function stands(stage){
@@ -161,8 +161,11 @@ window.Supporters=(()=>{
       r(-11,3,22,9,'#10253e',3)+r(-11,5,22,5,'url(#seat)',2)+
       line('M-9 6Q0 4 9 6','#6188ab',1.4)+
       r(-13,1,3,7,'url(#rail)',1)+r(10,1,3,7,'url(#rail)',1);
-    const rows=many(4,row=>{
-      const y=51+row*31, k=.84+row*.04;
+    // The arena fits the 800×174 architecture into 900×136. Undo its
+    // horizontal stretch on people only; keep the aisles and rail in place.
+    const portraitRatio=(136/174)/(900/800);
+    const rows=many(3,row=>{
+      const y=52+row*44, k=1.18+row*.07;
       const deck=r(0,y+6,800,11,'#182f49')+r(0,y+11,800,6,'#08192e')+
         r(0,y+11,800,1,'#43617e');
       return deck+sections.map((cx,sec)=>{
@@ -172,11 +175,11 @@ window.Supporters=(()=>{
           const n=(row*91+sec*41+c*23)%157;
           const occupied=stage===4 || (stage>=2 && (sec===1 || row>0 && (sec===0?c>=4:c<=3))) ||
             (stage===1 && row===1 && sec===0 && c>=1 && c<=5);
-          chairs+=g(x,y,.93+row*.02,chair);
-          if(occupied) people+=g(x,y+n%4,k,fan(n,stage,0));
+          chairs+=g(x,y,1,chair);
+          if(occupied) people+=g(x,y,k,`<g data-fan="" transform="scale(${portraitRatio} 1)">${fan(n,stage,0)}</g>`);
         }
         return chairs+people;
-      }).join('')+(row<3?r(0,y+11,800,5,'#06162c66'):'');
+      }).join('')+(row<2?r(0,y+11,800,5,'#06162c66'):'');
     });
 
     const stairs=[267,533].map(x=>g(x,0,1,
@@ -201,9 +204,9 @@ window.Supporters=(()=>{
           p('M100 1H106L100 11H94ZM110 1H114L108 11H104Z',ice)+o(120,6,1.5,steel)+'</g>').join('')+
         txt(0,10,stage>=2?'Л О К О М О Т И В':'Я Р О С Л А В Л Ь',10))).join('');
     let flags='';
-    if(stage>=2) flags+=flag(185,123,.94)+flag(559,119,.94);
-    if(stage===4) flags+=flag(39,107,.85)+flag(710,103,.86);
-    return r(0,0,800,174,'#0b1b30')+roof+rows+stairs+fascia+flags;
+    if(stage>=2) flags+=flag(185,52,.83)+flag(559,52,.83);
+    if(stage===4) flags+=flag(28,52,.83)+flag(710,52,.83);
+    return r(0,0,800,174,'#0b1b30')+roof+flags+rows+stairs+fascia;
   };
   // The panorama and magnifier share a single painting per stage. Keep thousands of
   // paths out of the DOM. The larger images are lazy, only for the fan club.
@@ -228,13 +231,14 @@ window.Supporters=(()=>{
         for(let j=0;j<count;j++){
           const x=(j+.5)*280/count,y=33+row*42;
           const n=row===2?[5,19,7,31,14][j]:j*17+row*43;
+          if(row===0&&((stage>=2&&j<2)||(stage===4&&j>=5)))continue;
           scene+=r(x-18,y-17,36,35,'url(#seat)',6);
           if(stage===4||row===2&&(stage>1||j===1||j===2||j===3)||stage>=2&&row===1)
             scene+=g(x,y,row===2?1.48:1.1,fan(n,stage,stage===3&&row===2?1:0));
         }
       }
-      if(stage===2||stage===4)scene+=flag(10,90,1.35);
-      if(stage===4)scene+=flag(199,86,1.12);
+      if(stage===2||stage===4)scene+=flag(3,65,1.02);
+      if(stage===4)scene+=flag(202,65,1.02);
       return scene+r(0,134,280,12,'url(#rail)');
     });
   }
