@@ -15,21 +15,23 @@ window.PuckEngine=(()=>{
     // front of the keeper. Never infer a goal from x: a wrap crosses it too.
     const net=kind==='shot'&&(x>=730||u===1);
     const layer=net?'net':phase==='save'||u===0?'front':'field';
-    return {phase,x,y,z,layer};
+    // Screen the leading rim through the stationary frame before the centre
+    // crosses the line. A projected overlap is not yet a goal.
+    return {phase,x,y,z,layer,screen:kind==='shot'};
   }
   let state,frame,finish,cleanup;
-  function layer(name){
+  function layer(name,screen=false){
     const plane=byId('disk').parentNode,figures=byId('figures');
     const behind=!!(plane.compareDocumentPosition(figures)&Node.DOCUMENT_POSITION_FOLLOWING);
     if(name==='front'&&behind)figures.after(plane);
     if(name!=='front'&&!behind)figures.before(plane);
-    const masked=name==='net';
+    const masked=screen||name==='net';
     if(masked&&!plane.hasAttribute('mask'))plane.setAttribute('mask','url(#iw-screen)');
     if(!masked&&plane.hasAttribute('mask'))plane.removeAttribute('mask');
   }
   function render(next,scale){
     state=next;
-    layer(next.layer);
+    layer(next.layer,next.screen);
     visuals.place(byId('disk'),next.x,next.y,scale,next.z);
   }
   function stop(){

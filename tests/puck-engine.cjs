@@ -38,3 +38,12 @@ test('actual route tickets: no goal on a wrap or first deflection; save is never
     }
   }
 });
+
+test('the leading rim can meet the post before the centre crosses the goal line',()=>{
+  const rim=sample([700,162],[755,162],.5,'shot');
+  assert.equal(rim.x,727.5);assert.equal(rim.phase,'shot');
+  assert.equal(rim.layer,'field');assert.equal(rim.screen,true);
+  for(const kind of ['pass','block','rebound']){
+    assert.equal(sample([700,162],[755,162],.5,kind).screen,false);
+  }
+});
