@@ -3,10 +3,9 @@
   const byId = id => document.getElementById(id);
   const motion = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && !!Element.prototype.animate;
   const running = new Set(), props = new Set();
-  let frame, board, shown=0;
+  let frame, board;
 
   function reset() {
-    shown=0;
     cancelAnimationFrame(frame);
     for (const a of running) a.cancel();
     running.clear();
@@ -29,16 +28,11 @@
     return a;
   }
 
-  function gain(points,total) {
+  function gain(points) {
     const counter=byId('points');
     if (!counter) return;
     const lane=counter.parentElement;
-    const show=()=>{
-      if (total<=shown) return;
-      shown=total;
-      counter.textContent=`★ ${total}`;
-    };
-    if (!motion() || lane.getBoundingClientRect().bottom<=0) return show();
+    if (!motion() || lane.getBoundingClientRect().bottom<=0) return;
     // Keep every frame inside the header, including after an orientation change.
     const duration=950;
     for (let i=2;i>=0;i--) {
@@ -55,8 +49,7 @@
         return {offset:t,opacity,
           transform:`translate(${(i?31:0)-100*p}%,${y}px) scale(${scale})`};
       });
-      const flight=play(star,path,duration,i*50,true);
-      if (!i) flight.addEventListener('finish',show);
+      play(star,path,duration,i*50,true);
     }
     play(counter,{transform:['scale(1)','scale(1.13)','scale(.98)','scale(1)'],color:['#ffdb87','#fff','#99f4de','#ffdb87']},260,duration-45);
   }
@@ -170,7 +163,6 @@
   }
 
   function tally(container,stats) {
-    const counter=byId('points');
     cancelAnimationFrame(frame);
     if (!byId('rw-styles')) {
       const style=document.createElement('style');
@@ -197,7 +189,7 @@
     });
     if (stats.timeBonus) rows.at(-1)[0].parentNode.style.color='#ffdb87';
     row('Активное время').textContent=`${Math.floor(stats.seconds/60)}:${String(stats.seconds%60).padStart(2,'0')}`;
-    const total=row('★ Всего очков');
+    const total=row('★ За серию');
     container.replaceChildren(board);
     const interval=225, duration=rows.length*interval;
     const draw=elapsed=>{
@@ -207,7 +199,6 @@
         node.textContent=(n<0?'':'+')+n; sum+=n;
       });
       total.textContent=String(elapsed>=duration?stats.total:sum);
-      if (elapsed>=duration) counter.textContent=`★ ${stats.total}`;
     };
     if (!motion()) { draw(duration); return; }
     rows.forEach(([node],i)=>play(node.parentNode,{

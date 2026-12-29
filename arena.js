@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let cup=null;
-let scoring, rush, flight=380, points=0, wordStart=0;
+let scoring, rush, flight=380, wordStart=0;
 let attack=null,animationMs=0;
 // Keep mode IDs 4 and 5 and all earlier saved series and record keys intact.
 const visibleModes=[0,4,5];
@@ -34,11 +34,19 @@ if(!Equipment.valid(club.wallet)){
 }
 Equipment.apply(club.wallet,$('ice'));
 const playedGames=()=>Object.values(records).reduce((sum,n)=>sum+n,0);
+// A checkpoint owns its earned stars until completion or an explicit restart.
+function matchStars(match){
+  const value=match?.score?.stats?.total;
+  return Number.isSafeInteger(value)&&value>0?value:0;
+}
 function showClub(){
-  $('club').textContent=storageProblem?'⚠ Не сохранено':`Клуб · ${club.stars} ★`;
+  const stars=Object.values(club.matches).reduce((sum,m)=>sum+matchStars(m),club.stars);
+  $('points').textContent=`★ ${stars}`;
+  if($('cupStars'))$('cupStars').textContent=`★ ${stars}`;
+  $('club').textContent=storageProblem?'⚠ Не сохранено':`Клуб · ${stars} ★`;
   $('club').classList.toggle('warn',!!storageProblem);
   $('saveStatus').textContent=storageProblem||'Автосохранение в этом браузере. При очистке данных сайта прогресс удалится.';
-  $('clubStars').textContent=club.stars;
+  $('clubStars').textContent=stars;
   $('games').textContent=playedGames();
   $('clubWallet').textContent='Ур. '+Equipment.levelFor(playedGames())+' · 🪙 '+club.wallet.coins;
   $('best').textContent=club.best[recordKey()]||'—';
@@ -264,11 +272,10 @@ let rivalKit;
 function resetArena(m,preview){
   course?.silence();
   stopPressure();stolen=false;returnUntil=0;
-  visuals.reset();Rewards.reset();scoring=Scoring.create();points=0;
+  visuals.reset();Rewards.reset();scoring=Scoring.create();
   $('railLabel').textContent=preview?'Без очков':'';
   $('summary').close();$('showResults').hidden=true;
   $('challenge').hidden=false;$('breakdown').replaceChildren();
-  $('points').textContent=preview?'Показ':'★ 0';
   timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
   attack=null; Attack.rink(false); passes.carriers={...oldOrders};
   mode=m;demo=preview;busy=demo;current=step=0;typed='';misses.clear();
@@ -281,6 +288,11 @@ function start(m=mode,preview=false,fresh=false){
   }
   resetArena(m,preview);
   rivalKit=Collection.opponent(m,records[recordKey()]||0);
+  if(fresh&&!preview){
+    // Carry over answered cards only. No finish bonus, record or coins.
+    club.stars+=matchStars(club.matches[recordKey()]);
+    delete club.matches[recordKey()];
+  }
   const saved=(!preview&&!fresh)?club.matches[recordKey()]:null;
   const [,title,,oldSize]=modes[m];
   attack=!course&&m<4&&(!saved||saved.attack)?Attack.generate(-1,saved?.attack):null;
@@ -292,8 +304,7 @@ function start(m=mode,preview=false,fresh=false){
   queue=saved?.queue||(course?course.deal(topics[topic],shuffle):Activities.dealSeries(size,attack));
   if(saved){
     current=saved.current;step=saved.step;misses=new Set(saved.misses);
-    scoring=Scoring.create(saved.score);points=saved.score.stats.total;
-    $('points').textContent=`★ ${points}`;
+    scoring=Scoring.create(saved.score);
     if(saved.rush)rush=Object.assign(saved.rush,{markers:saved.markers});
   }
   total=m===4?queue.reduce((sum,t)=>sum+Activities.strides(t),0):size;
@@ -416,8 +427,7 @@ function advance(complete){
   if(demo)power=[.28,.62,.94][(step-1)%3];
   else if(complete){
     const earned=scoring.finish();power=earned.power;
-    points+=earned.points;
-    Rewards.gain(earned.points,points);
+    Rewards.gain(earned.points);
   }else{
     // A phrase in the shootout triggers a stride at each space, but scores once.
     const seconds=(performance.now()-wordStart)/1000;

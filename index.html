@@ -1,10 +1,11 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Локо · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=22"><link rel="stylesheet" href="shop.css?v=10"><link rel="stylesheet" href="layout.css?v=5"></head>
 <body><main>
-<header><div class="score-lane"><div id="points" aria-live="polite">★ 0</div></div><strong>❄ ЛОКО <small> / 02</small></strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
+<header><div class="score-lane"><div id="points" title="Всего звёзд клуба" aria-live="polite">★ 0</div></div><strong>❄ ЛОКО <small> / 02</small></strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
 <nav id="modes" aria-label="Режим игры"></nav>
 <div id="cupBar" hidden>
   <button id="cupExit">← Тренировки</button>
   <div>Локомотив <b id="cupScore" aria-live="polite"></b> Полярные волки</div>
+  <span id="cupStars" title="Всего звёзд клуба"></span>
   <button id="cupReplay" hidden>Ещё матч</button>
   <small id="cupSave" role="status"></small>
 </div>
