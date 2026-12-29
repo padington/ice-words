@@ -1,0 +1,172 @@
+/* Interior light and scenery only. shop.css owns all case and product geometry.
+   Use the visible rack: #shopGrid moves between floors and the locker keeps
+   the last collection in the DOM. Embedded illustrations also work offline. */
+#profile:has(#shop:not([hidden]) #shopCatalog:not([hidden])) {
+  /* Wax bench: warm birch slats, articulated lamp, tools and tape rolls. */
+  background:radial-gradient(ellipse at 82% 16%,#ffb54740,transparent 38%),
+    repeating-linear-gradient(0deg,#0e102350 0 2px,#ffca8820 2px 3px,transparent 3px 26px),
+    linear-gradient(100deg,#291d22,#563428 60%,#382127);
+  border-color:#ac744d;
+  --scene:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 104'>\
+  <g stroke='%23151d30' stroke-width='3' stroke-linejoin='round'>\
+  <path fill='%23363a43' d='M6 83H164V95H6Z'/><path fill='%23ffbc67' d='M3 81H167V88H3Z'/>\
+  <path fill='%23203148' d='M16 81L10 53H48L43 81Z'/><path stroke='%23de9750' stroke-width='6' d='M24 53L15 23M32 53L38 29'/><path fill='%23c0d5df' d='M5 24L4 16L25 10L30 16L25 19Z'/>\
+  <path fill='%23e54a39' d='M9 51H49V60H9Z'/><path stroke='%236795ac' d='M17 65H41M18 70H41'/>\
+  <path fill='%23a3b9c3' d='M129 78L146 35L109 12L106 18L139 38L122 77Z'/>\
+  <circle cx='143' cy='36' r='6' fill='%23f1a554'/><path fill='%23c73832' d='M110 81Q111 70 129 70Q147 70 148 81Z'/>\
+  <path fill='%23f04732' d='M108 19L99 32L98 46L67 28L80 22L89 9Z'/></g>\
+  <path fill='%23ffe299' opacity='.28' d='M68 28L36 80H111L97 45Z'/><path stroke='%23fff3b4' stroke-width='5' d='M69 29L95 44'/>\
+  <g stroke='%23232a3f' stroke-width='2.5'><circle cx='70' cy='67' r='14' fill='%23fff1c9'/><circle cx='70' cy='67' r='7' fill='%23905f42'/>\
+  <path fill='%23ce2632' d='M83 71H110V81H83Z'/><ellipse cx='96.5' cy='71' rx='13.5' ry='4' fill='%23ff7453'/></g>\
+  <path stroke='%23f9df99' stroke-width='2' d='M12 88V84M22 88V85M32 88V84M42 88V85M52 88V84M62 88V85M72 88V84M82 88V85M92 88V84M102 88V85M112 88V84M122 88V85M132 88V84M142 88V85M152 88V84'/></svg>");
+}
+#shopCatalog #equipment {box-shadow:0 -3px #df9e5d,0 5px #2a181a,0 10px 14px #180d1666;border-radius:12px;background:#171c2b}
+#shopCatalog #shopGrid {background:radial-gradient(#180f13 1.4px,transparent 1.8px) 0 0/11px 11px,#684230}
+
+/* Team outfitter: enamel lockers, a chrome rail and overlapping warm-ups. */
+#profile:has(#shop:not([hidden]) #shopShelf:not([hidden]) #collection:is([data-kind=practice],[data-kind=gloves],[data-kind=skates])) {
+  background:repeating-linear-gradient(90deg,#01192455 0 2px,#92fff916 2px 4px,transparent 4px 82px),
+    radial-gradient(ellipse at 75% 0,#296a73,#113345 54%,#0c2636);
+  --frame:#305c6d; --edge:#8ec8cd; --stripe:#1e5261;
+  --wall:linear-gradient(90deg,#081f30 2px,#80dfe533 3px,transparent 4px),
+    repeating-linear-gradient(90deg,#112e3b 0 3px,#143545 3px 6px);
+  --scene:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 104'>\
+  <path stroke='%230a2036' stroke-width='10' d='M5 13H165'/><path stroke='%23b5e7ec' stroke-width='4' d='M5 11H165'/>\
+  <g fill='none' stroke='%23edfcff' stroke-width='3' stroke-linecap='round'><path d='M32 11C32 1 49 5 41 15L37 20V26L9 42H65L37 26M83 11Q83 2 92 8Q97 12 88 19V26M114 11Q114 2 123 8Q128 12 119 19V26'/></g>\
+  <g stroke='%230d2035' stroke-width='3' stroke-linejoin='round'><path fill='%23dceeff' d='M76 23L58 31L48 66L64 71L70 56V90H108L119 33L99 23Q88 32 76 23Z'/>\
+  <path fill='%23e52d46' d='M107 23L89 31L74 70L92 76L98 59V94H140V59L146 76L164 70L149 31L131 23Q119 34 107 23Z'/>\
+  <path fill='%23244965' d='M106 23L119 41L132 23Q119 31 106 23Z'/></g>\
+  <path stroke='%23234461' stroke-width='9' d='M52 56L67 61M70 79H97M98 80H140M81 56L96 62M142 61L157 56'/>\
+  <path stroke='%23fff6e6' stroke-width='4' d='M98 85H140M79 61L94 67M144 66L159 61'/><path fill='%23fff' opacity='.35' d='M91 33L106 27L98 34L85 48Z'/></svg>");
+}
+/* Optical bench: exploded visor on a calibration arc, cool perforated panels. */
+#profile:has(#shop:not([hidden]) #shopShelf:not([hidden]) #collection:is([data-kind=helmets],[data-kind=visors])) {
+  background:linear-gradient(#84d6ff0c 1px,transparent 1px) 0 0/24px 24px,
+    linear-gradient(90deg,#84d6ff0c 1px,transparent 1px) 0 0/24px 24px,
+    radial-gradient(ellipse at top right,#215586,#10284b 50%,#0a1f39);
+  --frame:#35577c; --edge:#86caff; --stripe:#203f66;
+  --wall:radial-gradient(#080f26 1px,transparent 1.6px) 0 0/8px 8px,#1b3558;
+  --scene:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 104'>\
+  <g fill='none' stroke='%236bcff8' stroke-width='2'><circle cx='85' cy='49' r='43' stroke-dasharray='2 5'/><circle cx='85' cy='49' r='37'/>\
+  <path d='M85 0V25M8 49H37M132 49H162M14 32V15H31M139 15H156V32M14 66V83H31M139 83H156V66'/></g>\
+  <path fill='%23142f4d' stroke='%23aeefff' stroke-width='3' d='M80 64H90V86L112 90V96H58V90L80 86Z'/>\
+  <path fill='%233780ae' stroke='%23cafaff' stroke-width='3' d='M31 36Q85 17 139 36L133 62Q85 79 37 62Z'/>\
+  <path fill='%237be8ff' d='M44 36Q85 23 126 36L122 54Q85 39 48 57Z'/><path fill='%23fff' opacity='.65' d='M69 30L53 62L62 64L78 29ZM84 29L66 65H70L88 29Z'/>\
+  <path fill='none' stroke='%23ddffff' stroke-width='3' d='M42 62Q85 74 128 62M21 42H31M139 42H149'/><g fill='%230d3053'><circle cx='38' cy='43' r='3'/><circle cx='132' cy='43' r='3'/></g></svg>");
+}
+/* Goalie: red pipe and laced net, dark rubber crease, padded leather rails. */
+#profile:has(#shop:not([hidden]) #shopShelf:not([hidden]) #collection[data-kind=goalie]) {
+  background:repeating-linear-gradient(135deg,#efdabb09 0 1px,transparent 1px 15px),
+    repeating-linear-gradient(45deg,#efdabb09 0 1px,transparent 1px 15px),
+    radial-gradient(ellipse at top right,#63333a,#2d202d 54%,#181d30);
+  --frame:#a93039; --edge:#f79b77; --stripe:#702437;
+  --net:repeating-linear-gradient(45deg,#bdd5e326 0 1px,transparent 1px 10px),
+    repeating-linear-gradient(-45deg,#bdd5e326 0 1px,transparent 1px 10px);
+  --wall:var(--net),#252839;
+  --scene:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 104'>\
+  <defs><pattern id='mesh' width='14' height='14' patternUnits='userSpaceOnUse'><path fill='none' stroke='%23b0cbd9' stroke-width='1.5' d='M0 7L7 0L14 7L7 14Z'/></pattern></defs>\
+  <ellipse cx='85' cy='84' rx='82' ry='13' fill='%23668ca6'/><ellipse cx='85' cy='81' rx='80' ry='11' fill='%23a5d9df'/>\
+  <path fill='%231e344c' stroke='%23adced2' stroke-width='3' d='M21 83L32 17H138L149 83Q85 74 21 83Z'/>\
+  <path fill='url(%23mesh)' d='M21 83L32 17H138L149 83Q85 74 21 83Z'/>\
+  <path fill='none' stroke='%23fe3546' stroke-width='9' d='M20 87V26Q20 14 32 14H138Q150 14 150 26V87'/>\
+  <path fill='none' stroke='%23ffa48b' stroke-width='2' d='M18 84V26Q18 12 32 12H138Q148 12 148 26V84'/>\
+  <path fill='%23fcf7eb' stroke='%23182943' stroke-width='3' d='M58 65L125 30L129 37L62 74L40 74Q31 72 36 63Z'/><path stroke='%23203956' stroke-width='3' d='M44 64V74M50 64V74M57 64V74'/>\
+  <rect x='79' y='82' width='21' height='9' rx='3' fill='%230c1425'/><ellipse cx='89' cy='82' rx='10' ry='3' fill='%23344f64'/></svg>");
+}
+
+/* The right-hand wall is empty in the wide layout. On phones only use the
+   free space next to the back button. No generated grid items or hit targets. */
+#shopCatalog .departments,
+#shopShelf:has(#shopGrid :is([data-section=helmets],[data-section=skates])) .departments {
+  position:relative;
+}
+#shopCatalog .departments::after,
+#shopShelf:has(#shopGrid :is([data-section=helmets],[data-section=skates])) .departments::after {
+  content:'';position:absolute;inset:0 0 0 auto;width:17%;pointer-events:none;
+  background:var(--scene) center/contain no-repeat;filter:drop-shadow(0 3px 2px #070e218c);
+}
+@media(max-width:680px){
+  #shop #shopCatalog .departments::after,#shop #shopShelf:not(.homeArena) .departments::after {
+    width:38%;height:44px;background-position:right 8px center;
+  }
+}
+#shopShelf:has(#shopGrid :is([data-section=helmets],[data-section=skates])) #shopGrid {
+  border-color:var(--frame);border-top-color:var(--edge);background:var(--wall);
+  box-shadow:0 4px #081525,inset 0 9px 12px #04121f88;
+}
+#shopShelf:has(#shopGrid :is([data-section=helmets],[data-section=skates])) #shopGrid button {
+  box-shadow:inset 2px 0 #08162580,inset 3px 0 #ffffff26;
+}
+#shopShelf:has(#shopGrid :is([data-section=helmets],[data-section=skates])) #shopGrid button:not([aria-pressed=true]) span {
+  border-color:var(--edge);background:linear-gradient(var(--stripe),#0a1931);
+}
+#shopShelf:has(#shopGrid :is([data-section=helmets],[data-section=skates])) #shopGrid button:not([aria-pressed=true])::before {
+  background:radial-gradient(ellipse at top,#aceaff63,transparent 79%);
+}
+#shopShelf:has(#shopGrid :is([data-section=helmets],[data-section=skates])) #shopGrid button:not([aria-pressed=true])::after {background:#bceaff}
+/* Leave the gold lamp visible during touch feedback. */
+#shopCatalog #shopGrid button,
+#shopShelf:has(#shopGrid :is([data-section=helmets],[data-section=skates])) #shopGrid button {-webkit-tap-highlight-color:transparent}
+
+/* Steel plinths, ventilation slots and hanging rail. Leave the beam and
+   pressed/hover product surface to shop.css. */
+#shopShelf #collection:is([data-kind=skates],[data-kind=gloves],[data-kind=practice],[data-kind=helmets],[data-kind=visors],[data-kind=goalie]) {
+  border-color:var(--frame);background:var(--wall);box-shadow:0 0 0 1px var(--edge),inset 0 6px 20px #06121e;
+}
+#collection:is([data-kind=skates],[data-kind=gloves],[data-kind=practice],[data-kind=helmets]) .product {
+  background:radial-gradient(ellipse at top,#a6edff75,transparent 68%),radial-gradient(ellipse at bottom,#3ed1ec38,transparent 68%);
+  box-shadow:inset 3px 0 #0b2034,inset 5px 0 #91d2df45,inset -3px 0 #061624;
+}
+#collection:is([data-kind=skates],[data-kind=gloves],[data-kind=practice]) .displaySlot::before {
+  content:'';position:absolute;top:9px;left:6%;width:13%;height:14px;pointer-events:none;
+  background:repeating-linear-gradient(#031b2b 0 2px,#7ab5be75 2px 3px,transparent 3px 5px);
+}
+#collection[data-kind=practice] .product {box-shadow:inset 0 2px #c9f2fa,inset 0 5px #587785,inset 0 7px #091b2d}
+#collection:is([data-kind=skates],[data-kind=gloves],[data-kind=helmets]) .product::before {
+  background:#edfdff;box-shadow:0 2px 7px #92edff,0 6px 16px #78edffaf;
+}
+#collection:is([data-kind=skates],[data-kind=gloves],[data-kind=helmets],[data-kind=practice],[data-kind=visors]) .beam {background:linear-gradient(#bcfaff38,transparent)}
+#collection:is([data-kind=skates],[data-kind=gloves],[data-kind=practice],[data-kind=helmets]) .product::after {
+  background:radial-gradient(ellipse at center,#0b1f38b3,transparent 62%),linear-gradient(#516f82,#bce6ea 74%,#eefaff 76%,#567888 85%);
+  box-shadow:0 -2px 1px #0a1b32;
+}
+#collection:is([data-kind=skates],[data-kind=gloves],[data-kind=practice],[data-kind=helmets],[data-kind=visors]) .shelfTag {
+  background:radial-gradient(circle at 6% 46%,#b0dbe0 1px,#102036 2px,transparent 3px),
+    radial-gradient(circle at 94% 46%,#b0dbe0 1px,#102036 2px,transparent 3px),linear-gradient(var(--stripe),#0e2133);
+  box-shadow:inset 0 2px var(--edge),inset 0 -5px #051829;
+}
+#collection[data-kind=goalie] .product {
+  background:radial-gradient(ellipse at top,#ffce8b80,transparent 70%);
+  box-shadow:inset 4px 0 #ac2634,inset 6px 0 #ed6859,inset -4px 0 #841d32,inset 0 5px #da4240;
+}
+#collection[data-kind=goalie] .product::after {background:linear-gradient(#60899e,#b7e3ed 75%,#fbf7e6 78%,#9b2534 83%)}
+#collection[data-kind=goalie] .shelfTag {
+  background:repeating-linear-gradient(90deg,#fcb884 0 5px,transparent 5px 9px) 0 3px/100% 1px no-repeat,
+    linear-gradient(#813738,#3a2130);box-shadow:inset 0 -5px #211526;
+}
+
+/* Fan shop: knitted club scarf, pennant garlands and theatre bulbs.
+   The panorama, its buttons, the zoom and supporter artwork are untouched. */
+#profile:has(#shop:not([hidden]) #shopShelf.homeArena:not([hidden]) #collection:is([data-kind=fans],[data-kind=mascot],[data-kind=terrace])) {
+  background:repeating-linear-gradient(115deg,#fff1ed06 0 1px,transparent 1px 4px),
+    linear-gradient(100deg,#361831,#72192e 28%,#40162c 56%,#241933);
+  border-color:#d88070;
+  --bunting:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 32'>\
+  <path d='M0 2Q60 18 120 2' fill='none' stroke='%23f3b87a' stroke-width='2'/>\
+  <path fill='%23ec3043' d='M3 4L21 8L7 23ZM51 11H69L60 31ZM99 8L117 4L113 23Z'/>\
+  <path fill='%23fff2cf' d='M27 9L45 11L33 27ZM75 11L93 9L87 27Z'/></svg>");
+}
+#shopShelf.homeArena #collection:is([data-kind=fans],[data-kind=mascot],[data-kind=terrace]) {
+  background:var(--bunting) 0 0/96px auto repeat-x,repeating-linear-gradient(90deg,#351931,#86223d 24px,#351931 48px);
+  border-color:#8e2037;box-shadow:0 0 0 2px #ebac72,inset 0 3px 9px #1d0e29;
+}
+#collection:is([data-kind=fans],[data-kind=mascot],[data-kind=terrace]) .product {
+  background:radial-gradient(ellipse at top,#ffc58c6b,transparent 80%);
+}
+#collection:is([data-kind=fans],[data-kind=mascot],[data-kind=terrace]) .product::before {
+  background:radial-gradient(circle,#fff9cf 1.6px,transparent 2px) center/9px 4px;
+}
+#collection:is([data-kind=fans],[data-kind=mascot],[data-kind=terrace]) .shelfTag {
+  background:repeating-linear-gradient(120deg,#ffffff0b 0 1px,transparent 1px 4px),
+    linear-gradient(#f5b073 0 2px,#aa1b3a 2px 28%,#fff2dc 28% 34%,#152f51 34% 66%,#fff2dc 66% 72%,#aa1b3a 72% 91%,#4f1830 91%);
+}
