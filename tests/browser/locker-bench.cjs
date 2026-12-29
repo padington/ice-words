@@ -28,14 +28,19 @@ const assert=require('node:assert/strict');
         assert.ok(!await p.isVisible('#practiceHook'));
         await p.tap('[data-bay=sticks]');assert.equal(await p.locator('.stickRail button').count(),10);await fits();
         await p.tap('[data-bay=pucks]');await p.locator('.teamPucks button').nth(1).tap();await p.tap('#wear');
+        const portraits=new Map();
         for(let i=0;i<6;i++){
           await p.locator('#roomSquad button').nth(i).tap();
           assert.match(await p.innerText('.teamPucks strong'),/Лайм/);
           assert.doesNotMatch(await p.innerText('#roomKit'),/Лайм/);
           assert.equal(await p.getAttribute('#puckSkin','href'),'#rinkPuck1');
           assert.ok(await p.evaluate(()=>document.querySelector('#roomPlayer .iw-jersey').innerHTML.includes('iw-red')));
+          const face=await p.locator('#roomPlayer .iw-head').evaluate(head=>head.firstElementChild.outerHTML);
+          portraits.set(await p.evaluate(i=>Equipment.roster[i],i),face);
+          assert.ok(!await p.isVisible('#roomPlayer .iw-helmet'));
           await fits();
         }
+        assert.equal(new Set(portraits.values()).size,6);
         await p.tap('#shop form button');
         for(const mode of [0,4,5]){
           const colors=await p.evaluate(m=>{
@@ -44,6 +49,14 @@ const assert=require('node:assert/strict');
           },mode);
           assert.ok(colors.some(c=>c.home)&&colors.some(c=>!c.home));
           assert.ok(colors.every(c=>c.home===c.red));
+          const skaters=await p.locator('#figures .club-skater').evaluateAll(nodes=>nodes.map(g=>({
+            id:g.dataset.player,face:g.querySelector('.iw-head').firstElementChild.outerHTML,
+            helmet:getComputedStyle(g.querySelector('.iw-helmet')).display
+          })));
+          for(const {id,face,helmet} of skaters){
+            assert.equal(face,portraits.get(id),'same portrait on ice: '+id);
+            assert.notEqual(helmet,'none');
+          }
         }
         assert.deepEqual(errors,[]);console.log(engine.name(),width,'OK');await p.close();
       }
