@@ -49,6 +49,25 @@ const {pathToFileURL}=require('node:url');
   await page.waitForSelector('#summary[open]');
   const earned=await page.evaluate(()=>scoring.summary().total);
   await page.waitForFunction(()=>document.querySelector('.rw-score>div:last-child b')?.textContent===String(scoring.summary().total));
+  for(const [width,height] of [[768,1024],[1024,768],[390,844]]){
+    await page.setViewportSize({width,height});
+    const box=await page.evaluate(()=>{
+      const dialog=document.querySelector('#summary');
+      const font=selector=>parseFloat(getComputedStyle(dialog.querySelector(selector)).fontSize);
+      return {width:dialog.offsetWidth,height:dialog.offsetHeight,overflow:dialog.scrollWidth-dialog.clientWidth,
+        title:font('#result'),total:font('.rw-score>div:last-child'),actions:font('.result-actions button')};
+    });
+    assert.equal(box.overflow,0);
+    assert.ok(box.height<=height&&box.width<=width);
+    if(width>=768){
+      assert.equal(box.width,663);
+      assert.equal(box.title,45);
+      assert.equal(box.total,31.5);
+      assert.equal(box.actions,22.5);
+    }
+  }
+  await page.locator('#summary form button').tap();
+  await page.waitForSelector('#summary',{state:'hidden'});
   await check(both+earned);
   await page.reload();await check(both+earned);
   await page.selectOption('#topic','2');await check(both+earned);
