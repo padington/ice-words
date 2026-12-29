@@ -44,7 +44,7 @@
   const pt=(...p)=>project(...p).map(n=>+n.toFixed(2)).join(' ');
   function rink(ice,wide=false,inset=0,preview=false) {
     const extra=wide?62:0;
-    // On a wraparound only the boards and their signal move, not the net.
+    // In the wide frame only the boards and their signal move, not the net.
     if(!preview)net?.querySelector('.iw-signals')?.setAttribute('transform',`translate(${extra} 0)`);
     ice.querySelector('.iw-surface')?.remove();
     const edge=(h=0)=>`M${pt(9,69,h)}Q${pt(9,12,h)} ${pt(73,12,h)}L${pt(727+extra,12,h)}Q${pt(791+extra,12,h)} ${pt(791+extra,69,h)}`;

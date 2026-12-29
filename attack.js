@@ -130,8 +130,11 @@ function rink(wide){
  cancelAnimationFrame(frame);
  window.RinkTurn?.reset();
  const ice=document.getElementById('ice');
- ice.setAttribute('viewBox',wide?'0 0 862 280':'0 0 800 280');
- visuals.rink(ice,wide);
+ // Free attacks share the wraparound frame. Reset, saves without a generated
+ // play and cup periods keep the caller's original framing.
+ const expanded=wide||(typeof attack!=='undefined'&&attack!==null&&!cup);
+ ice.setAttribute('viewBox',expanded?'0 0 862 280':'0 0 800 280');
+ visuals.rink(ice,expanded);
 }
 function challenge(g,step){
  const [x,y]=g.rush[step][g.carriers[step]],t=g.holds[step];

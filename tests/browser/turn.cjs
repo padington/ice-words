@@ -11,6 +11,8 @@ async function check(engine,k){
     page.on('pageerror',e=>errors.push(e.message));
     page.setDefaultTimeout(14000);
     await page.goto(base+'?play');
+    const camera=()=>page.evaluate(()=>[$('ice').getScreenCTM().a,$('rail').getBoundingClientRect().top]);
+    const before=await camera();
     await page.evaluate(k=>{
       // Pick the route without changing the saved ticket or skipping the keyboard.
       const generate=Attack.generate;
@@ -39,6 +41,7 @@ async function check(engine,k){
     await page.reload();
     assert.deepEqual(await page.evaluate(()=>[attack.k,step,queue[current][1],attack.carriers[step]]),saved);
     assert.ok(await behind(),'restored puck behind the blade');
+    assert.deepEqual(await camera(),before,'same camera behind the net after reload');
     {
       // Exercise the same word as a typing card (as in older saved decks).
       await page.evaluate(()=>{queue[current]=queue[current].slice(0,3);ask()});
@@ -60,7 +63,9 @@ async function check(engine,k){
       await page.evaluate(()=>Activities.auto());
       await page.waitForFunction(()=>$('summary').open);
     }
-    assert.equal(await page.evaluate(()=>club.wallet.coins),10+5*(k===7?2:3));
+    const earned=await page.evaluate(()=>scoring.summary().total);
+    assert.ok(earned>0);
+    assert.equal(await page.evaluate(()=>starBalance()),earned);
     await page.goto(new URL('animations.html#attacks',base).href);
     await page.locator('#attackLinks a').nth(k).click();
     await page.waitForFunction(()=>step===1);
@@ -70,7 +75,7 @@ async function check(engine,k){
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.click('#sceneReplay');
     await page.waitForFunction(()=>$('banner').textContent==='ГОЛ!');
-    assert.equal(await page.evaluate(()=>club.wallet.coins),10+5*(k===7?2:3));
+    assert.equal(await page.evaluate(()=>starBalance()),earned,'replay earns no stars');
     assert.deepEqual(errors,[]);console.log(engine.name(),k,'OK');
   }finally{await browser.close()}
 }
