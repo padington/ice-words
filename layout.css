@@ -248,7 +248,6 @@ footer a {margin-left:auto}
   background:#07172877;box-shadow:0 1px #ffffff12;pointer-events:none;
 }
 .flap.current {--top:#514633;--bottom:#3c352d;border-color:#ffda71;color:#ffdf8b;box-shadow:0 0 0 2px #ffca4e25,0 0 14px #ffc84f30}
-.flap.current:not(.spaceSlot)::before {content:'';width:3px;height:55%;border-radius:2px;background:#ffe095}
 .flap.filled {border-color:#58bfaf;--top:#1e4852;--bottom:#123642}
 .flap.spaceSlot {width:calc(var(--pitch)*.65);border-style:dashed;font-size:.74em}
 .flap.spaceSlot::before {content:'␣';font-family:monospace;color:#9bbad0}
