@@ -1,0 +1,37 @@
+// node tests/browser/practiced-cup.cjs
+const {chromium,webkit}=require('playwright');
+const assert=require('node:assert/strict');
+const url=require('node:url').pathToFileURL(require.resolve('../../index.html')).href+'?play';
+async function check(browser,width,height){
+  const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
+  p.setDefaultTimeout(7000);
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.addInitScript(()=>{const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/60,...args)});
+  await p.goto(url);
+  await p.locator('#modes button').nth(2).tap();
+  await p.selectOption('#topic','6');
+  const words=()=>p.evaluate(()=>queue.map(c=>c[1]));
+  const training=await words();assert.equal(training.length,5);
+  for(let i=0;i<5;i++){
+    await p.waitForFunction(i=>!busy&&current===i,i);
+    await p.evaluate(()=>{
+      const target=queue[current][1];
+      if(!Activities.interactive()){for(const c of target)type(c);return}
+      [...$('activities').children].find(b=>!b.disabled&&b.textContent===target).click();
+    });
+  }
+  await p.tap('#next');await p.reload();
+  const club=()=>p.evaluate(()=>localStorage.getItem(saveKey));
+  const before=await club();
+  assert.deepEqual(JSON.parse(before).practicedWords,training.slice().reverse());
+  await p.tap('#cupEnter');const game=await words();
+  assert.deepEqual(new Set(game),new Set(training));
+  await p.keyboard.type(game[0]);await p.waitForFunction(()=>current===1&&!busy);
+  assert.equal(await club(),before);
+  await p.reload();await p.tap('#cupEnter');assert.deepEqual(await words(),game);
+  assert.deepEqual(errors,[]);console.log(browser.browserType().name(),width,'5 practiced words, reload OK');await p.close();
+}
+(async()=>{for(const engine of [chromium,webkit]){
+  const b=await engine.launch();
+  try{await Promise.all([check(b,1024,768),check(b,768,1024)])}finally{await b.close()}
+}})();

@@ -15,6 +15,7 @@ async function check(browser,width,height){
   for(const [faults,expected] of [[[],'1:0'],[[3],'1:1'],[[0,1,3,4],'0:2']]){
     const cards=await page.evaluate(()=>queue);
     assert.equal(cards.length,5);
+    if(!previous.length)assert.ok(cards.every(c=>c[1].length<=4));
     assert.ok(cards.every(card=>!previous.includes(card[1])));
     previous=cards.map(card=>card[1]);
     for(const [i,[,word]] of cards.entries()){

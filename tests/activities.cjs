@@ -143,3 +143,13 @@ test('one delayed vocabulary review, not in a demo, short attack, same theme or 
   assert.equal(reviews(deal(4)).length,1);
   assert.equal(a.updateReview(list,queue[1],false,4),undefined);
 });
+
+test('practice evidence requires an exact vocabulary prompt, ignores phrases and follows the latest answer',()=>{
+  const g=game(),track=g.Activities.practicedWords,cat=g.topics[6].items[0],dog=g.topics[6].items[1];
+  let words=track(undefined,cat,false);
+  words=track(words,dog,false);words=track(words,cat,false);
+  assert.deepEqual([...words],['cat','dog']);
+  assert.equal(track(words,['Other prompt','cat'],true),words);
+  assert.equal(track(words,['A phrase','my cat'],false),words);
+  assert.deepEqual([...track(words,cat,true)],['dog']);
+});

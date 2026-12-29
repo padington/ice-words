@@ -57,6 +57,14 @@ window.Activities=(()=>{
     for(const card of items)if(/^[a-z]+$/.test(card[1]))vocabulary.set(card[1],{index,card});
   });
   function wordTheme(index){return index>=1&&index<topics.length-1&&index!==4&&index!==5}
+  // A clean vocabulary answer is evidence of practice, not mastery or a course credit.
+  function practicedWords(words,[prompt,word],assisted){
+    const entry=vocabulary.get(word);
+    if(!entry||entry.card[0]!==prompt)return words;
+    const next=Array.isArray(words)?words.filter(w=>w!==word&&vocabulary.has(w)):[];
+    if(!assisted)next.unshift(word);
+    return next.length?next:undefined;
+  }
   function updateReview(list,card,assisted,count){
     const [prompt,word]=card;
     const entry=vocabulary.get(word);
@@ -360,5 +368,5 @@ function dragTile(b,word){
     if(e.type==='pointerup'&&inside(e))check(word,b);
   };
 }
-  return {updateReview,orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
+  return {practicedWords,updateReview,orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
 })();

@@ -40,3 +40,17 @@ test('friendly keeps original ids, deals the full vocabulary and avoids back-to-
   }
   assert.equal(new Set(seen.slice(0,124)).size,124);
 });
+
+test('friendly favors practice without repeating the last five or losing a deck tail',()=>{
+  const {friendlyDraw}=require('../cup.js');
+  const first=friendlyDraw(124,null,a=>a,[25,26,27,28,29]);
+  assert.deepEqual(first.ids,[25,26,27,28,29]);
+  let hand=first;const all=[...hand.ids];
+  for(let i=0;i<70;i++){
+    const next=friendlyDraw(124,hand,a=>a,[...hand.ids,100,30,40,50,60,70]);
+    assert.equal(new Set([...hand.ids,...next.ids]).size,10);
+    if(!i)assert.deepEqual(next.ids,[100,30,40,50,60]);
+    all.push(...next.ids);hand=next;
+  }
+  assert.equal(new Set(all.slice(0,124)).size,124);
+});

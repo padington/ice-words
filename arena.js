@@ -88,7 +88,9 @@ function saveMatch(next=false){
   const key=recordKey();
   if(!career?.training){club.mode=mode;club.topic=topic}
   if(next&&!career?.training&&!course&&club.matches[key]){
-    club.wordReview=Activities.updateReview(club.wordReview,queue[current],misses.has(current),playedGames());
+    const assisted=misses.has(current);
+    club.wordReview=Activities.updateReview(club.wordReview,queue[current],assisted,playedGames());
+    club.practicedWords=Activities.practicedWords(club.practicedWords,queue[current],assisted);
   }
   if(next&&current+1===queue.length){
     if(!club.matches[key])return;

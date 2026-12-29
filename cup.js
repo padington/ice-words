@@ -37,23 +37,33 @@ function friendlyPool(topics){
   const groups=[topics[2],topics[3],...topics.slice(6,-1)];
   return groups.flatMap(t=>t.items).filter(card=>/^[a-z]+$/i.test(card[1]));
 }
-function friendlyDraw(size,previous,shuffle){
+function friendlyDraw(size,previous,shuffle,priority=[]){
   const last=previous?.ids||[];
   const rest=previous?.rest;
   const remaining=Array.isArray(rest)&&rest.length<=size-5&&new Set(rest).size===rest.length&&
     rest.every(i=>Number.isInteger(i)&&i>=0&&i<size&&!last.includes(i))?rest.slice():[];
+  // Exhaust a partial deck before using the new one at the boundary.
+  const carry=remaining.length<5?remaining.length:0;
   if(remaining.length<5){
     const ids=Array.from({length:size},(_,i)=>i);
     const available=ids.filter(i=>!last.includes(i)&&!remaining.includes(i));
     // Put the previous hand back after the boundary, never in the next hand.
     remaining.push(...shuffle(available),...shuffle(last.slice()));
   }
-  return {ids:remaining.splice(0,5),rest:remaining};
+  const ids=remaining.splice(0,carry);
+  for(const id of priority){
+    if(ids.length===5)break;
+    const pos=remaining.indexOf(id);
+    if(pos>=0&&!last.includes(id))ids.push(...remaining.splice(pos,1));
+  }
+  while(ids.length<5)ids.push(remaining.shift());
+  return {ids,rest:remaining};
 }
 if (typeof module !== 'undefined') module.exports = {cupScore, validCup, cupPhases, friendlyPool, friendlyDraw};
 else if(!window.courseRun) (() => {
   const key = 'iceWords.cup.friendly.v1';
   const pool = friendlyPool(topics);
+  const indexByWord=new Map(pool.map((card,i)=>[card[1],i]));
   const enter = document.createElement('button');
   enter.id = 'cupEnter';
   enter.textContent = 'Чемпионат';
@@ -64,7 +74,17 @@ else if(!window.courseRun) (() => {
     let saved;
     try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
     if (!validCup(saved, pool.length)) saved=null;
-    if (fresh || !saved) saved={done:0,faults:[],...friendlyDraw(pool.length,saved,shuffle)};
+    if (fresh || !saved){
+      const practiced=Array.isArray(club.practicedWords)?club.practicedWords:[];
+      const priority=practiced.map(w=>indexByWord.get(w)).filter(Number.isInteger);
+      // A first match with little history starts with short words, not a placement test.
+      if(!saved&&priority.length<5){
+        const short=pool.flatMap(([,word],i)=>word.length<=4?[i]:[]);
+        priority.push(...shuffle(short));
+      }
+      const hand=friendlyDraw(pool.length,saved,shuffle,priority);
+      saved={done:0,faults:[],...hand,ids:shuffle(hand.ids)};
+    }
     const {ids,rest}=saved;
     playCupPeriod({cards:ids.map(i=>pool[i]),saved,exit:()=>start(club.mode),
       checkpoint({done,ticket,faults}){
