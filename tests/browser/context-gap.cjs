@@ -20,7 +20,7 @@ async function check(browser,width,height,large){
     const original=deal;
     // Fix only the draw; retain the real typing/choice assignment and scoring.
     deal=()=>[deck.find(c=>c[0].startsWith('Вот два яблока')), ...['their','I','we','their'].map(key=>deck.find(c=>c[1]===key))];
-    start(4,false,true);
+    start(5,false,true); // Five saves for five cards; a shootout has only 2–4.
     deal=original;
   });
   if(large)await at('#size').tap();
