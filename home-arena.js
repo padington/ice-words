@@ -16,24 +16,6 @@ window.createHomeArena=function(host,onSection){
     b.onclick=()=>onSection(id);host.append(b);
   }
   const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
-  function seats(stage){
-    const colors=['#e74847','#e9f5ff','#3ba7c3','#d62943','#f4ad45','#a21a3e'];
-    return repeat(4,row=>repeat(28,col=>{
-      const n=col*13+row*7;
-      const occupied=stage===3||(stage>=1&&col<10)||(stage===0&&row===0&&col>=2&&col<7);
-      const x=29+col*30+Math.floor(col/7)*11,y=78+row*25;
-      const scarf=stage>=2&&n%4===1;
-      const fan=`<g transform="translate(0 ${n%3-1}) rotate(${n%13-6})">
-        <path d="M-12 10Q-12-5 0-5T12 10Z" fill="${colors[n%6]}" stroke="#101c34" stroke-width="1.5"/>
-        ${!scarf&&n%3===1?'<path d="M8 1L14-10" stroke="#f5c49d" stroke-width="5" stroke-linecap="round"/>':''}
-        <path d="M-8 6H8" stroke="${n%6===1?'#e9324c':'white'}" stroke-width="2"/>
-        <circle cy="-8" r="8" fill="${['#edb077','#ffdab4','#b47754'][n%3]}" stroke="#111d37" stroke-width="1.4"/>
-        <path d="M-8-10q8-16 16 0Z" fill="${n%3?'#df2646':'#1f5886'}"/><path d="M-8-10H8" stroke="white" stroke-width="2"/>
-        <path d="M-3-8v1M3-8v1M-2-5q2 2 4 0" stroke="#321824" stroke-width="1.5"/>
-        ${scarf?'<path d="M-7 2L-14-17H14L7 2" stroke="#e8c892" stroke-width="4"/><path d="M-17-15V-20H17V-15" stroke="#ee2041" stroke-width="6"/><path d="M-10-23V-17M10-23V-17M-5-20H5" stroke="white" stroke-width="3"/>':''}</g>`;
-      return `<g transform="translate(${x} ${y})"><rect x="-13" y="-8" width="26" height="18" rx="5" fill="#244c70" stroke="#0e2039" stroke-width="2"/>${occupied?fan:''}</g>`;
-    }));
-  }
   // Static lighting studies from lamp-lab: same lenses, different throw and spread.
   const lamps=[
     {name:'Мягкий свет',reach:.44,angle:2,gain:.5},
@@ -105,15 +87,7 @@ window.createHomeArena=function(host,onSection){
       <rect width="900" height="480" fill="url(#haSky)"/>
       ${arena>=0?'<rect width="900" height="48" fill="url(#haTruss)"/>':repeat(40,i=>`<circle cx="${(53*i)%900}" cy="${(i*i)%70}" r="1.5" fill="#b6daed"/>`)}
       <path d="M0 67H900V181H0Z" fill="#0b1a31"/>
-      ${seats(fans)}
-      <path d="M0 164H900" stroke="#6786ab" stroke-width="5"/>
-      ${fans>=1?`<g transform="translate(21 63) rotate(-6)">
-        <path d="M0 0V80" stroke="#ffe4b2" stroke-width="5"/>
-        <path d="M0 0Q16-12 39-3T82-2L75 17 84 33Q62 43 39 34T0 37Z" fill="#d51e3c" stroke="#ff8980" stroke-width="2"/>
-        <text x="39" y="24" text-anchor="middle" fill="white" font-size="18" font-weight="900">ЛОКО</text></g>`:''}
-      ${fans===3?`<g transform="translate(241 128) rotate(-9)"><path d="M-29 0V30Q0 46 29 30V0" fill="#c82141" stroke="#10253d" stroke-width="4"/>
-        <path d="M-22 2V33M-8 6V37M8 6V37M22 2V33" stroke="#cfe5ec" stroke-width="4"/>
-        <ellipse rx="29" ry="9" fill="#fff6da" stroke="#10253d" stroke-width="3"/><path d="M-31-26L-6-3M31-28L11-5" stroke="#dd984c" stroke-width="5" stroke-linecap="round"/></g>`:''}
+      <image data-stand="${fans+1}" y="44" width="900" height="136" preserveAspectRatio="none" href="${Supporters.panorama(fans+1)}"/>
       ${repeat(2,i=>`<g transform="translate(${i?900:0} 0) scale(${i?-1:1} 1)">
         ${lights?'<path d="M70 35L190 230H430L150 35Z" fill="#fff9bc" opacity=".19"/>':''}
         <g transform="rotate(${lights?-8:0} 137 37)">
