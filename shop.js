@@ -3,6 +3,7 @@
   const names={skates:'Коньки',goalie:'Вратарь',badges:'Символика',legends:'Легенды'};
   const panel=$('profile'), title=$('shopTitle'), grid=$('shopGrid');
   const buildings=[['rink','arena'],['sticks','pucks'],['helmets','goalie'],['skates','gloves'],['fans','badges'],['goals','legends']];
+  let recipient='1';
   let plaza,celebrate=false;
   function victory(){
     if(panel.open&&!$('shop').hidden&&!$('plaza').hidden)plaza.salute();
@@ -30,7 +31,8 @@
       $('equipment').hidden=false;
       $('purchaseLocker').hidden=true;
       Equipment.show($('equipment'),Equipment.levelFor(playedGames()),false,{
-        read:()=>club.wallet,commit:equipItem,initialKind:section,
+        read:()=>club.wallet,commit:equipItem,initialKind:section,player:recipient,
+        onPlayer(id){recipient=id},
         onEquipped(kind){
           $('purchaseLocker').hidden=false;
           $('purchaseLocker').onclick=()=>openRoom(returnToRoom?returnFromRoom:()=>enter(i,door,kind),kind);
@@ -141,9 +143,9 @@
       const g=document.createElementNS('http://www.w3.org/2000/svg','g');
       g.setAttribute('transform',`translate(${x} 91)`);
       lineup.append(g);
-      visuals.player(g,'blue',[7,12,4][n]);
+      visuals.player(g,'blue',n+1);
       visuals.fitUniform(g,null,outfit.skates?.field,outfit.gloves,outfit.helmets?.field);
-      if(club.wallet.sticks>=0)visuals.fitStick(g,club.wallet.sticks);
+      visuals.fitStick(g,Equipment.stickFor(club.wallet,String(n+1)));
       visuals.glide(g,720,n*70,n===1?-1:1);
     }
     mirror.querySelector('strong').textContent=Object.values(selected).filter(Boolean).map(item=>item.name).join(' · ')||'Базовая экипировка';
@@ -245,27 +247,93 @@
       const model=svg.querySelector('#item-'+index);
       model.removeAttribute('transform');
       svg.replaceChildren(svg.querySelector('defs'),model);
-      svg.setAttribute('viewBox',kind==='sticks'?'-88 -96 176 176':'-82 -80 164 164');
+      // Stand the shop model upright with its blade flat in the tray.
+      if(kind==='sticks')model.setAttribute('transform','matrix(.64 .13 -.29 1.25 16 0)');
+      svg.setAttribute('viewBox',kind==='sticks'?'-21 -90 68 180':'-82 -80 164 164');
       thumbnails.set(key,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg)));
     }
     return thumbnails.get(key);
+  }
+  function showSquad(wallet){
+    const squad=$('roomSquad');
+    squad.replaceChildren();
+    for(const id of Equipment.roster){
+      const model=Equipment.stickFor(wallet,id);
+      const button=document.createElement('button');
+      const who=Equipment.playerName(id);
+      button.setAttribute('aria-label',who+' · '+(Equipment.stock.sticks.names[model]||'Стандартная'));
+      button.title=button.getAttribute('aria-label');
+      button.setAttribute('aria-pressed',String(recipient===id));
+      button.innerHTML=`<svg viewBox="0 0 50 44" aria-hidden="true">
+        <path d="M18 3L6 8 1 26 9 30 13 23V41H37V23L41 30 49 26 44 8 32 3Q25 12 18 3Z" fill="${id==='keeper'?'#b63148':'#215bb8'}" stroke="#061b38" stroke-width="2"/>
+        <path d="M14 35H36M4 21L11 24M46 21L39 24" stroke="#f5fcff" stroke-width="3"/>
+        <text x="25" y="29" font-size="19" font-weight="900" text-anchor="middle" fill="white">${id==='keeper'?'В':id}</text></svg>`;
+      button.onclick=()=>{recipient=id;rack='sticks';drawRoom();squad.children[Equipment.roster.indexOf(id)].focus({preventScroll:true})};
+      squad.append(button);
+    }
+  }
+  function mountSticks(list,items){
+    const stand=document.createElement('div');
+    stand.className='stickStand';
+    stand.setAttribute('role','group');
+    stand.setAttribute('aria-label','Стойка клюшек');
+    for(let start=0;start<items.length;start+=7){
+      const row=document.createElement('div');row.className='stickRail';
+      for(const {slot,index,player,name} of items.slice(start,start+7)){
+        const button=document.createElement('button');
+        const owner=player?Equipment.playerName(player):'Свободна';
+        const selected=player===recipient;
+        const action=selected?'Вернуть на стойку':(player?'Передать':'Выдать')+' · '+Equipment.playerName(recipient);
+        button.title=name+' · '+owner+' · '+action;
+        button.setAttribute('aria-label',button.title);
+        button.setAttribute('aria-pressed',String(selected));
+        button.dataset.slot=slot;
+        const img=new Image();img.alt='';img.src=illustration('sticks',index);
+        const tag=document.createElement('span');
+        tag.textContent=player==='keeper'?'ВР':player?'№'+player:'—';
+        button.append(img,tag);
+        button.onclick=()=>{
+          const commit=()=>{
+            const wallet=club.wallet,current=Equipment.stickRack(wallet)[slot];
+            if(!current||current.model!==index||current.player!==player)return drawRoom();
+            const error=saveEquipment(Equipment.issue(wallet,selected?-1:slot,recipient));
+            if(error){$('roomStatus').textContent=error;return}
+            rack='sticks';drawRoom();list.querySelector(`[data-slot="${slot}"]`).focus({preventScroll:true});
+          };
+          if(!player||selected)return commit();
+          const status=$('roomStatus');
+          status.textContent=name+' · '+owner+' получит стандартную клюшку. ';
+          const transfer=document.createElement('button');transfer.textContent=action;
+          transfer.onclick=commit;status.append(transfer);transfer.focus();
+        };
+        row.append(button);
+      }
+      stand.append(row);
+    }
+    list.append(stand);
   }
   function drawRoom(){
     const wallet=club.wallet;
     const actor=$('roomPlayer');
     actor.replaceChildren();
-    visuals.player(actor,'blue','7');
-    visuals.fitStick(actor,wallet.sticks);
+    const keeper=recipient==='keeper';
+    visuals.player(actor,keeper?'keeper':'blue',keeper?'1':recipient);
+    visuals.fitStick(actor,Equipment.stickFor(wallet,recipient));
     const bought=Equipment.inventory(wallet);
-    const worn=bought.filter(item=>item.equipped).map(item=>item.name);
-    $('roomKit').textContent=worn.length?'На льду: '+worn.join(' · '):'На льду: базовая экипировка';
-    $('roomCount').querySelector('b').textContent=String(bought.length).padStart(2,'0');
+    const worn=bought.filter(item=>item.kind==='sticks'?item.player===recipient:item.equipped).map(item=>item.name);
+    $('roomKit').textContent=Equipment.playerName(recipient)+' · '+(worn.join(' · ')||'Базовая экипировка');
+    showSquad(wallet);
     const list=$('roomGear'),status=$('roomStatus');
     list.replaceChildren();
     status.textContent=bought.length?'Нажмите на вещь, чтобы надеть или снять её.':'Пока нет покупок. Здесь появятся ваши вещи.';
     for(const [kind,stock] of Object.entries(Equipment.stock)){
+
       const items=bought.filter(item=>item.kind===kind);
       if(!items.length)continue;
+      if(kind==='sticks'){
+        status.textContent='Выберите игрока и клюшку. Бирка показывает, кому она выдана. «—» — свободна.';
+        mountSticks(list,items);continue;
+      }
       const group=document.createElement('div');
       group.setAttribute('role','group');
       group.setAttribute('aria-label',stock.label);

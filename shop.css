@@ -63,10 +63,7 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 .roomMirror{background:#102438;border-radius:9px;overflow:hidden}
 #shop .roomMirror svg{display:block;width:100%;height:auto;stroke:none;fill:initial}
 #roomKit{padding:8px;color:#bcfbee;font-size:14px}
-#roomCount{display:flex;justify-content:center;align-items:center;gap:12px;margin:0 auto 8px;padding:5px 14px;width:fit-content;border:2px solid #ce9353;border-radius:9px;background:linear-gradient(#233a4c,#07101f);box-shadow:0 3px 5px #1b0b12;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#fff2d0}
-#roomCount b{border-radius:4px;background:radial-gradient(#ffae351c 1px,transparent 1.5px) 0 0/4px 4px,#100f15;box-shadow:inset 0 2px 4px black;padding:3px 8px;color:#ffcc53;font:900 30px/1 monospace;text-shadow:0 0 10px #ff8d00aa}
 #roomGear{display:grid;gap:12px}
-#roomGear:has(>div+div):not(:has(button:nth-of-type(2))){grid-template-columns:1fr 1fr}
 #roomGear>div{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding-bottom:14px}
 #roomGear strong{width:100%;background:#362332;color:#ffe3af;border-radius:6px;padding:3px 15px;margin-bottom:4px;font-size:14px;letter-spacing:.3px;box-shadow:0 1px #e7a468}
 #profile #roomGear button{flex:1 1 min(90px,30%);max-width:155px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0;padding:6px 2px 4px;border:0;border-radius:4px;border-bottom:7px solid #cf8247;color:white;background:radial-gradient(ellipse at 50% 0,#ffc66b9e,transparent 66%),linear-gradient(#180e1c99,#311920b5);box-shadow:inset 0 0 9px #1e0b16,0 2px #653121;font-size:13px}
@@ -82,7 +79,7 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #profile #roomStatus{margin:10px 0;font-size:14px}
 #roomBag{display:none}
 #locker:has(#roomGear:empty) #roomBag{display:block;width:min(72%,220px);height:auto;margin:auto}
-@media(max-width:700px){#locker{grid-template-columns:minmax(0,1fr);gap:6px}.roomScene{position:static;width:min(100%,355px);margin:auto;padding:7px}#roomCount{margin-bottom:5px;padding:3px 10px}#roomCount b{font-size:22px}#locker:has(#roomGear:empty) #roomBag{width:132px}#profile #roomGear button{font-size:12px}}
+@media(max-width:700px){#locker{grid-template-columns:minmax(0,1fr);gap:6px}.roomScene{position:static;width:min(100%,355px);margin:auto;padding:7px}#locker:has(#roomGear:empty) #roomBag{width:132px}#profile #roomGear button{font-size:12px}}
 /* The keeper's bench: lit product study, rink and controls stay in one row. */
 #shop #fitting.keeper-fit{display:grid;grid-template-columns:22fr 51fr 27fr;gap:8px;background:linear-gradient(130deg,#193045,#0a172a);box-shadow:inset 0 0 0 1px #53708a}
 #shop #fitting.keeper-fit svg{width:100%}
@@ -108,3 +105,20 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 .magnified .keeper-loupe:after{content:'−'}
 .magnified .keeper-detail{height:min(42dvh,370px)}
 @media(max-width:760px){#shop #fitting.magnified{grid-template-columns:1fr}.magnified .keeper-detail{height:min(32dvh,70vw)}}
+/* One continuous rail, rubber separators and a red skate-safe trough. */
+#roomSquad{display:flex;justify-content:center;gap:3px;margin-bottom:8px}
+#profile #roomSquad button{width:16%;max-width:62px;padding:2px;min-height:44px;background:#172237;border:1px solid #aa7b53;border-radius:6px}
+#profile #roomSquad button[aria-pressed=true]{background:#ffe8ad;border-color:#fff9d1;box-shadow:0 0 7px #ffcf5a}
+#roomSquad svg{display:block;width:100%;height:auto;stroke:none}
+#roomGear>.stickStand{display:grid;grid-template-columns:1fr;gap:9px;background:linear-gradient(90deg,#465565,#c2d1d8 1%,#15283a 2% 98%,#c2d1d8 99%,#465565);padding:5px 0 0;border-radius:8px;box-shadow:0 5px 10px #04152b}
+.stickRail{display:flex;isolation:isolate;justify-content:center;position:relative;margin:auto 2%;background:linear-gradient(90deg,#09152666,transparent 10% 90%,#09152666),repeating-linear-gradient(#e6e5d9 0 32%,#193662 32% 41%,#4682af 41% 43%,#d7d9d0 43% 100%);border-bottom:8px solid #9b282c;border-radius:3px}
+.stickRail:before,.stickRail:after{content:'';position:absolute;left:0;right:0;z-index:-1}
+.stickRail:before{top:19%;height:10%;background:linear-gradient(#384453,#172434 32%,#101622);box-shadow:0 4px 3px #0d182752}
+.stickRail:after{bottom:0;height:20%;background:linear-gradient(#8c1929 0 14%,#c84540 15% 28%,#243343 29%,#101621);border-inline:5px solid #bb2e35}
+#profile #roomGear .stickRail button,#profile #roomGear .stickRail button[aria-pressed=true]{position:relative;display:block;flex:0 1 14%;min-width:0;max-width:86px;padding:0;background:transparent;box-shadow:none;border:0;border-radius:3px}
+#profile #roomGear .stickRail button:before{top:19%;left:16%;width:34%;height:10%;background:transparent;border:solid #f8b532;border-width:0 4px 4px;box-shadow:0 3px 2px #0a102855;border-radius:0 0 4px 4px;z-index:1}
+#roomGear .stickRail img{width:100%;height:auto;aspect-ratio:68/180;filter:drop-shadow(3px 3px 1px #09102169)}
+#roomGear .stickRail span{position:absolute;top:48%;left:3%;width:64%;min-height:1.5em;transform:rotate(-6deg);background:#ffedd0;color:#102537;border-radius:2px;font:bold clamp(11px,1.4vw,15px) monospace;box-shadow:1px 2px 2px #1a151a88}
+#roomGear .stickRail [aria-pressed=true] span{background:#80ffe2;outline:2px solid #125e57}
+#roomGear .stickRail button[aria-pressed=true]:after{top:4%;right:0;background:#153451;color:#90ffdf}
+#profile #roomStatus button{width:auto;min-height:44px;margin:4px}

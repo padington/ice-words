@@ -62,3 +62,35 @@ test('locker counts only distinct purchases, regardless of what is worn',()=>{
   assert.equal(inventory.filter(x=>x.equipped).length,1);
   assert.equal(E.inventory(E.select(w,1,'sticks',0)).length,3);
 });
+test('one slot per stick; old team selection goes to shirt 1 only',()=>{
+  const old={coins:123,owned:['sticks:2','sticks:0','pucks:1'],sticks:2,pucks:1};
+  assert.equal(E.stickRack(old).length,2);
+  for(const id of E.roster)assert.equal(E.stickFor(old,id),id==='1'?2:-1);
+  const moved=E.issue(old,1,'keeper');
+  assert.equal(moved.coins,123);
+  assert.equal(E.stickFor(moved,'1'),-1);
+  assert.equal(E.stickFor(moved,'keeper'),2);
+  assert.equal(old.sticks,2);
+  assert.equal(E.issue(moved,2,'1'),null);
+  assert.equal(E.issue(moved,0,'unknown'),null);
+  assert.equal(E.stickFor({sticks:3},'1'),3); // workshop
+});
+test('each paid copy can be issued once; swapping or returning never charges',()=>{
+  const one=E.select({...E.empty(),coins:75},1,'sticks',0,'2');
+  assert.equal(E.select(one,1,'sticks',0,'3'),null);
+  assert.equal(E.select({...one,coins:0},1,'sticks',0,'3',true),null);
+  const two=E.select(one,1,'sticks',0,'3',true);
+  assert.equal(two.coins,25);
+  assert.equal(E.inventory(two).length,2);
+  const three=E.select(two,1,'sticks',1,'2');
+  assert.equal(three.coins,0);
+  const restored=JSON.parse(JSON.stringify(three));
+  assert.ok(E.valid(restored));
+  assert.equal(E.stickFor(restored,'2'),1);
+  assert.equal(E.stickFor(restored,'3'),0);
+  const reused=E.select(restored,1,'sticks',0,'9');
+  assert.equal(E.stickFor(reused,'9'),0);
+  assert.equal(E.stickRack(reused).length,3);
+  assert.equal(E.stickFor(E.issue(reused,-1,'9'),'9'),-1);
+  assert.ok(!E.valid({...reused,stickRack:[...reused.stickRack,{model:1,player:'2'}]}));
+});

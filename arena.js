@@ -83,8 +83,10 @@ function persistClub(state){
   }catch{storageProblem='Не удалось сохранить. Проверь свободное место и настройки браузера.'}
   return !storageProblem;
 }
-function equipItem(kind,i){
-  const wallet=Equipment.select(club.wallet,Equipment.levelFor(playedGames()),kind,i);
+function equipItem(kind,i,recipient,copy){
+  return saveEquipment(Equipment.select(club.wallet,Equipment.levelFor(playedGames()),kind,i,recipient,copy));
+}
+function saveEquipment(wallet){
   if(!wallet)return 'Проверь уровень клуба и баланс.';
   if(!persistClub({...club,wallet})){showClub();return storageProblem}
   club.wallet=wallet;
@@ -116,7 +118,8 @@ function player(id,x,y,kind='blue',label=''){
     visuals.player(g,kind,label);
     if(mode===5?kind==='keeper':kind==='blue'){
       g.classList.add('club-skater');
-      if(club.wallet.sticks!==-1)visuals.fitStick(g,club.wallet.sticks);
+      g.dataset.player=kind==='keeper'?'keeper':String(label);
+      visuals.fitStick(g,Equipment.stickFor(club.wallet,g.dataset.player));
     }else if(kind!=='keeper'){
       visuals.fitUniform(g,rivalKit.field);
     }

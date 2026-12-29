@@ -10,22 +10,66 @@ window.Equipment = (()=>{
   const empty=()=>({coins:0,owned:[],sticks:-1,pucks:-1});
   const valid=w=>!!w&&Number.isSafeInteger(w.coins)&&w.coins>=0&&Array.isArray(w.owned)&&
     w.owned.every(key=>/^(sticks|pucks):[0-9]$/.test(key))&&
-    Object.keys(stock).every(k=>w[k]===-1||Number.isInteger(w[k])&&w.owned.includes(k+':'+w[k]));
-  // Project ownership onto the catalogue, not the currently equipped slots.
-  function inventory(wallet){
-    const owned=new Set(wallet.owned);
-    return Object.entries(stock).flatMap(([kind,{names}])=>names.flatMap((name,index)=>
-      owned.has(kind+':'+index)?[{kind,index,name,equipped:wallet[kind]===index}]:[]));
+    Object.keys(stock).every(k=>w[k]===-1||Number.isInteger(w[k])&&w.owned.includes(k+':'+w[k]))&&validRack(w);
+  // The attack shuffles positions every play. Bind equipment to shirt numbers.
+  const roster=['1','2','3','4','9','keeper'];
+  const playerName=id=>id==='keeper'?'Вратарь':id==='9'?'Буллит · № 9':'№ '+id;
+  function stickRack(w){
+    if(w.stickRack)return w.stickRack;
+    // Each legacy unlock is one stick, not a free copy for every skater.
+    return stock.sticks.names.flatMap((_,model)=>w.owned.includes('sticks:'+model)
+      ?[{model,player:w.sticks===model?'1':null}]:[]);
   }
-  // Return a new wallet so failed saves can never charge or equip a purchase.
-  function select(w,level,kind,i){
+  function stickFor(w,id){
+    if(!w.owned)return w.sticks; // workshop preview, not a saved club
+    return stickRack(w).find(s=>s.player===id)?.model??-1;
+  }
+  function validRack(w){
+    if(w.stickRack===undefined)return true;
+    if(!Array.isArray(w.stickRack))return false;
+    const players=new Set();
+    for(const s of w.stickRack){
+      if(!s||!Number.isInteger(s.model)||!w.owned.includes('sticks:'+s.model))return false;
+      if(s.player===null)continue;
+      if(!roster.includes(s.player)||players.has(s.player))return false;
+      players.add(s.player);
+    }
+    return stickFor(w,'1')===w.sticks&&stock.sticks.names.every((_,i)=>
+      !w.owned.includes('sticks:'+i)||w.stickRack.some(s=>s.model===i));
+  }
+  function inventory(w){
+    const sticks=stickRack(w).map(({model,player},slot)=>({kind:'sticks',index:model,slot,player,
+      name:stock.sticks.names[model],equipped:player!==null}));
+    const pucks=stock.pucks.names.flatMap((name,index)=>w.owned.includes('pucks:'+index)
+      ?[{kind:'pucks',index,name,equipped:w.pucks===index}]:[]);
+    return [...sticks,...pucks];
+  }
+  // A locker action identifies a particular slot. It can never charge the club.
+  function issue(w,slot,player){
+    if(!valid(w)||!roster.includes(player)||!Number.isInteger(slot))return null;
+    const rack=stickRack(w);
+    if(slot< -1||slot>=rack.length)return null;
+    const next=rack.map((s,n)=>n===slot?{...s,player}:s.player===player?{...s,player:null}:s);
+    return {...w,stickRack:next,sticks:next.find(s=>s.player==='1')?.model??-1};
+  }
+  function select(w,level,kind,i,player='1',buyCopy=false){
     if(!valid(w)||!Object.hasOwn(stock,kind)||!Number.isInteger(i)||i< -1||i>=prices.length)return null;
-    if(i===-1)return {...w,[kind]:-1};
-    if(!Number.isInteger(level)||level<stock[kind].levels[i])return null;
-    const key=kind+':'+i;
-    if(w.owned.includes(key))return {...w,[kind]:i};
-    if(w.coins<prices[i])return null;
-    return {...w,coins:w.coins-prices[i],owned:[...w.owned,key],[kind]:i};
+    const key=kind+':'+i,owned=w.owned.includes(key);
+    const canBuy=Number.isInteger(level)&&level>=stock[kind].levels[i]&&w.coins>=prices[i];
+    if(kind==='pucks'){
+      if(i===-1||owned)return {...w,pucks:i};
+      return canBuy?{...w,pucks:i,coins:w.coins-prices[i],owned:[...w.owned,key]}:null;
+    }
+    if(!roster.includes(player))return null;
+    if(i===-1)return issue(w,-1,player);
+    if(stickFor(w,player)===i)return w;
+    const rack=stickRack(w);
+    const free=rack.findIndex(s=>s.model===i&&!s.player);
+    if(free!==-1)return issue(w,free,player);
+    if(!canBuy||(owned&&!buyCopy))return null;
+    const purchased={...w,coins:w.coins-prices[i],owned:owned?w.owned:[...w.owned,key],
+      stickRack:[...rack,{model:i,player:null}]};
+    return issue(purchased,rack.length,player);
   }
   // The rink and the keeper reference the same puck, without duplicating its ice shadow.
   function initPuck(ice){
@@ -63,7 +107,7 @@ window.Equipment = (()=>{
     });
   }
   function apply(w,ice){
-    for(const player of ice.querySelectorAll('.club-skater'))window.visuals.fitStick(player,w.sticks);
+    for(const player of ice.querySelectorAll('.club-skater'))window.visuals.fitStick(player,stickFor(w,player.dataset.player));
     if(!ice.querySelector('#matchPuck'))initPuck(ice);
     if(w.pucks>=0&&!ice.querySelector('#rinkPuck0'))loadPucks(ice);
     ice.querySelector('#puckSkin').setAttribute('href',w.pucks>=0?'#rinkPuck'+w.pucks:'#plainPuck');
@@ -87,12 +131,16 @@ window.Equipment = (()=>{
       .controls{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
       button[disabled]{opacity:.75;cursor:default}.controls button:not([disabled]){color:#132844;background:#a6f8e3}
       .money{color:#ffd776}button[hidden]{display:none}
-    </style><nav aria-label="Витрины"><button data-kind="sticks">Клюшки</button><button data-kind="pucks">Шайбы</button><label></label><b class="money"></b></nav><section></section><output aria-live="polite"></output><div class="controls"><button id="buy" hidden></button><button id="reset" hidden>Вернуть стандартную</button></div>`;
+    </style><nav aria-label="Витрины"><button data-kind="sticks">Клюшки</button><button data-kind="pucks">Шайбы</button><select aria-label="Кому выдать клюшку" hidden></select><label></label><b class="money"></b></nav><section></section><output aria-live="polite"></output><div class="controls"><button id="buy" hidden></button><button id="reset" hidden>Вернуть стандартную</button></div>`;
     const shelf=root.querySelector('section'),note=root.querySelector('output'),badge=root.querySelector('label');
     const buy=root.getElementById('buy'),reset=root.getElementById('reset');
     let kind=account?.initialKind||'sticks';
-    function commit(i){
-      const error=account.commit(kind,i);
+    const recipient=root.querySelector('select');
+    for(const id of roster)recipient.add(new Option(playerName(id),id));
+    recipient.value=account?.player||'1';
+    recipient.onchange=()=>{account.onPlayer(recipient.value);render()};
+    function commit(i,copy=false){
+      const error=account.commit(kind,i,recipient.value,copy);
       if(error){note.textContent=error;buy.hidden=reset.hidden=true;return}
       render();
       if(i!==-1)account.onEquipped?.(kind);
@@ -102,7 +150,9 @@ window.Equipment = (()=>{
       const {names,levels}=stock[kind];
       const wallet=account?.read();
       buy.hidden=true;
-      reset.hidden=!wallet||wallet[kind]===-1;
+      recipient.hidden=!wallet||kind!=='sticks';
+      const selected=wallet&&kind==='sticks'?stickFor(wallet,recipient.value):wallet?.[kind];
+      reset.hidden=!wallet||selected===-1;
       reset.onclick=()=>commit(-1);
       if(wallet)root.querySelector('.money').textContent='🪙 '+wallet.coins;
       root.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===kind)));
@@ -113,9 +163,10 @@ window.Equipment = (()=>{
         slot.className='slot';slot.style.left=`${(112+i%5*184)/9.6}%`;slot.style.top=`${(124+Math.floor(i/5)*200)/4.5}%`;
         slot.toggleAttribute('data-locked',locked);
         root.getElementById('item-'+i).classList.toggle('dim',locked);
-        const owned=wallet?.owned.includes(kind+':'+i),equipped=wallet?.[kind]===i;
+        const owned=wallet?.owned.includes(kind+':'+i),equipped=selected===i;
+        const busy=owned&&kind==='sticks'&&!stickRack(wallet).some(s=>s.model===i&&!s.player);
         slot.toggleAttribute('data-owned',!!owned);slot.toggleAttribute('data-equipped',equipped);
-        slot.innerHTML='<span>'+(locked?'Ур. '+levels[i]:equipped?'✓ На льду':owned?'Моя':wallet?prices[i]+' 🪙':name)+'</span>';
+        slot.innerHTML='<span>'+(locked?'Ур. '+levels[i]:equipped?'✓ На льду':busy?'Выдана':owned?'Моя':wallet?prices[i]+' 🪙':name)+'</span>';
         const status=name+' · '+(locked?'откроется на уровне '+levels[i]:equipped?'на льду':owned?'уже в коллекции':prices[i]+' монет');
         slot.setAttribute('aria-label',status);
         slot.onclick=()=>{
@@ -123,9 +174,14 @@ window.Equipment = (()=>{
           buy.hidden=!wallet||locked||equipped;
           if(buy.hidden)return;
           const missing=prices[i]-wallet.coins;
-          buy.disabled=!owned&&missing>0;
-          buy.textContent=owned?'Надеть бесплатно':missing>0?'Не хватает: '+missing+' 🪙':'Купить и надеть · '+prices[i]+' 🪙';
-          buy.onclick=()=>commit(i);
+          buy.disabled=(!owned||busy)&&missing>0;
+          if(busy){
+            note.textContent=name+' · Уже выдана. Передайте её в раздевалке или купите ещё одну.';
+            account.onEquipped(kind);
+          }
+          buy.textContent=owned&&!busy?'Надеть бесплатно':missing>0?'Не хватает: '+missing+' 🪙':
+            (busy?'Купить ещё одну':'Купить и надеть')+' · '+prices[i]+' 🪙';
+          buy.onclick=()=>commit(i,busy);
         };shelf.append(slot);
       });
       const next=levels.find(n=>n>level);
@@ -139,5 +195,5 @@ window.Equipment = (()=>{
     root.querySelectorAll('[data-kind]').forEach(tab=>tab.onclick=()=>{kind=tab.dataset.kind;render()});
     render();
   }
-  return {show,inventory,levelFor,empty,valid,select,reward,apply,prices,stock};
+  return {show,inventory,roster,playerName,stickFor,stickRack,issue,levelFor,empty,valid,select,reward,apply,prices,stock};
 })();
