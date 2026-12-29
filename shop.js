@@ -6,6 +6,17 @@
   const panorama=$('homeView');
   const home=createHomeArena(panorama,showShelf);
   $('homeReset').onclick=()=>{home.reset(starBalance());showShelf($('collection').dataset.kind)};
+  const detail=$('arenaDetail'),zoom=$('homeZoom');
+  detail.querySelector('button').onclick=()=>detail.close();
+  panel.addEventListener('close',()=>detail.close());
+  function magnify(name,src){
+    zoom.setAttribute('aria-label','Рассмотреть крупно: '+name);
+    zoom.onclick=()=>{
+      $('detailTitle').textContent=name;
+      detail.querySelector('img').src=src;
+      detail.showModal();
+    };
+  }
   let recipient='1';
   let plaza,celebrate=false;
   function victory(){
@@ -82,6 +93,7 @@
       title.textContent='Домашняя арена';
       if(!returnToRoom)$('shopBack').textContent='← На площадь';
       grid.replaceChildren();
+      home.dress(club.wallet.mascot);
       home.reset(starBalance());
     }else displayCase(i);
     if(i===1){
@@ -187,6 +199,10 @@
     const rack=$('collection');
     rack.dataset.kind=id;
     const models=id==='lamps'?home.lampCards:id==='practice'?Collection.jerseys:Collection.items[id];
+    if(id==='mascot')magnify('Талисман «Локо»',panorama.querySelector('img').src);
+    // Show the current choice, or a representative close-up before choosing.
+    const focus=sketch?models.findLastIndex((_,i)=>home.selected(id,i)):-1;
+    const featured=focus>=0?focus:({fans:3,arena:2,rink:1,lamps:1})[id];
     const enabled=!!Equipment.product(id,0);
     checkout.hidden=true;
     $('shopNote').textContent=id==='mascot'?(club.wallet.owned.includes('mascot:0')?'Шарф и медаль носят по очереди.':'Сначала пригласите медведя «Локо», затем выберите аксессуары.'):id==='visors'?'Один визор для одного полевого игрока. Подходит к любому шлему. Примерка после покупки.':id==='practice'?'Форма звена только для тренировок. В матче — красный «Локо».':
@@ -195,7 +211,7 @@
     rack.replaceChildren(...models.map((item,index)=>{
       const slot=document.createElement(!enabled&&!sketch?'article':'button');
       slot.className='displaySlot';
-      const art='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art);
+      const art='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sketch?ArenaArt[id](index,starBalance()):item.art);
       const img=()=>{const image=new Image();image.alt='';image.src=art;return image};
       const product=document.createElement('div');
       product.className='product';
@@ -217,10 +233,12 @@
       }
       slot.append(product,tag);
       if(sketch){
+        if(index===featured)magnify(item.name,art);
         slot.type='button';
         slot.setAttribute('aria-pressed',String(home.selected(id,index)));
         slot.onclick=()=>{
           home.toggle(id,index,starBalance());
+          magnify(item.name,art);
           [...rack.children].forEach((card,i)=>card.setAttribute('aria-pressed',String(home.selected(id,i))));
         };
       }else if(enabled){

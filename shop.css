@@ -240,14 +240,24 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #shop #roomStage #visorMirror[hidden]{display:none}
 #roomBench:has([data-bay=visors]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:600px){#shopShelf #collection[data-kind=visors]{--height:clamp(69px,11dvh,100px)}#collection[data-kind=visors] .shelfTag strong{font-size:12px}}
-/* From the stands: the objects in the drawing lead to the four departments. */
+/* From the stands: the objects in the drawing lead to the five departments. */
 #shopShelf.homeArena{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center}
 .homeArena .departments{display:block;margin:0;text-align:left}
 .homeArena #shopGrid{display:none}
 #profile .homeArena :is(#arenaLocker,#homeReset,#shopBack){font-size:clamp(12px,1.5vw,16px);margin:0;width:auto;min-height:44px;padding:5px 9px}
 .homeArena #homeReset{grid-column:3;justify-self:end;background:#203e5c;color:white}
-.homeArena :is(#homeView,#shopNote,#collection,#checkout,a){grid-column:1/-1}
-#homeView{position:relative;width:min(100%,max(480px,101dvh));margin:auto;overflow:hidden;border-radius:12px;border:2px solid #497697;isolation:isolate}
+.homeArena :is(.homeFrame,#shopNote,#collection,#checkout,a){grid-column:1/-1}
+.homeFrame{display:none}
+.homeArena .homeFrame{display:block;position:relative;width:min(100%,max(480px,93dvh));margin:auto}
+#profile #homeZoom{position:absolute;left:1%;bottom:1%;padding:8px;margin:0;width:44px;height:44px;border-radius:50%;background:#0a2039ed;color:#bbfff1;border:1px solid #b1eedf;box-shadow:0 2px 6px #04152880}
+#profile #homeZoom:focus-visible,#arenaDetail button:focus-visible{outline:3px solid #ffc75b;outline-offset:1px}
+#arenaDetail{background:#0b223b;color:white;border:2px solid #497697;border-radius:16px;text-align:center;width:min(94vw,960px);padding:12px}
+#arenaDetail::backdrop{background:#030c1ede}
+#arenaDetail h2{font-size:clamp(18px,3vw,27px);margin:0 0 12px}
+#arenaDetail img{display:block;width:100%;height:auto;max-height:66dvh;object-fit:contain;border-radius:9px}
+#arenaDetail button{margin:12px 0 0;background:#96f4db;color:#10243b;min-height:44px}
+@media(prefers-reduced-motion:no-preference){#arenaDetail[open]{animation:arenaZoom .2s ease-out}@keyframes arenaZoom{from{transform:scale(.93);opacity:.45}}}
+#homeView{position:relative;overflow:hidden;border-radius:12px;border:2px solid #497697;isolation:isolate}
 .arenaDrawing svg{display:block;width:100%;height:auto;stroke:none;fill:none}
 #profile #homeView button{position:absolute;display:flex;justify-content:center;align-items:end;min-height:44px;background:transparent;border:0;box-shadow:none;padding:0;margin:0;color:white;letter-spacing:0}
 #homeView [data-section=fans]{left:0;top:7%;width:31%;height:29%}
@@ -271,10 +281,15 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #profile #homeView [data-section=mascot]{left:61%;top:0;width:21%;height:40%;flex-direction:column;align-items:center}
 #homeView [data-section=mascot] img{height:74%;width:100%;object-fit:contain;filter:drop-shadow(1px 2px 2px #0b182a)}
 #homeView [data-section=mascot] span{margin-top:-5px}
-#shopShelf.homeArena:has([data-kind=mascot]) #homeView{width:min(100%,max(320px,61dvh))}
+#shopShelf.homeArena:has([data-kind=mascot]):has(#checkout:not([hidden])) .homeFrame{width:min(100%,max(320px,61dvh))}
+#shopShelf.homeArena #collection:not([data-kind=mascot]) .product img{width:96%;height:94%;bottom:0;object-position:center}
+
 #shopShelf.homeArena #collection[data-kind=mascot]{--columns:6;--height:clamp(87px,16dvh,164px);border-color:#784432}
 #collection[data-kind=mascot] .product{background:radial-gradient(ellipse at top,#ffe9ab8a,transparent 80%),repeating-linear-gradient(90deg,#572232 0,#aa1830 9%,#5f2334 18%)}
 #collection[data-kind=mascot] .product img{height:86%;bottom:6%}
 #roomStage.bearRoom #lockerPuck{display:none}
 #roomBench:has([data-bay=mascot]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(min-width:701px) and (max-height:850px){#shopShelf.homeArena #collection[data-kind=mascot]{--height:clamp(64px,9dvh,82px)}}
+@media(max-width:640px){#profile #homeZoom{padding:9px;background:transparent;border:0;box-shadow:none;bottom:0;left:0}
+  #homeZoom svg{display:block;background:#0a2039;border:1px solid #b1eedf;border-radius:50%;padding:6px;box-sizing:border-box;width:34px;height:34px;margin:-1px -4px -7px}}
 @media(max-width:700px){#shopShelf.homeArena #collection[data-kind=mascot]{--columns:3;--height:clamp(63px,9dvh,92px)}#homeView [data-section=mascot] span{font-size:11px}}

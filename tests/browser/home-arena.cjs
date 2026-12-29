@@ -31,6 +31,20 @@ async function visit(browser,width,height){
       [...obstacles].every(o=>disjoint(bear,o.getBoundingClientRect()));
   }));
   await checkZones();
+  const detail=page.locator('#arenaDetail');
+  async function enlarge(src,keyboard){
+    const zoom=page.locator('#homeZoom');
+    if(keyboard)await zoom.press('Enter');else await zoom.tap();
+    assert.ok(await detail.isVisible());
+    const image=detail.locator('img');
+    assert.equal(await image.getAttribute('src'),src);
+    assert.ok(await image.evaluate(async el=>{await el.decode();return el.naturalWidth>0&&el.getBoundingClientRect().right<=innerWidth}));
+    if(width===768)assert.equal(await detail.evaluate(el=>el.getAnimations().length),0);
+    if(keyboard)await page.keyboard.press('Escape');else await detail.locator('button').tap();
+    await detail.waitFor({state:'hidden'});
+    if(keyboard)assert.ok(await zoom.evaluate(el=>el===document.activeElement));
+    assert.ok(await page.isVisible('#homeView'));
+  }
   const cards=page.locator('#collection .displaySlot');
   assert.equal(await page.getAttribute('#collection','data-kind'),'rink');
   for(const [id,n] of Object.entries({rink:4,fans:4,arena:4,lamps:3})){
@@ -47,11 +61,14 @@ async function visit(browser,width,height){
       assert.notEqual(await scene.innerHTML(),prev);
       assert.equal(await scene.locator('[data-club="loko"]').count(),2);
       assert.equal(await page.locator('#collection [aria-pressed=true]').count(),id==='rink'?i+1:1);
+      await enlarge(await cards.nth(i).locator('img').getAttribute('src'),i%2===0);
+      assert.equal(await cards.nth(i).getAttribute('aria-pressed'),'true');
       assert.equal(await saved(),state);
     }
     if(width===768)assert.equal(await scene.evaluate(el=>el.getAnimations().length),0);
   }
   await page.tap('#homeView [data-section=mascot]');await checkZones();
+  await enlarge(await page.getAttribute('#homeView [data-section=mascot] img','src'),true);
   await page.tap('#homeView [data-section=lamps]');await checkZones();
   assert.deepEqual(await live(),original);
   await page.tap('[data-section=rink]');assert.equal(await page.locator('#collection [aria-pressed=true]').count(),4);

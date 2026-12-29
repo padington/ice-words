@@ -24,6 +24,8 @@ async function check(browser,width,height){
   }
   assert.equal(await page.evaluate(()=>starBalance()),0);
   assert.deepEqual(await page.evaluate(()=>club.wallet.mascot),[0,1,3,4,5]);
+  await tap('#roomBack');
+  assert.ok(await page.evaluate(()=>decodeURIComponent(document.querySelector('#homeView [data-section=mascot] img').src.split(',')[1])===Collection.mascot([0,1,3,4,5])));
   await page.reload();
   await page.evaluate(()=>start(0,false,true));
   const checkBear=()=>page.evaluate(()=>decodeURIComponent($('clubMascot').getAttribute('href').split(',')[1])===Collection.mascot([0,1,3,4,5]));

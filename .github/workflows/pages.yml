@@ -28,7 +28,7 @@ jobs:
         run: |
           site="$RUNNER_TEMP/site"
           mkdir "$site"
-          scripts=(career.js slap-shot.js puck-moves.js skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js arena.js cup.js plaza.js equipment-art.js equipment.js home-arena.js shop.js)
+          scripts=(career.js slap-shot.js puck-moves.js skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js arena.js cup.js plaza.js equipment-art.js equipment.js arena-art.js home-arena.js shop.js)
           if grep -Ei "src[[:space:]]*=[[:space:]]*['\"](\./)?rewards\.js" index.html season.html >/dev/null; then
             scripts+=(split-flap.js rewards.js)
           fi

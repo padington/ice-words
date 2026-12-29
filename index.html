@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Локо · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=23"><link rel="stylesheet" href="shop.css?v=24"><link rel="stylesheet" href="layout.css?v=9"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Локо · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=23"><link rel="stylesheet" href="shop.css?v=25"><link rel="stylesheet" href="layout.css?v=9"></head>
 <body><main hidden>
 <header><div class="score-lane"><div id="points" title="Всего звёзд клуба" aria-live="polite">★ 0</div></div><strong>❄ ЛОКО <small> / 02</small></strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
 <button id="coachBack" hidden>▤ Доска тренера</button>
@@ -163,7 +163,13 @@
   <div id="shopShelf" hidden><div class="departments"><button id="shopBack">← К арене</button><div id="shopGrid" role="group" aria-label="Отделы"></div></div>
     <button id="arenaLocker" hidden>Раздевалка</button>
     <button id="homeReset" hidden>Сбросить эскиз</button>
-    <div id="homeView" role="group" aria-label="Домашняя арена" hidden></div>
+    <div class="homeFrame">
+      <div id="homeView" role="group" aria-label="Домашняя арена" hidden></div>
+      <button id="homeZoom" type="button" aria-haspopup="dialog" aria-label="Рассмотреть крупно"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="13" cy="13" r="9"/><path d="M20 20L28 28M9 13H17M13 9V17"/></svg></button>
+    </div>
     <p id="shopNote"></p><div id="checkout" hidden></div><div id="collection"></div>
     <a href="animations.html#shop" target="_blank" rel="noopener">Все товары в мастерской ↗</a></div>
-</div></dialog><script src="topics.js?v=9"></script><script src="passes.js?v=26"></script><script src="turn.js?v=1"></script><script src="attack.js?v=4"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="slap-shot.js?v=1"></script><script src="visuals.js?v=33"></script><script src="scoring.js?v=26"></script><script src="split-flap.js?v=1"></script><script src="rewards.js?v=26"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=14"></script><script src="training/tasks.js?v=4"></script><script src="training/game.js?v=9"></script><script src="collection.js?v=15"></script><script src="defense.js?v=4"></script><script src="arena.js?v=125"></script><script src="cup.js?v=3"></script><script src="plaza.js?v=10"></script><script src="home-arena.js?v=4"></script><script src="shop.js?v=29"></script></body></html>
+</div></dialog>
+<dialog id="arenaDetail" aria-labelledby="detailTitle">
+  <h2 id="detailTitle"></h2><img alt=""><button type="button" autofocus>← К арене</button>
+</dialog><script src="topics.js?v=9"></script><script src="passes.js?v=26"></script><script src="turn.js?v=1"></script><script src="attack.js?v=4"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="slap-shot.js?v=1"></script><script src="visuals.js?v=33"></script><script src="scoring.js?v=26"></script><script src="split-flap.js?v=1"></script><script src="rewards.js?v=26"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=14"></script><script src="training/tasks.js?v=4"></script><script src="training/game.js?v=9"></script><script src="collection.js?v=15"></script><script src="defense.js?v=4"></script><script src="arena.js?v=125"></script><script src="cup.js?v=3"></script><script src="plaza.js?v=10"></script><script src="arena-art.js?v=1"></script><script src="home-arena.js?v=5"></script><script src="shop.js?v=30"></script></body></html>
