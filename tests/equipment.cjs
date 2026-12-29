@@ -35,3 +35,19 @@ test('buy once, restore default and re-equip for free; cannot overspend or buy e
   assert.equal(E.select(both,20,'pucks',10),null);
   assert.equal(E.valid({...both,coins:-2}),false);
 });
+test('locker: changing either slot at zero balance preserves the other after reload',()=>{
+  let wallet={...E.empty(),coins:100};
+  for(const kind of ['sticks','pucks'])for(const i of [0,1])wallet=E.select(wallet,1,kind,i);
+  const owned=[...wallet.owned];
+  for(const kind of ['sticks','pucks']){
+    const other=kind==='sticks'?'pucks':'sticks';
+    for(const i of [-1,0,1]){
+      wallet=JSON.parse(JSON.stringify(E.select(wallet,1,kind,i)));
+      assert.ok(E.valid(wallet));
+      assert.equal(wallet.coins,0);
+      assert.equal(wallet[kind],i);
+      assert.equal(wallet[other],1);
+      assert.deepEqual(wallet.owned,owned);
+    }
+  }
+});

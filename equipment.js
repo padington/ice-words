@@ -84,11 +84,12 @@ window.Equipment = (()=>{
     </style><nav aria-label="Витрины"><button data-kind="sticks">Клюшки</button><button data-kind="pucks">Шайбы</button><label></label><b class="money"></b></nav><section></section><output aria-live="polite"></output><div class="controls"><button id="buy" hidden></button><button id="reset" hidden>Вернуть стандартную</button></div>`;
     const shelf=root.querySelector('section'),note=root.querySelector('output'),badge=root.querySelector('label');
     const buy=root.getElementById('buy'),reset=root.getElementById('reset');
-    let kind='sticks';
+    let kind=account?.initialKind||'sticks';
     function commit(i){
       const error=account.commit(kind,i);
       if(error){note.textContent=error;buy.hidden=reset.hidden=true;return}
       render();
+      if(i!==-1)account.onEquipped?.(kind);
       note.textContent=i===-1?'Стандартная модель снова на льду':stock[kind].names[i]+' · на льду!';
     }
     function render(){

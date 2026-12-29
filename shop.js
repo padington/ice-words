@@ -17,16 +17,24 @@
     plaza.show();
     if(celebrate){plaza.salute();celebrate=false}
   }
-  function enter(i,door){
-    plaza.hide();
+  function enter(i,door,section,returnToRoom){
+    plaza?.hide();
+    $('shopCatalog').hidden=$('shopShelf').hidden=true;
+    panel.scrollTop=0;
     $('plaza').hidden=$('plazaPause').hidden=true;
-    title.textContent=door.textContent;
-    const back=()=>{square();door.focus()};
+    title.textContent=door?.textContent||'Магазин';
+    const back=returnToRoom||(()=>{square();door.focus()});
+    $(i===1?'plazaBack':'shopBack').textContent=returnToRoom?'← В раздевалку':'← К арене';
     if(i===1){
       $('shopCatalog').hidden=false;
       $('equipment').hidden=false;
+      $('purchaseLocker').hidden=true;
       Equipment.show($('equipment'),Equipment.levelFor(playedGames()),false,{
-        read:()=>club.wallet,commit:equipItem
+        read:()=>club.wallet,commit:equipItem,initialKind:section,
+        onEquipped(kind){
+          $('purchaseLocker').hidden=false;
+          $('purchaseLocker').onclick=()=>openRoom(returnToRoom?returnFromRoom:()=>enter(i,door,kind),kind);
+        }
       });
       $('plazaBack').onclick=back;
     }else{
@@ -39,7 +47,9 @@
         button.onclick=()=>showShelf(id);
         return button;
       }));
-      showShelf(buildings[i][0]);
+      $('arenaLocker').hidden=i!==0;
+      $('arenaLocker').onclick=()=>openRoom(()=>enter(i,door,$('collection').dataset.kind));
+      showShelf(section||buildings[i][0]);
     }
     title.focus();
   }
@@ -152,6 +162,89 @@
     if(!mirror.hidden)tryOn();
     panel.scrollTop=0;
   }
+  const room=$('locker');
+  const racks=[...room.querySelectorAll('[data-rack]')];
+  let rack='sticks',returnFromRoom;
+  function openRoom(from,kind='sticks'){
+    returnFromRoom=from;
+    rack=kind;
+    $('clubInfo').hidden=$('shopShelf').hidden=$('shopCatalog').hidden=true;
+    $('plaza').hidden=$('plazaPause').hidden=true;
+    $('shop').hidden=room.hidden=false;
+    title.textContent='Раздевалка';
+    drawRoom();
+    panel.scrollTop=0;
+    title.focus();
+  }
+  $('clubLocker').onclick=()=>openRoom(()=>{
+    $('shop').hidden=true;
+    $('clubInfo').hidden=false;
+    $('clubLocker').focus();
+  });
+  $('roomBack').onclick=()=>{room.hidden=true;returnFromRoom()};
+  $('roomShop').onclick=()=>{
+    room.hidden=true;
+    const building=buildings.findIndex(keys=>keys.includes(rack));
+    const back=returnFromRoom;
+    enter(building,null,rack,()=>openRoom(back,rack));
+  };
+  for(const tab of racks)tab.onclick=()=>{rack=tab.dataset.rack;drawRoom()};
+  function drawRoom(){
+    const wallet=club.wallet,keeper=rack==='goalie';
+    const actor=$('roomPlayer');
+    actor.replaceChildren();
+    visuals.player(actor,keeper?'keeper':'blue',keeper?'1':'7');
+    if(!keeper){
+      visuals.fitUniform(actor,null,outfit.skates?.field,outfit.gloves,outfit.helmets?.field);
+      visuals.fitStick(actor,wallet.sticks);
+    }
+    const worn=key=>Equipment.stock[key].names[wallet[key]]||'Стандартная';
+    const fitting=Object.values(outfit).filter(Boolean).map(item=>item.name);
+    $('roomKit').textContent=keeper?'Вратарь · № 1':`Клюшка: ${worn('sticks')} · Шайба: ${worn('pucks')}`+
+      (fitting.length?' · Примерка: '+fitting.join(', '):'');
+    for(const tab of racks)tab.setAttribute('aria-pressed',String(tab.dataset.rack===rack));
+    const list=$('roomGear'),status=$('roomStatus');
+    list.replaceChildren();
+    $('roomShop').hidden=rack==='jersey';
+    function option(name,active,select,art){
+      const button=document.createElement('button');
+      button.setAttribute('aria-pressed',String(active));
+      if(art){
+        const img=new Image();img.alt='';img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art);
+        button.append(img);
+      }
+      button.append(name);
+      button.onclick=()=>{
+        if(active)return;
+        const error=select();
+        if(error){status.textContent=error;return}
+        const index=[...list.children].indexOf(button);
+        drawRoom();list.children[index]?.focus({preventScroll:true});
+      };
+      list.append(button);
+    }
+    if(Object.hasOwn(Equipment.stock,rack)){
+      const stock=Equipment.stock[rack];
+      const owned=i=>wallet.owned.includes(rack+':'+i);
+      const choose=i=>{
+        // The locker can only re-equip inventory, never initiate a purchase.
+        if(i!==-1&&!club.wallet.owned.includes(rack+':'+i))return 'Сначала купите модель в магазине.';
+        return equipItem(rack,i);
+      };
+      option('Стандартная',wallet[rack]===-1,()=>choose(-1));
+      stock.names.forEach((name,i)=>{if(owned(i))option(name,wallet[rack]===i,()=>choose(i))});
+      status.textContent=list.children.length===1?'Пока только стандартная модель. Другие есть в магазине.':'Выберите модель — она сразу появится на льду. Смена бесплатна.';
+    }else if(Object.hasOwn(outfit,rack)){
+      status.textContent='Примерка без покупки. На лёд выйдете в клубной экипировке.';
+      const fit=item=>()=>{outfit[rack]=item};
+      option('Стандарт',!outfit[rack],fit(null));
+      for(const item of Collection.items[rack])option(item.name,item===outfit[rack],fit(item),item.art);
+    }else{
+      status.textContent={jersey:'Форма клуба постоянная. Сменные комплекты предназначены для соперников.',
+        goals:'После гола — стандартное празднование. Другие варианты можно посмотреть в магазине.',
+        goalie:'Шкафчик вратаря · Базовые щитки, маска и ловушка. Примерьте щитки и ловушку и проверьте сейв в магазине.'}[rack];
+    }
+  }
   for(const trigger of document.querySelectorAll('[data-shop]')){
     trigger.onclick=()=>{
       $('clubInfo').hidden=true;
@@ -165,8 +258,12 @@
   panel.addEventListener('close',()=>{
     if(panel.open)return;
     plaza?.hide();
+    room.hidden=true;
+    goalieFit.pads=goalieFit.mitt=null;
+    outfit.gloves=outfit.skates=outfit.helmets=null;
     $('shop').hidden=true;
     $('clubInfo').hidden=false;
   });
+  if(location.hash==='#locker'){openClub();$('clubLocker').click()}
   if(location.hash==="#shop") document.querySelector("header [data-shop]").click();
 })();

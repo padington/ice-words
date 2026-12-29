@@ -31,12 +31,56 @@
 <footer><p id="explain"></p><a href="season.html?v=6">Сезон 1 ↗</a></footer></main><dialog id="profile"><div id="clubInfo"><h2>Мой клуб · Сезон 2</h2>
 <p class="line">Уровень и монеты <b id="clubWallet"></b></p><p class="line">Всего звёзд <b id="clubStars"></b></p><p class="line">Матчей сыграно <b id="games"></b></p>
 <p class="line">Рекорд в этой тренировке <b id="best"></b></p><small id="bestLabel"></small>
-<p id="saveStatus"></p><button data-shop>Магазин клуба</button><form method="dialog"><button>На лёд</button></form></div>
+<p id="saveStatus"></p><button id="clubLocker">Раздевалка</button><button data-shop>Магазин клуба</button><form method="dialog"><button>На лёд</button></form></div>
 <div id="shop" hidden>
   <div class="line"><h2 id="shopTitle" tabindex="-1">Магазин клуба</h2><button id="plazaPause">Пауза</button><form method="dialog"><button>На лёд</button></form></div>
+  <div role="region" id="locker" hidden aria-label="Раздевалка клуба">
+    <div class="roomScene">
+      <nav aria-label="Экипировка">
+        <button data-rack="helmets">Шлемы</button><button data-rack="jersey">Форма</button>
+        <button data-rack="gloves">Перчатки</button><button data-rack="skates">Коньки</button>
+      </nav>
+      <div class="roomMirror">
+        <svg viewBox="0 0 340 212" role="img" aria-label="Игрок в раздевалке">
+          <defs>
+            <linearGradient id="oak" x2="0" y2="1"><stop stop-color="#a35b32"/><stop offset="1" stop-color="#442234"/></linearGradient>
+            <radialGradient id="lamp" cy="0" r=".95"><stop stop-color="#ffdf9d"/><stop offset="1" stop-color="#562d24"/></radialGradient>
+            <g id="stall">
+              <rect width="77" height="159" rx="4" fill="url(#lamp)" stroke="#482630" stroke-width="5"/>
+              <path d="M7 12H70M8 117H69" stroke="#502c29" stroke-width="5"/><path d="M20 5H57" stroke="#fff6c9" stroke-width="3"/>
+              <path d="M38 12V22L17 35H59L38 22" stroke="#412436" stroke-width="3" fill="none"/>
+              <path d="M29 25L14 32 6 72 19 76 23 57V99H55V57L59 76 71 72 63 32 48 25Q39 37 29 25Z" fill="#c7293d" stroke="#761533" stroke-width="2"/>
+              <path d="M23 85H55M10 60L21 63M57 63L68 60" stroke="#fff" stroke-width="9"/>
+              <path d="M23 85H55M10 60L21 63M57 63L68 60" stroke="#162b54" stroke-width="4"/>
+            </g>
+          </defs>
+          <path fill="url(#oak)" d="M0 0H340V212H0Z"/>
+          <use href="#stall" x="7"/><use href="#stall" x="256"/>
+          <g fill="white" font-size="22" font-weight="900" text-anchor="middle"><text x="46" y="64">12</text><text x="295" y="64">04</text></g>
+          <path d="M99 0H241V175H99Z" fill="#1c3853"/><path d="M108 0H232L265 177H75Z" fill="#91e1ff" opacity=".18"/>
+          <path d="M119 6H221" stroke="#c0f6ff" stroke-width="5"/>
+          <path d="M0 163H340V212H0Z" fill="#172437"/><path d="M0 139H340M19 139V182M321 139V182" stroke="#321d29" stroke-width="11"/>
+          <path d="M0 130H340" stroke="#e19752" stroke-width="10"/>
+          <path d="M19 78L37 173H60M310 82L300 173H275" fill="none" stroke="#0e1726" stroke-width="6" stroke-linejoin="round"/>
+          <ellipse cx="170" cy="182" rx="98" ry="25" fill="#36647a" stroke="#769bac" stroke-width="2"/>
+          <g id="roomPlayer" transform="translate(160 166) scale(1.65)"></g>
+          <use href="#matchPuck" x="241" y="186"/>
+        </svg>
+        <div id="roomKit"></div>
+      </div>
+      <nav aria-label="Инвентарь и вратарь">
+        <button data-rack="sticks">Клюшки</button><button data-rack="pucks">Шайбы</button>
+        <button data-rack="goals">Празднования</button><button data-rack="goalie">Вратарь</button>
+      </nav>
+    </div>
+    <p id="roomStatus" role="status"></p>
+    <div id="roomGear"></div>
+    <div class="roomActions"><button id="roomBack">← Назад</button><button id="roomShop">В магазин →</button></div>
+  </div>
   <div id="plaza"></div>
-  <div id="shopCatalog" hidden><div id="equipment" hidden></div><button id="plazaBack">← К арене</button></div>
+  <div id="shopCatalog" hidden><div id="equipment" hidden></div><button id="purchaseLocker" hidden>Перейти в раздевалку</button><button id="plazaBack">← К арене</button></div>
   <div id="shopShelf" hidden><div class="departments"><button id="shopBack">← К арене</button><div id="shopGrid" role="group" aria-label="Отделы"></div></div>
+    <button id="arenaLocker" hidden>Раздевалка</button>
     <p id="shopNote"></p><div id="collection"></div>
     <a href="animations.html#shop" target="_blank" rel="noopener">Все товары в мастерской ↗</a></div>
-</div></dialog><script src="topics.js?v=7"></script><script src="passes.js?v=26"></script><script src="attack.js?v=1"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="visuals.js?v=27"></script><script src="scoring.js?v=26"></script><script src="rewards.js?v=26"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=4"></script><script src="training/tasks.js?v=2"></script><script src="training/game.js?v=3"></script><script src="collection.js?v=7"></script><script src="arena.js?v=106"></script><script src="cup.js?v=1"></script><script src="plaza.js?v=8"></script><script src="shop.js?v=12"></script></body></html>
+</div></dialog><script src="topics.js?v=7"></script><script src="passes.js?v=26"></script><script src="attack.js?v=1"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="visuals.js?v=27"></script><script src="scoring.js?v=26"></script><script src="rewards.js?v=26"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=5"></script><script src="training/tasks.js?v=2"></script><script src="training/game.js?v=3"></script><script src="collection.js?v=7"></script><script src="arena.js?v=106"></script><script src="cup.js?v=1"></script><script src="plaza.js?v=8"></script><script src="shop.js?v=13"></script></body></html>
