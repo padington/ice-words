@@ -226,7 +226,10 @@ window.Collection=(()=>{
         <path d="M-7 -6H18L17 4Q11 8 -1 6L-7 3Z" fill="${visor}" fill-opacity="${card ? .75 : i===6 ? .29 : .14}" stroke="#36537b" stroke-width="1.1"/>
         <path d="M-2 -4L-5 1M8 -4L6 -1M16 -3L15 0M1 5Q8 7 14 5" stroke="white" opacity=".8" fill="none" stroke-width="1"/>
         ${i===6?'<path d="M-5 3Q6 6 16 3L15 5Q5 9 -3 5Z" fill="#95ffef" stroke="none"/>':''}
-        ${i===4?'<path d="M-12 -16Q-15 -22 -11 -27Q-1 -26 5 -18Z" fill="#158fa3"/>':''}
+        <path stroke="#fff" opacity=".7" stroke-width=".6" fill="none" d="M-5 1.6H16M0 -5L2 4M7 -5L8 4M14 -5L13 4M0 6.6H14"/>
+      <path fill="none" stroke="#182844" stroke-width=".9" d="M-3 12L0 16H11L14 12"/>
+      <circle cx="-11" cy="2" r="3" stroke="#173254" stroke-width="1" fill="#bacada"/>
+      ${i===4?'<path d="M-12 -16Q-15 -22 -11 -27Q-1 -26 5 -18Z" fill="#158fa3"/>':''}
         <path d="M-18 1Q-20 -20 0 -21Q16 -21 18 -10L21 -6L-6 -5L-7 6Q-12 9 -17 5Z" fill="${c}"/>
         <g stroke="none"><path d="M-17 -6L-7 -8L-8 5L-16 5ZM-6 -8L16 -10L19 -7L-6 -6Z" fill="${trim}"/>
         <path d="${mark}" fill="${paint}"/>
@@ -240,16 +243,99 @@ window.Collection=(()=>{
     return {card,field:render(false)};
   }
   const items={};
+  // Finishing layers in player coordinates; the shelf uses the very same surfaces.
+  const padTrim=`<g fill="none" stroke-width=".7">
+    <path stroke="#102440" opacity=".52" d="M-9 -19L4 -19M-9 -4L5 -4M4 -25L5 2"/>
+    <path stroke="#fff" opacity=".8" d="M-8 1V-23Q-6 -26 4 -26M-7 -18H3M-7 -5H3"/>
+    <path stroke="#fff" stroke-dasharray=".65 1.15" d="M-6 -17V-6M8 -21L9 -5"/>
+    <path stroke="#132943" stroke-width="1.1" d="M6 -17H9M6 -8H9"/></g>
+    <path d="M-8 -24Q-3 -27 4 -25M-6 -3H3" stroke="#fff" opacity=".65" fill="none" stroke-width=".9"/>
+    <path fill="#0c203c" stroke="none" opacity=".3" d="M5 -26L9 -24L10 1L6 2ZM-9 1L9 0L8 3H-9Z"/>
+    <path fill="#fff" stroke="none" opacity=".2" d="M-7 -24L1 -26L-3 -12L-7 -10Z"/>`;
+  const mittTrim=`<path fill="none" stroke="#0d3554" stroke-width=".9" d="M16 -15L20 -15L25 -10L32 -6M25 -23Q38 -33 45 -24Q51 -14 40 -7"/>
+    <path fill="none" stroke="#fff" stroke-width="1" d="M17 -20L19 -23L22 -18M26 -22L24 -25M31 -25L30 -28M36 -26L36 -29M41 -25L43 -28M45 -22L48 -23M46 -18L49 -18M45 -14L48 -13M42 -10L44 -9"/>
+    <path fill="none" stroke="#102440" stroke-dasharray=".6 1.2" stroke-width=".8" d="M17 -9L24 -5M19 -18L25 -12"/>
+    <path fill="#102440" stroke="none" opacity=".34" d="M14 -6L23 -3L39 -7L34 -5L22 0Z"/>`;
+  function keeperMask(i){
+    const [shell,trim,cage]=[
+      ['#f4fbff','#76b7da','#cbf4ff'],['#1897c2','#044e87','#d4faff'],
+      ['#d83124','#79162d','#ffd050'],['#97faff','#167ac0','#ecffff'],['#575294','#292550','#aeafff']
+    ][i-3];
+    const motif=[
+      `<g fill="#f5fcff"><circle cx="-13" cy="-16" r="5"/><circle cx="12" cy="-16" r="5"/></g>
+       <g fill="#45698b" stroke="none"><circle cx="-13" cy="-16" r="2.6"/><circle cx="12" cy="-16" r="2.6"/></g>
+       <path fill="#fff" stroke="none" d="M-16 -8L-12 -16L-5 -15L0 -19L11 -16L16 -9L6 -6L-6 -5L-12 2L-11 -6Z"/>
+       <path fill="#102440" stroke="none" d="M-10 -15L-1 -13L-6 -11ZM16 -15L9 -13L13 -11Z"/>
+       <ellipse cx="4" cy="-12" rx="4.8" ry="3.3" fill="#c0e5f5" stroke="none"/><path d="M1 -13Q4 -15 7 -13L4 -10Z" stroke-width=".8" fill="#102440"/>`,
+      `<path fill="#1876a4" d="M-12 -15Q-9 -23 2 -25L0 -17Z"/>
+       <path fill="#72eaff" stroke="none" d="M-17 -4Q-13 -21 10 -16Q-8 -15 -17 -4Z"/>
+       <path fill="none" stroke="#003c65" stroke-width="1.4" d="M-13 -6L-11 -11M-10 -5L-8 -10M-7 -5L-5 -9"/>
+       <path fill="#ffcb39" stroke-width="1.2" d="M-4 -14L6 -11Q0 -7 -4 -14Z"/><circle cx=".4" cy="-11.8" r="1" fill="#102440" stroke="none"/>`,
+      `<path fill="#ffaf23" d="M-15 -9L-21 -22L-7 -15M11 -14L18 -22L17 -9Z"/>
+       <path fill="#ff8124" stroke="none" d="M-17 2L-22 -9L-13 -5L-16 -15L-6 -8L-8 -18L3 -12L-9 -4L-12 5Z"/>
+       <path fill="#ffec77" stroke-width="1.2" d="M-5 -15L5 -10Q-4 -9 -5 -15ZM16 -15L8 -10L14 -10Z"/>
+       <path fill="none" stroke="#ffca45" stroke-width="1.3" d="M-7 -18L-3 -16L0 -18L4 -16L7 -18"/><path stroke="#8c291d" stroke-width=".8" fill="none" d="M-14 -13L-12 -10L-9 -11M-17 -9L-14 -6L-11 -7M-10 -16L-7 -13L-5 -15"/>`,
+      `<path fill="#eaffff" stroke="#2478ad" stroke-width="1" d="M-16 -8L-18 -19L-8 -14L-4 -23L3 -16L10 -24L12 -13L18 -16L16 -8L4 -5Z"/>
+       <path fill="#18bdd6" stroke="none" d="M-15 -15L-6 -10L-4 -19L5 -10L10 -20L10 -9L2 -6Z"/>
+       <path fill="#fff" stroke="none" d="M-12 4L-16 -7L-12 -5L-10 -12L-8 -3Z"/>`,
+      `<path fill="#aaa9ee" stroke-width="1.3" d="M-14 -10L-6 -19H8L15 -12L9 -8H-4Z"/>
+       <path fill="#272443" stroke="none" d="M-7 -14H11L8 -10H-4Z"/>
+       <path stroke="#63fff4" stroke-width="2" d="M-2 -12H6"/>
+       <rect x="-20" y="-10" width="9" height="13" rx="2" fill="#7877bd"/><path stroke="#61fff1" d="M-16 -7V-1"/>`
+    ][i-3];
+    return `<path fill="${shell}" d="M-18 1Q-21 -20 0 -20Q18 -20 20 -6L22 -2L17 10L12 18H-2L-10 6L-17 7Z"/>
+      <path fill="${trim}" stroke="none" d="M-17 4L-14 -10L-8 -15L-9 -3L1 14H14L11 17H-2L-10 4Z"/>
+      ${motif}
+      <path fill="#051c36" opacity=".27" stroke="none" d="M-17 4Q-17 -8 -12 -12L-13 -2L-8 -7L-7 4L1 15L14 14L11 17H-2L-10 5Z"/>
+      <path fill="none" stroke="#fff" opacity=".72" stroke-width="1.1" d="M-14 -10Q-9 -19 1 -18M5 -18L9 -17"/>
+      <path fill="none" stroke="#192f49" stroke-width="1.2" d="M-14 -5L-13 -7M-11 -5L-10 -7M-8 -5L-7 -7"/>
+      <path fill="none" stroke="#102440" stroke-width="1.4" d="M-7 -5Q5 -11 18 -7M-6 -3L-9 3L-2 11"/>
+      <path fill="#102038" d="M-6 -5Q7 -9 19 -6L18 6L12 12H1L-5 6Z"/>
+      <path stroke="none" fill="${i===7?'#50fff5':'#76cee9'}" d="M-4 -2L17 -4L15 0L-2 1Z"/>
+      <path fill="none" stroke="${cage}" stroke-width="1.4" d="M-5 2H18M-2 7H16M0 -5L3 11M7 -6L8 11M14 -6L13 10"/>
+      ${i===4?'<path fill="white" stroke="none" d="M-6 -6L-3 -1L0 -6L3 -2L6 -7L9 -3L12 -7L16 -3L19 -7ZM0 12L3 8L5 12L8 8L11 12L15 8L13 13Z"/>':''}
+      <circle cx="-11" cy="2" r="1.1" fill="#4b627d" stroke-width="1"/><path stroke="${cage}" d="M2 15H10"/>`;
+  }
+  function keeperSet(i){
+    const robot=i===7, shell=robot?'#484276':'#d6faff', edge=robot?'#a9a4ff':'#4486c1', glow=robot?'#61fff2':'#fff';
+    const badge=robot?`<path fill="#22253e" d="M-7 -4H5L8 0L5 4H-7Z"/><path stroke="${glow}" d="M-4 0H3"/>`:
+      `<path fill="none" stroke="${glow}" stroke-width="1.6" d="M0 -7V7M-6 -4L6 4M-6 4L6 -4M-2 -5L0 -3L2 -5M-2 5L0 3L2 5"/>`;
+    const pads=`<path fill="${shell}" d="M-10 -24L-6 -28H7L10 -25L11 -3L8 4H-10Z"/>
+      <path fill="${edge}" stroke="none" d="M-9 -18L0 -22L10 -17V-7L0 -2L-9 -7Z"/>
+      <path fill="none" stroke="${edge}" d="M-6 -24H6M-6 0H6"/><g transform="translate(0 -12)">${badge}</g>
+      <path stroke="${glow}" stroke-width="1.1" d="M-7 -21L-7 -15M7 -10V-4"/>${padTrim}`;
+    const mitt=`<path fill="${shell}" d="M13 -6L17 -12Q12 -26 20 -27L25 -23Q38 -36 46 -25Q54 -13 40 -5L22 1Z"/>
+      <path fill="#315778" stroke="${edge}" d="M22 -18Q31 -29 42 -24Q50 -13 34 -8L26 -10Z"/>
+      <path fill="none" stroke="${glow}" stroke-width="1.3" d="M25 -20L36 -9M31 -24L42 -13M38 -25L45 -18M26 -14L37 -25M32 -10L44 -22M19 -10L24 -6"/>${mittTrim}`;
+    const blocker=`<g transform="rotate(-14 18 -13)"><rect x="7" y="-24" width="24" height="22" rx="4" fill="${shell}"/>
+      <rect x="10" y="-21" width="18" height="16" rx="3" stroke="none" fill="${edge}"/><g transform="translate(19 -13)">${badge}</g>
+      <path fill="none" stroke="white" stroke-width="1" d="M9 -9V-19Q9 -22 12 -22H25"/>
+      <path stroke="#193657" stroke-width="1.5" fill="none" d="M11 -5H27L29 -7V-18"/>
+      <path stroke="white" stroke-width=".8" stroke-dasharray="1 1.6" d="M12 -19H26M12 -7H26"/>
+      <path fill="none" stroke="${glow}" stroke-width=".9" d="M11 -18V-15M27 -14V-10M15 -4H23"/>
+      <path fill="#112a48" opacity=".35" stroke="none" d="M24 -21L30 -18V-6L27 -3H12L23 -8Z"/></g>`;
+    return {pads,mitt,blocker};
+  }
   function goalieArt(i,c){
-    if(i>2)return;
+    if(i>=3){
+      const field=keeperMask(i),parts=i>=6?keeperSet(i):null;
+      const display=parts?
+        `<g transform="translate(60 31) scale(1.25)">${field}</g>
+         <g transform="translate(44 89) scale(-1.2 1.2)">${parts.pads}</g>
+         <g transform="translate(76 89) scale(1.2)">${parts.pads}</g>
+         <g transform="translate(-15 73)">${parts.mitt}</g>
+         <g transform="translate(84 71)">${parts.blocker}</g>`:
+        `<g transform="translate(58 56) scale(2.14)">${field}</g>`;
+      return {field,parts,slot:parts?'set':'mask',card:keeperCard(display)};
+    }
     const mitt=i===2;
     const field=mitt?`<path fill="#91aeca" d="M14 -6L17 -11Q11 -22 18 -27Q22 -30 25 -24Q36 -36 46 -26Q55 -13 40 -5L24 -2L21 1Z"/>
-      <path fill="#213c59" stroke="#e7f7ff" stroke-width="1.6" d="M23 -17Q35 -34 44 -23Q50 -12 34 -8L27 -8Z"/>
+      <path fill="#355b72" stroke="#e7f7ff" stroke-width="1.6" d="M23 -17Q35 -34 44 -23Q50 -12 34 -8L27 -8Z"/>
       <path fill="none" stroke="#7ee9ff" stroke-width="1.2" d="M26 -19L37 -10M31 -24L42 -13M38 -26L45 -19M25 -15L37 -26M30 -10L43 -23M37 -10L45 -18"/>
       <path fill="#e4f5ff" stroke-width="1.3" d="M17 -12Q12 -24 20 -26L26 -15L35 -7L27 -5Z"/>
       <path d="M18 -21L22 -15L29 -9M25 -5L20 -8" fill="none" stroke="#749abb" stroke-width="1"/>
       <path fill="#3575a1" stroke-width="1.4" d="M13 -6L17 -13L28 -7L22 1Z"/>
-      <path fill="none" stroke="#fff" stroke-width="1.4" d="M17 -7L22 -4M28 -23L26 -26M33 -26L32 -29M39 -26L40 -29M44 -22L47 -24M45 -16L49 -16"/>`:
+      <path fill="none" stroke="#fff" stroke-width="1.4" d="M17 -7L22 -4M28 -23L26 -26M33 -26L32 -29M39 -26L40 -29M44 -22L47 -24M45 -16L49 -16"/>${mittTrim}`:
       `<path d="M-10 -25Q-2 -30 10 -26L12 -5L10 3L-10 4Z" fill="#f1faff"/>
       <path fill="${c}" stroke="none" d="M-9 -24Q0 -28 9 -25L10 -15L-9 -18ZM-9 -6H10L9 2L-9 3Z"/>
       <path fill="#0b254c" stroke="none" d="M5 -25L9 -24L11 -5L9 2H5Z"/>
@@ -258,11 +344,13 @@ window.Collection=(()=>{
       <path d="M-9 -24L-6 -25V2L-9 3Z" fill="#fff" opacity=".23" stroke="none"/>
       <path d="M-6 -22H4M-6 -19H4M-6 -2H4M-6 1H4" stroke="#04193e" stroke-width=".8" opacity=".35"/>
       <path d="M6 -12L9 -12M6 -9H9M6 -5H9M6 -2H9" stroke="#9bbedc" stroke-width=".8"/>
-      <path fill="none" stroke="#607593" stroke-width="1" d="M-8 -18H4M-8 -6H4M-8 2L8 1"/>`;
+      <path fill="none" stroke="#607593" stroke-width="1" d="M-8 -18H4M-8 -6H4M-8 2L8 1"/>${padTrim}`;
     const display=mitt?`<g transform="translate(-14 88) scale(2.4)">${field}</g>`:
       [-1,1].map(s=>`<g transform="translate(${60+s*28} 79) scale(${s*2.25} 2.55)">${field}</g>`).join('');
-    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" stroke="#102440" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${display}</svg>`;
-    return {field,card,slot:mitt?'mitt':'pads'};
+    return {field,card:keeperCard(display),slot:mitt?'mitt':'pads'};
+  }
+  function keeperCard(display){
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" stroke="#102440" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${display}</svg>`;
   }
   const wearable={goalie:goalieArt,skates:skatesArt,gloves:glovesArt,helmets:helmetsArt};
   for(const [kind,[label,levels,palette]] of Object.entries(groups)){
@@ -276,7 +364,7 @@ window.Collection=(()=>{
       const level=levels[i];
       const price=[0,25,50,100,150,250,350,450,500,600,700,800,900,1000,1100,1250,1400,1600,1800,2000,2500][level];
       const model=wearable[kind]?.(i,color);
-      return {name,label,level,price,art:model?.card??draw(kind,i,color),slot:model?.slot,field:model?.field,grip:model?.grip};
+      return {name,label,level,price,art:model?.card??draw(kind,i,color),parts:model?.parts,slot:model?.slot,field:model?.field,grip:model?.grip};
     });
   }
   function draw(kind,i,c){
@@ -289,8 +377,6 @@ window.Collection=(()=>{
     const spark=(x,y)=>path(`M${x} ${y-10}l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z`,white,'none');
     function scene(){
       switch(kind){
-        case 'goalie':
-          return path('M23 32Q60-11 97 32L90 68 60 92 30 68Z')+path('M32 34L55 41 47 51 33 47ZM88 34L65 41 73 51 87 47Z',ink)+line('M42 63H78M48 72H72M55 59V78M65 59V78',ink,3)+[dot(30,19,9)+dot(90,19,9),path('M47 25L62 5 67 25Z'),path('M23 32L16 5 42 22M97 32L104 5 78 22'),spark(60,24),line('M40 25H80',white,7)][i-3];
         case 'goals':{
           const player=(x,y)=>dot(x,y,9)+line(`M${x} ${y+14}v24m-16 13 16-13 16 13M${x-19} ${y+1}l19 19 19-19`,c,7);
           return [path('M19 87L32 32 75 73Z')+spark(61,26)+spark(96,40)+line('M50 49L78 35M67 60L99 58',gold),player(60,39)+crown,dot(74,27,10)+line('M74 43L62 63 76 77H32M44 27L69 49 99 24',c,9)+line('M9 56H40M20 66H50'),player(34,27)+player(86,27)+line('M36 48H84')+player(60,37),path('M9 12L21 9 101 85H66ZM111 12L99 9 19 85H54Z')+spark(60,33),[...Array(12)].map((_,n)=>`<g transform="rotate(${30*n} 60 49)">${line('M60 10V29',n%2?c:white)}</g>`).join('')+spark(60,49)][i];

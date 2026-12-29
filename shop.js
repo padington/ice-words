@@ -65,7 +65,20 @@
     <g class="lineup"></g></svg>
     <div><strong aria-live="polite"></strong><button type="button">Сбросить</button></div>`;
   $('collection').before(mirror);
-  const goalieFit={pads:null,mitt:null};
+  const goalieFit={pads:null,mitt:null,mask:null,set:null};
+  // A full kit temporarily covers the separate choices, without losing them.
+  const visibleKeeper=()=>goalieFit.set?{set:goalieFit.set}:goalieFit;
+  function dressKeeper(player){
+    const {pads,mask,mitt,set}=goalieFit;
+    const parts=set?.parts;
+    const apply=(selector,art)=>{
+      if(art)for(const node of player.querySelectorAll(selector))node.innerHTML=art;
+    };
+    apply('.iw-legs>g>g',parts?.pads||pads?.field);
+    apply('.iw-mitt',parts?.mitt||mitt?.field);
+    apply('.iw-helmet',(set||mask)?.field);
+    apply('.iw-grip',parts?.blocker);
+  }
   const save=document.createElement('button');
   save.type='button';save.textContent='Проверить сейв';
   mirror.querySelector('div').append(save);
@@ -76,9 +89,8 @@
     lineup.innerHTML=`<g transform="translate(310 91)"></g>`;
     const player=lineup.firstChild;
     visuals.player(player,'keeper','1');
-    if(goalieFit.pads)for(const pad of player.querySelectorAll('.iw-legs>g>g'))pad.innerHTML=goalieFit.pads.field;
+    dressKeeper(player);
     const mitt=player.querySelector('.iw-mitt');
-    if(goalieFit.mitt)mitt.innerHTML=goalieFit.mitt.field;
     save.onclick=()=>{
       const y=[20,62,99][lane++%3];
       const puck=ice.querySelector('.fit-puck');
@@ -92,7 +104,7 @@
   }
   function tryOn(){
     const keeper=$('collection').dataset.kind==='goalie';
-    const selected=keeper?goalieFit:outfit;
+    const selected=keeper?visibleKeeper():outfit;
     mirror.classList.toggle('keeper-fit',keeper);
     save.hidden=!keeper;
     ice.setAttribute('aria-label',keeper?'Вратарь на примерке':'Примерка на звене Локомотива');
@@ -101,7 +113,7 @@
       <ellipse cx="311" cy="94" rx="106" ry="18" fill="#85cff7"/>
       <path d="M243 92V19Q243 10 252 10H368Q377 10 377 19V92Z" fill="url(#fit-net)" stroke="#cf3447" stroke-width="5"/>
       <path class="fit-lane" stroke="#1977b5" stroke-width="3" stroke-dasharray="8 7" fill="none" d="M43 62L260 74"/>
-      <g class="lineup"></g><g class="fit-puck" transform="translate(43 62)"><ellipse rx="8" ry="5" fill="#081124"/><ellipse cy="-2" rx="7" ry="3" fill="#344151"/></g>` : skaterIce;
+      <g class="lineup"></g><g class="fit-puck" transform="translate(43 62)"><ellipse rx="8" ry="5" fill="#081124" stroke="#e1f6ff" stroke-width="1.1"/><ellipse cy="-2" rx="7" ry="3" fill="#344151"/></g>` : skaterIce;
     const lineup=mirror.querySelector('.lineup');
     if(keeper)previewKeeper(lineup);
     else for(const [n,x] of [73,219,365].entries()){
@@ -128,7 +140,7 @@
     mirror.hidden=id!=='goalie'&&!Object.hasOwn(outfit,id);
     $('shopNote').textContent=(mirror.hidden?'':'Нажмите на модель для примерки. ')+'Ваш уровень: '+Equipment.levelFor(playedGames())+' · Цены предварительные, покупка пока недоступна.';
     rack.replaceChildren(...Collection.items[id].map(item=>{
-      const enabled=!mirror.hidden&&(id!=='goalie'||item.slot);
+      const enabled=!mirror.hidden;
       const slot=document.createElement(!enabled?'article':'button');
       slot.className='displaySlot';
       const art='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art);
@@ -143,7 +155,7 @@
       const tag=document.createElement('div');
       tag.className='shelfTag';
       const label=document.createElement('strong');
-      label.textContent=item.name+(id==='goalie'&&!enabled?' · Эскиз':'');
+      label.textContent=item.name;
       tag.append(label);
       const price=document.createElement('small');
       price.textContent=Collection.terms(item);
@@ -155,7 +167,12 @@
         const key=item.slot||id;
         slot.dataset.kind=key;
         slot.dataset.item=item.name;
-        slot.onclick=()=>{set[key]=set[key]===item?null:item;tryOn()};
+        slot.onclick=()=>{
+          const active=slot.getAttribute('aria-pressed')==='true';
+          if(id==='goalie'&&key!=='set')goalieFit.set=null;
+          set[key]=active?null:item;
+          tryOn();
+        };
       }
       return slot;
     }));
@@ -194,13 +211,14 @@
     const actor=$('roomPlayer');
     actor.replaceChildren();
     visuals.player(actor,keeper?'keeper':'blue',keeper?'1':'7');
-    if(!keeper){
+    if(keeper)dressKeeper(actor);
+    else{
       visuals.fitUniform(actor,null,outfit.skates?.field,outfit.gloves,outfit.helmets?.field);
       visuals.fitStick(actor,wallet.sticks);
     }
     const worn=key=>Equipment.stock[key].names[wallet[key]]||'Стандартная';
-    const fitting=Object.values(outfit).filter(Boolean).map(item=>item.name);
-    $('roomKit').textContent=keeper?'Вратарь · № 1':`Клюшка: ${worn('sticks')} · Шайба: ${worn('pucks')}`+
+    const fitting=Object.values(keeper?visibleKeeper():outfit).filter(Boolean).map(item=>item.name);
+    $('roomKit').textContent=(keeper?'Вратарь · № 1':`Клюшка: ${worn('sticks')} · Шайба: ${worn('pucks')}`)+
       (fitting.length?' · Примерка: '+fitting.join(', '):'');
     for(const tab of racks)tab.setAttribute('aria-pressed',String(tab.dataset.rack===rack));
     const list=$('roomGear'),status=$('roomStatus');
@@ -242,7 +260,7 @@
     }else{
       status.textContent={jersey:'Форма клуба постоянная. Сменные комплекты предназначены для соперников.',
         goals:'После гола — стандартное празднование. Другие варианты можно посмотреть в магазине.',
-        goalie:'Шкафчик вратаря · Базовые щитки, маска и ловушка. Примерьте щитки и ловушку и проверьте сейв в магазине.'}[rack];
+        goalie:'Примерьте маски, щитки, ловушку или полный комплект в магазине. В матче остаётся базовая экипировка.'}[rack];
     }
   }
   for(const trigger of document.querySelectorAll('[data-shop]')){
@@ -259,7 +277,7 @@
     if(panel.open)return;
     plaza?.hide();
     room.hidden=true;
-    goalieFit.pads=goalieFit.mitt=null;
+    for(const key of Object.keys(goalieFit))goalieFit[key]=null;
     outfit.gloves=outfit.skates=outfit.helmets=null;
     $('shop').hidden=true;
     $('clubInfo').hidden=false;

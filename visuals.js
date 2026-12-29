@@ -148,6 +148,8 @@
       <path d="M-8 -22H5M-8 -18H5M-8 -3H6" stroke="#6789aa" stroke-width="1.4"/>
       <path d="M-9 -16L1 -10L10 -15V-9L0 -5L-9 -10Z" fill="currentColor" stroke="none"/>
       <path d="M-8 -8L0 -4L8 -8" fill="none" stroke="#203e65" stroke-width="1.5"/>
+      <path d="M-8 -23Q-3 -27 5 -25M-8 -21V-10" fill="none" stroke="#fff" stroke-width="1.1"/>
+      <path d="M7 -21H9M7 -17H9M7 -8H10M7 -4H10" stroke="#2b5277" stroke-width="1.1"/>
       <path d="M-8 4H9" stroke="#d9f7ff" stroke-width="1.6"/></g>`;
     return {
       legs:padShell(-1)+padShell(1),
@@ -164,11 +166,15 @@
         <circle cx="-11" cy="2" r="2.6" fill="#304b65" stroke-width="1"/>`,
       hand:`<g transform="rotate(-14 18 -13)"><rect x="7" y="-24" width="24" height="22" rx="5" fill="url(#iw-snow)"/>
         <path d="M9 -20H29M9 -8H29" stroke="#7c98b0" stroke-width="1.3"/>
-        <path d="M9 -18L20 -12L29 -16V-11L20 -8L9 -13Z" fill="currentColor" stroke="none"/></g>`,
+        <path d="M9 -18L20 -12L29 -16V-11L20 -8L9 -13Z" fill="currentColor" stroke="none"/>
+        <path fill="none" d="M9 -10V-19Q9 -22 13 -22H26" stroke="white" stroke-width="1.5"/>
+        <path fill="none" d="M11 -5H26Q29 -5 29 -9V-18" stroke="#416486" stroke-width="1.5"/>
+        <path d="M12 -21H25M12 -7H25" stroke="#486480" stroke-width=".8" stroke-dasharray="1 1.5"/></g>`,
       mitt:`<path d="M17 -9Q12 -18 17 -25Q21 -30 25 -25Q35 -37 45 -26Q54 -13 40 -5L26 -2Z" fill="#f4fbff"/>
         <path d="M20 -19Q23 -29 27 -21Q40 -29 44 -20Q47 -10 32 -7L24 -8Z" fill="#a8582d" stroke-width="1.7"/>
         <path d="M27 -18L37 -8M33 -22L42 -13M25 -12L36 -23M31 -9L42 -20" stroke="#ffd791" stroke-width="1.6"/>
         <path d="M18 -10L25 -5L21 0L13 -5Z" fill="currentColor" stroke-width="1.7"/>
+        <path d="M17 -14L18 -22L22 -24M21 -9L27 -6M43 -11L46 -10M45 -15L48 -15" fill="none" stroke="#41678d" stroke-width="1"/>
         <path d="M27 -25L29 -28M34 -26L35 -30M41 -24L44 -26M44 -18L48 -19" stroke="#536c84" stroke-width="1.7"/>`
     };
   }
