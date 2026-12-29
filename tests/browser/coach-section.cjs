@@ -68,8 +68,19 @@ async function check(browser,width,height,rematch){
  await shot('questions');
  for(let i=0;i<3;i++)await play(5);
  await match(5,rematch);
+ assert.equal((await state()).unit,5);
+ await shot('cup');
+ const cup=await match(7,rematch);
+ assert.equal(new Set(cup.map(id=>id.split(':')[1])).size,5);
  assert.equal((await state()).finished,true);
- await p.reload();await board();assert.equal(await games(),5);
+ await p.reload();await board();assert.equal(await games(),6);
+ assert.match(await p.innerText('#coachTitle'),/Раздел пройден/);
+ assert.equal(await p.isVisible('#coachCup'),true);
+ await shot('finish');
+ assert.equal(await p.evaluate(()=>$("points").textContent),"★ "+await p.evaluate(()=>starBalance()));
+ const result=(await state()).cupResult;
+ const recalled=await play(5);assert.ok(result.hard.every(id=>recalled.includes(id)));
+ assert.deepEqual((await state()).cupResult,result);assert.equal(await games(),6);
  console.log(browser.browserType().name(),width,rematch?'retry':'clean','OK');await p.close();
 }
 (async()=>{for(const engine of [chromium,webkit]){

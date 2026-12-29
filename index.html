@@ -4,10 +4,19 @@
 <button id="coachBack" hidden>▤ Доска тренера</button>
 <dialog id="coach" aria-labelledby="coachTitle">
   <div class="clip"></div><b>ЛОКОМОТИВ · ПЛАН ТРЕНЕРА</b><h2 id="coachTitle"></h2>
+  <div id="coachCup" hidden>
+    <svg viewBox="0 0 144 92" width="136" height="86" role="img" aria-label="Учебный кубок за раздел о животных">
+      <defs><linearGradient id="juniorGold"><stop stop-color="#b96a1a"/><stop offset=".33" stop-color="#fff2ac"/><stop offset=".6" stop-color="#ffcf56"/><stop offset="1" stop-color="#c97716"/></linearGradient></defs>
+      <path d="M47 18H25Q26 45 54 46M97 18h22Q118 45 90 46" fill="none" stroke="#f2b445" stroke-width="6"/>
+      <path d="M42 10H102Q100 52 78 56V66L90 72H54L66 66V56Q44 52 42 10" fill="url(#juniorGold)" stroke="#ffe693" stroke-width="2"/>
+      <path d="M72 18l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#903a20"/>
+      <rect x="47" y="72" width="50" height="13" rx="3" fill="#412e2a" stroke="#ffcb61"/><path d="M57 78h30" stroke="#ffeab1" stroke-width="4"/>
+    </svg>
+  </div>
   <div id="coachTrack"></div><p id="coachNote"></p><p id="coachWords"></p>
   <button id="coachGo" autofocus></button><button id="coachFree">Свободная игра</button>
 </dialog>
-<script src="career.js?v=4"></script>
+<script src="career.js?v=5"></script>
 <nav id="modes" aria-label="Режим игры"></nav>
 <div id="sceneControls" hidden><a href="animations.html#attacks">← Все атаки</a><button id="sceneReplay">↻ Ещё раз</button><a href="index.html">В игру</a></div>
 <div id="cupBar" hidden>

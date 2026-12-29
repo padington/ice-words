@@ -72,6 +72,12 @@ function firstCareer(){
         ['How many pups are there? There are three pups. Напечатай число словом.','three'],
         ['Сколько здесь тигров?','How many tigers are there']
       ]}
+    ]},
+    // Indices into the original, already trained decks. Never sample an unseen item.
+    {name:'Животные · кубок раздела',cup:true,periodSize:7,lessons:[],prior:[
+      [0,1],[0,7],[0,9],[0,16], [1,4],[1,6],[1,11],[1,15],
+      [2,0],[2,2],[2,6],[2,9],[2,12], [3,2],[3,5],[3,10],[3,15],
+      [4,2],[4,6],[4,10],[4,14]
     ]}
   ];
   function state(){
@@ -79,7 +85,7 @@ function firstCareer(){
     // A previous release may have ended at an earlier theme.
     if(s.finished&&s.unit+1<themes.length){
       s.unit++;s.step=0;delete s.finished;delete s.retry;
-      s.note='Прошлые матчи засчитаны. Впереди новая тема!';
+      s.note=themes[s.unit].cup?'Все пять тем зачтены. Для кубка нужно 17 из 21 без помощи.':'Прошлые матчи засчитаны. Впереди новая тема!';
     }
     return s;
   }
@@ -89,7 +95,9 @@ function firstCareer(){
   let trainingKey='';
   function label(){
     const s=state();
-    if(s.finished)return 'Открыть свободную игру';
+    if(s.finished)return 'Повторить задания кубка';
+    if(themes[s.unit].cup&&!s.step&&!s.retry&&!s.review)return 'Начать кубок';
+    if(s.practice)return 'Повторение';
     if(s.review)return 'Разобрать 5 заданий';
     if(s.step<series(s))return `Тренировка ${s.step+1} из ${series(s)}`;
     return s.step===series(s)?(s.retry?'Реванш':'Начать матч'):`Период ${s.step-series(s)+1} из 3`;
@@ -143,10 +151,15 @@ function firstCareer(){
   }
   function show(){
     const s=state(),count=series(s);trainingKey='';locationMark('board');
-    cup?.close();resetArena(0,true);Activities.clear();main.classList.add('junior');
+    cup?.close();resetArena(0,true);Activities.clear();showClub();main.classList.add('junior');
+    $('coachCup').hidden=!s.finished||!s.cupResult||!!storageProblem;
     $('coachTitle').textContent=`Тема ${s.unit+1} · ${themes[s.unit].name}`;
     $('coachTrack').textContent=`Подготовка ${Math.min(s.step,count)}/${count}  →  Матч · 3 периода`;
-    $('coachTrack').style.setProperty('--done',Math.min(s.step,count)*100/count+'%');
+    if(themes[s.unit].cup){
+      $('coachTitle').textContent=s.finished?'Раздел пройден!':'Кубок · Животные';
+      $('coachTrack').textContent=s.finished?'5 тем · 18 тренировок · 1 кубок':`Пройдено тем: 5 из 5 · 3 периода по 7`;
+    }
+    $('coachTrack').style.setProperty('--done',count?Math.min(s.step,count)*100/count+'%':'100%');
     $('coachNote').textContent=storageProblem||s.note||'Сыграй четыре короткие тренировки. Потом — матч с «Полярными волками» на знакомых словах.';
     const words=$('coachWords');
     words.hidden=s.finished||(!s.review&&s.step>=series(s));
@@ -154,23 +167,32 @@ function firstCareer(){
       const list=deck(s);
       const batch=s.review?s.review.map(i=>list[i]):list.slice(s.step*5,s.step*5+5);
       const lesson=themes[s.unit].lessons?.[s.step];
-      words.textContent=lesson?lesson.title+' '+lesson.tip:themes[s.unit].lessons?
+      words.textContent=s.practice?'Пять заданий для закрепления. Кубок останется у тебя.':lesson?lesson.title+' '+lesson.tip:themes[s.unit].lessons?
         'Сначала вспомним трудные задания. Затем сыграем реванш.':batch.map(([ru,en])=>en+' — '+ru).join('   ·   ');
+    }
+    if(s.finished&&s.cupResult?.hard.length){
+      const list=deck(s);
+      words.hidden=false;
+      words.textContent='Повторим: '+list.filter(c=>s.cupResult.hard.includes(c[3].taskId)).map(c=>c[1]).join(' · ');
     }
     const resume=s.period||club.matches[key()];
     if(resume&&!storageProblem){
       const n=(resume.done??resume.current)+1;
       $('coachNote').textContent=s.period?'Матч с «Полярными волками». Период '+(s.step-series(s)+1)+' из 3. Задание '+n+' из '+periodSize(s)+'.':'Ты остановился на задании '+n+' из 5. Продолжай с этого места.';
     }
+    if(storageProblem&&s.finished)$('coachTitle').textContent='Не удалось сохранить результат';
     $('coachGo').textContent=(resume?'Продолжить · ':'')+label()+' →';
-    $('coachFree').hidden=!!s.finished;
+    $('coachFree').hidden=false;
     if(!board.open)board.showModal();
     $('coachGo').focus();
   }
   function key(){const s=state();return `junior:${s.unit}:${s.review?'retry':s.step}`}
   function completed(){
     const s=state();
-    if(s.review){delete s.review;s.step=series(s);s.retry=true;s.note='Разбор завершён. Сыграй ещё раз — повторять подготовку не нужно.'}
+    if(s.practice){
+      delete s.practice;delete s.review;s.finished=true;
+      s.note='Повторение завершено. Кубок уже засчитан.';
+    }else if(s.review){delete s.review;s.step=series(s);s.retry=true;s.note='Разбор завершён. Сыграй ещё раз — повторять подготовку не нужно.'}
     else{
       s.step++;
       const rules=periodSize(s)===7?'В каждом периоде после двух сейвов — выход и бросок. Для зачёта нужно 17 из 21 без помощи.':'В каждом периоде — три задания в атаке и два в защите. Для зачёта ответь самостоятельно на 12 из 15.';
@@ -180,7 +202,13 @@ function firstCareer(){
     locationMark('board');
   }
   function play(){
-    const s=state();if(s.finished)return free();
+    const s=state();
+    if(s.finished){
+      const list=deck(s),hard=s.cupResult?.hard||[];
+      const ids=shuffle(list.map((_,i)=>i));
+      s.review=ids.sort((a,b)=>Number(hard.includes(list[b][3].taskId))-Number(hard.includes(list[a][3].taskId))).slice(0,5);
+      s.practice=true;delete s.finished;
+    }
     board.close();main.classList.add('junior');locationMark('play');
     if(s.review||s.step<series(s)){
       trainingKey=key();start(s.review||s.step%2===0?2:5);
@@ -214,7 +242,12 @@ function firstCareer(){
             }else if(s.unit+1<themes.length){
               s.note+='Тема пройдена! Следующая цель — подготовка к новому матчу.';
               s.step=0;s.unit++;delete s.retry;
-            }else{s.finished=true;s.note+='Все доступные темы пройдены! Можно продолжить в свободной игре.'}
+              if(themes[s.unit].cup)s.note=`${title} ${result}. Самостоятельно: ${clean}/${total}. Все темы пройдены! В кубке нужно 17 из 21 без помощи.`;
+            }else{
+              s.finished=true;delete s.retry;
+              s.note+='Зачёт по английскому! Теперь ты умеешь считать животных, задавать вопросы и составлять предложения.';
+              s.cupResult={clean,total,score,hard:s.wrong.map(i=>deck(s)[i][3].taskId)};
+            }
             delete s.draw;delete s.score;delete s.wrong;
           }
           locationMark('board');
