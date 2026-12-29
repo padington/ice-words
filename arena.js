@@ -175,6 +175,31 @@ function player(id,x,y,kind='blue',label=''){
   return actors[id];
 }
 const rinkMove=(ms,fn)=>move(visuals.motionMs(ms),fn);
+// One puck per exercise. A rebound is a separate finish, not a free pass.
+function drawAttackSteps(){
+  const route=document.createElement('ol');
+  route.className='attackRoute';
+  route.setAttribute('aria-label','Шаги атаки');
+  const number=Math.min(step+1,total);
+  $('count').textContent=`Шаг ${number} из ${total}`;
+  for(let i=0;i<total;i++){
+    const marker=document.createElement('li');
+    const done=i<step,last=i===total-1;
+    const action=attack?.turns[i]?.label??(last?'Бросок':'Пас');
+    marker.setAttribute('aria-label',`${i+1}. ${action}${done?' — выполнено':''}`);
+    if(done)marker.className='passed';
+    if(i===step)marker.setAttribute('aria-current','step');
+    if(last)marker.innerHTML=`<svg aria-hidden="true" viewBox="0 0 46 28" fill="none">
+      <path fill="#294764" d="M5 25V8Q5 3 10 3H36Q41 3 41 8V25Z"/>
+      <path stroke="#abc6dd" d="M5 12L14 3M5 20L22 3M8 25L30 3M16 25L38 3M24 25L41 8M32 25L41 16M5 16L14 25M5 8L22 25M8 3L30 25M16 3L38 25M24 3L41 20M32 3L41 12"/>
+      <path stroke="#ff696d" stroke-width="3" stroke-linecap="round" d="M4 25V8Q4 2 10 2H36Q42 2 42 8V25"/>
+    </svg>`;
+    const puck=document.createElement('span');
+    puck.textContent=done?'✓':i+1;
+    marker.append(puck);route.append(marker);
+  }
+  $('progress').replaceChildren(route);
+}
 function draw(restoring=false,power=0,outcome={}){
   $('layer').replaceChildren();
   if(attack){
@@ -185,12 +210,16 @@ function draw(restoring=false,power=0,outcome={}){
       return;
     }
     const event=attack.turns[step];
-    $('count').textContent='Пасы: '+Math.min(step,attack.n);
+    drawAttackSteps();
     $('status').textContent=!event?'Бросок!':event.shot?(step>attack.n?'Добивание!':'Бросок по воротам'):event.label;
-    $('progress').replaceChildren();
     return;
   }
   modes[mode][4]({...outcome,step,total,flight,power,restoring,rush,n:modes[mode][2],order,player,puck,move:rinkMove,layer:$('layer')});
+  if(!cup&&mode<4&&!course){
+    drawAttackSteps();
+    $('status').textContent=step>=total-1?'Бросок по воротам':`Пас № ${step+1}`;
+    return;
+  }
   const progress=cup&&mode===5?step+3:step;
   $('progress').innerHTML=Array.from({length:cup?5:total},(_,i)=>`<i class="${i<progress?'hit':i===progress?'current':''}"></i>`).join('');
   if(cup)return;
