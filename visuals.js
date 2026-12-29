@@ -578,6 +578,7 @@
   }
   // The moving disk owns the wake; it can never outrun the puck or draw ahead of it.
   function wake(x,y,flight,power){
+    window.SlapShot?.contact();
     const disk=id('disk');
     disk.querySelector('.iw-wake')?.remove();
     if(reduced()||!disk.animate)return;
@@ -862,7 +863,7 @@
     }
     animate(joint('spray'),{opacity:[0,.92,0],transform:['translateX(0)','translateX(-12px)']},245,release*.74);
   }
-  function action({mode,step,total,power=.5,actors,carryOnly=false,flight=Math.round(460-240*power)}) {
+  function action({mode,step,total,power=.5,actors,slap=false,carryOnly=false,flight=Math.round(460-240*power)}) {
     if(mode<4)settleCarry();
     if(mode!==4||reduced())clearStride();
     stopReaction();
@@ -890,7 +891,8 @@
       const at = t => actors['blue-'+order?.[t]];
       const sender = at(step-1);
       if(sender?.dataset.facing==='left')RinkTurn.track(sender,motionMs(shot?155:95));
-      swing(sender,shot?155:95,power,shot);
+      if(shot&&slap&&sender&&window.SlapShot)SlapShot.start(sender,power,155,flight);
+      else swing(sender,shot?155:95,power,shot);
       if (!shot) {
         for (const [key,g] of Object.entries(actors)) if (key.startsWith('blue-') && g!==sender&&!g.dataset.wrap) glide(g,Math.min(390,flight),95,step%2?1:-1);
         const receiver = at(step);
@@ -915,6 +917,7 @@
     else cloud.remove();
   }
   function goal() {
+    window.SlapShot?.reset();
     celebrateGoal();
     animate(net.querySelector('.iw-net'),{transform:['scale(1)','scaleX(1.05)','scaleX(.97)','scaleX(1.02)','scale(1)']},530);
     for (const [key,g] of Object.entries(team)) if (key==='solo'||key.startsWith('blue-')) {
@@ -929,6 +932,7 @@
     saveBurst(puck.m41,puck.m42);
   }
   function reset() {
+    window.SlapShot?.reset();
     stopSignal();
     window.RinkTurn?.reset();
     id('disk')?.querySelector('.iw-wake')?.remove();

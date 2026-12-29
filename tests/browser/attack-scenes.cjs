@@ -22,7 +22,7 @@ const {pathToFileURL}=require('node:url');
     const key='iceWords.cup.friendly.v1';
     const club=()=>page.evaluate(()=>localStorage.getItem(saveKey));
     const before=await club();
-    for(const k of [7,8,4,6]){
+    for(const k of [7,8,4,6,3]){
       await page.evaluate(({key,k})=>{
         visuals.setRate(3);
         for(let seed=0;seed<2000;seed++){

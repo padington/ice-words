@@ -497,7 +497,7 @@ function launchPuck(power,outcome){
   if(attack)for(const actor of Object.values(actors))actor.style.transitionDuration='0ms';
   $('figures').style.setProperty('--skate',visuals.motionMs(Math.min(390,flight))+'ms');
   const carryOnly=attack?.turns[step-1].carry;
-  if(!carryOnly||attack.wrap)visuals.action({mode,step,total,power,actors,order,flight,carryOnly});
+  if(!carryOnly||attack.wrap)visuals.action({mode,step,total,power,actors,order,flight,carryOnly,slap:attack?.k===3});
   draw(false,power,outcome);
 }
 function playAction(complete,power){

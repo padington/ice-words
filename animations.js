@@ -27,7 +27,7 @@
       ['teamCarry','Ведение в команде','Приём шайбы, свободный лёд и уход от защитника перед пасом.'],
       ['pass','Пас и приём','Замах, шлейф за шайбой, раскат партнёров и мягкий приём.'],
       ['solo','Обводка','Буллит: смена направления и выход один на один.'],
-      ['shot','Бросок','Замах, перенос веса, бросок по воротам и реакция вратаря.']
+      ['shot','Бросок','Щелчок от синей линии: замах, перенос веса, удар и реакция вратаря.']
     ],
     'Вратарь':[
       ['defend','Попытка сейва','Крупный план · вратарь садится на щитки и тянется за шайбой.'],
@@ -110,7 +110,7 @@
     const drawMode=keeper?goalie:mode===4?solo:passes;
     const total=[3,4,5,7,5,5][mode], n=mode===3?4:2;
     const rush=makeRush(n,total),order=[2,1,0,1,2];
-    const context={mode,total,actors,flight,order,power};
+    const context={mode,total,actors,flight,order,power,slap:key==='shot'};
     const draw=(step,restoring=false)=>{
       $('layer').replaceChildren();
       drawMode({...context,step,n,rush,player,puck,move,layer:$('layer'),restoring});
