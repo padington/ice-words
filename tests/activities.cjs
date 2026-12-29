@@ -61,6 +61,7 @@ test('pronouns: one contextual gap, alternating typing and choice, no answer in 
   const cards=g.Activities.dealSeries(18);
   assert.equal(cards.length,18);
   for(const [i,[prompt,key,hint,m]] of cards.entries()){
+    assert.match(prompt,/^[^\n]+\n[^\n]*___[^\n]+$/);
     assert.equal(prompt.split('___').length,2);
     assert.match(key,/^[a-z]+$/i);assert.doesNotMatch(hint,/[a-z]/i);
     assert.equal(m.kind,i%2);assert(m.pronoun);
