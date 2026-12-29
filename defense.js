@@ -1,7 +1,8 @@
 // Workshop: standalone choreography. Never deal a card or write match state.
-window.showDefenseDemo=function(cross){
+window.showDefenseDemo=function(scene){
   'use strict';
   const $=id=>document.getElementById(id);
+  const cross=scene==='#cross-pass',block=scene==='#block-shot';
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   document.querySelector('main').classList.add('sceneDemo');
   $('sceneControls').hidden=false;
@@ -41,6 +42,27 @@ window.showDefenseDemo=function(cross){
     [5.1,341,159,202,118,306,85,259,213],
     [7, 322,155,206,125,296,88,249,210]
   ];
+  // DEF-03: the puck is loose after the block. No possession until #4 recovers.
+  let outcome='block';
+  const windup=[
+    [0,369,105,199,111,365,194,270,78],
+    [1.5,336,126,196,118,302,173,261,78]
+  ];
+  const recovery=[...windup,
+    [2.5,321,123,198,150,268,160,255,77],
+    [3.2,315,120,198,150,269,159,253,78],
+    [4,341,110,206,187,290,155,263,76],
+    [4.7,370,109,219,224,322,157,275,76],
+    [6,421,100,311,229,375,163,340,74],
+    [7,478,93,365,221,420,173,391,76],
+    [9,588,109,465,215,528,190,483,80]
+  ];
+  const unblocked=[...windup,
+    [2.5,321,123,188,103,268,160,255,77],
+    [3.2,315,120,188,103,269,159,253,78],
+    [5,347,135,193,107,273,166,274,84]
+  ];
+  const blockPhases=[[0,'Бросок от синей'],[2.9,'Блок № 4!'],[3.3,'Шайба свободна'],[4.7,'Подбор № 4'],[6,'Первый пас →'],[7,'Контратака →']];
   const original=[
     [0,  360,103,260,222,541,156,475,234],
     [2,  533,102,414,227,598,141,509,224],
@@ -56,12 +78,24 @@ window.showDefenseDemo=function(cross){
   ];
   const originalPhases=[[0,'Атака «Локо» →'],[2.5,'Передача в центр'],[3,'Перехват!'],[4,'← Возвращаемся в защиту'],[7.6,'Бросок!'],[8.2,'Сейв!'],[9.5,'Подбор'],[11,'Контратака →']];
   const blend=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u);
+  const track=()=>{
+    if(block)return outcome==='block'?recovery:unblocked;
+    if(cross)return intercept?takeaway:shot;
+    return original;
+  };
+  const ramp=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
   function positions(t){
-    const keys=cross?(intercept?takeaway:shot):original;
+    const keys=track();
     let j=1;
     while(j<keys.length-1&&keys[j][0]<t)j++;
     const a=keys[j-1],b=keys[j],frame=blend(a,b,(t-a[0])/(b[0]-a[0]));
     const pos=[1,3,5,7].map(i=>frame.slice(i,i+2));
+    if(block){
+      const slide=ramp(t,2.5,3.2);
+      const y=outcome==='goal'?128-9*slide:136+24*slide-14*ramp(t,5,8);
+      pos.push([150,y],[648,145+(pos[0][1]-140)*.17]);
+      return pos;
+    }
     if(cross){
       const slide=Math.min(1,Math.max(0,(t-2.5)/(intercept?1:1.8)));
       pos.push([153+slide*5,123+slide*(intercept?22:46)],[648,145+(pos[0][1]-140)*.15]);
@@ -72,31 +106,56 @@ window.showDefenseDemo=function(cross){
     pos.push([647+6*Math.min(1,Math.max(0,t-3)),146+(pos[0][1]-140)*.23]);
     return pos;
   }
-  const end=(cross?shot:original).at(-1)[0];
+  let end=track().at(-1)[0];
   const passes=[[2.5,3,0,2],[5,6,2,3],[7.6,8.2,3,4],[8.55,9.5,4,1],[11,12,1,0]];
   const stealPasses=[[2.5,3.1,2,1],[5,6,1,0]];
   const shotPasses=[[2.5,3.7,2,3],[4.5,5.1,3,4]];
   const lead=[[0,'Два в одного'],[2.5,'Пас на пятак']];
   const stealPhases=[...lead,[3.1,'Перехват № 4!'],[5,'Контратака →']];
   const shotPhases=[...lead,[3.7,'Пас прошёл'],[4.5,'Бросок!'],[5.1,'Сейв!']];
+  function blockPuck(t,tips,pos){
+    if(outcome!=='block'){
+      const target=outcome==='goal'?[105,170]:tips[4];
+      return blend(tips[2],target,ramp(t,2.5,3.25));
+    }
+    const shin=visuals.contact(...pos[1],16,-5,scale);
+    if(t<2.9)return blend(tips[2],shin,ramp(t,2.5,2.9));
+    const bounce=[251,226];
+    if(t<4.1)return blend(shin,bounce,1-(1-ramp(t,2.9,4.1))**2);
+    if(t<4.7)return blend(bounce,tips[1],ramp(t,4.1,4.7));
+    return blend(tips[1],tips[0],ramp(t,6,7));
+  }
+  const lights=[...$('homeGoal').querySelectorAll('.iw-light')];
   // Puck paths are anchored to the actual stick, including during turns.
   function render(t){
     const pos=positions(t);
     actors.forEach(({g,parts},i)=>{
       const [x,y]=pos[i];
       visuals.place(g,x,y,scale);
-      const right=i===4 || (i<4&&(cross
+      const right=block ? (i===4||i===1||(i<4&&outcome==='block'&&t>=(i===0?3.5:4.1))) : i===4 || (i<4&&(cross
         ? (i===1 || (intercept&&t>=3.4))
         : (i<2?t<3.15||t>=8.45:t>=9.5)));
       RinkTurn.faceDefender(g,right);
       if(i>=4){
-        const save=i===4&&!(cross&&intercept)?Math.max(0,1-Math.abs(t-(cross?5.2:8.3))/.58):0;
+        const saveTime=block?3.25:cross?5.2:8.3;
+        const saving=block?outcome==='save':!(cross&&intercept);
+        const save=i===4&&saving?Math.max(0,1-Math.abs(t-saveTime)/.58):0;
         parts.body.style.transform=`translateY(${save*6}px)`;
         parts.mitt.style.transform=`rotate(${-24*save}deg)`;
         return;
       }
       const p=t*2.7+i, push=Math.sin(p*Math.PI),load=Math.abs(push);
       const pose=visuals.skatePose({side:push>0?1:-1,contact:load,lift:load*.55,crouch:.3*load,dip:4*load,sway:push*.5,lean:.45,rise:.6,turn:0});
+      if(block&&i===1&&outcome==='block'){
+        const drop=ramp(t,2,2.63)*(1-ramp(t,3.2,4));
+        if(drop){
+          pose.body=`translateY(${14*drop}px)`;
+          pose.foot=`translate(${-11*drop}px,${-12*drop}px) rotate(${-67*drop}deg)`;
+          pose.lead=`translate(${7*drop}px,${-14*drop}px) rotate(${-12*drop}deg)`;
+          pose.core=`rotate(${21*drop}deg)`;
+          pose.stick=`translateY(${-14*drop}px) rotate(${-8*drop}deg)`;
+        }
+      }
       for(const name in pose)parts[name].style.transform=pose[name];
     });
     // Batch transform reads after all joint updates. No layout reads between actors.
@@ -116,8 +175,14 @@ window.showDefenseDemo=function(cross){
       if(t<a)break;
       disc=blend(tips[from],tips[to],Math.min(1,(t-a)/(b-a)));
     }
+    let label=phases.filter(([start])=>start<=t).at(-1)[1];
+    if(block){
+      disc=blockPuck(t,tips,pos);
+      label=blockPhases.filter(([start])=>start<=t).at(-1)[1];
+      if(outcome!=='block')label=t<2.5?'Бросок от синей':t<3.25?'Бросок прошёл':outcome==='goal'?'Гол соперника · 0:1':'Сейв!';
+      for(const light of lights)light.setAttribute('opacity',outcome==='goal'&&t>=3.25?'1':'0');
+    }
     visuals.place($('disk'),...disc,scale);
-    const label=phases.filter(([start])=>start<=t).at(-1)[1];
     if($('status').textContent!==label)$('status').textContent=label;
     const counter=`${Math.floor(t)} / ${end} с`;
     if($('count').textContent!==counter)$('count').textContent=counter;
@@ -141,6 +206,24 @@ window.showDefenseDemo=function(cross){
   pause.onclick=()=>frame?stop():play();
   timeline.oninput=()=>{stop();time=Number(timeline.value);render(time)};
   $('sceneReplay').onclick=()=>{time=0;play()};
+  if(block){
+    const choices=document.createElement('div');
+    choices.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+    for(const [id,title] of [['block','Блок и выход'],['save','Сейв'],['goal','Ошибка и гол']]){
+      const button=document.createElement('button');
+      button.textContent=title;
+      button.dataset.outcome=id;
+      button.disabled=id===outcome;
+      button.onclick=()=>{
+        stop();outcome=id;
+        for(const other of choices.children)other.disabled=other===button;
+        end=track().at(-1)[0];timeline.max=end;
+        time=0;render(0);if(!reduce.matches)play();
+      };
+      choices.append(button);
+    }
+    document.querySelector('main .grid').after(choices);
+  }
   if(cross){
     const compare=document.createElement('button');
     compare.id='comparePass';
