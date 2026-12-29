@@ -99,7 +99,7 @@
       if(!actors[id]){
         const g=document.createElementNS($('ice').namespaceURI,'g');
         if (kind===(keeper?'keeper':'blue')) g.classList.add('club-skater');
-        visuals.player(g,kind,number);
+        visuals.player(g,kind,number,g.classList.contains('club-skater'));
         if(g.classList.contains('club-skater') && +$('sticks').value>=0)visuals.fitStick(g,+$('sticks').value);
         $('figures').append(g);actors[id]=g;
       }

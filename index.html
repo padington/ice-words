@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Локо · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=22"><link rel="stylesheet" href="shop.css?v=14"><link rel="stylesheet" href="layout.css?v=6"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Локо · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=22"><link rel="stylesheet" href="shop.css?v=15"><link rel="stylesheet" href="layout.css?v=6"></head>
 <body><main>
 <header><div class="score-lane"><div id="points" title="Всего звёзд клуба" aria-live="polite">★ 0</div></div><strong>❄ ЛОКО <small> / 02</small></strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
 <nav id="modes" aria-label="Режим игры"></nav>
@@ -40,6 +40,7 @@
     <div class="roomScene">
       <div id="roomSquad" role="group" aria-label="Выберите игрока"></div>
       <div class="roomMirror">
+        <div id="roomStage">
         <svg viewBox="0 0 340 212" role="img" aria-label="Игрок в раздевалке">
           <defs>
             <linearGradient id="lr-wood" x2="1" y2=".1">
@@ -120,10 +121,18 @@
           <g id="roomPlayer" transform="translate(160 166) scale(1.65)"></g>
           <use href="#matchPuck" x="241" y="186"/>
         </svg>
+          <button data-part="helmets" aria-label="Выбрать шлем"></button>
+          <button data-part="gloves" aria-label="Выбрать перчатки"></button>
+          <button data-part="skates" aria-label="Выбрать коньки"></button>
+          <button data-part="sticks" aria-label="Выбрать клюшку"></button>
+          <button data-part="pucks" aria-label="Выбрать шайбу для всей команды"></button>
+        </div>
         <div id="roomKit"></div>
       </div>
+      <div id="roomBench" role="group" aria-label="Секции раздевалки"></div>
     </div>
     <div class="roomInventory">
+    <h3 id="roomSection"></h3>
     <svg id="roomBag" aria-hidden="true" viewBox="0 0 230 150" stroke-linejoin="round">
       <ellipse cx="115" cy="135" rx="103" ry="11" fill="#08182b"/>
       <path d="M82 58Q96 -27 148 56" fill="none" stroke="#e3b782" stroke-width="9"/>
@@ -136,6 +145,7 @@
     </svg>
     <p id="roomStatus" role="status"></p>
     <div id="roomGear"></div>
+    <div id="roomSamples" hidden></div>
     <div class="roomActions"><button id="roomBack">← Назад</button><button id="roomShop">В магазин →</button></div>
     </div>
   </div>
@@ -145,4 +155,4 @@
     <button id="arenaLocker" hidden>Раздевалка</button>
     <p id="shopNote"></p><div id="collection"></div>
     <a href="animations.html#shop" target="_blank" rel="noopener">Все товары в мастерской ↗</a></div>
-</div></dialog><script src="topics.js?v=9"></script><script src="passes.js?v=26"></script><script src="attack.js?v=1"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="visuals.js?v=28"></script><script src="scoring.js?v=26"></script><script src="rewards.js?v=26"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=7"></script><script src="training/tasks.js?v=4"></script><script src="training/game.js?v=6"></script><script src="collection.js?v=9"></script><script src="arena.js?v=111"></script><script src="cup.js?v=1"></script><script src="plaza.js?v=8"></script><script src="shop.js?v=18"></script></body></html>
+</div></dialog><script src="topics.js?v=9"></script><script src="passes.js?v=26"></script><script src="attack.js?v=1"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="visuals.js?v=29"></script><script src="scoring.js?v=26"></script><script src="rewards.js?v=26"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=7"></script><script src="training/tasks.js?v=4"></script><script src="training/game.js?v=6"></script><script src="collection.js?v=9"></script><script src="arena.js?v=112"></script><script src="cup.js?v=1"></script><script src="plaza.js?v=8"></script><script src="shop.js?v=19"></script></body></html>
