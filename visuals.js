@@ -46,6 +46,7 @@
     const extra=wide?62:0;
     ice.querySelector('.iw-surface')?.remove();
     const edge=(h=0)=>`M${pt(9,69,h)}Q${pt(9,12,h)} ${pt(73,12,h)}L${pt(727+extra,12,h)}Q${pt(791+extra,12,h)} ${pt(791+extra,69,h)}`;
+    const rearTop=edge(22);
     const outline=h=>`${edge(h)}L${pt(791+extra,211,h)}Q${pt(791+extra,268,h)} ${pt(727+extra,268,h)}L${pt(73,268,h)}Q${pt(9,268,h)} ${pt(9,211,h)}Z`;
     const surface=group();surface.setAttribute('class','iw-surface');
     surface.innerHTML=`<path d="${outline(-6)}" fill="#386894" stroke="#3e6995" stroke-width="7"/>
@@ -71,8 +72,8 @@
         <path id="iw-crease" d="${ring(730-inset,140,52,true)}" fill="#66c7fb" stroke="#cc4057" stroke-width="3"/>
         ${inset?'<use href="#iw-crease" transform="translate(800 0) scale(-1 1)"/>':''}
       </g>
-      <path d="${edge(11)}L${pt(791+extra,69)}Q${pt(791+extra,12)} ${pt(727+extra,12)}L${pt(73,12)}Q${pt(9,12)} ${pt(9,69)}Z" fill="url(#iw-boards)"/>
-      <path d="${edge(11)}" fill="none" stroke="#4584b5" stroke-width="4"/>
+      <path d="${rearTop}L${pt(791+extra,69)}Q${pt(791+extra,12)} ${pt(727+extra,12)}L${pt(73,12)}Q${pt(9,12)} ${pt(9,69)}Z" fill="url(#iw-boards)"/>
+      <path d="${rearTop}" fill="none" stroke="#4584b5" stroke-width="4"/>
       <path d="${edge()}" fill="none" stroke="#f9bc46" stroke-width="3"/>`;
   }
   function goalFrame(inset=0) {
