@@ -6,6 +6,7 @@
   let frame, board;
 
   function reset() {
+    byId('banner')?.classList.remove('keeper-finish');
     cancelAnimationFrame(frame);
     for (const a of running) a.cancel();
     running.clear();
@@ -142,6 +143,7 @@
     const rink=byId('ice');
     if (!rink || !motion()) return;
     if (mode===5) {
+      byId('banner')?.classList.add('keeper-finish');
       celebrateKeeper(rink,actors.keeper);
       for (const [id,actor] of Object.entries(actors)) {
         if (id.startsWith('shot')) play(actor,[{opacity:1},{offset:.15,opacity:.18},{offset:.88,opacity:.18},{opacity:1}],1440);

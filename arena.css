@@ -47,3 +47,8 @@
 /* The wake is attached at release and lasts through arrival. Only free flight
    is uniform; keep the existing easing for possession, steals and recovery. */
 #disk:has(> .iw-wake){transition-timing-function:linear}
+/* Centre the fifth save between the trophy and stars, even on a narrow rink. */
+.arena #banner.keeper-finish{
+  top:calc(50% + 6px);transform:translate(-50%,-50%);
+  font-size:clamp(15px,4.4vw,32px);line-height:1.15;
+}
