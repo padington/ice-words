@@ -64,8 +64,12 @@ async function check(browser,width,height,rematch){
  for(let i=0;i<4;i++)await play(5);
  const numbers=await match(7,rematch);
  assert.ok(numbers.includes('junior:2:2:0'));
+ assert.equal((await state()).unit,4);
+ await shot('questions');
+ for(let i=0;i<3;i++)await play(5);
+ await match(5,rematch);
  assert.equal((await state()).finished,true);
- await p.reload();await board();assert.equal(await games(),4);
+ await p.reload();await board();assert.equal(await games(),5);
  console.log(browser.browserType().name(),width,rematch?'retry':'clean','OK');await p.close();
 }
 (async()=>{for(const engine of [chromium,webkit]){

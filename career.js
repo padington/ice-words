@@ -51,7 +51,28 @@ function firstCareer(){
         ['There are two pups. Сколько волчат? Напечатай число словом.','two'],
         ['Здесь один волк.','There is one wolf']
       ]}
-    ],prior:[[2,10]]}
+    ],prior:[[2,10]]},
+    {name:'Вопросы о животных',lessons:[
+      {title:'Есть ли здесь кот?',tip:'There is a cat. → Is there a cat? Для нескольких — Are there any dogs? Начни вопрос с Is или Are.',tasks:[
+        ['Здесь есть кот? ___ there a cat?','Is',['Is','Are']],
+        ['Здесь есть собаки? ___ there any dogs?','Are',['Are','Is']],
+        ['Здесь есть лев?','Is there a lion'],['Утка по-английски','duck'],
+        ['Здесь есть утки?','Are there any ducks']
+      ]},
+      {title:'Короткий ответ.',tip:"Is there a wolf? → Yes, there is. / No, there isn't. Are there any wolves? → Yes, there are. / No, there aren't.",tasks:[
+        ['Is there a wolf? Да. Yes, there ___.','is',['is','are']],
+        ['Are there any cats? Нет. No, there ___.',"aren't",["isn't","aren't"]],
+        ['Здесь есть волк?','Is there a wolf'],['Лев по-английски','lion'],
+        ['Is there a duck? Нет. No, there ___.',"isn't",["isn't","aren't"]]
+      ]},
+      {title:'Спроси, сколько их.',tip:'Сколько здесь волков? How many wolves are there? Сначала How many, а дальше животное во множественном числе.',tasks:[
+        ['Сколько здесь кошек? How ___ cats are there?','many',['many','any']],
+        ['Сколько здесь собак? How many dogs ___ there?','are',['is','are']],
+        ['Сколько здесь волков?','How many wolves are there'],
+        ['How many pups are there? There are three pups. Напечатай число словом.','three'],
+        ['Сколько здесь тигров?','How many tigers are there']
+      ]}
+    ]}
   ];
   function state(){
     const s=club.junior??={unit:0,step:0};
