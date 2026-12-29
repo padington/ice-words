@@ -22,7 +22,7 @@ async function check(browser,width,height,rematch){
  const games=()=>p.evaluate(()=>records['junior:matches']);
  const shot=async tag=>{if(process.argv.includes('--shots'))await p.screenshot({path:`/tmp/iw-section-${width}-${tag}.png`})};
  async function play(size,faults=0,restore=false){
-   await p.tap('#coachGo');await ready(0);
+   await p.tap(await p.isVisible('#coachRepeat')?'#coachRepeat':'#coachGo');await ready(0);
    const cards=await p.evaluate(()=>queue);
    assert.equal(cards.length,size);
    for(let i=0;i<size;i++){

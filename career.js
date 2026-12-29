@@ -81,10 +81,17 @@ function firstCareer(){
       [4,2],[4,6],[4,10],[4,14]
     ]}
   ];
+  const weekStart=themes.length;
+  const weekReady=Array.isArray(window.WeekPlan)&&typeof weekDraw==='function';
+  if(weekReady){
+    for(const theme of WeekPlan)themes.push({...theme,week:true});
+    themes.push({name:'Кубок расписания',week:true,cup:true,periodSize:7,lessons:[]});
+  }
+  const canContinue=s=>s.finished&&s.unit===weekStart-1;
   function state(){
     const s=club.junior??={unit:0,step:0};
     // A previous release may have ended at an earlier theme.
-    if(s.finished&&s.unit+1<themes.length){
+    if(s.finished&&!themes[s.unit].cup&&s.unit+1<themes.length){
       s.unit++;s.step=0;delete s.finished;delete s.retry;
       s.note=themes[s.unit].cup?'Все пять тем зачтены. Для кубка нужно 17 из 21 без помощи.':'Прошлые матчи засчитаны. Впереди новая тема!';
     }
@@ -109,6 +116,8 @@ function firstCareer(){
   let trainingKey='',runId;
   function label(){
     const s=state();
+    if(canContinue(s)&&!weekReady)return 'Загрузить раздел 2 заново';
+    if(canContinue(s))return 'Раздел 2 · Дни недели';
     if(s.finished)return 'Повторить задания кубка';
     if(themes[s.unit].cup&&!s.step&&!s.retry&&!s.review)return 'Начать кубок';
     if(s.practice)return 'Повторение';
@@ -132,7 +141,10 @@ function firstCareer(){
       return [ru,en,'Ответ: '+en,{kind:0,taskId:`junior:${s.unit}:${k}:${i}`}];
     }));
   }
+  function weekLessons(theme){return theme.cup?WeekPlan.flatMap(t=>t.lessons):theme.lessons}
   function deck(s){
+    const theme=themes[s.unit];
+    if(theme.week)return weekLessons(theme).flatMap(lesson=>lesson.cards);
     const all=plan(s.unit);
     // Four places in the cup come from the first topic. Keep their positions
     // stable for saved draws, but never ask a new player for legacy-only words.
@@ -167,15 +179,29 @@ function firstCareer(){
     topic=club.topic;$('topic').value=String(topic);start(club.mode);
   }
   function show(){
+    if(!weekReady&&club.junior?.unit>=weekStart){
+      $('coachTitle').textContent='Не загрузились задания недели';
+      $('coachNote').textContent='Проверь интернет и попробуй ещё раз. Твой прогресс сохранён.';
+      $('coachGo').textContent='Загрузить заново';
+      $('coachGo').onclick=()=>location.reload();
+      if(!board.open)board.showModal();
+      return;
+    }
     const s=state(),count=series(s);trainingKey='';runId=undefined;locationMark('board');
     cup?.close();resetArena(0,true);Activities.clear();showClub();main.classList.add('junior');
     $('coachCup').hidden=!s.finished||!s.cupResult||!!storageProblem;
-    $('coachTitle').textContent=`Тема ${s.unit+1} · ${themes[s.unit].name}`;
+    const theme=themes[s.unit];
+    $('coachTitle').textContent=theme.week?`Раздел 2 · ${theme.name}`:`Тема ${s.unit+1} · ${theme.name}`;
     $('coachTrack').textContent=`Подготовка ${Math.min(s.step,count)}/${count}  →  Матч · 3 периода`;
-    if(themes[s.unit].cup){
+    if(theme.cup&&!theme.week){
       $('coachTitle').textContent=s.finished?'Раздел пройден!':'Кубок · Животные';
       $('coachTrack').textContent=s.finished?'5 тем · 18 тренировок · 1 кубок':`Пройдено тем: 5 из 5 · 3 периода по 7`;
     }
+    if(theme.week&&theme.cup){
+      $('coachTitle').textContent=s.finished?'Раздел 2 пройден!':theme.name;
+      $('coachTrack').textContent=s.finished?'4 темы · 16 тренировок · 1 кубок':'Все 4 темы пройдены · 3 периода по 7';
+    }
+    $('coachRepeat').hidden=!canContinue(s)||!!storageProblem;
     $('coachTrack').style.setProperty('--done',count?Math.min(s.step,count)*100/count+'%':'100%');
     $('coachNote').textContent=storageProblem||s.note||'Сыграй четыре короткие тренировки. Потом — матч с «Полярными волками» на знакомых заданиях.';
     const words=$('coachWords');
@@ -233,8 +259,18 @@ function firstCareer(){
     s.note+=' Награда: +'+scoring.summary().total+' ★';
     return s;
   }
+  function nextSection(){
+    const s=state();
+    if(!canContinue(s)||storageProblem)return;
+    if(!weekReady){location.reload();return}
+    const next={...s,unit:weekStart,step:0,firstCup:s.cupResult,
+      note:'Первый кубок у тебя! Теперь составим расписание на неделю.'};
+    delete next.cupResult;delete next.finished;delete next.retry;
+    if(persistClub({...club,junior:next}))club.junior=next;
+    show();
+  }
   function play(){
-    if(storageProblem){show();return}
+    if(storageProblem||(!weekReady&&club.junior?.unit>=weekStart)){show();return}
     const s=state();
     if(s.finished){
       const list=deck(s),hard=s.cupResult?.hard||[];
@@ -265,7 +301,8 @@ function firstCareer(){
       // The only copy of the draw, including tile order, lives in match.active.
       if(!persistClub(club)){show();return}
     }else{
-      s.draw??=shuffle(deck(s).map((_,i)=>i));
+      const theme=themes[s.unit];
+      s.draw??=theme.week?weekDraw(weekLessons(theme),theme.cup,shuffle):shuffle(deck(s).map((_,i)=>i));
       s.period??={done:0,faults:[],cards:cards()};
     }
     const saved=s.period;
@@ -303,13 +340,13 @@ function firstCareer(){
             if(!passed){
               if(!guided)s.review=[...new Set([...s.wrong,...s.draw])].slice(0,5);
               s.note+=`Нужно ${required}. Разбери трудные задания и сыграй реванш.`;
-            }else if(s.unit+1<themes.length){
+            }else if(!themes[s.unit].cup&&s.unit+1<themes.length){
               s.note+='Тема пройдена! Следующая цель — подготовка к новому матчу.';
               s.step=0;s.unit++;delete s.retry;
               if(themes[s.unit].cup)s.note=`${title} ${result}. Самостоятельно: ${clean}/${total}. Все темы пройдены! В кубке нужно 17 из 21 без помощи.`;
             }else{
               s.finished=true;delete s.retry;
-              s.note+='Зачёт по английскому! Теперь ты умеешь считать животных, задавать вопросы и составлять предложения.';
+              s.note+=themes[s.unit].week?'Зачёт по английскому! Ты можешь рассказать о своём дне и спросить о расписании.':'Зачёт по английскому! Теперь ты умеешь считать животных, задавать вопросы и составлять предложения.';
               s.cupResult={clean,total,score,hard:s.wrong.map(i=>deck(s)[i][3].taskId)};
             }
             delete s.draw;delete s.score;delete s.wrong;
@@ -324,7 +361,8 @@ function firstCareer(){
         }
       },onBreak:show});
   }
-  $('coachGo').onclick=()=>storageProblem?location.reload():play();$('coachFree').onclick=free;
+  $('coachGo').onclick=()=>storageProblem?location.reload():canContinue(state())?nextSection():play();
+  $('coachRepeat').onclick=play;$('coachFree').onclick=free;
   $('coachBack').onclick=show;
   board.oncancel=e=>{e.preventDefault();free()};
   return {show,play,completed,cards,onSaved:()=>locationMark('board'),get training(){return trainingKey},get runId(){return runId}};

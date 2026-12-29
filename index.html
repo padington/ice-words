@@ -5,7 +5,7 @@
 <dialog id="coach" aria-labelledby="coachTitle">
   <div class="clip"></div><b>ЛОКОМОТИВ · ПЛАН ТРЕНЕРА</b><h2 id="coachTitle"></h2>
   <div id="coachCup" hidden>
-    <svg viewBox="0 0 144 92" width="136" height="86" role="img" aria-label="Учебный кубок за раздел о животных">
+    <svg viewBox="0 0 144 92" width="136" height="86" role="img" aria-label="Учебный кубок за раздел">
       <defs><linearGradient id="juniorGold"><stop stop-color="#b96a1a"/><stop offset=".33" stop-color="#fff2ac"/><stop offset=".6" stop-color="#ffcf56"/><stop offset="1" stop-color="#c97716"/></linearGradient></defs>
       <path d="M47 18H25Q26 45 54 46M97 18h22Q118 45 90 46" fill="none" stroke="#f2b445" stroke-width="6"/>
       <path d="M42 10H102Q100 52 78 56V66L90 72H54L66 66V56Q44 52 42 10" fill="url(#juniorGold)" stroke="#ffe693" stroke-width="2"/>
@@ -14,11 +14,11 @@
     </svg>
   </div>
   <div id="coachTrack"></div><p id="coachNote"></p><p id="coachWords"></p>
-  <button id="coachGo" autofocus></button><button id="coachFree">Свободная игра</button>
+  <button id="coachGo" autofocus></button><button id="coachRepeat" hidden>Повторить задания кубка</button><button id="coachFree">Свободная игра</button>
 </dialog>
 <link rel="stylesheet" href="training/lesson.css?v=1">
 <script src="tools/season-engine.js?v=1"></script><script src="training/lesson.js?v=1"></script>
-<script src="training/first-topic.js?v=1"></script><script src="career.js?v=6"></script>
+<script src="training/first-topic.js?v=1"></script><script src="training/week.js?v=1"></script><script src="career.js?v=7"></script>
 <nav id="modes" aria-label="Режим игры"></nav>
 <div id="sceneControls" hidden><a href="animations.html#attacks">← Все атаки</a><button id="sceneReplay">↻ Ещё раз</button><a href="index.html">В игру</a></div>
 <div id="cupBar" hidden>
