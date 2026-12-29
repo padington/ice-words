@@ -99,8 +99,25 @@ window.Activities=(()=>{
     $('answer').hidden=false;delete $('rail').dataset.kind;
     $('question').classList.remove('illustrated');
   }
+  // A newline is the card author's explicit boundary, never infer it from punctuation.
+  function showGap(prompt){
+    const [context,phrase,extra]=prompt.split('\n');
+    if(!context||!phrase||extra!==undefined)return;
+    const [before,after,other]=phrase.split('___');
+    if(!after||other!==undefined)return;
+    const cue=document.createElement('span');
+    cue.className='gapContext';cue.textContent=context;
+    const sentence=document.createElement('span');
+    sentence.className='gapSentence';sentence.lang='en';
+    const blank=document.createElement('span');
+    blank.className='gapMark';blank.textContent='___';
+    // Keep the gap and its following word on the same line.
+    sentence.append(before,blank,after.replace(/^ /,'\u00a0'));
+    $('question').replaceChildren(cue,sentence);
+  }
   function show(){
     clear();const card=queue[current],m=meta();
+    if(m?.pronoun)showGap(card[0]);
     const kind=m?.kind||0;
     $('keys').hidden=demo||!!kind;
     $('rail').dataset.kind=kind;
