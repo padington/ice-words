@@ -234,6 +234,22 @@
     const back=returnFromRoom;
     enter(building,null,rack,()=>openRoom(back,rack));
   };
+  // Keep SVG definitions isolated from the rink and other shelves.
+  const thumbnails=new Map();
+  function illustration(kind,index){
+    const key=kind+':'+index;
+    if(!thumbnails.has(key)){
+      const template=document.createElement('template');
+      template.innerHTML=window.lokoArt[kind];
+      const svg=template.content.querySelector('svg');
+      const model=svg.querySelector('#item-'+index);
+      model.removeAttribute('transform');
+      svg.replaceChildren(svg.querySelector('defs'),model);
+      svg.setAttribute('viewBox',kind==='sticks'?'-88 -96 176 176':'-82 -80 164 164');
+      thumbnails.set(key,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg)));
+    }
+    return thumbnails.get(key);
+  }
   function drawRoom(){
     const wallet=club.wallet;
     const actor=$('roomPlayer');
@@ -243,7 +259,7 @@
     const bought=Equipment.inventory(wallet);
     const worn=bought.filter(item=>item.equipped).map(item=>item.name);
     $('roomKit').textContent=worn.length?'На льду: '+worn.join(' · '):'На льду: базовая экипировка';
-    $('roomCount').textContent='Куплено: '+bought.length;
+    $('roomCount').querySelector('b').textContent=String(bought.length).padStart(2,'0');
     const list=$('roomGear'),status=$('roomStatus');
     list.replaceChildren();
     status.textContent=bought.length?'Нажмите на вещь, чтобы надеть или снять её.':'Пока нет покупок. Здесь появятся ваши вещи.';
@@ -259,7 +275,11 @@
       for(const {name,index,equipped} of items){
         const button=document.createElement('button');
         button.setAttribute('aria-pressed',String(equipped));
-        button.textContent=(equipped?'✓ ':'')+name;
+        const img=new Image();
+        img.alt='';img.src=illustration(kind,index);
+        const caption=document.createElement('span');
+        caption.textContent=name;
+        button.append(img,caption);
         button.onclick=()=>{
           if(!club.wallet.owned.includes(kind+':'+index))return;
           const error=equipItem(kind,equipped?-1:index);

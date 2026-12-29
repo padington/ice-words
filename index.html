@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Локо · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=22"><link rel="stylesheet" href="shop.css?v=12"><link rel="stylesheet" href="layout.css?v=5"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Локо · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=22"><link rel="stylesheet" href="shop.css?v=13"><link rel="stylesheet" href="layout.css?v=5"></head>
 <body><main>
 <header><div class="score-lane"><div id="points" title="Всего звёзд клуба" aria-live="polite">★ 0</div></div><strong>❄ ЛОКО <small> / 02</small></strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
 <nav id="modes" aria-label="Режим игры"></nav>
@@ -37,6 +37,7 @@
   <div class="line"><h2 id="shopTitle" tabindex="-1">Магазин клуба</h2><button id="plazaPause">Пауза</button><form method="dialog"><button>На лёд</button></form></div>
   <div role="region" id="locker" hidden aria-label="Раздевалка клуба">
     <div class="roomScene">
+      <strong id="roomCount">Куплено <b></b></strong>
       <div class="roomMirror">
         <svg viewBox="0 0 340 212" role="img" aria-label="Игрок в раздевалке">
           <defs>
@@ -66,10 +67,21 @@
         <div id="roomKit"></div>
       </div>
     </div>
-    <strong id="roomCount"></strong>
+    <div class="roomInventory">
+    <svg id="roomBag" aria-hidden="true" viewBox="0 0 230 150" stroke-linejoin="round">
+      <ellipse cx="115" cy="135" rx="103" ry="11" fill="#08182b"/>
+      <path d="M82 58Q96 -27 148 56" fill="none" stroke="#e3b782" stroke-width="9"/>
+      <path d="M12 108L26 66L60 43H179L215 65L222 118L192 134H38L10 123Z" fill="#174b79" stroke="#06182f" stroke-width="5"/>
+      <path d="M28 65L60 43H179L212 65L172 77H55Z" fill="#08182b" stroke="#7ecbff" stroke-width="3"/>
+      <path d="M18 90L56 102H174L217 88" fill="none" stroke="#f75950" stroke-width="15"/>
+      <path d="M55 76V134M175 76V134" stroke="#11233d" stroke-width="16"/>
+      <path d="M80 74Q116 166 150 74" fill="none" stroke="#f6cc97" stroke-width="8"/>
+      <path d="M116 6V18M74 19L85 29M155 19L144 29" stroke="#ffdb82" stroke-width="5" stroke-linecap="round"/>
+    </svg>
     <p id="roomStatus" role="status"></p>
     <div id="roomGear"></div>
     <div class="roomActions"><button id="roomBack">← Назад</button><button id="roomShop">В магазин →</button></div>
+    </div>
   </div>
   <div id="plaza"></div>
   <div id="shopCatalog" hidden><div id="equipment" hidden></div><button id="purchaseLocker" hidden>Перейти в раздевалку</button><button id="plazaBack">← К арене</button></div>
@@ -77,4 +89,4 @@
     <button id="arenaLocker" hidden>Раздевалка</button>
     <p id="shopNote"></p><div id="collection"></div>
     <a href="animations.html#shop" target="_blank" rel="noopener">Все товары в мастерской ↗</a></div>
-</div></dialog><script src="topics.js?v=7"></script><script src="passes.js?v=26"></script><script src="attack.js?v=1"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="visuals.js?v=28"></script><script src="scoring.js?v=26"></script><script src="rewards.js?v=26"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=6"></script><script src="training/tasks.js?v=2"></script><script src="training/game.js?v=3"></script><script src="collection.js?v=9"></script><script src="arena.js?v=107"></script><script src="cup.js?v=1"></script><script src="plaza.js?v=8"></script><script src="shop.js?v=16"></script></body></html>
+</div></dialog><script src="topics.js?v=7"></script><script src="passes.js?v=26"></script><script src="attack.js?v=1"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="visuals.js?v=28"></script><script src="scoring.js?v=26"></script><script src="rewards.js?v=26"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=6"></script><script src="training/tasks.js?v=2"></script><script src="training/game.js?v=3"></script><script src="collection.js?v=9"></script><script src="arena.js?v=107"></script><script src="cup.js?v=1"></script><script src="plaza.js?v=8"></script><script src="shop.js?v=17"></script></body></html>
