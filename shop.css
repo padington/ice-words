@@ -258,7 +258,8 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #arenaDetail button{margin:12px 0 0;background:#96f4db;color:#10243b;min-height:44px}
 @media(prefers-reduced-motion:no-preference){#arenaDetail[open]{animation:arenaZoom .2s ease-out}@keyframes arenaZoom{from{transform:scale(.93);opacity:.45}}}
 #homeView{position:relative;overflow:hidden;border-radius:12px;border:2px solid #497697;isolation:isolate}
-.arenaDrawing svg{display:block;width:100%;height:auto;stroke:none;fill:none}
+.arenaDrawing > svg{display:block;width:100%;height:auto;stroke:none;fill:none}
+.arenaDrawing > svg > svg{width:900px;height:306px}
 #profile #homeView button{position:absolute;display:flex;justify-content:center;align-items:end;min-height:44px;background:transparent;border:0;box-shadow:none;padding:0;margin:0;color:white;letter-spacing:0}
 #homeView [data-section=fans]{left:0;top:7%;width:31%;height:29%}
 #homeView [data-section=arena]{left:31%;top:0;width:30%;height:35%}

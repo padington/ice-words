@@ -21,6 +21,13 @@ async function visit(browser,width,height){
     return [...document.querySelectorAll('[data-club=loko]')].every(g=>g.firstElementChild.innerHTML===logo.innerHTML);
   }));
   assert.equal(await page.locator('[data-section=badges]').count(),0);
+  // The outer panorama scales; the inner rink retains its own 900 × 306 viewport.
+  const checkIce=async()=>assert.ok(await scene.evaluate(el=>{
+    const rink=el.querySelector('svg > svg');
+    const frame=el.getBoundingClientRect(),surface=rink.querySelector('.iw-surface').getBoundingClientRect();
+    return getComputedStyle(rink).height!=='auto'&&surface.bottom<=frame.bottom-2&&
+      surface.top<frame.top+frame.height*.48&&surface.bottom>frame.top+frame.height*.92;
+  }),'The near edge must fit inside the arena after selecting a variant');
   const checkZones=async()=>assert.ok(await page.evaluate(()=>{
     const view=document.getElementById('homeView');
     const zones=Array.from(view.querySelectorAll('button'),b=>b.getBoundingClientRect());
@@ -58,6 +65,7 @@ async function visit(browser,width,height){
     for(let i=0;i<n;i++){
       const prev=await scene.innerHTML();
       await cards.nth(i).tap();
+      await checkIce();
       assert.notEqual(await scene.innerHTML(),prev);
       assert.equal(await scene.locator('[data-club="loko"]').count(),2);
       assert.equal(await page.locator('#collection [aria-pressed=true]').count(),id==='rink'?i+1:1);
