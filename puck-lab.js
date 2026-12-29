@@ -164,6 +164,7 @@
     }
     capture(start);
   }
+  const route=new URLSearchParams(location.search).get('bullit');
   function load(){
     pause();
     controls(false);
@@ -187,7 +188,8 @@
       }
       record(iframe.contentWindow);
     };
-    iframe.src = /^\d$/.test(scene) ? `index.html#attack-demo=${scene}` : `animations.html?scene=${scene}&speed=1`;
+    const variant=scene==='bullit'&&route?'&bullit='+encodeURIComponent(route):'';
+    iframe.src = /^\d$/.test(scene) ? `index.html#attack-demo=${scene}` : `animations.html?scene=${scene}&speed=1${variant}`;
     document.body.append(iframe);
   }
   $('scene').onchange = $('again').onclick = load;
@@ -205,5 +207,6 @@
     rate=+button.dataset.rate;
     for(const item of $('rates').children) item.setAttribute('aria-pressed',item===button);
   };
+  if(route)$('scene').value='bullit';
   load();
 })();

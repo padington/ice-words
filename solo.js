@@ -1,23 +1,29 @@
 // The first answers cover the rink. Only the final stick-length is left for the shot.
 function soloPosition(step,total){
-  if(step>=total)return [624,155];
-  if(step>=total-1)return [580+44*(step-total+1),155];
+  const shotX=solo.shotX;
+  if(step>=total)return [shotX,155];
+  if(step>=total-1)return [shotX-44+44*(step-total+1),155];
   const p=step/Math.max(1,total-1);
-  return [90+490*p,168-13*p-49*Math.sin(3*Math.PI*p)];
+  const u=Math.max(0,(p-.6)/.4);
+  return [90+490*p-(624-shotX)*u*u*(3-2*u),168-13*p-49*Math.sin(3*Math.PI*p)];
 }
 
-window.solo = function ({ step, total, flight, power=0, blocked=false, player, puck, move, layer }) {
-  const [x,y]=soloPosition(step,total);
-  player('solo', x, y, 'blue', '9');
-  player('rival', 718, 161 + (y-155)*.34, 'keeper');
+window.solo = function ({ step, total, flight, power=0, blocked=false, restoring=false, player, puck, move, layer }) {
+  const route=solo.variant&&solo.route(solo.phase(step,total));
+  const [x,y]=route?[route.x,route.y]:soloPosition(step,total);
+  const actor=player('solo', x, y, 'blue', '9');
+  const rival=player('rival',solo.keeperX,solo.keeperY+(route?0:(y-155)*.34),'keeper');
   document.getElementById('disk').classList.add('solo-carry');
-  puck(x + 55, y + 4,{phase:'carry'});
+  const carry=route&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  puck(carry?route.px:x+55,carry?route.py:y+4,{phase:'carry'});
+  if(carry&&restoring&&actor&&rival)visuals.soloTouch(actor,rival,solo.phase(step,total),0,1);
 
   if (step !== total) return;
 
-  const [tx,ty]=blocked?[696,130]:[755,116];
+  const [tx,ty]=blocked?solo.block:[755,116];
   move(420, () => {
     document.getElementById('disk').classList.remove('solo-carry');
+    if(rival)visuals.releaseSolo(rival,flight,blocked);
     visuals.wake(tx,ty,flight,power);
     puck(tx,ty,{kind:blocked?'block':'shot',ms:flight});
   });
@@ -36,10 +42,76 @@ window.solo = function ({ step, total, flight, power=0, blocked=false, player, p
 
 // Move the roots, not a temporary offset that snaps back when a word ends.
 solo.carry=function(actor,step,total,fraction,ms,rival){
+  if(solo.variant){
+    PuckEngine.carry();
+    return visuals.soloTouch(actor,rival,solo.phase(step+fraction,total),ms,1);
+  }
   const [x,y]=soloPosition(step+fraction,total);
   const disk=document.getElementById('disk');
-  if(rival)visuals.place(rival,718,161+(y-155)*.34);
+  if(rival)visuals.place(rival,solo.keeperX,solo.keeperY+(y-155)*.34);
   actor.style.transitionDuration=disk.style.transitionDuration=visuals.motionMs(ms)+'ms';
   visuals.place(actor,x,y);
   PuckEngine.place(x+55,y+4,{phase:'carry'});
+};
+
+solo.shotX=574;
+solo.keeperX=718;
+solo.keeperY=161;
+solo.block=[696,130];
+solo.preview=name=>['A','arc','fake','pace','board'].includes(name)?name:null;
+// One continuous route. 0..1 covers the approach, 1..2 the last answer.
+// Use answer text, not the exercise RNG or mutable progress, as the ticket.
+solo.pick=queue=>{
+  let key=0;
+  for(const c of queue.map(q=>q[1]).join('|'))key=(31*key+c.charCodeAt(0))>>>0;
+  // The dummy and bank remain opt-in rehearsals.
+  return ['arc','pace'][key%2];
+};
+solo.phase=(step,total)=>step<total-1?step/(total-1):1+step-(total-1);
+solo.route=function(p){
+  const smooth=(a,b)=>PuckMoves.short((p-a)/(b-a)).stride;
+  const wave=(a,b,c)=>smooth(a,b)-smooth(b,c);
+  const u=Math.min(p,1),v=p-u;
+  const distance=solo.shotX-44-90;
+  let x=90+distance*u+44*v,y,lane,lean,fake=0,transfer=0;
+  switch(solo.variant){
+    case 'arc':
+      y=193+50*smooth(0,.42)-88*smooth(.45,1)-21*wave(1,1.39,2);
+      lean=wave(.34,.76,1.29)-.58*wave(1.27,1.55,2);
+      lane=-14*lean;
+      break;
+    case 'fake':
+      y=132+45*smooth(.18,.8)-22*smooth(.8,1)+19*wave(1,1.23,1.48)-20*wave(1.4,1.7,2);
+      fake=wave(.97,1.21,1.38);
+      transfer=wave(1.31,1.43,1.59);
+      lane=16*wave(.68,1,1.48)-21*wave(1.34,1.57,1.96);
+      lean=-wave(.88,1.19,1.4)+wave(1.32,1.56,2);
+      break;
+    case 'pace':
+      x=90+distance*(.52*u+.48*smooth(0,.62))+44*(.35*v+.65*smooth(1.33,1.85));
+      y=123+32*smooth(.24,1)+30*wave(1,1.26,1.61)-10*wave(1.53,1.72,2);
+      lean=-1.25*wave(.92,1.24,1.45)+wave(1.31,1.57,2);
+      lane=-12*lean;
+      break;
+    case 'board':
+      // The first whole answer at or beyond midfield owns the bank.
+      y=166+39*smooth(0,.4)-50*smooth(1,1.86);
+      lean=.7*wave(.45,.73,1.15);
+      lane=7*wave(.35,.58,1)-12*wave(1,1.45,2);
+      break;
+  }
+  // Preserve the X574 candidate's release (629,159) exactly.
+  const [cx,cy]=visuals.contact(x,y,54-7*Math.abs(lane)/23+8*transfer,3+lane,1);
+  const close=smooth(1.7,2);
+  return {x,y,px:cx+(x+55-cx)*close,py:cy+(y+4-cy)*close,lean,fake,transfer};
+};
+// Keep both roots on their marks. A planted skate precedes the shift of
+// weight; the keeper commits to a read, never to the exercise outcome.
+solo.frame=function(p){
+  const read=t=>Math.max(-1,Math.min(1,(solo.route(Math.min(t,1.33)).py-155)/38));
+  const beat=Math.floor(p*3),t=p*3-beat;
+  const a=read(Math.max(0,(beat-1)/3)),b=read(beat/3);
+  const push=PuckMoves.short((t-.19)/.77).stride;
+  const weight=(a+(b-a)*push)*PuckMoves.short(p/.36).stride*(1-PuckMoves.short((p-1.65)/.35).stride);
+  return {...solo.route(p),weight,plant:Math.sin(Math.PI*t)*Math.sign(b-a)};
 };

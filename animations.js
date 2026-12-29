@@ -80,6 +80,8 @@
     visuals.reset();Rewards.reset();
     visuals.setRate(+$('speed').value);
     const [key,label,info]=current;
+    const variant=solo.preview(new URLSearchParams(location.search).get('bullit'));
+    solo.variant=key==='bullit'&&variant!=='A'?variant:null;
     const closeUp=key==='defend';
     const comparing=key==='touches';
     const combo=comparing&&$('touch').value==='combo';
@@ -104,6 +106,7 @@
         $('figures').append(g);actors[id]=g;
       }
       place(actors[id],x,y);
+      return actors[id];
     }
     const keeper=['ready','save','fifth'].includes(key)||(error&&$('role').value==='keeper');
     const mode=keeper?5:['letter','solo','bullit','defend'].includes(key)?4:key==='huddle'?3:0;

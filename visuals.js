@@ -904,6 +904,104 @@
     if(facing<0)RinkTurn.track(g,motionMs(ms+delay));
     g.dataset.touch=parts.map(p=>p.kind).join(' ');
   }
+  // Interruptible solo clip: invert the visible, monotone X rather than
+  // enqueueing letters. All joints and roots share the same sampled clock.
+  function soloTouch(g,rival,end,ms,side,shot=false,bank=false){
+    if(reduced())return;
+    const disk=id('disk'),from=position(g);
+    let lo=0,hi=2;
+    for(let i=0;i<17;i++){
+      const mid=(lo+hi)/2;
+      if(solo.route(mid).x<from.x)lo=mid;else hi=mid;
+    }
+    const start=bank&&position(disk),catchAt=bank&&solo.route(end);
+    if(bank){
+      const [x,y]=project((start.x+catchAt.px)/2,268);
+      saveBurst(x,y,.38,ms/2);
+    }
+    const nodes={actor:g,disk};
+    for(const part of ['foot','lead','body','core','head','stick'])nodes[part]=g.querySelector('.iw-'+part);
+    for(const part of ['foot','lead','body'])nodes['k'+part]=rival.querySelector('.iw-'+part);
+    const tracks=Object.entries(nodes).map(([key,node])=>{
+      let transform=getComputedStyle(node).transform;
+      // WebKit can report none for the SVG head mount before the first CSS clip.
+      // Capture the actual local pose, never interpolate from the skater's feet.
+      if(key==='head'&&transform==='none'){
+        const m=node.parentNode.getCTM().inverse().multiply(node.getCTM());
+        transform=`matrix(${m.a},${m.b},${m.c},${m.d},${m.e},${m.f})`;
+      }
+      return {key,node,keys:[{offset:0,transform}]};
+    });
+    stopCarry();
+    const beats=Math.max(1,Math.min(3,Math.round(Math.abs(solo.route(end).x-from.x)/110)));
+    for(let i=ms?1:40;i<=40;i++){
+      const t=i/40,p=lo+(end-lo)*PuckMoves.long(t).stride;
+      const {x,y,px,py,weight,plant,lean,fake,transfer}=solo.frame(p);
+      const phase=t*beats%1,load=Math.sin(Math.PI*phase),drive=load**2;
+      const leg=Math.floor(t*beats)%2?-side:side;
+      const pose=skatePose({side:leg,contact:drive,lift:drive*phase,crouch:.62*load+.35*Math.abs(lean),
+        dip:6*load+3*Math.abs(lean),sway:leg*drive+lean,lean:load-fake,rise:.5,turn:lean});
+      const [ax,ay]=project(x,y),[dx,dy]=project(px,py);
+      // Lift for the dummy, hook behind the puck, then close the other edge.
+      // Keep the two hands on the shaft and solve its rotation in screen space.
+      const wrist=shot?Math.sin(Math.PI*t)**2:0;
+      const edge=solo.variant==='fake'?8*(PuckMoves.short((p-1.34)/.19).stride-PuckMoves.short((p-1.62)/.3).stride):0;
+      const tip={x:(dx-ax)/depth(y)-7-12*transfer-4*wrist,
+        y:(dy-ay)/depth(y)-3-7*fake+edge+5*wrist,blend:1};
+      pose.stick=gripTransform({tip,x:0,y:0},[{offset:0,...pose}],0);
+      pose.actor=projected(x,y);pose.disk=projected(px,py);
+      if(bank){
+        // Straight free legs; the disk rim, not its centre, meets y=268.
+        const bx=start.x+(catchAt.px-start.x)*t;
+        const by=t<=.5?start.y+(260-start.y)*2*t:260+(catchAt.py-260)*(2*t-1);
+        pose.disk=projected(bx,by);
+      }
+      pose.kbody=point(3*plant+5*weight,4*Math.abs(plant)+4*weight)+` rotate(${plant*8+weight*9}deg)`;
+      pose.kfoot=point(-8*Math.max(0,plant)-5*weight,-4*Math.abs(plant)-4*weight);
+      pose.klead=point(-8*Math.min(0,plant)-5*weight,-4*Math.abs(plant)-4*weight);
+      for(const {key,keys} of tracks){
+        if(t<.16&&!['actor','disk','stick'].includes(key))continue;
+        keys.push({offset:t,transform:pose[key]});
+      }
+    }
+    const running=[];
+    for(const {node,keys} of tracks){
+      node.style.transitionProperty='none';
+      node.style.transform=keys.at(-1).transform;
+      const a=ms&&animate(node,keys,ms);
+      if(a)running.push(a);
+    }
+    disk.getBoundingClientRect();
+    for(const {node} of tracks)node.style.transitionProperty='';
+    carry={stick:nodes.stick,running};
+  }
+  // The game clock owns release. Before this point even the mitt follows
+  // identical keys for a goal and a block. Convert the ice target to the
+  // mirrored keeper's local grip; no second offset for reduced motion.
+  function releaseSolo(rival,flight,blocked){
+    if(solo.variant&&carry){
+      for(const a of carry.running)a.cancel();
+      const stick=carry.stick;
+      carry=null;
+      id('disk').getBoundingClientRect();
+      animate(stick,[{transform:stick.style.transform},
+        {offset:.27,transform:'translate(1px,-4px) rotate(-24deg)'},{transform:'none'}],260);
+    }
+    const mitt=rival.querySelector('.iw-mitt');
+    const [kx,ky]=project(solo.keeperX,solo.keeperY),[tx,ty]=project(...solo.block);
+    const scale=depth(solo.keeperY);
+    const pocket=point((kx-tx)/scale-31,(ty-ky)/scale+15);
+    if(reduced()){
+      mitt.style.transform=blocked?pocket:'';
+      return;
+    }
+    const end=flight+950;
+    const reach=blocked?pocket:point(7,-18)+' rotate(-58deg)';
+    animate(mitt,[{transform:getComputedStyle(mitt).transform},
+      {offset:flight*.62/end,transform:reach},
+      {offset:(flight+220)/end,transform:blocked?pocket:point(6,-12)+' rotate(-40deg)'},
+      {offset:(flight+540)/end,transform:point(0,5)}, {transform:'none'}],end);
+  }
   function compareTouches(g,style){
     const parts=PuckMoves.compose(PuckMoves.sequence(style));
     if(reduced()){id('disk').style.transform=projected(145,164);return}
@@ -971,8 +1069,9 @@
       return;
     }
     if(mode===4){
+      if(solo.variant)return soloTouch(g,actors.rival,solo.phase(step+fraction,total),fast?165:240,side);
       const [x,y]=soloPosition(step+fraction,total);
-      actors.rival.style.transform=projected(718,161+(y-155)*.34);
+      actors.rival.style.transform=projected(solo.keeperX,solo.keeperY+(y-155)*.34);
       takeTouch(g,{kind:PuckMoves.choose({mode,step,total}),to:{x,y},ms:280,side,
         progress:(step+fraction-fraction/count)/total});
       return;
@@ -1000,8 +1099,8 @@
     const joint=name=>g.querySelector('.iw-'+name),rest=[0,0,0];
     pose(joint('core'),[rest,[3,5,6],[3,12,8],[6,12,16],[5,12,12],[1,9,-6],rest]);
     pose(joint('stick'),[rest,[0,1,-3],[1,2,-4],[4,1,-5],[3,1,-4],rest,rest]);
-    pose(joint('mitt'),[rest,[1,4,8],[3,7,15],high?[7,-18,-58]:[9,10,20],
-      high?[6,-12,-40]:[7,9,15],[0,5,6],rest]);
+    if(high)pose(joint('mitt'),[rest,[1,4,8],[3,7,15],[3,7,15],[3,7,15],rest,rest]);
+    else pose(joint('mitt'),[rest,[1,4,8],[3,7,15],[9,10,20],[7,9,15],[0,5,6],rest]);
     for(const side of [-1,1]){
       const pad=joint(side<0?'left-pad':'right-pad');
       pose(pad,[rest,[2*side,1,-12*side],[5*side,5,-46*side],
@@ -1009,7 +1108,7 @@
     }
     animate(joint('spray'),{opacity:[0,.92,0],transform:['translateX(0)','translateX(-12px)']},245,release*.74);
   }
-  function action({mode,step,total,power=.5,actors,slap=false,carryOnly=false,flight=Math.round(460-240*power)}) {
+  function action({mode,step,total,power=.5,actors,slap=false,blocked=false,carryOnly=false,flight=Math.round(460-240*power)}) {
     if(mode<4)settleCarry();
     if(mode!==4||reduced())clearStride();
     stopReaction();
@@ -1027,6 +1126,10 @@
       return;
     }
     if (mode===4) {
+      if(solo.variant){
+        const bank=solo.variant==='board'&&step===Math.ceil((total-1)/2);
+        return soloTouch(actors.solo,actors.rival,solo.phase(step,total),shot?375:flight,step%2?1:-1,shot,bank);
+      }
       const [x,y]=soloPosition(step,total);
       takeTouch(actors.solo,{kind:PuckMoves.choose({mode,step:step-1,total}),to:{x,y},
         ms:shot?240:flight,side:step%2?1:-1,progress:(step-1)/total,finish:true});
@@ -1049,16 +1152,17 @@
     }
 
   }
-  function saveBurst(x,y) {
+  function saveBurst(x,y,scale=1,delay=0) {
     if (reduced()) return;
     const cloud = group(); fx.append(cloud);
     const ring = group();
     ring.innerHTML = '<circle r="25" stroke="white" stroke-width="4" fill="none"/><path d="M0 -55L8 -9L45 -30L14 0L56 17L8 12L0 50L-7 10L-47 25L-16 0L-48 -23L-7 -9Z" fill="#fff9aa"/>';
     cloud.append(ring);
     const origin = `translate(${x}px,${y}px)`;
-    animate(ring,{transform:[origin+' scale(.25)',origin+` scale(1)`],opacity:[1,.9,0]},360);
+    ring.style.opacity='0';
+    animate(ring,{transform:[origin+` scale(${scale*.25})`,origin+` scale(${scale})`],opacity:[1,.9,0]},360*scale,delay);
     // A single lifetime for the whole burst, also cancelled by reset().
-    const lifetime = animate(cloud,{opacity:[1,1]},380);
+    const lifetime = animate(cloud,{opacity:[1,1]},380*scale,delay);
     if (lifetime) lifetime.addEventListener('finish',()=>cloud.remove());
     else cloud.remove();
   }
@@ -1082,6 +1186,8 @@
     saveBurst(puck.m41,puck.m42);
   }
   function reset() {
+    const mitt=team.rival?.querySelector('.iw-mitt');
+    if(mitt)mitt.style.transform='';
     window.PuckEngine?.reset();
     window.SlapShot?.reset();
     puckPlane?.removeAttribute('mask');
@@ -1094,5 +1200,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {project,unproject,contact,place,rink,rinkPreview,fullRink,defensePuck,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {soloTouch,releaseSolo,project,unproject,contact,place,rink,rinkPreview,fullRink,defensePuck,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

@@ -278,6 +278,10 @@ function draw(restoring=false,power=0,outcome={}){
     $('status').textContent=!event?'Бросок!':event.shot?(step>attack.n?'Добивание!':'Бросок по воротам'):event.label;
     return;
   }
+  if(mode===4&&(restoring||!step)&&(cup||(!course&&!career?.training))){
+    const forced=demo&&bullitLink?bullitLink[1]:bullitOverride;
+    solo.variant=forced==='A'?null:forced||solo.pick(queue.slice(current-step,current-step+total));
+  }
   modes[mode][4]({...outcome,step,total,flight,power,restoring,rush,n:modes[mode][2],order,player,puck,move:rinkMove,layer:$('layer'),
     onAim:mode===5&&!cup?keeperAim:undefined});
   if(!cup&&mode<4&&!course){
@@ -518,6 +522,8 @@ function resetArena(m,preview){
   $('challenge').hidden=false;$('breakdown').replaceChildren();
   timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
   attack=null; Attack.rink(false); passes.carriers={...oldOrders};
+  solo.variant=null;
+  if(bullitLink)visuals.setRate(preview&&m===4?1:.5);
   mode=m;demo=preview;busy=demo;current=step=0;typed='';misses.clear();
 }
 function start(m=mode,preview=false,fresh=false){
@@ -556,6 +562,7 @@ function start(m=mode,preview=false,fresh=false){
     if(saved.rush)rush=Object.assign(saved.rush,{markers:saved.markers});
   }
   if(m===4){
+    if(preview&&bullitLink)queue=[['Лёд','ice'],['Играй','play'],['Коньки','skates'],['Бросок','shot']];
     // Legacy bullits saved a step for each word and dealt five exercises.
     if(current>=4){
       // Bank the finished answers once. Keep the in-progress fifth card and its round.
@@ -582,10 +589,7 @@ function start(m=mode,preview=false,fresh=false){
   $('keys').hidden=demo;$('help').disabled=demo;
   $('preview').textContent=demo?'■ Играть':'▷ Показать';$('banner').textContent='';
   updateNav();
-  if(!defending()){
-    $('disk').style.transition='none';draw(!!saved);
-    $('disk').getBoundingClientRect();$('disk').style.transition='';
-  }
+  if(!defending()&&(m!==4||course||career?.training))drawOpening(saved);
   const begin=()=>{ask(saved);showClub();if(demo)move(850,auto)};
   if(course&&!saved&&!demo&&topics[topic].intro)course.welcome(topics[topic],begin);
   else begin();
@@ -598,7 +602,12 @@ function updateNav(){
   });
 }
 
+function drawOpening(saved){
+  $('disk').style.transition='none';draw(!!saved);
+  $('disk').getBoundingClientRect();$('disk').style.transition='';
+}
 function ask(saved){
+  if(mode===4&&!cup&&!course&&!career?.training&&(!step||saved))drawOpening(saved);
   PuckEngine.ready();
   typed=saved?.typed||'';busy=demo;wordStart=performance.now();
   if(defending())prepareDefense();
@@ -627,7 +636,7 @@ function ask(saved){
   if(!cup?.continuous&&!defense&&mode<4&&Activities.interactive()){
     visuals.letter({mode,step,total,actors,order,count:1,fraction:.5});
   }
-  if(saved&&mode===4&&typed&&!Activities.interactive())positionInWord();
+  if(saved&&mode===4&&typed&&!Activities.interactive())positionInWord(solo.variant?0:170);
   if(saved&&(typed||step||misses.size))$('feedback').textContent='Продолжаем с места остановки!';
   if(cup)cup.prompt();
   saveMatch();
@@ -670,8 +679,8 @@ function renderAnswer(turn=false){
   board.setAttribute('aria-label',`Введено ${n} из ${target.length}: ${typed}.${next}`);
   $('space').classList.toggle('expected',target[n]===' ');
 }
-function positionInWord(){
-  solo.carry(actors.solo,step,total,typed.length/queue[current][1].length,170,actors.rival);
+function positionInWord(ms=170){
+  solo.carry(actors.solo,step,total,typed.length/queue[current][1].length,ms,actors.rival);
 }
 function respond(pressure=false){
   const a=queue[current][1];
@@ -765,6 +774,7 @@ function nextPractice(){
   return topic===5?mix:topic+1;
 }
 function finish(){
+  if(demo&&mode===4&&bullitLink)return;
   if(!demo){
     updateNav();
     if(!storageProblem)document.dispatchEvent(new Event('club:victory'));
@@ -796,7 +806,9 @@ function type(c){
   const a=queue[current][1].toLowerCase();
   if(c==='⌫'){
     typed=typed.slice(0,-1);
-    visuals.clearStride();defenseProgress();if(mode===4)positionInWord();renderAnswer();
+    if(mode!==4||!solo.variant)visuals.clearStride();
+    defenseProgress();
+    if(mode===4)positionInWord();renderAnswer();
     $('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Продолжай с золотой рамки.';saveMatch();return;
   }
   const ok=a[typed.length]===c.toLowerCase(), key=$(c===' '?'space':'key'+c.toUpperCase());
@@ -881,6 +893,8 @@ function playScene(id){
   }
   move(550,nextTurn);
 }
+const bullitLink=!course&&/^#bullit=(A|arc|fake|pace|board)$/.exec(location.hash);
+const bullitOverride=solo.preview(new URLSearchParams(location.search).get('bullit'));
 const sceneLink=!course&&/^#attack-demo=([0-8])$/.exec(location.hash);
 // The square is the front door, not a pause in an already timed exercise.
 let arriving=!course&&!location.hash&&!new URLSearchParams(location.search).has('play')
@@ -893,6 +907,11 @@ if(!arriving){
   if(!course&&['#defense-demo','#cross-pass','#block-shot','#poke-check','#board-battle','#two-on-one','#keeper-saves'].includes(location.hash)){
     resetArena(0,true);
     window.showDefenseDemo(location.hash);
+  }else if(bullitLink){
+    topic=2;
+    $('sceneControls').hidden=false;
+    $('sceneReplay').onclick=()=>start(4,true);
+    start(4,true);
   }else if(sceneLink)playScene(Number(sceneLink[1]));
   else if(career&&history.state?.junior){
     document.addEventListener('DOMContentLoaded',()=>history.state.junior==='play'?career.play():career.show(),{once:true});
