@@ -240,3 +240,32 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #shop #roomStage #visorMirror[hidden]{display:none}
 #roomBench:has([data-bay=visors]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:600px){#shopShelf #collection[data-kind=visors]{--height:clamp(69px,11dvh,100px)}#collection[data-kind=visors] .shelfTag strong{font-size:12px}}
+/* From the stands: the objects in the drawing lead to the four departments. */
+#shopShelf.homeArena{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center}
+.homeArena .departments{display:block;margin:0;text-align:left}
+.homeArena #shopGrid{display:none}
+#profile .homeArena :is(#arenaLocker,#homeReset,#shopBack){font-size:clamp(12px,1.5vw,16px);margin:0;width:auto;min-height:44px;padding:5px 9px}
+.homeArena #homeReset{grid-column:3;justify-self:end;background:#203e5c;color:white}
+.homeArena :is(#homeView,#shopNote,#collection,#checkout,a){grid-column:1/-1}
+#homeView{position:relative;width:min(100%,max(480px,101dvh));margin:auto;overflow:hidden;border-radius:12px;border:2px solid #497697;isolation:isolate}
+.arenaDrawing svg{display:block;width:100%;height:auto;stroke:none;fill:none}
+#profile #homeView button{position:absolute;display:flex;justify-content:center;align-items:end;min-height:44px;background:transparent;border:0;box-shadow:none;padding:0;margin:0;color:white;letter-spacing:0}
+#homeView [data-section=fans]{left:0;top:12%;width:34%;height:31%}
+#homeView [data-section=arena]{left:34%;top:0;width:32%;height:41%}
+#homeView [data-section=badges]{right:0;top:5%;width:32%;height:39%}
+#homeView [data-section=rink]{left:12%;width:76%;top:50%;height:45%}
+#homeView button span{background:#081c34ed;border:1px solid #d5eeff;border-radius:6px;color:white;padding:4px 10px;font:750 clamp(12px,1.8vw,17px)/1.2 system-ui;box-shadow:0 2px 4px #001b34aa;white-space:nowrap}
+#homeView [aria-pressed=true] span{background:#ffd674;border-color:#fff3c3;color:#301b0d}
+#profile #homeView button:focus-visible{outline:3px solid #ffbd38;outline-offset:-3px}
+#profile .homeArena #shopNote{margin:0;font-size:13px}
+#shopShelf.homeArena #collection{--columns:4;--height:clamp(55px,10dvh,115px)}
+#shopShelf.homeArena #collection[data-kind=badges]{--columns:6}
+#profile .homeArena .shelfTag strong{font-size:clamp(12px,1.45vw,15px);padding:3px;overflow-wrap:anywhere}
+@media(max-width:640px){
+  #shopShelf.homeArena{gap:4px}
+  #profile .homeArena :is(#arenaLocker,#homeReset,#shopBack){padding:4px;font-size:11px;letter-spacing:0}
+  #homeView button span{padding:2px 5px}
+  #shopShelf.homeArena #collection{--columns:2;--height:64px}
+  #shopShelf.homeArena #collection[data-kind=badges]{--columns:3}
+}
+@media(prefers-reduced-motion:no-preference){#homeView button span{transition:transform .2s ease-out}#homeView [aria-pressed=true] span{transform:translateY(-4px)}}

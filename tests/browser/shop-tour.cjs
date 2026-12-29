@@ -44,7 +44,7 @@ const assert=require('node:assert/strict');
         const cards=page.locator(id===1?'.slot':'.displaySlot');
         const n=await cards.count();assert.ok(n>0);
         if(![1,2,3].includes(id)){
-          assert.equal(await page.locator('article.displaySlot').count(),n);
+          assert.equal(await page.locator(id===5?'article.displaySlot':'button.displaySlot').count(),n);
           assert.ok(!await page.isVisible('#checkout'));previews+=n;continue;
         }
         for(let index=0;index<n;index++){

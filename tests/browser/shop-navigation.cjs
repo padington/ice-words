@@ -10,6 +10,10 @@ async function check(browser,width,height){
   await page.goto(pathToFileURL(require.resolve('../../index.html')).href+'#shop');
   for(const floor of [3,1,2,4,5,0]){
     await page.tap(`.place[data-id="${floor}"]`);
+    if(floor===0||floor===4){
+      assert.equal(await page.locator('#homeView button').count(),4);
+      await page.tap('#shopBack');assert.ok(await page.isVisible('#plaza'));continue;
+    }
     const objects=page.locator('#shopGrid button');
     const n=await objects.count();assert.equal(n,[2,3].includes(floor)?3:2);
     const sizes=await objects.evaluateAll(async buttons=>Promise.all(buttons.map(async b=>{
