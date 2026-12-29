@@ -59,6 +59,11 @@ function showClub(){
   $('best').textContent=club.best[recordKey()]||'—';
   $('bestLabel').textContent=`${modes[mode][1]} · ${topics[topic].name}`;
 }
+function markMiss(reason){
+  misses.add(current);
+  cup?.fault(reason);
+  saveMatch();
+}
 function saveMatch(next=false){
   if(cup){cup.save(current);return}
   if(demo)return;
@@ -317,6 +322,8 @@ function resetArena(m,preview){
   mode=m;demo=preview;busy=demo;current=step=0;typed='';misses.clear();
 }
 function start(m=mode,preview=false,fresh=false){
+  cup?.close();
+  if(!preview&&course?.playPeriod?.())return;
   if(course)m=modes.findIndex(row=>row[3]===(topics[topic].size??topics[topic].items.length));
   else if(m<4){
     const unfinished=i=>club.matches[i+':'+topic];
@@ -563,7 +570,7 @@ function type(c){
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       $('answer').querySelector('.current')?.animate?.([{borderColor:'#ff736c',transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'none'}],200);
     }
-    visuals.fall({mode,step,total,actors});misses.add(current);saveMatch();$('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
+    visuals.fall({mode,step,total,actors});markMiss('wrong');$('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
   typed+=c.toLowerCase();renderAnswer(true);$('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Верно!';
   const pressure=!!challenger||stolen;
   if(stolen)recoverPuck();
@@ -573,7 +580,7 @@ function type(c){
 }
 $('help').onclick=()=>{
   if(busy)return;
-  scoring.hint();misses.add(current);saveMatch();
+  scoring.hint();markMiss('hint');
   const [,answer,hint]=queue[current];
   $('feedback').textContent=hint||(course||Activities.interactive()?'Ответ: ':'Набери: ')+answer;
 };

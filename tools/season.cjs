@@ -14,6 +14,24 @@ const names=[
   ['Комнаты','Что было вчера','Жизнь в космосе','Спроси о вчерашнем дне'],
   ['Куда ходили в выходные','Развлечения','Как прошёл день','В зоопарке','Расскажи о выходных']
 ];
+// In the pilot, the help button should guide the child rather than read out the key.
+const firstClues={
+  'welcome-l1-1':'Выбери ответ, в котором ребёнок называет своё имя.',
+  'welcome-l1-3':'Найди ответ о том, что ребёнок умеет делать.',
+  'welcome-l1-4':'Найди число после имени девочки.',
+  'welcome-l1-5':'Сначала скажи, кто это умеет. Действие поставь в конце.',
+  'welcome-l2-1':'Ищи название фрукта.',
+  'welcome-l2-2':'Ищи предмет одежды, а не напиток.',
+  'welcome-l2-3':'Нужно слово, которое обозначает человека.',
+  'welcome-l2-4':'Сравни только первые буквы.',
+  'welcome-l2-5':'Покажи каждое яблоко пальцем и посчитай по порядку.',
+  'india-map':'Вспомни, как по-английски пишется название страны. Найди две одинаковые гласные.',
+  'aus-map':'Вспомни, с какой буквы начинается название страны по-русски.',
+  'spell-wolf':'Четыре буквы. В конце слышны два согласных звука.',
+  'spell-bear':'Четыре буквы. В середине две гласные подряд.',
+  'spell-camel':'Пять букв. Вспомни первый звук слова cat.',
+  'spell-panda':'Пять букв. Вторая и последняя буквы одинаковые.'
+};
 // Each block practises a sentence, a gap and an audio question before the match.
 function application(number,cards){
   const [prompt,answer,gap,words,spoken,question,replies]=require('../courses/academy-stars-2.season.json')[number-1];
@@ -36,7 +54,14 @@ function application(number,cards){
 function build(doc){
   const pack=compile(doc),source=pack.sections,sections=[],cards={};
   const ids=s=>s.items.map(c=>c[3].taskId);
-  for(const s of source)for(const c of s.items)cards[c[3].taskId]=c;
+  for(const s of source)for(const c of s.items){
+    const id=c[3].taskId;
+    if(firstClues[id])c[2]=firstClues[id];
+    if(s.lesson==='animals'&&c[3].skill==='choose'&&!c[2]){
+      c[2]='Вспомни первый звук названия. В слове '+c[1].length+' '+(c[1].length===4?'буквы.':'букв.');
+    }
+    cards[id]=c;
+  }
   let number=0;const known=[];
   function match(unit,name,pool,cup=false,blocks=[]){
     const eligible=pool,prior=known.filter(id=>!eligible.includes(id));
@@ -59,8 +84,13 @@ function build(doc){
     if(n===1){
       const [animals,countries,presence,contrast,numbers,story,letters,questions,habitat,writing,sound]=rows;
       const reading=numbers.items.concat(story.items);
+      const [hello,review]=source.filter(s=>s.unit==='welcome');
+      // The first application sentence is in drill 2, before the animal picture deck.
       groups=[
-        [...source.filter(s=>s.unit==='welcome'),animals,countries],
+        [hello,{...review,intro:review.intro+' I can see a cat. — Я вижу кошку. 🐻 bear — медведь.'},
+          {...animals,objective:'Узнай шесть животных и напечатай одно название.'},
+          {...countries,objective:'Выбери страны по флагам и напечатай названия животных.',
+            intro:'🇮🇳 India — Индия. 🇦🇺 Australia — Австралия. В конце выбери слово для пропуска и ответь на вопрос.'}],
         [presence,contrast,letters],
         [{...numbers,items:reading.slice(0,5)},{...story,items:reading.slice(5,10)},
           {...story,items:reading.slice(10)},habitat],

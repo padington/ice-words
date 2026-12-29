@@ -1,4 +1,6 @@
 /* Only the locally compiled course uses this stylesheet. */
+.inCup #summary #report{white-space:pre-line;line-height:1.45}
+.inCup #summary #result{font-size:clamp(24px,4.7vw,38px);text-wrap:balance}
 #courseIntro{max-width:min(92vw,620px);padding:26px;color:#f5fbff;background:#102b45;border:2px solid #77caee;border-radius:22px;font-size:20px;line-height:1.5}
 #courseIntro::backdrop{background:#031326bb}#courseIntro h2{font-size:26px;margin:.5em 0}#courseIntro small{color:#9bdaf6}
 #courseIntro button{min-height:50px;padding:10px 26px;background:#99eed2;color:#08263c}

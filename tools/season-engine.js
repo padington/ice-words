@@ -119,6 +119,51 @@ function learningSeason(pack){
       clean/total<.6?'Вспомним правило и попробуем ещё раз.':'Разберём ошибки и сыграем реванш.';
     return {title:`${s.cup?'Кубок':'Матч'} · ${clean} из ${total}`,detail:message+note};
   }
-  return {initial,deal,complete};
+  // Championship interface. The hockey controller owns the puck and the score;
+  // the season owns the draw and accepts exactly one event per completed task.
+  function openPeriod(state,now,shuffle){
+    const s=sections[state.cursor];
+    if(s?.phase!=='period'||(s.period>1&&!state.match))return null;
+    if(state.match?.active)return state.match.active;
+    if(s.period===1&&!s.eligible.every(id=>state.history[id]))return null;
+    const matchId=`${pack.id}:${pack.revision}:${s.lesson}`,attempt=state.attempt+1;
+    const queue=deal(state,state.cursor,now,shuffle).map(([prompt,key,hint,meta])=>{
+      const m={...meta};
+      if(m.options){
+        m.options=shuffle([...m.options]);
+        if(m.kind===4&&m.options.join(' ')===key)m.options.push(m.options.shift());
+      }
+      return [prompt,key,hint,m];
+    });
+    return state.match.active={matchId,attempt,period:s.period,key:`${matchId}:${attempt}:${s.period}`,
+      group:s.group,cup:s.cup,total:s.size*3,required:Math.ceil(s.size*3*.8),queue,answers:[]};
+  }
+  function answer(state,event,now){
+    const match=state.match,active=match?.active;
+    if(!active||event?.key!==active.key||event.index!==active.answers.length)return null;
+    const {taskId,wrong,hint,asReading}=event;
+    const s=sections[state.cursor],offset=(s.period-1)*s.size;
+    if(typeof taskId!=='string'||match.ids[offset+event.index]!==taskId||![wrong,hint,asReading].every(v=>typeof v==='boolean')||
+        (asReading&&!cards[taskId][3].spoken))return null;
+    const done=active.answers.push({taskId,wrong,hint,asReading});
+    if(done<s.size)return {done};
+    const misses=new Set();
+    const queue=active.answers.map((a,i)=>{
+      if(a.wrong||a.hint)misses.add(i);
+      const [prompt,key,tip,meta]=cards[a.taskId];
+      return [prompt,key,tip,{...meta,asReading:a.asReading}];
+    });
+    delete match.active;
+    const outcome=complete(state,state.cursor,queue,misses,now);
+    for(const {taskId,wrong,hint} of active.answers)Object.assign(state.history[taskId],{wrong,hint});
+    const result=s.period===3?state.results[s.start]:null;
+    // The drill will update history; keep the original reasons for the coach.
+    if(result)result.review=match.errors.map(taskId=>{
+      const {wrong,hint,asReading}=state.history[taskId];
+      return {taskId,wrong,hint,asReading};
+    });
+    return {done,outcome,result};
+  }
+  return {initial,deal,complete,openPeriod,answer};
 }
 if(typeof module!=='undefined')module.exports=learningSeason;

@@ -270,7 +270,7 @@ window.Activities=(()=>{
     const ok=value.toLowerCase()===expected.toLowerCase();
     if(!demo)scoring.key(ok);
     if(!ok){
-      misses.add(current);saveMatch();
+      markMiss('wrong');
       const gapHint=$('question').querySelector('.gapMark')&&queue[current][2];
       $('feedback').textContent=kind===3?'Послушай ещё раз.':kind===4?(typed?'Какое слово идёт дальше?':'С какого слова начнётся ответ?'):gapHint||'Попробуй ещё раз.';
       b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),350);return;

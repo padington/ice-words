@@ -2,53 +2,115 @@
 const {chromium,webkit}=require('playwright');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
-(async()=>{for(const engine of [chromium,webkit]){
-  const browser=await engine.launch();
-  try{
-    const p=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'reduce'});
-    p.setDefaultTimeout(5000);
-    const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
-    await p.addInitScript(()=>{if(window.speechSynthesis)window.speechSynthesis.getVoices=()=>[];const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/100,...args)});
-    await p.goto(pathToFileURL(require.resolve('../../season.local.html')).href);
-    let dragged=false;
-    const play=async(faults=0)=>{
-      await p.tap('#courseIntro button');
-      await p.waitForFunction(()=>document.querySelector('#question').textContent===queue[0][0]||document.querySelector('#question').textContent.includes(queue[0][0].split(' ').at(-1)));
-      const cards=await p.evaluate(()=>queue);
-      for(const [i,[,key,,meta]] of cards.entries()){
-        await p.waitForFunction(i=>!busy&&current===i&&!course.intro.open,i).catch(async e=>{console.log(i,await p.evaluate(()=>[topic,current,busy,typed,course.intro.open,queue[current],$("feedback").textContent]));throw e});
-        if(i<faults)await p.tap('#help');
-        if(!meta.kind)await p.keyboard.type(key);
-        else{
-          if(meta.spoken)await p.tap('#question button');
-          for(const word of meta.kind===4?key.split(' '):[key]){
-            const tile=p.locator('#activities button:enabled').getByText(word,{exact:true}).first();
-            if(!dragged&&meta.kind===4&&await p.evaluate(()=>topics[topic].period===1)){
-              await tile.dragTo(p.locator('#answer'));dragged=true;
-            }else await tile.tap();
+const url=pathToFileURL(require.resolve('../../season.local.html')).href;
+async function check(browser,width,height,withVoice){
+  const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
+  p.setDefaultTimeout(6000);
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.addInitScript(voice=>{
+    // Test the playback protocol only, not the quality of the voice on an iPad.
+    Object.defineProperty(window,'speechSynthesis',{value:{
+      getVoices:()=>voice?[{lang:'en-GB',localService:true}]:[],
+      speak:msg=>msg.onend(),cancel(){}
+    }});
+    window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
+    const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/100,...args);
+  },withVoice);
+  await p.goto(url);
+  const ledger=()=>p.evaluate(()=>[club.stars,club.records,club.wallet]);
+  const progress=()=>p.evaluate(()=>[topic,current,typed,queue,club.icePeriod,$('cupScore').textContent]);
+  const ready=i=>p.waitForFunction(i=>queue.length&&!busy&&current===i&&!course.intro.open,i);
+  let dragged=false,typedAgain=false;
+  async function restoreInput(index){
+    const before=await progress();assert(before[2].length>0);
+    await p.reload();await ready(index);
+    assert.deepEqual(await progress(),before);
+  }
+  async function play(faults=[],expected,restore=false){
+    if(await p.locator('#courseIntro[open]').count())await p.tap('#courseIntro button');
+    await ready(0);
+    const cards=await p.evaluate(()=>queue);
+    if(expected)assert(await p.locator('#cupBar').isVisible());
+    for(const [i,[,key,,meta]] of cards.entries()){
+      await ready(i);
+      if(meta.spoken){
+        assert.equal(await p.locator('#activities button:enabled').count(),0);
+        await p.tap('#question button');
+        if(withVoice)await p.tap('#question button');
+        else assert((await p.locator('#question').innerText()).includes(meta.spoken));
+      }
+      if(faults.includes(i)){
+        if(i===0){
+          if(meta.kind===0)await p.tap('#keyZ');
+          else{
+            const target=meta.kind===4?key.split(' ')[0]:key;
+            const other=meta.options.find(word=>word.toLowerCase()!==target.toLowerCase());
+            await p.locator('#activities button').getByText(other,{exact:true}).first().tap();
           }
         }
+        await p.tap('#help');await p.tap('#help');
       }
-      await p.waitForSelector('#summary[open]');
-      const cursor=await p.evaluate(()=>club.season.cursor);
-      await p.tap('#next');await p.waitForFunction(i=>topic===i&&course.intro.open,cursor);return cursor;
-    };
-    for(let i=1;i<=4;i++)assert.equal(await play(),i);
-    assert.equal(await play(4),5);
-    const snapshot=await p.evaluate(()=>club.season.match);await p.reload();
-    assert.deepEqual(await p.evaluate(()=>club.season.match),snapshot);
-    assert.equal(await play(),6);assert.equal(await play(),7);
-    assert.equal(await p.evaluate(()=>topics[topic].phase),'retry');
-    assert.equal(await play(),4);
-    assert.equal(await play(),5);assert.equal(await play(3),6);assert.equal(await play(),8);
-    assert.equal(await p.evaluate(()=>club.season.results[4].clean),12);
-    assert.equal(await p.evaluate(()=>topics[topic].group),'2. Кого видно на картинке?');
-    assert(dragged);
-    await p.tap('#courseIntro button');
-    await p.selectOption('#topic',await p.evaluate(()=>String(topics.findIndex(s=>s.phase==='practice'))));
-    await p.tap('#courseIntro button');
-    await p.tap('#routeBack');
-    assert.equal(await p.evaluate(()=>topic),8);
-    assert.deepEqual(errors,[]);console.log(engine.name(),'training, 11/15, reload, retry, 12/15 OK');
-  }finally{await browser.close()}
+      if(!meta.kind){
+        for(const [index,letter] of [...key.toUpperCase()].entries()){
+          await p.tap('#key'+letter);
+          if(expected&&!index&&!typedAgain){
+            await restoreInput(i);typedAgain=true;
+            const before=await progress();
+            await p.tap('#cupExit');await p.tap('#courseIntro button');
+            await p.tap('#routeBack');await ready(i);
+            assert.deepEqual(await progress(),before);
+          }
+        }
+      }else for(const word of meta.kind===4?key.split(' '):[key]){
+        const tile=p.locator('#activities button:enabled').getByText(word,{exact:true}).first();
+        if(expected&&!dragged&&meta.kind===4){
+          await tile.dragTo(p.locator('#answer'));dragged=true;await restoreInput(i);
+        }else await tile.tap();
+      }
+    }
+    await p.waitForSelector('#summary[open]');
+    if(expected){
+      assert.equal(await p.locator('#cupScore').innerText(),expected);
+      assert((await p.locator('#report').innerText()).includes(expected));
+      if(restore){
+        const checkpoint=await p.evaluate(()=>localStorage.getItem(saveKey));
+        await p.reload();await p.waitForSelector('#summary[open]');
+        assert.equal(await p.locator('#cupScore').innerText(),expected);
+        assert.equal(await p.evaluate(()=>localStorage.getItem(saveKey)),checkpoint);
+      }
+    }
+    const cursor=await p.evaluate(()=>club.season.cursor);
+    await p.tap('#next');
+    await p.waitForFunction(i=>topic===i&&(course.intro.open||(!busy&&current===0&&cup)),cursor);
+    return cursor;
+  }
+  for(let i=1;i<=4;i++)assert.equal(await play(),i);
+  const balance=await ledger();
+  assert.equal(await play([0,3],'1:1',true),5);
+  const snapshot=await p.evaluate(()=>club.season.match);await p.reload();
+  assert.deepEqual(await p.evaluate(()=>club.season.match),snapshot);
+  assert.equal(await play([0],'2:1'),6);assert.equal(await play([0],'3:1',true),7);
+  assert.deepEqual(await ledger(),balance);
+  assert.equal(await p.evaluate(()=>topics[topic].phase),'retry');
+  const result=await p.evaluate(()=>club.season.results[4]);
+  assert.equal(result.clean,11);assert.equal(result.reading,withVoice?0:2);
+  assert.equal(result.review.filter(q=>q.wrong&&q.hint).length,3);
+  assert.equal(result.review.filter(q=>!q.wrong&&q.hint).length,1);
+  assert.equal(await play(),4);
+  assert.equal(await play([3],'1:1'),5);assert.equal(await play([3],'2:2'),6);assert.equal(await play([3],'3:3',true),8);
+  assert.equal(await p.evaluate(()=>club.season.results[4].clean),12);
+  assert.equal(await p.evaluate(()=>topics[topic].group),'2. Кого видно на картинке?');
+  assert(dragged&&typedAgain);
+  await p.tap('#courseIntro button');
+  await p.selectOption('#topic',await p.evaluate(()=>String(topics.findIndex(s=>s.phase==='practice'))));
+  await p.tap('#routeBack');
+  assert.equal(await p.evaluate(()=>topic),8);
+  assert.deepEqual(errors,[]);
+  console.log(browser.browserType().name(),width,height,withVoice?'mock voice':'reading','3:1 (11/15), 3:3 (12/15), practice, reload OK');
+  await p.close();
+}
+(async()=>{for(const engine of [chromium,webkit]){
+  const browser=await engine.launch();
+  try{await Promise.all([check(browser,1024,768,false),check(browser,768,1024,true),check(browser,390,844,false)])}
+  finally{await browser.close()}
 }})();

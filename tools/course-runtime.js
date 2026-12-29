@@ -4,8 +4,74 @@ window.courseRun=(()=>{
   const sections=pack.sections;
   const season=pack.end?learningSeason(pack):null;
   let state,outcome,synced=-1;
+  // Local vertical slice: the first fixture uses the championship rink. All other
+  // fixtures (including 3x7) retain the original player pending the cup calendar.
+  const pilot=season?sections.findIndex(s=>s.period===1):-1;
+  function playPeriod(){
+    const s=sections[topic];
+    if(!s.period||s.start!==pilot)return false;
+    // cup.js follows arena.js. A reload can land directly in a saved period.
+    if(document.readyState==='loading'){
+      document.addEventListener('DOMContentLoaded',()=>start(),{once:true});return true;
+    }
+    // Finish pre-bridge saves with their original engine, never reinterpret stars as goals.
+    if(!club.icePeriod&&(state.match||s.period!==1))return false;
+    const intermission=club.icePeriod?.topic===topic&&club.icePeriod.outcome;
+    const round=intermission?null:season.openPeriod(state,Date.now(),shuffle);
+    if(!intermission&&!round)throw Error('Не удалось восстановить состав матча');
+    if(!intermission&&round.key!==club.icePeriod?.key){
+      const prior=s.period===1?{home:0,away:0}:club.icePeriod.score;
+      club.icePeriod={topic,key:round.key,prior,done:0,faults:[]};
+    }
+    const ice=club.icePeriod;
+    club.topic=topic;
+    function checkpoint(snapshot,score,answer){
+      if(ice!==club.icePeriod||ice.outcome||snapshot.done<ice.done)return;
+      if(answer){
+        const reply=season.answer(state,{...answer,key:round.key},Date.now());
+        if(!reply||reply.done!==snapshot.done)throw Error('Ответ не соответствует периоду');
+        if(reply.outcome)ice.outcome=reply.outcome;
+        if(reply.result){
+          ice.outcome.title=`Самостоятельно: ${reply.result.clean}/${reply.result.total}`;
+          if(!reply.result.passed)ice.outcome.detail=`Для перехода нужно ${round.required}. `+ice.outcome.detail;
+        }
+      }
+      Object.assign(ice,snapshot,{score});
+      if(!persistClub(club))$('cupSave').textContent=storageProblem;
+    }
+    function onBreak(){
+      const {home,away}=ice.score;
+      outcome=ice.outcome;
+      results();
+      const status=s.period!==3?'Перерыв':home>away?'Победа':home<away?'Поражение':'Ничья';
+      $('report').textContent=`${status} · Локомотив ${home}:${away} Полярные волки\n`+$('report').textContent;
+      $('showResults').hidden=false;
+      $('summary').showModal();
+    }
+    function exit(){
+      topic=pack.end;
+      sync();start();
+    }
+    function begin(){
+      ice.started=true;
+      playCupPeriod({cards:round?.queue||[],saved:ice,prior:ice.prior,period:s.period,checkpoint,onBreak,exit});
+    }
+    if(ice.started||s.period>1)begin();
+    else{
+      // Persist the draw before showing it, including the order of answer tiles.
+      persistClub(club);
+      resetArena(0,false);
+      busy=true;$('challenge').hidden=true;$('print').style.visibility='hidden';
+      const name=s.group+(round.attempt>1?' · Реванш':' · Матч');
+      welcome({...s,name,objective:'Локомотив — Полярные волки'},begin);
+    }
+    return true;
+  }
   function resume(){
-    topic=state.cursor<pack.end?state.cursor:pack.end;
+    topic=Math.min(state.cursor,pack.end);
+    if(club.icePeriod?.outcome&&sections[club.icePeriod.topic].period===3){
+      delete club.icePeriod;club.topic=topic;persistClub(club);
+    }
     sync();start();
   }
   function sync(){
@@ -68,7 +134,7 @@ window.courseRun=(()=>{
     $('topic').setAttribute('aria-label','Серия курса');
     if(season){
       state=club.season??=season.initial();
-      if(topic<pack.end)topic=Math.min(state.cursor,pack.end);
+      if(topic<pack.end&&!(club.icePeriod?.topic===topic&&club.icePeriod.outcome))topic=Math.min(state.cursor,pack.end);
       $('topic').append(new Option('Маршрут','-1'));
       let group;
       sections.slice(pack.end).forEach((s,i)=>{
@@ -104,7 +170,7 @@ window.courseRun=(()=>{
       $('report').textContent=outcome.detail+(s.phase==='period'?'':' '+$('report').textContent);
       $('repeat').hidden=s.phase!=='practice';
       $('next').textContent=!next||state.cursor===pack.end?'Свободная практика':s.phase==='practice'?'К маршруту →':
-        next.phase==='retry'?'Разобрать ошибки →':next.period===1?(next.cup?'Кубок →':'Начать матч →'):
+        next.phase==='retry'?'Разобрать ошибки →':next.period===1?(state.attempt?'Реванш →':next.cup?'Кубок →':'Начать матч →'):
         next.period?'Следующий период →':next.group!==s.group?'Следующая тема →':'Продолжить →';
       sync();return;
     }
@@ -187,5 +253,5 @@ window.courseRun=(()=>{
     else if(meta.skill==='listen')$('question').textContent=meta.spoken;
     if(meta.skill==='choose'&&!demo)$('feedback').textContent='';
   }
-  return {setup,completed,results,welcome,deal,intro,present,silence,saveKey:`iceWords.course.v1:${pack.id}:${pack.revision}`};
+  return {playPeriod:season?playPeriod:null,setup,completed,results,welcome,deal,intro,present,silence,saveKey:`iceWords.course.v1:${pack.id}:${pack.revision}`};
 })();

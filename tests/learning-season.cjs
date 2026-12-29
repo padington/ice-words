@@ -84,3 +84,54 @@ test('weak cards precede other repeats and rapid retries do not inflate spacing'
   assert(st.history[id].weak);assert(e.deal(st,1,day,identity).some(c=>c[3].taskId===id));
   play(st);assert.equal(st.history[id].due,day*2);
 });
+
+test('championship: only a prepared topic opens; reload keeps the same cards, order and answer position',()=>{
+  let state=e.initial();
+  assert.equal(e.openPeriod(state,day,identity),null);
+  for(let i=0;i<4;i++)play(state);
+  const first=e.openPeriod(state,day,random(3));
+  assert.equal(first.period,1);assert.equal(first.attempt,1);
+  assert.equal(first.total,15);assert.equal(first.required,12);
+  const [a,b]=first.queue;
+  const event={key:first.key,index:0,taskId:a[3].taskId,wrong:true,hint:true,asReading:false};
+  assert.equal(e.answer(state,{...event,taskId:b[3].taskId},day),null);
+  assert.equal(e.answer(state,{...event,index:1},day),null);
+  assert.equal(e.answer(state,event,day).done,1);
+  const stored=JSON.stringify(state);state=JSON.parse(stored);
+  assert.equal(e.answer(state,event,day),null);
+  const again=e.openPeriod(state,2*day,()=>{throw Error('unexpected redraw')});
+  assert.deepEqual(again.queue,first.queue);assert.equal(again.key,first.key);
+  assert.equal(again.answers.length,1);assert.equal(again.answers[0].hint,true);
+  assert.equal(JSON.stringify(state),stored);
+});
+
+test('all 51 matches: a failed check, a targeted drill and a rematch share one fixture, not one attempt',()=>{
+  const st=e.initial(),shuffle=random(22),matches=new Set();
+  let firstKey,firstId;
+  while(st.cursor<end){
+    const section=sections[st.cursor];
+    if(!section.period){play(st);continue}
+    const p=e.openPeriod(st,day,shuffle),threshold=p.total===15?12:17;
+    assert.equal(p.required,threshold);
+    if(p.period===1&&p.attempt===1){firstKey=p.key;firstId=p.matchId;matches.add(p.matchId)}
+    assert.equal(p.matchId,firstId);assert(p.attempt<=2);
+    for(const [index,card] of p.queue.entries()){
+      const {taskId,spoken}=card[3];
+      const missed=p.period===1&&index<p.total-threshold+Number(p.attempt===1);
+      const event={key:p.key,index,taskId,wrong:missed,hint:missed&&index===0,asReading:!!spoken};
+      if(p.period===1&&p.attempt===2)assert.equal(e.answer(st,{...event,key:firstKey},day),null);
+      const accepted=e.answer(st,event,day);
+      assert.equal(accepted.done,index+1);assert.equal(e.answer(st,event,day),null);
+      if(index!==p.queue.length-1){assert(!accepted.outcome);continue}
+      assert(accepted.outcome);
+      if(p.period===1){const row=st.history[p.queue[0][3].taskId];assert(row.wrong&&row.hint)}
+      if(p.period!==3)assert.equal(accepted.result,null);
+      else{
+        assert.equal(accepted.result.clean,threshold-Number(p.attempt===1));
+        assert.equal(accepted.result.passed,p.attempt===2);assert(accepted.result.reading>=2);
+        if(p.attempt===1){assert.equal(st.remedial.length,5);assert.equal(e.openPeriod(st,day,shuffle),null)}
+      }
+    }
+  }
+  assert.equal(matches.size,51);
+});
