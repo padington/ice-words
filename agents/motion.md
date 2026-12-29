@@ -6,7 +6,7 @@
 
 **Границы.** Не меняй модель счёта ради эффектов. Согласуй изменения SVG с художником.
 
-**Читать:** [design](../wiki/design.md) · [gameplay](../wiki/gameplay.md).
+**Читать:** перед изменением катания, разворота, ведения или паса — [разбор ошибок и проверка фаз](../wiki/motion.md); [design](../wiki/design.md) · [gameplay](../wiki/gameplay.md).
 
 **Источники:** [visuals.js](../visuals.js) · [skating.js](../skating.js) · [animations.js](../animations.js) · [docs/ice-animations.md](../docs/ice-animations.md).
 
