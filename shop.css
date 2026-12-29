@@ -41,7 +41,7 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #profile #shopNote{margin:8px 0;font-size:14px}
 /* Continuous slatted wall, recessed lights and wooden shelf lips. */
 #collection{--columns:4;--height:clamp(100px,16dvh,160px);display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));border:9px solid #253a51;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(#182a40 0 15px,#09172b 15px 17px,#304258 17px 18px);box-shadow:0 0 0 2px #537284,inset 0 6px 20px #06121e}
-#collection[data-kind=gloves],#collection[data-kind=skates],#collection[data-kind=goals],#collection[data-kind=badges]{--columns:3}
+#collection[data-kind=gloves],#collection[data-kind=skates],#collection[data-kind=goals]{--columns:3}
 #collection[data-kind=legends]{--columns:2}
 #profile #collection .displaySlot{position:relative;display:grid;grid-template-rows:var(--height) auto;border:0;border-radius:0;padding:0;background:transparent;color:white;scroll-margin-top:190px;-webkit-tap-highlight-color:transparent}
 .product{position:relative;display:flex;justify-content:center;align-items:end;background:radial-gradient(ellipse at 50% 2%,#ffda8299,transparent 68%),radial-gradient(ellipse at bottom,#66caff55,transparent 67%);isolation:isolate}
@@ -230,3 +230,39 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
   #collection[data-kind=practice] strong{font-size:clamp(10px,2.6vw,13px);padding:3px 1px;overflow-wrap:anywhere}
 }
 @media(max-width:520px){#shopShelf #collection[data-kind=practice]{--columns:3}}
+/* Optical display: cool edge lighting, brushed rails and glass plinths. */
+#shopShelf #collection[data-kind=visors]{--columns:3;--height:clamp(100px,17dvh,180px);border-color:#48647b;background:#132436;gap:2px}
+#collection[data-kind=visors] .product{background:radial-gradient(ellipse at top,#a5efff85,transparent 65%),linear-gradient(112deg,#081629 5%,#29445d 36%,#132b48 37% 74%,#0a1e34 74%)}
+#collection[data-kind=visors] .product:before{left:13%;width:74%;background:#d0fdff;box-shadow:0 0 8px #8deaff,0 5px 22px #64daff}
+#collection[data-kind=visors] .product:after{background:linear-gradient(#537b94,#dcfaff 50%,#82dffc 60%,#39556d 68%,#192536);box-shadow:0 -2px 14px #7dddfa66}
+#collection[data-kind=visors] .shelfTag{background:linear-gradient(#233c54,#0b1b2c);border-bottom:2px solid #7299b1}
+#shop #roomStage #visorMirror{position:absolute;top:6%;right:3%;width:31%;border:2px solid #b4f8ff;border-radius:50%;background:radial-gradient(#edfeff,#75aac4);box-shadow:0 3px 10px #041226;stroke:#10203c;pointer-events:none}
+#shop #roomStage #visorMirror[hidden]{display:none}
+#roomBench:has([data-bay=visors]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){#shopShelf #collection[data-kind=visors]{--height:clamp(69px,11dvh,100px)}#collection[data-kind=visors] .shelfTag strong{font-size:12px}}
+/* From the stands: the objects in the drawing lead to the four departments. */
+#shopShelf.homeArena{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center}
+.homeArena .departments{display:block;margin:0;text-align:left}
+.homeArena #shopGrid{display:none}
+#profile .homeArena :is(#arenaLocker,#homeReset,#shopBack){font-size:clamp(12px,1.5vw,16px);margin:0;width:auto;min-height:44px;padding:5px 9px}
+.homeArena #homeReset{grid-column:3;justify-self:end;background:#203e5c;color:white}
+.homeArena :is(#homeView,#shopNote,#collection,#checkout,a){grid-column:1/-1}
+#homeView{position:relative;width:min(100%,max(480px,101dvh));margin:auto;overflow:hidden;border-radius:12px;border:2px solid #497697;isolation:isolate}
+.arenaDrawing svg{display:block;width:100%;height:auto;stroke:none;fill:none}
+#profile #homeView button{position:absolute;display:flex;justify-content:center;align-items:end;min-height:44px;background:transparent;border:0;box-shadow:none;padding:0;margin:0;color:white;letter-spacing:0}
+#homeView [data-section=fans]{left:0;top:12%;width:34%;height:31%}
+#homeView [data-section=arena]{left:34%;top:0;width:32%;height:41%}
+#homeView [data-section=rink]{left:12%;width:76%;top:50%;height:45%}
+#homeView button span{background:#081c34ed;border:1px solid #d5eeff;border-radius:6px;color:white;padding:4px 10px;font:750 clamp(12px,1.8vw,17px)/1.2 system-ui;box-shadow:0 2px 4px #001b34aa;white-space:nowrap}
+#homeView [aria-pressed=true] span{background:#ffd674;border-color:#fff3c3;color:#301b0d}
+#profile #homeView button:focus-visible{outline:3px solid #ffbd38;outline-offset:-3px}
+#profile .homeArena #shopNote{margin:0;font-size:13px}
+#shopShelf.homeArena #collection{--columns:4;--height:clamp(55px,10dvh,115px)}
+#profile .homeArena .shelfTag strong{font-size:clamp(12px,1.45vw,15px);padding:3px;overflow-wrap:anywhere}
+@media(max-width:640px){
+  #shopShelf.homeArena{gap:4px}
+  #profile .homeArena :is(#arenaLocker,#homeReset,#shopBack){padding:4px;font-size:11px;letter-spacing:0}
+  #homeView button span{padding:2px 5px}
+  #shopShelf.homeArena #collection{--columns:2;--height:64px}
+}
+@media(prefers-reduced-motion:no-preference){#homeView button span{transition:transform .2s ease-out}#homeView [aria-pressed=true] span{transform:translateY(-4px)}}

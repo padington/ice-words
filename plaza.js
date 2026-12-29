@@ -157,7 +157,7 @@ select{position:absolute;bottom:6px;left:6px;max-width:26%;padding:5px;border:1p
 <button class="place" style="left:50%;top:48.15789473684211%" data-id="0"><span>Арена</span></button>
 <button class="place floor" style="left:14.5%;top:71.44736842105263%" data-id="1"><span>1 · Клюшки и шайбы</span></button>
 <button class="place floor" style="left:14.5%;top:55.39473684210527%" data-id="3"><span>2 · Коньки, перчатки и форма</span></button>
-<button class="place floor" style="left:14.5%;top:39.3421052631579%" data-id="2"><span>3 · Защита</span></button>
+<button class="place floor" style="left:14.5%;top:39.3421052631579%" data-id="2"><span>3 · Защита и визоры</span></button>
 <button class="place" style="left:86.16666666666667%;top:48.55263157894737%" data-id="4"><span>Фан-клуб</span></button>
 <button class="place" style="left:84.16666666666667%;top:84.86842105263159%" data-id="5"><span>Зал славы</span></button>
 <select aria-label="Время суток"><option value="auto">Авто · 8 с</option><option value="0">Утро</option><option value="1">День</option><option value="2">Вечер</option><option value="3">Ночь</option></select>`;

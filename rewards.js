@@ -165,15 +165,17 @@
       <path class="rw-glint" transform="translate(20 -19)" d="M0 -16L3 -3L16 0L3 3L0 16L-3 3L-16 0L-3 -3Z" fill="white"/>
     </g>`;
     rink.append(trophy);
+    // Let the puck and the two beacons read first. Keep the existing deadline.
+    const cue=mode===5?0:850;
     play(trophy,[
       {offset:0,opacity:0,transform:'translateY(15px) scale(.2) rotate(-17deg)'},
       {offset:.21,opacity:1,transform:'scale(1.09) rotate(4deg)'},
       {offset:.32,opacity:1,transform:'scale(1) rotate(0deg)'},
       {offset:.82,opacity:1,transform:'scale(1.02) rotate(0deg)'},
       {offset:1,opacity:0,transform:'translateY(-10px) scale(.65) rotate(0deg)'}
-    ],teamParty?2320:1440,0,true);
-    play(trophy.querySelector('.rw-wings'),{transform:['scaleX(.1)','scaleX(1.07)','scaleX(1)']},380,195);
-    play(trophy.querySelector('.rw-glint'),{opacity:[0,1,.1,1,0]},720,305);
+    ],(teamParty?2320:1440)-cue,cue,true);
+    play(trophy.querySelector('.rw-wings'),{transform:['scaleX(.1)','scaleX(1.07)','scaleX(1)']},cue?210:380,cue?cue+95:195);
+    play(trophy.querySelector('.rw-glint'),{opacity:[0,1,.1,1,0]},cue?320:720,cue?cue+190:305);
     // Salute in a wave; visuals.js owns the initial jump, stick and save.
     const winners=mode===5?[actors.keeper]:Object.keys(actors).filter(k=>k==='solo'||k.startsWith('blue-')).map(k=>actors[k]);
     if (teamParty) huddle(actors,winners);

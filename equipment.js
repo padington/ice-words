@@ -5,6 +5,10 @@ window.Equipment = (()=>{
     pucks:{label:'Шайбы',names:['Апельсин','Лайм','Рубин','Снежинка','Мишень','Неон','Ледяная','Метеорит','Молния','Галактика']}
   };
   const levelFor=games=>Math.min(20,Math.floor((1+Math.sqrt(1+8*games))/2));
+  function clubProgress(count){
+    const level=levelFor(count),floor=level*(level-1)/2;
+    return {level,done:level===20?level:count-floor,left:level===20?0:floor+level-count};
+  }
   const prices=[25,25,100,150,250,350,500,700,1100,1600];
   const empty=()=>({coins:0,owned:[],sticks:-1,pucks:-1});
   const valid=w=>!!w&&Number.isSafeInteger(w.coins)&&w.coins>=0&&Array.isArray(w.owned)&&
@@ -60,7 +64,7 @@ window.Equipment = (()=>{
     const next=rack.map((s,n)=>n===slot?{...s,player}:s.player===player?{...s,player:null}:s);
     return {...w,stickRack:next,sticks:next.find(s=>s.player==='1')?.model??-1};
   }
-  const wearable=['helmets','gloves','skates','goalie'];
+  const wearable=['visors','helmets','gloves','skates','goalie'];
   function product(kind,index){
     if(!Number.isInteger(index)||index<0)return null;
     if(kind==='practice')return window.Collection.jerseys[index]||null;
@@ -138,6 +142,10 @@ window.Equipment = (()=>{
     }else{
       paint('.iw-jersey',training&&product('practice',w.practice)?.field);
       paint('.iw-helmet',fit.helmets?.field);
+      if(fit.visors){
+        const glass=g.querySelector('.iw-helmet [data-glass]');
+        if(glass)glass.outerHTML=fit.visors.field;
+      }
       paint('.iw-glove > g',fit.gloves?.field);
       paint('.iw-grip > g',fit.gloves?.grip);
       paint('.iw-foot > g,.iw-lead > g',fit.skates?.field);
@@ -262,5 +270,5 @@ window.Equipment = (()=>{
     departments.querySelectorAll('[data-kind]').forEach(tab=>tab.onclick=()=>{kind=tab.dataset.kind;render()});
     render();
   }
-  return {show,priceTag,inventory,roster,playerName,stickFor,stickRack,issue,levelFor,empty,valid,product,purchase,wear,holder,outfit,dress,star,puckHref,apply,prices,stock};
+  return {show,priceTag,inventory,roster,playerName,stickFor,stickRack,issue,levelFor,clubProgress,empty,valid,product,purchase,wear,holder,outfit,dress,star,puckHref,apply,prices,stock};
 })();

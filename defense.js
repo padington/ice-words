@@ -314,7 +314,7 @@ window.showDefenseDemo=function(scene,live){
     if(t<4.7)return blend(bounce,tips[1],ramp(t,4.1,4.7));
     return blend(tips[1],tips[0],ramp(t,6,7));
   }
-  const lights=[...$('homeGoal').querySelectorAll('.iw-light')];
+  const homeGoal=$('homeGoal');
   // Puck paths are anchored to the actual stick, including during turns.
   function facesRight(i,t){
     if(i>=4)return i===4;
@@ -391,14 +391,14 @@ window.showDefenseDemo=function(scene,live){
       disc=blockPuck(t,tips,pos);
       label=blockPhases.filter(([start])=>start<=t).at(-1)[1];
       if(outcome!=='block')label=t<2.5?'Бросок от синей':t<3.25?'Бросок прошёл':outcome==='goal'?'Гол соперника · 0:1':'Сейв!';
-      for(const light of lights)light.setAttribute('opacity',outcome==='goal'&&t>=3.25?'1':'0');
+      visuals.signalAt(homeGoal,outcome==='goal'?(t-3.25)*1000:-1);
     }
     if(goal){
       const near=pos[4][1]<145;
       disc=blend(disc,[104,near?171:109],goal);
-      if(goal===1)for(const light of lights)light.setAttribute('opacity','1');
     }
     visuals.place($('disk'),...disc,scale);
+    if(goal===1)visuals.signalAt(homeGoal,650);
     if(live){if(goal===1)$('status').textContent='Гол соперника';else if(t>0)$('status').textContent=label;return}
     if($('status').textContent!==label)$('status').textContent=label;
     const counter=`${Math.floor(t)} / ${end} с`;
@@ -481,7 +481,7 @@ window.Defense=(()=>{
     const view=window.showDefenseDemo('#'+scene,{variant,dress});
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const ice=document.getElementById('ice');
-    for(const light of ice.querySelectorAll('.iw-light'))light.setAttribute('opacity','0');
+    visuals.signalAt(document.getElementById('homeGoal'),-1);
     ice.dataset.defense=variant||scene;
     // The long workshop sequence opens in attack. In defence begin at the turnover.
     const startTime=scene==='defense-demo'?3:0;

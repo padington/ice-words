@@ -43,7 +43,8 @@ visuals.setSkin('keeper', base => ({
 |---|---|
 | `touches`, `teamCarry` | `puck-moves.js`, `visuals.js`: одиночные приёмы, комбинация, выбор движения по близости защитника и темпу |
 | `letter`, `ready` | `visuals.letter`: шаг, брызги, движение шайбы, ловушка |
-| `pass`, `shot`, `goal` | `passes.js`, `visuals.action`: раскат, замах, след, приём, реакция вратаря |
+| `shot` | [Щелчок](../slap-shot.js) как в финале [атаки от синей линии](../index.html#attack-demo=3): замах, контакт, проводка. |
+| `pass`, `goal` | `passes.js`, `visuals.action`: раскат, замах, след, приём, реакция вратаря |
 | `solo`, `bullit`, `defend` | `solo.js`: обводка, последний шаг, след и кольцо попадания |
 | `warning`, `steal`, `recover` | `visuals.warn`, `visuals.glide`, `markForward`, `arena.css`; в игре время отбора и возврата задаёт `arena.js`, в каталоге используются отдельные фазы |
 | `save`, `fifth` | `goalie.js`, `visuals.save`, `Rewards.victory`: предупреждение, бросок, сейв, возврат, подъём шайбы и пять звёзд |

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Локо · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=22"><link rel="stylesheet" href="shop.css?v=19"><link rel="stylesheet" href="layout.css?v=7"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Локо · Хоккей на английском</title><link rel="stylesheet" href="arena.css?v=23"><link rel="stylesheet" href="shop.css?v=22"><link rel="stylesheet" href="layout.css?v=7"></head>
 <body><main hidden>
 <header><div class="score-lane"><div id="points" title="Всего звёзд клуба" aria-live="polite">★ 0</div></div><strong>❄ ЛОКО <small> / 02</small></strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
 <nav id="modes" aria-label="Режим игры"></nav>
@@ -29,9 +29,9 @@
 </section>
 <article><div id="rail"><b id="action"></b><span id="number"></span><span id="railLabel">Очки за серию</span><button id="showResults" hidden>Итоги серии</button></div><div id="challenge"><div id="prompt">
 <h2 id="question"></h2><div class="line"><div id="answer"></div><button id="help" aria-label="Подсказка: половина очков за ответ">Подсказка · ½ ★</button></div>
-<p role="status" id="feedback"></p></div><div id="activities" hidden></div><div id="guide"><div id="keys"></div><button id="size" aria-pressed="false">Увеличить клавиши</button></div></div></article></div><dialog id="summary" aria-labelledby="result"><form method="dialog"><button aria-label="Закрыть итоги">×</button></form><h2 id="result"></h2><p id="report"></p><div id="breakdown"></div><div class="result-actions"><button id="repeat" autofocus>Ещё раз</button> <button id="next">Дальше →</button> <button data-shop>Магазин</button></div></dialog>
+<p role="status" id="feedback"></p></div><div id="activities" hidden></div><div id="guide"><div id="keys"></div><button id="size" aria-pressed="false">Увеличить клавиши</button></div></div></article></div><dialog id="summary" aria-labelledby="result"><form method="dialog"><button aria-label="Закрыть итоги">×</button></form><h2 id="result"></h2><p id="report"></p><div id="resultLevel" class="club-level" hidden><b></b><span></span><progress aria-label="Прогресс уровня клуба" value="0" max="1"></progress></div><div id="breakdown"></div><div class="result-actions"><button id="repeat" autofocus>Ещё раз</button> <button id="next">Дальше →</button> <button data-shop>Магазин</button></div></dialog>
 <footer><p id="explain"></p><a href="season.html?v=6">Сезон 1 ↗</a></footer></main><dialog id="profile"><div id="clubInfo"><h2>Мой клуб · Сезон 2</h2>
-<p class="line">Уровень клуба <b id="clubWallet"></b></p><p class="line">Доступно звёзд <b id="clubStars"></b></p><p class="line">Матчей сыграно <b id="games"></b></p>
+<div id="profileLevel" class="club-level" hidden><b id="clubWallet"></b><span></span><progress aria-label="Прогресс уровня клуба" value="0" max="1"></progress></div><p class="line">Доступно звёзд <b id="clubStars"></b></p><p class="line">Завершено серий <b id="games"></b></p>
 <p class="line">Рекорд в этой тренировке <b id="best"></b></p><small id="bestLabel"></small>
 <p id="saveStatus"></p><button id="clubLocker">Раздевалка</button><button data-shop>Магазин клуба</button><form method="dialog"><button>На лёд</button></form></div>
 <div id="shop" hidden>
@@ -121,6 +121,7 @@
           <g id="roomPlayer" transform="translate(160 166) scale(1.65)"></g>
           <use id="lockerPuck" href="#matchPuck" x="241" y="186"/>
         </svg>
+          <svg id="visorMirror" role="img" viewBox="-26 -29 52 52" stroke="#112039" stroke-width="2" stroke-linejoin="round" hidden></svg>
           <button id="practiceHook" aria-label="Примерить тренировочную форму"><span>Форма</span></button>
           <button data-part="helmets" aria-label="Выбрать шлем"></button>
           <button data-part="gloves" aria-label="Выбрать перчатки"></button>
@@ -154,6 +155,8 @@
   <div id="shopCatalog" hidden><div class="departments"><button id="plazaBack">← К арене</button></div><div id="equipment" hidden></div></div>
   <div id="shopShelf" hidden><div class="departments"><button id="shopBack">← К арене</button><div id="shopGrid" role="group" aria-label="Отделы"></div></div>
     <button id="arenaLocker" hidden>Раздевалка</button>
+    <button id="homeReset" hidden>Сбросить эскиз</button>
+    <div id="homeView" role="group" aria-label="Домашняя арена" hidden></div>
     <p id="shopNote"></p><div id="checkout" hidden></div><div id="collection"></div>
     <a href="animations.html#shop" target="_blank" rel="noopener">Все товары в мастерской ↗</a></div>
-</div></dialog><script src="topics.js?v=9"></script><script src="passes.js?v=26"></script><script src="turn.js?v=1"></script><script src="attack.js?v=3"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="visuals.js?v=31"></script><script src="scoring.js?v=26"></script><script src="split-flap.js?v=1"></script><script src="rewards.js?v=26"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=11"></script><script src="training/tasks.js?v=4"></script><script src="training/game.js?v=7"></script><script src="collection.js?v=12"></script><script src="defense.js?v=7"></script><script src="arena.js?v=120"></script><script src="cup.js?v=2"></script><script src="plaza.js?v=9"></script><script src="shop.js?v=24"></script></body></html>
+</div></dialog><script src="topics.js?v=9"></script><script src="passes.js?v=26"></script><script src="turn.js?v=1"></script><script src="attack.js?v=4"></script><script src="solo.js?v=26"></script><script src="goalie.js?v=26"></script><script src="puck-moves.js?v=26"></script><script src="slap-shot.js?v=1"></script><script src="visuals.js?v=32"></script><script src="scoring.js?v=26"></script><script src="split-flap.js?v=1"></script><script src="rewards.js?v=26"></script><script src="pictures.js?v=1"></script><script src="equipment-art.js?v=1"></script><script src="equipment.js?v=13"></script><script src="training/tasks.js?v=4"></script><script src="training/game.js?v=6"></script><script src="collection.js?v=14"></script><script src="defense.js?v=4"></script><script src="arena.js?v=120"></script><script src="cup.js?v=1"></script><script src="plaza.js?v=10"></script><script src="home-arena.js?v=2"></script><script src="shop.js?v=27"></script></body></html>

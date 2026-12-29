@@ -43,3 +43,7 @@
 /* Same destination and duration, different velocity: the puck coasts to a
    stop while the skater accelerates into the gap. Neither overshoots. */
 #dribble,#disk.solo-carry{transition-timing-function:cubic-bezier(.333,.80,.667,1)}
+
+/* The wake is attached at release and lasts through arrival. Only free flight
+   is uniform; keep the existing easing for possession, steals and recovery. */
+#disk:has(> .iw-wake){transition-timing-function:linear}

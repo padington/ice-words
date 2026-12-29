@@ -20,7 +20,7 @@ const {pathToFileURL}=require('node:url');
         });
         await page.reload();
         assert.ok(!await page.isVisible('#locker'));
-        for(const [kind,floor] of Object.entries({sticks:1,pucks:1,helmets:2,gloves:3,skates:3,goalie:2,practice:3})){
+        for(const [kind,floor] of Object.entries({sticks:1,pucks:1,helmets:2,visors:2,gloves:3,skates:3,goalie:2,practice:3})){
           if(kind!=='sticks'){
             assert.ok(!await page.isVisible(kind==='practice'?'#practiceHook':'[data-bay='+kind+']'));
             await tap('#roomBack');await tap(['pucks','helmets'].includes(kind)?'#plazaBack':'#shopBack');
@@ -29,6 +29,7 @@ const {pathToFileURL}=require('node:url');
           await tap('.place[data-id="'+floor+'"]');
           const firstFloor=floor===1;
           await tap(firstFloor?'[data-kind='+kind+']':'[data-section='+kind+']');
+          if(kind==='visors')assert.equal(await page.locator('.displaySlot').count(),6);
           await tap(firstFloor?'.slot':'.displaySlot');
           const cost=await page.evaluate(k=>Equipment.product(k,0).price,kind);
           assert.equal(await balance(),before);
@@ -40,6 +41,7 @@ const {pathToFileURL}=require('node:url');
           assert.equal(await page.evaluate(k=>Equipment.inventory(club.wallet).find(x=>x.kind===k).equipped,kind),false);
           const saved=await wallet();
           await tap('.delivered');assert.equal(await wallet(),saved);
+          if(kind==='visors')assert.ok(await page.isVisible('#visorMirror [data-tint]'));
           await tap('#roomStatus button:last-child');assert.equal(await wallet(),saved);
           await tap('#roomGear button,#roomSamples button');await tap('#wear');
           assert.notEqual(await wallet(),saved);assert.equal(await balance(),before-cost);
@@ -63,6 +65,7 @@ const {pathToFileURL}=require('node:url');
             visuals.player(expected,'blue','1',true);
             const c=Collection.items;
             visuals.fitUniform(expected,cup?null:Collection.practice[0].field,c.skates[0].field,c.gloves[0],c.helmets[0].field);
+            expected.querySelector('[data-glass]').outerHTML=c.visors[0].field;
             return ['.iw-jersey','.iw-helmet','.iw-glove > g','.iw-lead > g'].every(sel=>g.querySelector(sel).innerHTML===expected.querySelector(sel).innerHTML)&&
               g.querySelector('.iw-shaft .iw-custom rect')&&$('puckSkin').getAttribute('href')==='#rinkPuck0';
           }));

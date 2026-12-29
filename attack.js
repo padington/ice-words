@@ -209,8 +209,13 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false){
    const t=dt<release?mix(g.holds[step-1],event.a,dt/release):dt<release+flight?
      mix(event.a,event.b,(dt-release)/flight):Math.min(stop,event.b+(dt-release-flight)*factor/1000);
    if(dt>=release&&!released){
+     // Render the actual release point once, even when a frame straddles it.
+     // Keep the original flight clock: no extra wait before the next prompt.
+     const slap=final&&g.k===3&&window.SlapShot?.running();
+     if(slap)sample(event.a,event.p);
      visuals.wake(...(blocked&&final?[693,155]:event.q),flight,power);
      released=true;
+     if(slap&&dt<release+flight){frame=requestAnimationFrame(tick);return}
    }
    sample(t,dt<release?lerp(visible,releasePoint||event.p,dt/release):null);
    if(dt<ms)frame=requestAnimationFrame(tick);

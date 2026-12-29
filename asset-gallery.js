@@ -54,7 +54,7 @@
   for(const item of Object.values(Collection.items).flat().concat(Collection.jerseys)){
     add(item.label,item.name,image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art)),null);
     const entry=entries.at(-1);
-    entry.caption=Collection.terms(item);
+    entry.caption=item.price==null?'':Collection.terms(item);
     if(item.price!=null){
       if(!item.field)entry.caption='Только просмотр';
       products.add(entry);
