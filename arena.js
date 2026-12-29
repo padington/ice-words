@@ -491,7 +491,7 @@ function playAction(complete,power){
   // Never start timing the next prompt before the receiver has the puck.
   const ready=attack||final||mode===5 ? visuals.motionMs(wait)
     : Math.max(wait,visuals.motionMs(flight+(mode===4?0:95)));
-  const readingTime=complete&&$('question').querySelector('.gapMark.solved')?950:0;
+  const readingTime=complete&&(queue[current][3]?.kind===4||$('question').querySelector('.gapMark.solved'))?950:0;
   move(Math.max(ready,readingTime),()=>{
     $('banner').textContent='';
     if(final){finish();return}

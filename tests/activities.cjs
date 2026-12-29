@@ -94,3 +94,19 @@ test('every pronoun has an English check; assistance restores the scaffold; demo
   g.Activities.recordPractice(checks[0][3],false);
   assert.equal(g.Activities.dealSeries(1)[0][0],first[0][0]);
 });
+test('assembly distinguishes sentences, questions and phrases across the decks and course',()=>{
+  const g=game(),goal=g.Activities.orderGoal;
+  for(const [i,round] of g.IceLessons.rounds.entries()){
+    const [prompt,,answer]=round[4];
+    assert.equal(goal([prompt,answer,null,{kind:4,lesson:i}]),'sentence');
+  }
+  const counts={sentence:0,question:0,phrase:0};
+  for(const t of g.topics.slice(0,-1))for(const [p,a] of t.items){
+    if(a.includes(' '))counts[goal([p,a,null,{kind:4}])]++;
+  }
+  assert.deepEqual(counts,{sentence:33,question:3,phrase:30});
+  const pack=require('../tools/course.cjs').compile(require('../courses/academy-stars-2.json'));
+  const cards=pack.sections.flatMap(s=>s.items).filter(c=>c[3].kind===4);
+  assert.equal(cards.filter(c=>goal(c)==='sentence').length,21);
+  assert.equal(cards.filter(c=>goal(c)==='phrase').length,22);
+});

@@ -1,5 +1,5 @@
 window.IceLessons=(()=>{
-const formats=['Напечатай слово по-английски','Выбери слово','Выбери ответ','Послушай и выбери','Собери фразу','Нажми на игрока ↑'];
+const formats=['Напечатай слово по-английски','Выбери слово','Выбери ответ','Послушай и выбери','Собери целое предложение','Нажми на игрока ↑'];
 
 const table=`<path d="M7 50h104v8H7zM15 58h8v22h-8zM95 58h8v22h-8z" fill="#e69958"/>`;
 const drawing=body=>`<svg class="drawing" viewBox="0 0 120 82" aria-hidden="true">${body}</svg>`;
@@ -15,35 +15,35 @@ const rounds=[[
  ['Two ___','🐈🐈','cats','Кошка одна или их несколько?',['cat','cats']],
  ['How many dogs?','🐕🐈🐕','two','Считай только собак.',['one','two','three']],
  ['','','🐈','One cat — одна кошка.',['🐕','🐈🐈','🐈'],'One cat.'],
- ['Расскажи про своих собак','🐕🐕','I have two dogs','Начни с I have.',['dogs','two','I','have']],
+ ['Сколько у тебя собак?','🐕🐕','I have two dogs','Начни с I have.',['dogs','two','I','have']],
  ['Pass to Anna!','','Anna','Отдай пас Анне.']
 ],[
  ['Что на картинке?','🍌','BANANA','Начни с буквы B.'],
  ['The apple ___ green.','🍏','is','Сколько яблок на картинке?',['is','are']],
  ['How many apples?','🍎🍌🍎','two','Не считай банан.',['three','one','two']],
  ['','','🍏','Green — зелёное.',['🍎','🍏','🍌'],'A green apple.'],
- ['Скажи, какое у тебя яблоко','🍎','I have a red apple','Начни с I have a.',['red','apple','a','I','have']],
+ ['Какого цвета твоё яблоко?','🍎','I have a red apple','Начни с I have a.',['red','apple','a','I','have']],
  ['Pass to the player in red!','','Anna','Ищи красную форму.']
 ],[
  ['Что на картинке?','📘','BOOK','В середине две одинаковые гласные.'],
  ['The books ___ in the bag.','','are','Речь об одной книге или о нескольких?',['are','is']],
  ['Where is the book?',bag,'In the bag.','Книга внутри сумки или сверху?',['On the table.','In the bag.']],
  ['','',onTable('📘'),'On the table — на столе.',[onTable('📘'),bag],'The book is on the table.'],
- ['Скажи, где яблоко',onTable('🍎'),'The apple is on the table','Начни с The apple is.',['on','the','apple','table','the','is']],
+ ['Где яблоко? Ответь полным предложением.',onTable('🍎'),'The apple is on the table','Сначала назови яблоко, потом укажи место.',['on','the','apple','table','the','is']],
  ['Pass to Max!','','Max','Отдай пас Максу.']
 ],[
  ['Что на картинке?',puck,'PUCK','Начни с буквы P.'],
  ['Anna and Max are on the ice. ___ are ready.','','They','Замени два имени одним словом.',['She','They','He']],
  ['How many players?',team,'three','Считай по одной форме на игрока.',['two','three','one']],
  ['','',helmets('#2473dc',2),'Two blue helmets — два синих шлема.',[helmets('#ed3a43',2),helmets('#2473dc',1),helmets('#2473dc',2)],'Two blue helmets.'],
- ['Расскажи, во что играет Анна','🏒','Anna plays hockey','Начни с Anna plays.',['hockey','plays','Anna']],
+ ['Во что играет Анна?','🏒','Anna plays hockey','Начни с Anna plays.',['hockey','plays','Anna']],
  ['Pass to the player in blue!','','Max','Ищи синюю форму.']
 ],[
  ['Кто на картинке?','🐕','DOG','Начни с буквы D.'],
  ['The puck is in the net. ___ is in the net.','','It','Речь об одном предмете.',['He','It','They']],
  ['Where is the cat?',onTable('🐈'),'On the table.','Кошка на столе или в сумке?',['In the bag.','On the table.']],
  ['','','🍎🍎','Two red apples — два красных яблока.',['🍎🍎','🍏🍏','🍎'],'Two red apples.'],
- ['Расскажи про своих кошек','🐈🐈','I have two cats','Начни с I have.',['cats','have','I','two']],
+ ['Сколько у тебя кошек?','🐈🐈','I have two cats','Начни с I have.',['cats','have','I','two']],
  ['Pass to the player in red!','','Anna','Ищи красную форму.']
 ]];
 return {formats,rounds};
