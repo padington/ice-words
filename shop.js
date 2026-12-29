@@ -488,6 +488,11 @@
     if(!bear&&!terrace){
       visuals.player(actor,keeper?'keeper':'blue',keeper?'1':recipient);
       Equipment.dress(actor,shown,recipient,true);
+      // The stock shell stays on the rack between fittings, never off on the ice.
+      const fit=Equipment.outfit(shown,recipient);
+      const protectedHead=keeper ? rack==='goalie'||fit.mask||fit.set :
+        rack==='helmets'||rack==='visors'||fit.helmets||fit.visors;
+      if(!protectedHead)actor.querySelector('.iw-helmet').setAttribute('display','none');
     }
     const lens=$('visorMirror');
     lens.toggleAttribute('hidden',rack!=='visors'||keeper);

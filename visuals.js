@@ -364,6 +364,75 @@
         <path d="M27 -25L29 -28M34 -26L35 -30M41 -24L44 -26M44 -18L48 -19" stroke="#536c84" stroke-width="1.7"/>`
     };
   }
+  // Local three-quarter portraits, facing right. The rig mirrors the whole head.
+  // Keep the brow below the shell, the pupils inside the visor and the jaw above the number.
+  const portraits={
+    1:{skin:'#ffbe8e',hair:'#783529',glint:'#ce6940',iris:'#2267a0',
+      cut:'M-14 4Q-20-8-11-13L-14-16Q-6-15-2-19L-1-16Q7-20 13-14L10-13L16-8Q9-7 6-11Q3-6-4-6L-2-10Q-5-7-8-7L-9 2Z',
+      lock:'M-12-9Q-8-14-2-14L-5-11Q5-18 10-13Q5-14 0-10L1-12Z',
+      brow:'M-3-2.5Q0-4 4-2M9-2Q12-3.6 14-3',mouth:'M2 9.5Q7 13 11 9'},
+    2:{skin:'#ffd0a7',hair:'#da872e',glint:'#ffe399',iris:'#347a87',
+      cut:'M-14 5Q-17 0-15-8L-12-7L-13-14L-7-12L-6-18L0-15L6-19L7-15L13-16L12-12L16-11L13-7L7-9L4-6L0-9L-7-6L-9 3Z',
+      lock:'M-12-4L-11-10L-7-8L-4-14L0-12L4-15L3-11L10-13L6-10L0-11L-5-9L-8-10Z',
+      brow:'M-3-3L1-3.6L4-2.5M9-2.3L13-3.6',mouth:'M2 9Q6 15 12 8.5',freckles:true},
+    3:{skin:'#ac5f40',hair:'#302031',glint:'#774150',iris:'#78422c',
+      cut:'M-14 6Q-19 4-16-2Q-20-6-15-10Q-16-16-9-15Q-7-21 0-17Q6-21 9-15Q16-16 15-10Q18-5 12-6Q9-5 7-8Q3-4 0-8Q-4-5-7-7L-8 1L-10 5Z',
+      lock:'M-14-7Q-15-13-9-12Q-6-18-2-14Q3-17 6-13Q1-14 0-11Q-5-14-8-10Q-12-11-14-7Z',
+      brow:'M-3-2Q0-4 4-2.2M9-2.1Q12-4 14-2.6',grin:true},
+    4:{skin:'#e99c68',hair:'#201f32',glint:'#475170',iris:'#7b432a',
+      cut:'M-14 3Q-18-7-11-13Q-7-17 1-16L9-18L7-15L14-15L12-12L16-10Q9-5 3-8L6-10Q0-6-8-7L-9 2Z',
+      lock:'M-13-7Q-10-15 1-14L-1-12L9-14Q5-11-7-10ZM-14-4L-8-6L-10-4Z',
+      brow:'M-3-3L4-2M9-2L14-3.4',mouth:'M3 10Q7 11 11 9.4',square:true},
+    9:{skin:'#ffc298',hair:'#9e4024',glint:'#f39542',iris:'#22776f',
+      cut:'M-15 9Q-13 6-16 2Q-19-4-14-11Q-9-19 2-16Q10-19 15-12L13-12L16-7Q10-6 7-11Q4-6-3-5L0-9Q-4-6-8-5L-8 6Q-9 10-13 11L-12 8Z',
+      lock:'M-14-5Q-11-15-2-13Q4-17 10-13Q6-14 3-11L4-13Q-5-8-9-10ZM-14 0L-11 6L-13 5Z',
+      brow:'M-3-2Q0-4.6 4-2.8M9-2.3L14-3',mouth:'M2 10Q8 12 12 8.5',freckles:true},
+    keeper:{skin:'#d88a61',hair:'#482836',glint:'#905242',iris:'#375471',
+      cut:'M-14 5Q-18-4-14-11L-11-10L-11-14Q-1-20 9-15L14-14L15-8L9-7L6-9L3-7L-6-8L-9 3Z',
+      lock:'M-12-7L-9-12Q0-16 8-13L2-12L4-11L-6-11Z',
+      brow:'M-3-2.8L0-3.4L4-2M9-2L13-3.4',mouth:'M3 10Q7 10.6 11 9.6',square:true}
+  };
+  // Numbers belong to the team, not the side of the ice. Opponents mix
+  // different cuts and palettes so a mirrored rival isn't a Loko twin.
+  const visitors=[
+    {...portraits[4],hair:'#7e4932',glint:'#b97147',skin:'#f6b17f'},
+    {...portraits[1],hair:'#332335',glint:'#785254',skin:'#bb785b',iris:'#59352f'},
+    {...portraits[2],hair:'#aa5535',glint:'#f1873e',skin:'#f5b488'},
+    {...portraits[3],hair:'#563224',glint:'#a4653b',skin:'#cf8254'},
+    {...portraits[9],hair:'#513638',glint:'#936552',skin:'#edaa82'}
+  ];
+  function portraitFor(kind,home,label){
+    if(kind==='keeper')return home?portraits.keeper:visitors[1];
+    const n=Number(label);
+    return home ? portraits[n]||portraits[1] : visitors[n%visitors.length]||visitors[0];
+  }
+  function portrait(p){
+    const eye=(x,width)=>`<g transform="translate(${x} 1) scale(${width} ${p.square ? .81 : p.grin ? .9 : 1})">
+      <path fill="#fff9ec" d="M-4 .2Q-3.6-3.6 1-2.9Q4-2.4 4 .3Q4 3.3 .2 3.3Q-3.7 3.3-4 .2"/>
+      <ellipse cx=".9" cy=".3" rx="2.7" ry="3" fill="${p.iris}"/>
+      <ellipse cx="1.3" cy=".1" rx="1.8" ry="2.35" fill="#101c34"/>
+      <circle cx=".55" cy="-1" r=".84" fill="white"/>
+      <path d="M-4 .1Q-3.6-3.4 1-2.9Q3.4-2.6 4-.5" fill="none" stroke="#261d30" stroke-width=".85"/></g>`;
+    const jaw=p.square?'M-13-4Q-10-17 6-13L15-8L16 4L13 12L8 15H1L-9 10L-13 4Z':
+      'M-13-4Q-10-17 6-13L15-8L16 3Q16 13 7 15Q-6 16-13 4Z';
+    return `<g stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+      <path d="${jaw}" fill="${p.skin}"/>
+      <path d="M-12-4L-3-7L-8 3Q-3 13 10 13Q4 16-3 13L-12 6Z" fill="#732134" opacity=".29" stroke="none"/>
+      <path d="${p.cut}" fill="${p.hair}"/>
+      <path d="${p.lock}" fill="${p.glint}" stroke="none"/>
+      <path d="M-8 1C-14-4-16 7-8 7" fill="${p.skin}" stroke-width="1.45"/>
+      <g stroke="none">
+        <path d="M-12 3Q-10 1-9 4L-11 5Z" fill="#9d433c"/>
+        <path d="M-6 5Q-4 3 0 5L1 7L-5 7Z" fill="#e34d3e" opacity=".46"/>
+        ${p.freckles?'<path d="M-4 5h.2M-2 6.6h.2M0 5.4h.2M13.5 6.6h.2" stroke="#994228" stroke-width="1.25"/>':''}
+        ${eye(.9,1)}${eye(11.6,.82)}
+        <path d="${p.brow}" fill="none" stroke="#392433" stroke-width="${p.square?2:1.55}"/>
+        <path d="M7 2L9 6Q8 7.6 5 6Z" fill="#882736" opacity=".46"/>
+        <path d="M6 5L7 4.6" stroke="#ffe0b0" stroke-width="1.15"/>
+        ${p.grin?'<path d="M2 9Q6 10 11 9Q7 14 2 9Z" fill="white" stroke="#452033" stroke-width="1"/>':
+          `<path d="${p.mouth}" fill="none" stroke="#482338" stroke-width="1.6"/>`}
+      </g></g>`;
+  }
   function skaterKit(kind){
     const blue=kind==='blue', jersey=blue?'url(#iw-blue)':'url(#iw-red)';
     const trim=blue?'#103687':'#951938', light=blue?'#8eeaff':'#ffbf93';
@@ -373,13 +442,6 @@
       <path d="M-27 -34L-18 -38L-16 -35L-25 -31ZM27 -34L18 -38L16 -35L25 -31ZM-15 -23Q0 -20 15 -24L15 -21Q1 -17 -15 -20Z" fill="url(#iw-snow)"/></g>
       <path d="M-21 -41L-16 -44M-12 -29L-15 -37L-8 -43M13 -30L16 -37L9 -43M-24 -29L-17 -32M24 -29L17 -32" fill="none" stroke="${light}" stroke-width="1.3"/>
       <path d="M-9 -46L0 -38L10 -46" fill="url(#iw-ink)" stroke="#edfaff" stroke-width="2"/>`;
-    const face=`<path d="M-14 -3Q-11 -17 7 -13L16 -7V4Q16 16 4 16Q-9 15 -14 4Z" fill="url(#iw-skin)"/>
-      <path d="M-14 2Q-19 -13 -6 -15L-9 -18Q0 -18 5 -14L12 -15L15 -8L7 -11L1 -6L0 -10L-8 -5L-9 3Z" fill="${blue?'#743c2e':'#532f30'}"/>
-      <g stroke="none"><path fill="#fff" d="M-3 1Q-2 -4 4 -2Q8 5 1 5Q-3 5 -3 1ZM9 -2Q15 -5 15 1Q15 5 11 5Q7 4 9 -2Z"/>
-      <g fill="#0a1831"><ellipse cx="2" cy="1.4" rx="2.6" ry="3.5"/><ellipse cx="12" cy="1.3" rx="2.4" ry="3.4"/></g>
-      <g fill="white"><circle cx="2.8" cy=".1" r="1"/><circle cx="12.8" cy=".1" r="1"/></g>
-      <path d="M-5 7L0 8M13 8L14 7" stroke="#ed805b"/></g>
-      <path d="M-3 -3L4 -2M9 -2L14 -3.5M3 10Q7 13 11 9" stroke-width="1.9" fill="none"/>`;
     const helmet=`<path d="M-10 2L-4 13L3 16H8" fill="none" stroke-width="3.5"/>
       <path d="M-3 13L1 15" stroke="#98b5cc" stroke-width="1.6"/>
       <path data-glass="" d="M-8 -6L18 -7L17 4Q13 8 -1 6L-7 3Z" fill="url(#iw-glass)" fill-opacity=".19" stroke="#254d71" stroke-width="1.3"/>
@@ -414,7 +476,7 @@
       <path d="M-5 -8L-3 -5H0M8 -5L10 -4" fill="none" stroke="#7495b4" stroke-width="1.6"/>
       <path d="M0 -8L4 -9M2 -5L6 -6" stroke="white" stroke-width="1.5"/></g>`;
     const foot=skate(-17,-1), lead=skate(12,2);
-    return {shirt,face,helmet,glove,hand,legs,foot,lead};
+    return {shirt,helmet,glove,hand,legs,foot,lead};
   }
 
   function rinkStick(index) {
@@ -490,7 +552,7 @@
       part.querySelector('.iw-standard').style.display=markup?'none':'';
     }
   }
-  function artwork(kind,home) {
+  function artwork(kind,home,person) {
     const blue=!home, keeper=kind==='keeper';
     const jersey = blue?'url(#iw-blue)':'url(#iw-red)';
     const base={
@@ -498,11 +560,7 @@
       <path d="M-22 -38Q-19 -43 -13 -43L0 -37L13 -43Q20 -42 23 -37M-14 -23Q0 -20 14 -24M-25 -30L-18 -33M19 -33L25 -30" stroke="white" stroke-width="3.5" fill="none"/>
       <path d="M-16 -37L-12 -27L-14 -21M15 -37L13 -28" stroke="#09295f" opacity=".5" fill="none"/>
       `,
-      face: `<path d="M-14 -3Q-11 -17 7 -13L16 -7V4Q16 16 4 16Q-9 15 -14 4Z" fill="url(#iw-skin)"/>
-      <path d="M4 10Q7 13 11 9" fill="none" stroke-width="1.7"/>
-      <path d="M-14 1Q-19 -15 -6 -15L-9 -19Q1 -17 5 -14L13 -15L15 -8L5 -10L-5 -6L-10 2Z" fill="#783e2b"/>
-      <path d="M1 0V2M11 0V2" stroke-width="3.5"/>
-      `,
+      face:portrait(person),
       helmet: `<path d="M-6 -5H18L17 4Q6 8 -4 4Z" fill="url(#iw-glass)"/><path d="M3 -2L0 2M10 -2L7 2" stroke="white" stroke-width="2"/>
       <path d="M-18 0Q-20 -20 0 -20Q16 -20 18 -9L21 -5L-6 -4L-7 7Q-18 8 -18 0Z" fill="${jersey}"/>
       <path d="M-14 -8Q-11 -16 1 -16" fill="none" stroke="white" stroke-width="3" opacity=".82"/><path d="M-5 -10H-1M4 -10H8"/>
@@ -541,7 +599,8 @@
   // Legacy kind controls facing, joints and movement; team controls paint only.
   function player(g,kind,label,home=kind!=='red') {
     const blue=kind==='blue',keeper=kind==='keeper',sign=blue?1:-1;
-    const art=artwork(kind,home);
+    const person=portraitFor(kind,home,label);
+    const art=artwork(kind,home,person);
     g.innerHTML = `<g class="iw-stride"><ellipse cx="-3" cy="4" rx="44" ry="12" fill="url(#iw-shadow)"/>
       <g transform="scale(${sign} 1)" stroke="#102440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" color="${home?'#f74235':'#1676ea'}">
       <g class="iw-spray" opacity="0" fill="white" stroke="none"><path d="M-14 2L-63 -5L-42 1L-72 5Z"/><circle cx="-40" cy="-8" r="2"/><circle cx="-53" cy="-11" r="3"/></g>
@@ -557,7 +616,7 @@
       <g class="iw-stick" style="transform-origin:0px -18px">
       ${art.stick}
       <g class="iw-shaft"><g class="iw-standard">${art.shaft}</g><g class="iw-custom"></g></g>
-      <g class="iw-blade" style="transform-origin:33px 0px"><g class="iw-standard">${art.blade}</g><g class="iw-custom"></g></g><circle cx="-20" cy="-27" r="4" fill="url(#iw-skin)"/><g class="iw-glove" style="transform-origin:-20px -27px">${art.glove}</g><g class="iw-grip">${art.hand}</g></g>
+      <g class="iw-blade" style="transform-origin:33px 0px"><g class="iw-standard">${art.blade}</g><g class="iw-custom"></g></g><circle cx="-20" cy="-27" r="4" fill="${person.skin}"/><g class="iw-glove" style="transform-origin:-20px -27px">${art.glove}</g><g class="iw-grip">${art.hand}</g></g>
       ${keeper?`<g class="iw-mitt" style="transform-origin:20px -23px">${art.mitt}</g>`:''}
       </g></g></g>`;
     if(keeper){
