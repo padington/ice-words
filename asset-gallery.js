@@ -56,7 +56,7 @@
     const entry=entries.at(-1);
     entry.caption=item.price==null?'':Collection.terms(item);
     if(item.price!=null){
-      if(!item.field)entry.caption='Только просмотр';
+      if(!item.field&&!Collection.items.terrace.includes(item))entry.caption='Только просмотр';
       products.add(entry);
     }
   }

@@ -136,7 +136,7 @@ window.Supporters=(()=>{
     return `<g stroke-linejoin="round" stroke-linecap="round" transform="${kid?'translate(0 2.4) scale(.84)':'scale(1)'}">${body+neck+head+arms+banner}</g>`;
   };
   // Panorama: stages 0 (empty) through 4 (sold out).
-  function stands(stage){
+  function stands(stage,customFlag){
 
     const sections=[134,400,666], ice='#bceaff', steel='#7395b3';
     const glow=(x,y,a,b)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="url(#glow)"/>`;
@@ -204,8 +204,8 @@ window.Supporters=(()=>{
           p('M100 1H106L100 11H94ZM110 1H114L108 11H104Z',ice)+o(120,6,1.5,steel)+'</g>').join('')+
         txt(0,10,stage>=2?'Л О К О М О Т И В':'Я Р О С Л А В Л Ь',10))).join('');
     let flags='';
-    if(stage>=2) flags+=flag(185,52,.83)+flag(559,52,.83);
-    if(stage===4) flags+=flag(28,52,.83)+flag(710,52,.83);
+    if(!customFlag&&stage>=2) flags+=flag(185,52,.83)+flag(559,52,.83);
+    if(!customFlag&&stage===4) flags+=flag(28,52,.83)+flag(710,52,.83);
     return r(0,0,800,174,'#0b1b30')+roof+flags+rows+stairs+fascia;
   };
   // The panorama and magnifier share a single painting per stage. Keep thousands of
@@ -219,8 +219,8 @@ window.Supporters=(()=>{
     return images.get(key);
   }
   const url=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-  function panorama(stage){
-    return url(picture('wide'+stage,'0 0 800 174',()=>stands(stage)));
+  function panorama(stage,customFlag=false){
+    return url(picture('wide'+stage+(customFlag?'-club':''),'0 0 800 174',()=>stands(stage,customFlag)));
   }
   function card(index){
     return picture('card'+index,'0 0 280 146',()=>{

@@ -325,6 +325,43 @@ window.Collection=(()=>{
     return {...shirt,label:'Тренировочная форма',priceBand,price:prices[priceBand]};
   });
   const items={};
+  // The same drawings sit on the shop shelf, in the locker and in the home stands.
+  const terraceArt=[
+    `<path d="M14 30Q80 43 146 30L151 82 130 87 126 64Q80 75 34 64L30 87 9 82Z" fill="url(#red)"/>
+     <path d="M21 46L16 79M139 46L144 79M30 35L25 64M130 35L135 64" stroke="#fff" stroke-width="7"/>
+     <path d="M10 75L31 80M129 80L150 75" stroke="#ffce64" stroke-width="5"/><text x="80" y="60">ЛОКО</text>`,
+    `<path d="M31 11L20 94M129 11L140 94" stroke="#fadd97" stroke-width="7"/>
+     <path d="M129 15Q104 5 81 19T22 17L33 40 25 68Q49 81 80 66T135 64Z" fill="#28517d"/>
+     <path d="M31 15Q57 5 81 19T138 17L126 40 134 68Q109 81 80 66T25 64Z" fill="url(#red)"/>
+     <path d="M31 22Q57 12 81 26T132 26M27 55Q54 46 80 59T130 61" fill="none" stroke="#fff"/><text transform="translate(80 53) rotate(9)">ЛОКО</text>`,
+    `<path d="M31 38V76Q80 104 129 76V38Z" fill="url(#red)"/>
+     <path d="M36 47L52 84 68 51 81 88 94 51 110 84 124 47" fill="none" stroke="#d5e9f5" stroke-width="4"/>
+     <ellipse cx="80" cy="37" rx="50" ry="16" fill="#fff5d8"/><ellipse cx="80" cy="37" rx="43" ry="11" fill="none" stroke="#91a8b9"/>
+     <path d="M14 6L70 39M146 6L90 39" stroke="#fcb761" stroke-width="6"/><circle cx="70" cy="39" r="5" fill="#34496c"/><circle cx="90" cy="39" r="5" fill="#34496c"/>`,
+    `<path d="M6 9H154" stroke="#c2d7de" stroke-width="6"/><path d="M11 10H149V68L80 92 11 68Z" fill="url(#red)"/>
+     <path d="M17 15H143V63L80 85 17 63Z" fill="none" stroke="#ffd577"/>
+     <path d="M35 62H125L80 77Z" fill="#193557" stroke="white" stroke-width="2"/><text x="80" y="52" style="font-size:31px">ЛОКО</text>`,
+    `<path d="M3 12Q80 51 157 12" stroke="#accbdf" fill="none" stroke-width="5"/>
+     ${Array.from({length:7},(_,j)=>`<g transform="translate(${14+22*j} ${35-(j-3)**2*1.75})">
+       <circle cy="9" r="24" fill="url(#glow)" stroke="none"/><rect x="-6" y="-5" width="12" height="11" fill="#899eba"/>
+       <ellipse cy="13" rx="9" ry="12" fill="${['#ff435c','#fff1a5','#5ce4ff'][j%3]}" stroke="#fff" stroke-width="2"/>
+       <path d="M0 31V40" stroke="#ffe882"/></g>`).join('')}`,
+    `<path d="M52 22H25Q27 57 68 60M108 22H135Q133 57 92 60" fill="none" stroke="#f5bc50" stroke-width="8"/>
+     <path d="M47 11H113Q112 55 87 65V77H102L110 90H50L58 77H73V65Q48 55 47 11Z" fill="url(#gold)"/>
+     <path d="M80 18L86 31 101 32 90 42 93 56 80 49 67 56 70 42 59 32 74 31Z" fill="#ce143a" stroke="#fff5c7" stroke-width="2"/>
+     <path d="M43 10H117M57 77H103" stroke="#fff9ba" stroke-width="5"/>
+     <path d="M42 89Q14 78 12 47M118 89Q146 78 148 47" fill="none" stroke="#ffd362" stroke-width="5"/>`
+  ];
+  items.terrace=[['Клубные шарфы',2000],['Большие флаги',3000],['Барабаны',4000],['Баннер «Локо»',5000],['Свет трибун',7500],['Чемпионская фан-зона',10000]].map(([name,price],i)=>({
+    name,price,label:'Фан-зона',art:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="red" x2=".2" y2="1"><stop stop-color="#ff5664"/><stop offset=".52" stop-color="#d91b3f"/><stop offset="1" stop-color="#85102d"/></linearGradient>
+        <linearGradient id="gold"><stop stop-color="#da7621"/><stop offset=".38" stop-color="#fff6a4"/><stop offset=".73" stop-color="#f5af24"/><stop offset="1" stop-color="#ffda6d"/></linearGradient>
+        <radialGradient id="glow"><stop stop-color="#ffe59c"/><stop offset="1" stop-color="#ffbd56" stop-opacity="0"/></radialGradient>
+      </defs><style>text{font:900 22px Arial;fill:white;stroke:none;text-anchor:middle}</style>
+      <g stroke="#101d37" stroke-width="3">${terraceArt[i]}</g></svg>`
+  }));
+
   // One club mascot. Cards and the dressed character use the same five accessory layers.
   const mascot=(()=>{
     const p=(d,f='none',w=2,s='#251a24')=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`,e=(x,y,a,b,c,w=0)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${c}" stroke="#291c26" stroke-width="${w}"/>`,t=(x,y,z,v,c='white')=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="1000" text-anchor="middle" fill="${c}" font-family="Arial,sans-serif">${v}</text>`,pair=fn=>[-1,1].map(k=>`<g transform="scale(${k} 1)">${fn(k)}</g>`).join(''),R='#ed253e',N='#132a4d',W='#fff9e7',G='#ffc645';

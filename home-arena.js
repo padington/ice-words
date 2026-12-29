@@ -2,7 +2,18 @@
 window.createHomeArena=function(host,onSection){
   const names={fans:'Трибуны',arena:'Табло и свет',rink:'Лёд',mascot:'Талисман',lamps:'Маяки'};
   const fresh=()=>({fans:-1,arena:-1,lamps:-1,rink:new Set()});
-  let look=fresh();
+  let look=fresh(),placed=[];
+  function decorations(){
+    // Keep all six accessories clear of the scoreboard, mascot and crest.
+    // The scarf hangs from the roof, separate from scarves held by the crowd.
+    const anchors=[[[91,-13,130]],[[0,0,91]],[[268,117,64]],[],[[668,-4,79]],[[228,0,83],[552,2,61]]];
+    const rail=placed.includes(3)?`<g data-terrace="3" transform="translate(0 155)">
+      <path d="M0 0H307L294 22H0Z" fill="#bf1537" stroke="#ffcd72" stroke-width="2"/>
+      <path d="M10 3H23L16 18H3ZM29 3H42L35 18H22ZM192 3H205L198 18H185ZM211 3H224L217 18H204Z" fill="#fff3d5"/>
+      <text x="263" y="18" text-anchor="middle" fill="white" font-size="18" font-weight="900">ЛОКО</text></g>`:'';
+    return rail+anchors.flatMap((points,i)=>placed.includes(i)?points.map(([x,y,width])=>
+      `<image data-terrace="${i}" x="${x}" y="${y}" width="${width}" height="${width*.625}" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(Collection.items.terrace[i].art)}"/>`):[]).join('');
+  }
   const picture=document.createElement('div');
   picture.className='arenaDrawing';picture.setAttribute('aria-hidden','true');
   host.append(picture);
@@ -24,7 +35,8 @@ window.createHomeArena=function(host,onSection){
   ];
   const lampCards=lamps.map(({name})=>({name}));
   const bear=host.querySelector('[data-section=mascot] img');
-  function dress(worn){
+  function dress(worn,decor=[]){
+    placed=decor;
     const art=worn?.includes(0)?Collection.mascot(worn):Collection.items.mascot[0].art;
     bear.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art);
   }
@@ -87,7 +99,7 @@ window.createHomeArena=function(host,onSection){
       <rect width="900" height="480" fill="url(#haSky)"/>
       ${arena>=0?'<rect width="900" height="48" fill="url(#haTruss)"/>':repeat(40,i=>`<circle cx="${(53*i)%900}" cy="${(i*i)%70}" r="1.5" fill="#b6daed"/>`)}
       <path d="M0 67H900V181H0Z" fill="#0b1a31"/>
-      <image data-stand="${fans+1}" y="44" width="900" height="136" preserveAspectRatio="none" href="${Supporters.panorama(fans+1)}"/>
+      <image data-stand="${fans+1}" y="44" width="900" height="136" preserveAspectRatio="none" href="${Supporters.panorama(fans+1,placed.includes(1))}"/>
       ${repeat(2,i=>`<g transform="translate(${i?900:0} 0) scale(${i?-1:1} 1)">
         ${lights?'<path d="M70 35L190 230H430L150 35Z" fill="#fff9bc" opacity=".19"/>':''}
         <g transform="rotate(${lights?-8:0} 137 37)">
@@ -95,7 +107,8 @@ window.createHomeArena=function(host,onSection){
         ${lights?'<ellipse cx="137" cy="37" rx="122" ry="41" fill="url(#haHalo)" opacity=".65"/>':''}
         ${repeat(8,k=>`<rect x="${55+21*k}" y="31" width="16" height="12" rx="3" fill="${lights?'#fffbbb':'#9dd1e8'}"/>`)}
         </g>
-        ${full&&!i?'<path d="M251 0H307V97L279 78 251 97Z" fill="#bf253c" stroke="#ffc751" stroke-width="3"/><path d="M258 31L271 40 279 21 288 40 300 31 295 55H263Z" fill="#ffd375"/>':''}</g>`)}
+        ${full&&!i&&!placed.includes(5)?'<path d="M251 0H307V97L279 78 251 97Z" fill="#bf253c" stroke="#ffc751" stroke-width="3"/><path d="M258 31L271 40 279 21 288 40 300 31 295 55H263Z" fill="#ffd375"/>':''}</g>`)}
+      ${decorations()}
       <g transform="translate(450 64) scale(${arena>=1?1.04: .86})">
         <path d="M-74-72V-36M74-72V-36" stroke="#7796ad" stroke-width="8"/>
         ${arena>=1?`<path d="M-102-46L-130-23V29L-102 46H102L130 29V-23L102-46Z" fill="#285274" stroke="#06142c" stroke-width="6"/>

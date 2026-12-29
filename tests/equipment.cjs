@@ -106,3 +106,25 @@ test('The one Loko bear owns his accessories, separately from skaters',()=>{
   assert.ok(E.valid(JSON.parse(JSON.stringify(back))));
   assert.equal(E.inventory(back).length,6);
 });
+test('terrace decorations are independently purchased, combined and removed for free',()=>{
+  let w=E.empty();
+  assert.ok(E.valid(w));
+  assert.ok(!E.valid({...w,terrace:[0]}));
+  const prices=[2000,3000,4000,5000,7500,10000];
+  for(let i=5;i>=0;i--){
+    const price=prices[i];
+    assert.equal(E.product('terrace',i).price,price);
+    assert.equal(E.purchase(w,price-1,'terrace',i),null);
+    assert.equal(E.wear(w,'terrace',i,'1'),null);
+    w=E.purchase(w,price,'terrace',i);
+    assert.equal(E.purchase(w,price,'terrace',i),null);
+    assert.ok(!E.inventory(w).find(item=>item.index===i).equipped);
+    w=E.wear(w,'terrace',i,'1');
+  }
+  assert.ok(E.inventory(w).every(item=>item.equipped));
+  assert.ok(!E.valid({...w,terrace:[1,1]}));
+  assert.equal(E.inventory(w).length,6);
+  w=E.wear(w,'terrace',5,'1');
+  assert.deepEqual(Array.from(w.terrace),[4,3,2,1,0]);
+  assert.equal(w.spentStars,31500);
+});
