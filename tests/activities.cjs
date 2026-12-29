@@ -13,7 +13,7 @@ function game(){
 }
 test('mixed cards follow the actual pass route and survive saving without SVG in the ledger',()=>{
   const g=game();
-  for(const [mode,size] of [3,4,5,7,5,5].entries()){
+  for(const [mode,size] of [3,4,5,7,4,5].entries()){
     g.mode=mode;
     for(let j=0;j<15;j++){
       const cards=g.Activities.dealSeries(size);
@@ -26,14 +26,20 @@ test('mixed cards follow the actual pass route and survive saving without SVG in
     }
   }
 });
-test('topic tasks stay in the selected deck and one choice is one shootout step',()=>{
+test('topic tasks stay in the selected deck',()=>{
   const g=game();
   for(g.topic=0;g.topic<g.topics.length-1;g.topic++){
     const cards=g.Activities.dealSeries(7);
     cards.forEach((t,i)=>{assert.equal(t[1],g.topics[g.topic].items[i][1]);if(t[3]?.kind===1)assert(t[3].options.includes(t[1]))});
   }
-  assert.equal(g.Activities.strides(['','On the table.',null,{kind:2}]),1);
-  assert.equal(g.Activities.strides(['','I have two cats',null,{kind:4}]),4);
+});
+test('bullits deal exactly 2–4 exercises without a pass to a teammate',()=>{
+  const g=game();g.mode=4;
+  for(const size of [2,3,4])for(let n=0;n<16;n++){
+    const cards=g.Activities.dealSeries(size);
+    assert.equal(cards.length,size);
+    assert.ok(cards.every(card=>card[3]?.kind!==5));
+  }
 });
 test('slow choices and repeated hints do not affect the next typing bonus',()=>{
   const g=game();let clock=0;g.performance.now=()=>clock;

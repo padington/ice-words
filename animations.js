@@ -43,7 +43,7 @@
     'Бросок и праздник':[
       ['goal','Командный гол','Сетка, сигнал за бортом, конфетти, прыжки, салют клюшками и кубок.'],
       ['huddle','Общий прыжок','После длинной серии игроки съезжаются и дважды подпрыгивают.'],
-      ['bullit','Гол в буллите','Пять ответов от старта до ворот. Каждая буква продвигает игрока, последняя — бросок.']
+      ['bullit','Гол в буллите','Четыре ответа от старта до ворот. Каждая буква продвигает игрока, последняя — бросок.']
     ],
     'Ошибки · выбери полевого или вратаря':[
       ['hook','Зацеп','Крюк застрял под коньком.'],['trip','Споткнулся','Мах ногой, наклон и восстановление равновесия.'],
@@ -108,7 +108,7 @@
     const keeper=['ready','save','fifth'].includes(key)||(error&&$('role').value==='keeper');
     const mode=keeper?5:['letter','solo','bullit','defend'].includes(key)?4:key==='huddle'?3:0;
     const drawMode=keeper?goalie:mode===4?solo:passes;
-    const total=[3,4,5,7,5,5][mode], n=mode===3?4:2;
+    const total=[3,4,5,7,4,5][mode], n=mode===3?4:2;
     const rush=makeRush(n,total),order=[2,1,0,1,2];
     const context={mode,total,actors,flight,order,power,slap:key==='shot'};
     const draw=(step,restoring=false)=>{
@@ -176,7 +176,7 @@
             move(beat+600,()=>{disk.style.transitionDuration=visuals.motionMs(flight)+'ms';act(i+1)});
           }
         }else move(300,()=>act(first+1));
-        if(key==='solo') for(let i=2;i<=4;i++)move(300+500*(i-1),()=>act(i));
+        if(key==='solo') for(let i=2;i<total;i++)move(300+500*(i-1),()=>act(i));
         if(keeper||finish)move(lastBeat+flight+(keeper?95:mode===4?420:155),()=>{
           if(closeUp||key==='shot')return;
           $('banner').textContent=keeper?(finish?'5 ИЗ 5!':'СЕЙВ!'):'ГОЛ!';

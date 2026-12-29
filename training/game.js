@@ -5,7 +5,6 @@ window.Activities=(()=>{
   const {rounds,formats}=IceLessons;
   const meta=()=>queue[current]?.[3];
   const interactive=()=>!!meta()?.kind;
-  const strides=card=>card[3]?.kind && card[3].kind!==4 ? 1 : card[1].split(' ').length;
   const audio=new Audio();
   let generation=0, heard=false;
 
@@ -58,7 +57,9 @@ window.Activities=(()=>{
     const lesson=sequence%rounds.length;
     // -1 draws from the original deck. A player command must precede a real pass.
     const layouts=[[-1,1,4],[0,3,-1],[-1,5,2]];
-    const layout=size===3?layouts[sequence%3]:size===4?[-1,3,5,4]:
+    // A solo player never receives a named pass. Rotate the other exercises.
+    const soloLayouts=[[-1,2,3,4],[-1,4,1,2],[-1,1,4,3],[-1,3,2,1]];
+    const layout=mode===4?soloLayouts[sequence%soloLayouts.length].slice(0,size):size===3?layouts[sequence%3]:size===4?[-1,3,5,4]:
       size===7?[0,1,-1,2,3,5,4]:mode<4?[-1,1,3,5,4]:[-1,2,3,1,4];
     if(attack){
       // A named pass only makes sense before an actual receiver, never on a rebound.
@@ -281,13 +282,12 @@ window.Activities=(()=>{
       updateWords(b);
       if(typed!==target){
         $('feedback').textContent='Собрано слов: '+typed.trim().split(' ').length+' из '+target.split(' ').length;
-        if(mode===4)advance(false);
-        else if(demo)move(540,auto);
+        if(demo)move(540,auto);
         else saveMatch();
         return;
       }
     }else{typed=target;b.classList.add('correct')}
-    advance(true);
+    advance();
   }
   function auto(){
     const m=meta();
@@ -326,5 +326,5 @@ function dragTile(b,word){
     if(e.type==='pointerup'&&inside(e))check(word,b);
   };
 }
-  return {orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,strides,dealSeries,show,auto,release,clear};
+  return {orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
 })();

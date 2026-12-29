@@ -9,7 +9,7 @@ const oldOrders={...passes.carriers};
 const modes = [
   ['Атака','Атака',2,3,passes],['3 паса','Тройка',3,4,passes],
   ['4 паса','Четвёрка',4,5,passes],['6 пасов','Длинная комбинация',4,7,passes],
-  ['Буллит','Один на один',1,5,solo],['Вратарь','Защита ворот',1,5,goalie]
+  ['Буллит','Один на один',1,4,solo],['Вратарь','Защита ворот',1,5,goalie]
 ];
 const course=window.courseRun;
 let mode=0, topic=course?0:topics.length-1, current=0, typed='', step=0, total, busy=false, demo=false, queue=[], order=[], timers=[], actors={}, misses=new Set(), records={};
@@ -359,7 +359,7 @@ function start(m=mode,preview=false,fresh=false){
   attack=!course&&m<4&&(!saved||saved.attack)?Attack.generate(-1,saved?.attack):null;
   Attack.rink(attack?.k>=7);
   passes.carriers={...oldOrders};
-  const size=attack?.turns.length??oldSize;
+  const size=m===4?(saved?.queue.length??(2+Math.floor(Math.random()*3))):(attack?.turns.length??oldSize);
   if(attack)passes.carriers[size]=attack.carriers;
   rush=attack?.rush??(m<4?makeRush(modes[m][2],size):null);
   queue=saved?.queue||(course?course.deal(topics[topic],shuffle):Activities.dealSeries(size,attack));
@@ -369,11 +369,24 @@ function start(m=mode,preview=false,fresh=false){
     scoring=Scoring.create(saved.score);
     if(saved.rush)rush=Object.assign(saved.rush,{markers:saved.markers});
   }
-  total=m===4?queue.reduce((sum,t)=>sum+Activities.strides(t),0):size;
+  if(m===4){
+    // Legacy bullits saved a step for each word and dealt five exercises.
+    if(current>=4){
+      // Bank the finished answers once. Keep the in-progress fifth card and its round.
+      club.stars+=matchStars(saved);
+      scoring=Scoring.create({round:saved.score.round});
+      queue=[queue[current],...Activities.dealSeries(1)];
+      misses=new Set(misses.has(current)?[0]:[]);
+      current=0;
+    }
+    queue=queue.slice(0,4);
+    step=current;
+  }
+  total=m===4?queue.length:size;
   order=queue.map((t,i)=>(t[1].length+i)%3);
   for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
   $('title').textContent=attack?.title??title;
-  $('explain').textContent=topic===0?'Прочитай обе части. Вставь одно английское слово вместо пропуска.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Каждое слово — шаг к воротам. Нажми пробел между словами. Последнее слово — бросок!':'Верный ответ — пас или бросок. Если соперник отобрал шайбу, верни её правильной буквой.';
+  $('explain').textContent=topic===0?'Прочитай обе части. Вставь одно английское слово вместо пропуска.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Одно задание — один шаг к воротам. Последний ответ — бросок!':'Верный ответ — пас или бросок. Если соперник отобрал шайбу, верни её правильной буквой.';
   if(queue.some(t=>t[3]))$('explain').textContent='';
   if(course){
     $('title').textContent=topics[topic].name;
@@ -462,17 +475,12 @@ function renderAnswer(turn=false){
   $('space').classList.toggle('expected',target[n]===' ');
 }
 function positionInWord(){
-  const start=typed.lastIndexOf(' ')+1;
-  const size=queue[current][1].slice(start).split(' ')[0].length;
-  solo.carry(actors.solo,step,total,(typed.length-start)/Math.max(1,size),170,actors.rival);
+  solo.carry(actors.solo,step,total,typed.length/queue[current][1].length,170,actors.rival);
 }
 function respond(pressure=false){
   const a=queue[current][1];
-  if(typed.length===a.length){advance(true);return}
-  if(mode===4&&typed.endsWith(' ')){advance(false);return}
-  const start=mode===4?typed.lastIndexOf(' ')+1:0;
-  const count=typed.length-start;
-  const size=mode===4?a.slice(start).split(' ')[0].length:a.length;
+  if(typed.length===a.length){advance();return}
+  const count=typed.length,size=a.length;
   const fast=performance.now()-wordStart<450+300*count;
   visuals.letter({mode,step,total,actors,order,count,fraction:count/size,
     pressure,fast,miss:misses.has(current)});
@@ -481,33 +489,26 @@ function auto(){
   if(Activities.interactive()){Activities.auto();return}
   const a=queue[current][1];
   typed=a.slice(0,typed.length+1);renderAnswer(true);respond();
-  if(typed.length<a.length&&!(mode===4&&typed.endsWith(' ')))move(185,auto);
+  if(typed.length<a.length)move(185,auto);
 }
-function advance(complete){
-  if(complete){
-    Activities.completeGap(queue[current][1]);
-    Activities.recordPractice(queue[current][3],!misses.has(current));
-    Activities.release();course?.silence();
-  }
+function advance(){
+  Activities.completeGap(queue[current][1]);
+  Activities.recordPractice(queue[current][3],!misses.has(current));
+  Activities.release();course?.silence();
   stopPressure();
   busy=true;step++;
   if(cup){cup.advance();return}
   let power;
   if(demo)power=[.28,.62,.94][(step-1)%3];
-  else if(complete){
+  else{
     const earned=scoring.finish();power=earned.power;
     Rewards.gain(earned.points);
-  }else{
-    // A phrase in the shootout triggers a stride at each space, but scores once.
-    const seconds=(performance.now()-wordStart)/1000;
-    power=Math.min(1,typed.trim().split(' ').pop().length/Math.max(.5,seconds)/3);
-    wordStart=performance.now();
   }
-  saveMatch(complete);
+  saveMatch(true);
   // Score at the keystroke, but let the puck land before a quick pass or shot.
   const delay=returnUntil-performance.now();
-  if(delay>0)move(delay,()=>playAction(complete,power));
-  else playAction(complete,power);
+  if(delay>0)move(delay,()=>playAction(power));
+  else playAction(power);
 }
 function launchPuck(power,outcome){
   flight=Math.round(460-240*power);
@@ -518,10 +519,9 @@ function launchPuck(power,outcome){
   if(!carryOnly||attack.wrap)visuals.action({mode,step,total,power,actors,order,flight,carryOnly,slap:attack?.k===3});
   draw(false,power,outcome);
 }
-function playAction(complete,power){
+function playAction(power){
   launchPuck(power);
   const final=step===total;
-  if(!complete&&!demo){busy=false;$('feedback').textContent='Следующее слово!';return}
   $('feedback').textContent=mode===5?'Лови!':final?'Бросок!':mode===4?'Ближе к воротам!':'Точный пас!';
   const teamParty=final && mode<4 && Rewards.teamParty(queue);
   if(attack?.k>=7&&step===1)$('status').textContent='За воротами!';
@@ -539,18 +539,16 @@ function playAction(complete,power){
   // Never start timing the next prompt before the receiver has the puck.
   const ready=attack||final||mode===5 ? visuals.motionMs(wait)
     : Math.max(wait,visuals.motionMs(flight+(mode===4?0:95)));
-  const readingTime=complete&&(queue[current][3]?.kind===4||$('question').querySelector('.gapMark.solved'))?950:0;
+  const readingTime=(queue[current][3]?.kind===4||$('question').querySelector('.gapMark.solved'))?950:0;
   move(Math.max(ready,readingTime),()=>{
     $('banner').textContent='';
     if(final){finish();return}
-    if(complete){
-      if(attack){
-        for(const actor of Object.values(actors))actor.style.transitionDuration='';
-        $('disk').style.transitionDuration='';
-        $('status').textContent=attack.turns[step].shot?(step>attack.n?'Добивание!':'Бросок по воротам'):attack.turns[step].label;
-      }
-      current++;ask()
-    }else{busy=demo;$('feedback').textContent='Следующее слово!'}
+    if(attack){
+      for(const actor of Object.values(actors))actor.style.transitionDuration='';
+      $('disk').style.transitionDuration='';
+      $('status').textContent=attack.turns[step].shot?(step>attack.n?'Добивание!':'Бросок по воротам'):attack.turns[step].label;
+    }
+    current++;ask()
     if(demo)move(450,auto);
   });
 }
@@ -591,7 +589,7 @@ function type(c){
   if(busy||Activities.interactive())return;
   const a=queue[current][1].toLowerCase();
   if(c==='⌫'){
-    if(!typed.endsWith(' ')||mode!==4)typed=typed.slice(0,-1);
+    typed=typed.slice(0,-1);
     visuals.clearStride();if(mode===4)positionInWord();renderAnswer();
     $('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Продолжай с золотой рамки.';saveMatch();return;
   }
