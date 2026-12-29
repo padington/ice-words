@@ -32,6 +32,7 @@ jobs:
           if grep -Ei "src[[:space:]]*=[[:space:]]*['\"](\./)?rewards\.js" index.html season.html >/dev/null; then
             scripts+=(split-flap.js rewards.js)
           fi
+          scripts+=(cup-flow.js cup-ice.js coach-period.js)
           for file in "${scripts[@]}"; do node --check "$file"; done
           node <<'NODE'
           const fs = require('node:fs');

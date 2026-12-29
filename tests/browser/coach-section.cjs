@@ -29,11 +29,16 @@ async function check(browser,width,height,rematch){
      await ready(i);
      const [,answer,,meta]=cards[i];
      assert.equal(await p.getAttribute('#challenge','data-course'),meta.skill??null);
+     if(size===7){
+       assert.deepEqual(await p.evaluate(()=>[cup?.continuous,!!defense,!!$('ice').dataset.defense,
+         document.querySelectorAll('.iw-net').length,document.querySelectorAll('#figures .iw-mitt').length]),
+         [true,false,false,2,2]);
+     }
      if(restore&&i>=5){
        const before=await state();await p.reload();await ready(i);
        assert.deepEqual(await state(),before);
        assert.equal(await p.innerText('#number'),`${i+1} / 7`);
-       assert.equal(await p.evaluate(()=>mode),4);
+       assert.deepEqual(await p.evaluate(()=>[cup?.continuous,!!defense,!!$('homeGoal'),step]),[true,false,true,i]);
        await shot('extra'+i);
      }
      if(i<faults)await p.tap('#help');

@@ -279,7 +279,7 @@ function firstCareer(){
     }
     $('coachRepeat').hidden=!canContinue(s)||!!storageProblem;
     $('coachTrack').style.setProperty('--done',count?Math.min(s.step,count)*100/count+'%':'100%');
-    const intro=s.unit?'Иди по списку: сначала тренировки, потом матч.':'Сыграй четыре короткие тренировки. Потом — матч с «Полярными волками» на знакомых заданиях.';
+    const intro=s.unit?'Иди по списку: сначала тренировки, потом матч.':'Сыграй четыре короткие тренировки. В конце каждой — два задания в защите. Потом — матч с «Полярными волками» на знакомых заданиях.';
     $('coachNote').textContent=storageProblem||s.note||intro;
     const words=$('coachWords');
     words.hidden=s.finished||(!s.review&&s.step>=series(s));
@@ -333,7 +333,7 @@ function firstCareer(){
     }else if(s.review){delete s.review;s.step=series(s);s.retry=true;s.note='Разбор завершён. Сыграй ещё раз — повторять подготовку не нужно.'}
     else{
       s.step++;
-      const rules=periodSize(s)===7?'В каждом периоде после двух сейвов — выход и бросок. Для зачёта нужно 17 из 21 без помощи.':'В каждом периоде — три задания в атаке и два в защите. Для зачёта ответь самостоятельно на 12 из 15.';
+      const rules='Следи за шайбой: отдай пас, брось по воротам или защити свои. Для зачёта нужно '+(periodSize(s)===7?'17 из 21':'12 из 15')+' без помощи.';
       s.note=s.step===series(s)?'Подготовка завершена! '+rules:`Тренировка ${s.step} из ${series(s)} завершена. До матча ещё ${series(s)-s.step}.`;
     }
     s.note+=' Награда: +'+scoring.summary().total+' ★';
@@ -364,13 +364,14 @@ function firstCareer(){
       trainingKey=key();runId=club.matches[trainingKey]?.runId??ordinal();
       start(s.review?2:guided?3:s.step%2===0?2:5);
       $('title').textContent=label();
-      $('explain').textContent=s.review?'Повтори трудные задания перед реваншем.':guided?FirstTopic.sections[s.step].objective:
+      if(!defense)$('explain').textContent=s.review?'Повтори трудные задания перед реваншем.':guided?FirstTopic.sections[s.step].objective:
         themes[s.unit].lessons?'Выбери слово или собери предложение по порядку.':'Собери слово по буквам или выбери перевод. После четырёх тренировок — матч.';
       return;
     }
     trainingKey='';runId=undefined;
     const size=periodSize(s),total=size*3,required=Math.ceil(total*.8);
     const period=s.step-series(s)+1;
+    if(period===1&&!s.draw&&!s.period&&!s.match)s.matchRules=2;
     let round;
     if(guided){
       round=learn(s,route=>engine.openPeriod(route,Date.now(),shuffle));
@@ -387,7 +388,8 @@ function firstCareer(){
     }
     const saved=s.period;
     $('cupExit').textContent='← К тренеру';
-    playCupPeriod({period,saved,cards:round?.queue??saved.cards,prior:s.score,exit:show,
+    const playPeriod=s.matchRules===2?playCoachPeriod:playCupPeriod;
+    playPeriod({period,saved,cards:round?.queue??saved.cards,prior:s.score,exit:show,
       checkpoint(snapshot,score,answer){
         if(s.period!==saved||s!==club.junior||storageProblem||snapshot.done<saved.done)return;
         let reply;
@@ -432,7 +434,7 @@ function firstCareer(){
               s.note+=themes[s.unit].week?'Зачёт по английскому! Ты можешь рассказать о своём дне и спросить о расписании.':'Зачёт по английскому! Теперь ты умеешь считать животных, задавать вопросы и составлять предложения.';
               s.cupResult={clean,total,score,hard:s.wrong.map(i=>deck(s)[i][3].taskId)};
             }
-            delete s.draw;delete s.score;delete s.wrong;
+            delete s.matchRules;delete s.draw;delete s.score;delete s.wrong;
           }
           locationMark('board');
         }

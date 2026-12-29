@@ -324,6 +324,7 @@ window.Activities=(()=>{
       updateWords(b);
       if(typed!==target){
         $('feedback').textContent='Собрано слов: '+typed.trim().split(' ').length+' из '+target.split(' ').length;
+        if(typeof defenseProgress==='function')defenseProgress();
         if(demo)move(540,auto);
         else saveMatch();
         return;

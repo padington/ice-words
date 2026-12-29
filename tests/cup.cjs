@@ -112,14 +112,19 @@ test('Penalty: resume either card, checkpoint each answer once and break only af
     const nodes={},answers=[],path=[];
     const $=id=>nodes[id]??={style:{},classList:{add(){},remove(){}},getAttribute(){},setAttribute(){},
       getBoundingClientRect(){},replaceChildren(){},querySelector(){}};
-    let breaks=0,goals=0,saved={done:4,faults:[3]},score;
+    let defended=0,breaks=0,goals=0,saved={done:4,faults:[3]},score;
     const cards=Array.from({length:7},(_,taskId)=>['','ice',null,{taskId}]);
     const ctx={module:{},$,document:{querySelector:$,getElementById:$},cup:null,storageProblem:'',
       queue:null,misses:null,current:0,rivalKit:null,actors:null,attack:null,mode:0,total:0,step:0,
       rush:null,order:null,typed:'',busy:false,flight:240,passes:{},oldOrders:{},Attack:{rink(){}},
       Collection:{items:{kits:[]}},Activities:{clear(){}},resetArena(){},showClub(){},
       visuals:{motionMs:t=>t,goal(){goals++},save(){},wake(){},project:(x,y)=>[x,y]},
-      move:(ms,f)=>f(),rinkMove:(ms,f)=>f(),ask(state){ctx.typed=state?.typed||'';ctx.cup.prompt()},
+      defense:null,defenseSeed:0,clearDefense(){ctx.defense=null},
+      finishDefense(conceded,done){assert.equal(conceded,false);defended++;done()},
+      move:(ms,f)=>f(),rinkMove:(ms,f)=>f(),ask(state){
+        if(ctx.mode===5)ctx.defense={title:'Защита'};
+        ctx.typed=state?.typed||'';ctx.cup.prompt();
+      },
       draw(){},launchPuck(power,outcome){
         if(ctx.mode===4)ctx.solo({...outcome,step:ctx.step,total:ctx.total,flight:ctx.flight,
           player(){},puck:(x,y)=>path.push([x,y]),move:ctx.move,layer:$('layer')});
@@ -133,6 +138,7 @@ test('Penalty: resume either card, checkpoint each answer once and break only af
       assert.equal(breaks,0);
       if(i===fault){ctx.misses.add(i);ctx.cup.fault('hint')}
       if(i>=5){
+        assert.equal(defended,1);assert.equal(ctx.defense,null);
         ctx.typed='i';ctx.cup.save(i);resume();
         assert.equal(ctx.mode,4);assert.equal(ctx.step,i-5);assert.equal(ctx.typed,'i');
         assert.equal($('number').textContent,`${i+1} / 7`);

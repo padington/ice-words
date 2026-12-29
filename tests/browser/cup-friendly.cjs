@@ -41,6 +41,10 @@ async function check(browser,width,height,verdict,rounds){
     assert.equal(await page.isVisible('#cupReplay'),false);
     for(const [i,[,word]] of hand.entries()){
       await ready(i);
+      if(i>=3){
+        assert.equal(await page.locator('#ice[data-defense] .iw-net').count(),2);
+        assert.equal(await page.locator('#figures .iw-mitt').count(),2);
+      }
       assert.equal(await page.innerText('#number'),`${i+1} / 5`);
       if(faults.includes(i)){
         await page.keyboard.press(word[0]==='z'?'x':'z');

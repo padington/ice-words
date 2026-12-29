@@ -308,8 +308,15 @@
     signalFrame=requestAnimationFrame(draw);
   }
   const skins=new Map();
-  // Workshop only. Move the two goal lines inwards, never the boards or viewBox.
+  function singleRink(){
+    if(!net?.id)return;
+    id('homeGoal')?.remove();
+    netScreen();puckPlane.removeAttribute('mask');
+    net.removeAttribute('id');net.innerHTML=goalFrame();addBeacons(net);
+  }
+  // Move the two goal lines inwards, never the boards or viewBox.
   function fullRink() {
+    if(id('homeGoal'))return;
     const inset=58;
     rink(id('ice'),false,inset);
     netScreen(inset);
@@ -1074,5 +1081,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {project,unproject,contact,place,rink,rinkPreview,fullRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {project,unproject,contact,place,rink,rinkPreview,fullRink,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

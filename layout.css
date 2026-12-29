@@ -142,7 +142,7 @@ main #summary[open] {display:block}
 @media(max-width:680px){#rail[data-kind] #action{font-size:15px;padding:4px 6px}#activities button{padding:8px 10px}.drawing{width:82px}}
 
 #cupEnter {background:#ffc964;color:#10233a;border-color:#ffdf9f;font-weight:bold}
-@media(max-width:680px){#cupEnter{grid-column:1/-1}}
+@media(max-width:680px){#modes{grid-template-columns:repeat(4,minmax(0,1fr))}#cupEnter{grid-column:1/-1}}
 main.inCup :is(header,nav,footer a){display:none}
 #cupBar:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;font-weight:700}
 #cupBar button {min-height:42px}

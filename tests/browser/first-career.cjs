@@ -30,6 +30,10 @@ async function check(browser,width,height,rematch){
     if(fixture)assert(cards.some(c=>c[3].kind===4));
     for(const [i,[,key,,meta]] of cards.entries()){
       await ready(i);
+      const full=fixture||size===7&&i>=size-2;
+      assert.equal(await p.locator('.iw-net').count(),full?2:1);
+      if(full)assert.equal(await p.locator('#figures .iw-mitt').count(),2);
+      if(fixture)assert(await p.evaluate(()=>cup.continuous));
       if(size===7)learned.push(meta.taskId);
       if(fixture){assert(learned.includes(meta.taskId));match.push(meta.taskId)}
       if(meta.spoken){
@@ -113,7 +117,7 @@ async function check(browser,width,height,rematch){
     assert.equal(result.total,15);assert.equal(result.clean,rematch?12:15);
     assert.equal(result.attempt,rematch?2:1);assert.equal(result.passed,true);
     assert.equal((await read()).records['junior:matches'],1);
-    assert.equal((await state()).unit,1);assert.match((await state()).note,/3:0/);
+    assert.equal((await state()).unit,1);assert.match((await state()).note,rematch?/3:0/:/6:0/);
     await p.reload();await board();assert.equal((await state()).step,0);
     await p.tap('#coachGo');await ready(0);assert.equal(await p.evaluate(()=>queue[0][1]),'cow');
     assert.deepEqual(errors,[]);console.log(browser.browserType().name(),width,'4×7, 3×5, restore, free play,',rematch?'reading, review, rematch':'mock voice, clean','OK');
