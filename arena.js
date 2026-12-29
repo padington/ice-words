@@ -211,13 +211,23 @@ function drawAttackSteps(){
   }
   $('progress').replaceChildren(route);
 }
+function showProgress(progress){
+  $('progress').innerHTML=Array.from({length:cup?queue.length:total},(_,i)=>`<i class="${i<progress?'hit':i===progress?'current':''}"></i>`).join('');
+}
+function keeperCount(){
+  showProgress(step);
+  $('count').textContent=`Сейвы: ${step}/${total}`;
+  if(step===total)$('status').textContent='Ворота на замке!';
+}
+function keeperAim(lane){
+  $('status').textContent=['Верхний угол','По центру','Нижний угол'][lane];
+}
 function draw(restoring=false,power=0,outcome={}){
   $('layer').replaceChildren();
   if(attack){
     animationMs=Attack.animate(attack,step,flight,restoring,player,puck,power,outcome.blocked,passLayer);
     if(cup){
-      const progress=current+Number(!restoring);
-      $('progress').innerHTML=Array.from({length:queue.length},(_,i)=>`<i class="${i<progress?'hit':i===progress?'current':''}"></i>`).join('');
+      showProgress(current+Number(!restoring));
       return;
     }
     const event=attack.turns[step];
@@ -225,17 +235,22 @@ function draw(restoring=false,power=0,outcome={}){
     $('status').textContent=!event?'Бросок!':event.shot?(step>attack.n?'Добивание!':'Бросок по воротам'):event.label;
     return;
   }
-  modes[mode][4]({...outcome,step,total,flight,power,restoring,rush,n:modes[mode][2],order,player,puck,move:rinkMove,layer:$('layer')});
+  modes[mode][4]({...outcome,step,total,flight,power,restoring,rush,n:modes[mode][2],order,player,puck,move:rinkMove,layer:$('layer'),
+    onAim:mode===5&&!cup?keeperAim:undefined});
   if(!cup&&mode<4&&!course){
     drawAttackSteps();
     $('status').textContent=step>=total-1?'Бросок по воротам':`Пас № ${step+1}`;
     return;
   }
-  const progress=cup?current+Number(!restoring):step;
-  $('progress').innerHTML=Array.from({length:cup?queue.length:total},(_,i)=>`<i class="${i<progress?'hit':i===progress?'current':''}"></i>`).join('');
+  if(mode===5&&!cup){
+    // The checkpoint advances on input, but the visible save waits for impact.
+    if(!step||restoring)keeperCount();
+    return;
+  }
+  showProgress(cup?current+Number(!restoring):step);
   if(cup)return;
-  $('count').textContent=mode===5?`Сейвы: ${step}/5`:mode===4?`Шаги: ${step}/${total}`:`Пасы: ${Math.min(step,total-1)}/${total-1}`;
-  $('status').textContent=step===total?(mode===5?'Ворота на замке!':'Бросок!'):mode===5?['Верхний угол','По центру','Нижний угол'][order[step]]:step===total-1?'Бросок по воротам':mode===4?'Выход к воротам':`Пас № ${step+1}`;
+  $('count').textContent=mode===4?`Шаги: ${step}/${total}`:`Пасы: ${Math.min(step,total-1)}/${total-1}`;
+  $('status').textContent=step===total?'Бросок!':step===total-1?'Бросок по воротам':mode===4?'Выход к воротам':`Пас № ${step+1}`;
 }
 // One deck per topic across all modes. Reserve on deal, not on match completion.
 let decks={};
@@ -620,7 +635,7 @@ function playAction(power){
   const impact=attack?animationMs:flight+(mode===5?95:mode===4?420:155);
   if(mode===5||final)rinkMove(impact,()=>{
     $('banner').textContent=mode===5?(final?'5 ИЗ 5!':'СЕЙВ!'):'ГОЛ!';
-    if(mode===5)visuals.save();else visuals.goal();
+    if(mode===5){keeperCount();visuals.save()}else visuals.goal();
     if(final){
       if(mode!==5)$('status').textContent='Шайба в воротах!';
       Rewards.victory({mode,actors,teamParty});

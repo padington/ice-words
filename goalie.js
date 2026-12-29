@@ -1,4 +1,4 @@
-window.goalie = function ({ step, total = 5, flight, power=0, conceded=false, restoring, order, player, puck, move, layer }) {
+window.goalie = function ({ step, total = 5, flight, power=0, conceded=false, restoring, order, player, puck, move, layer, onAim }) {
   const lanes = [
     { x: 310, y: 78, target: 108, number: '7' },
     { x: 170, y: 140, target: 140, number: '10' },
@@ -14,6 +14,7 @@ window.goalie = function ({ step, total = 5, flight, power=0, conceded=false, re
     const [sx,sy]=visuals.project(x,y), [tx,ty]=visuals.project(675,shot.target);
     const angle = Math.atan2(ty-sy, tx-sx) * 180 / Math.PI;
     puck(x, y);
+    onAim?.(order[step]);
     layer.innerHTML = `
       <g fill="none" stroke="#1478bd" stroke-width="4" stroke-linecap="round">
         <path d="M${sx} ${sy} L${tx} ${ty}" stroke-dasharray="9 11" opacity=".65"/>
