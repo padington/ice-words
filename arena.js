@@ -186,6 +186,36 @@ function player(id,x,y,kind='blue',label=''){
   return actors[id];
 }
 const rinkMove=(ms,fn)=>move(visuals.motionMs(ms),fn);
+// Stable insertion order: equal skate heights keep the previous frame's depth.
+// Never detach the charging defender: insertBefore can restart CSS transitions
+// on browsers without atomic moves. Only field players participate.
+function orderSkaters(depth,defender){
+  const plane=$('figures');
+  const field=Array.from(plane.children).filter(g=>depth.has(g));
+  const move=(node,before)=>plane.moveBefore ? plane.moveBefore(node,before) : plane.insertBefore(node,before);
+  for(let i=1;i<field.length;i++){
+    const g=field[i];
+    let j=i;
+    while(j && depth.get(field[j-1])>depth.get(g))j--;
+    if(j===i)continue;
+    if(g===defender){
+      const after=g.nextSibling;
+      for(let k=j;k<i;k++)move(field[k],after);
+    }else move(g,field[j]);
+    field.splice(i,1);field.splice(j,0,g);
+  }
+}
+let depthFrame;
+function followDefender(defender){
+  cancelAnimationFrame(depthFrame);
+  const field=Object.entries(actors).filter(([id])=>/^(blue|red)-/.test(id)).map(([,g])=>g);
+  function follow(){
+    // During a steal the target is already set; sample the visible roots instead.
+    orderSkaters(new Map(field.map(g=>[g,g.getCTM().f])),defender);
+    if(defender.getAnimations().some(a=>a.transitionProperty==='transform'))depthFrame=requestAnimationFrame(follow);
+  }
+  depthFrame=requestAnimationFrame(follow);
+}
 // One puck per exercise. A rebound is a separate finish, not a free pass.
 function drawAttackSteps(){
   const route=document.createElement('ol');
@@ -225,7 +255,19 @@ function keeperAim(lane){
 function draw(restoring=false,power=0,outcome={}){
   $('layer').replaceChildren();
   if(attack){
-    animationMs=Attack.animate(attack,step,flight,restoring,player,puck,power,outcome.blocked,passLayer);
+    cancelAnimationFrame(depthFrame);
+    const depth=new Map();
+    function position(id,x,y,kind,label){
+      const actor=player(id,x,y,kind,label);
+      if(kind!=='keeper')depth.set(actor,y);
+      return actor;
+    }
+    // Each sample ends with the disk, after both lines have their new Y.
+    function finishSample(x,y){
+      orderSkaters(depth);
+      puck(x,y);
+    }
+    animationMs=Attack.animate(attack,step,flight,restoring,position,finishSample,power,outcome.blocked,passLayer);
     if(cup){
       showProgress(current+Number(!restoring));
       return;
@@ -336,6 +378,7 @@ function guard(id,phase='guard'){
   if(phase==='contact')point=[x+66*side,y];
   if(phase==='carry')point=left?[x-110,Math.min(238,y+10)]:escapeLane(x,y,marker);
   const defender=player('red-'+marker,...point,'red',String(marker+5));
+  followDefender(defender);
   if(left)RinkTurn.faceDefender(defender,phase==='contact'||phase==='carry');
   return Attack.contact(point,-side);
 }
@@ -430,6 +473,7 @@ function resetArena(m,preview){
   passLayer(false);
   LessonCards.clear();
   stopPressure();stolen=false;returnUntil=0;
+  cancelAnimationFrame(depthFrame);
   visuals.reset();Rewards.reset();scoring=Scoring.create();
   $('railLabel').textContent=preview?'Без очков':'';
   $('summary').close();$('showResults').hidden=true;$('resultLevel').hidden=true;
