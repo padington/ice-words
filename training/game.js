@@ -198,7 +198,7 @@ window.Activities=(()=>{
     if(!text)return;
     const [before,blank,after]=text.data.split(/(_{2,3})/);
     if(!blank)return;
-    const line=document.createElement('span');
+    const line=document.createElement('span');line.className='gapSentence';
     const mark=document.createElement('span');mark.className='gapMark';mark.textContent=blank;
     line.append(before,mark,after);text.replaceWith(line);
     if(demo)return;

@@ -316,10 +316,12 @@ main.sceneDemo #ice{max-height:68dvh}
   display:block;margin-bottom:4px;color:#b8d3e8;font:500 clamp(16px,1.7vw,20px)/1.25 system-ui;
 }
 #question .gapSentence {
-  display:block;color:#f1f8ff;font:750 clamp(25px,2.8vw,34px)/1.15 system-ui;
+  display:block;color:#f1f8ff;font:750 clamp(26px,3vw,34px)/1.15 system-ui;
   overflow-wrap:normal;text-wrap:balance;
 }
-.gapMark {color:#ffda71;letter-spacing:.05em}
+#question.illustrated:has(.gapSentence) {column-gap:clamp(12px,2vw,24px)}
+#challenge[data-exercise] #question:has(.gapSentence) .activityPicture:not(:has(.drawing)) {font-size:clamp(52px,6vw,72px)}
+.gapMark {font:inherit;color:#ffda71;letter-spacing:.05em}
 .gapMark.solved {color:#99f4bd;letter-spacing:normal}
 .gapContext strong {color:#fff;font-weight:800}
 #challenge:has(.gapContext) #feedback {min-height:36px}
