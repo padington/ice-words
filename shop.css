@@ -58,22 +58,20 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 /* Club locker room */
 #profile :is(#arenaLocker,#clubLocker,#purchaseLocker){margin:8px auto;background:#ffdc94;color:#352527;max-width:440px;display:block}
 #locker{text-align:center;max-width:930px;margin:auto}
-.roomScene{display:grid;grid-template-columns:1fr minmax(0,2.8fr) 1fr;gap:10px;align-items:stretch;background:repeating-linear-gradient(90deg,#462734 0 3px,#713c2b 3px 16px,#844931 16px 21px);padding:12px;border-radius:14px}
-.roomScene nav{display:grid;gap:7px;grid-template-rows:repeat(4,1fr)}
-#profile .roomScene button,#profile #roomGear button,#profile #roomBack{background:#142d46;color:#ebf7ff;border:1px solid #527088;font-size:15px;min-height:44px;padding:6px}
-#profile .roomScene button{box-shadow:inset 0 3px #39546c,0 3px #331e24}
+.roomScene{max-width:510px;margin:0 auto 10px;background:repeating-linear-gradient(90deg,#462734 0 3px,#713c2b 3px 16px,#844931 16px 21px);padding:12px;border-radius:14px}
+#profile #roomGear button,#profile #roomBack{background:#142d46;color:#ebf7ff;border:1px solid #527088;font-size:15px;min-height:44px;padding:6px}
 #profile #locker button[aria-pressed=true]{background:#ffdc94;color:#302032;border-color:#fff0be;box-shadow:none}
 .roomMirror{background:#102438;border-radius:10px;overflow:hidden;align-self:center}
 #shop .roomMirror svg{display:block;width:100%;height:auto;stroke:none;fill:initial}
 #roomKit{padding:6px;color:#bcfbee;font-size:14px}
 #roomGear,.roomActions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 #profile #roomGear button{width:auto;min-width:100px;max-width:160px}
-#roomGear img{width:72px;height:58px;display:block;margin:auto}
+#roomCount{color:#ffdc94;font-size:19px;letter-spacing:normal}
+#roomGear>div{width:100%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px}
+#roomGear strong{font-size:15px;letter-spacing:normal;color:#bcfbee}
 .roomActions{margin-top:14px}
 #profile .roomActions button{width:auto;min-height:44px}
 #profile #roomStatus{margin:10px 0}
-@media(max-width:760px){.roomScene{grid-template-columns:1fr 1fr;padding:6px;gap:6px}.roomScene nav{grid-template-rows:repeat(2,1fr);grid-template-columns:repeat(2,1fr);gap:4px}.roomMirror{grid-column:1/-1;grid-row:1;width:min(100%,380px);margin:auto}#profile .roomScene button{font-size:12px;overflow-wrap:anywhere;padding:3px;min-width:0}.roomScene nav{min-width:0}}
-@media(max-width:440px){.roomScene nav{grid-template-columns:1fr;grid-template-rows:repeat(4,1fr)}#profile .roomScene button{font-size:14px}}
 /* The keeper's bench: lit product study, rink and controls stay in one row. */
 #shop #fitting.keeper-fit{display:grid;grid-template-columns:22fr 51fr 27fr;gap:8px;background:linear-gradient(130deg,#193045,#0a172a);box-shadow:inset 0 0 0 1px #53708a}
 #shop #fitting.keeper-fit svg{width:100%}

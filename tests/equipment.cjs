@@ -51,3 +51,14 @@ test('locker: changing either slot at zero balance preserves the other after rel
     }
   }
 });
+test('locker counts only distinct purchases, regardless of what is worn',()=>{
+  let w={...E.empty(),coins:75};
+  assert.equal(E.inventory(w).length,0);
+  for(const [kind,i] of [['sticks',0],['sticks',1],['pucks',1]])w=E.select(w,1,kind,i);
+  w=E.select(w,1,'sticks',-1);
+  const inventory=E.inventory({...w,owned:[...w.owned,'sticks:0']});
+  assert.equal(inventory.length,3);
+  assert.equal(inventory.filter(x=>x.kind==='sticks').length,2);
+  assert.equal(inventory.filter(x=>x.equipped).length,1);
+  assert.equal(E.inventory(E.select(w,1,'sticks',0)).length,3);
+});

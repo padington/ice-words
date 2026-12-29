@@ -11,6 +11,12 @@ window.Equipment = (()=>{
   const valid=w=>!!w&&Number.isSafeInteger(w.coins)&&w.coins>=0&&Array.isArray(w.owned)&&
     w.owned.every(key=>/^(sticks|pucks):[0-9]$/.test(key))&&
     Object.keys(stock).every(k=>w[k]===-1||Number.isInteger(w[k])&&w.owned.includes(k+':'+w[k]));
+  // Project ownership onto the catalogue, not the currently equipped slots.
+  function inventory(wallet){
+    const owned=new Set(wallet.owned);
+    return Object.entries(stock).flatMap(([kind,{names}])=>names.flatMap((name,index)=>
+      owned.has(kind+':'+index)?[{kind,index,name,equipped:wallet[kind]===index}]:[]));
+  }
   // Return a new wallet so failed saves can never charge or equip a purchase.
   function select(w,level,kind,i){
     if(!valid(w)||!Object.hasOwn(stock,kind)||!Number.isInteger(i)||i< -1||i>=prices.length)return null;
@@ -133,5 +139,5 @@ window.Equipment = (()=>{
     root.querySelectorAll('[data-kind]').forEach(tab=>tab.onclick=()=>{kind=tab.dataset.kind;render()});
     render();
   }
-  return {show,levelFor,empty,valid,select,reward,apply,prices,stock};
+  return {show,inventory,levelFor,empty,valid,select,reward,apply,prices,stock};
 })();

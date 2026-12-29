@@ -210,7 +210,6 @@
     panel.scrollTop=0;
   }
   const room=$('locker');
-  const racks=[...room.querySelectorAll('[data-rack]')];
   let rack='sticks',returnFromRoom;
   function openRoom(from,kind='sticks'){
     returnFromRoom=from;
@@ -235,62 +234,44 @@
     const back=returnFromRoom;
     enter(building,null,rack,()=>openRoom(back,rack));
   };
-  for(const tab of racks)tab.onclick=()=>{rack=tab.dataset.rack;drawRoom()};
   function drawRoom(){
-    const wallet=club.wallet,keeper=rack==='goalie';
+    const wallet=club.wallet;
     const actor=$('roomPlayer');
     actor.replaceChildren();
-    visuals.player(actor,keeper?'keeper':'blue',keeper?'1':'7');
-    if(keeper)dressKeeper(actor);
-    else{
-      visuals.fitUniform(actor,null,outfit.skates?.field,outfit.gloves,outfit.helmets?.field);
-      visuals.fitStick(actor,wallet.sticks);
-    }
-    const worn=key=>Equipment.stock[key].names[wallet[key]]||'Стандартная';
-    const fitting=Object.values(keeper?visibleKeeper():outfit).filter(Boolean).map(item=>item.name);
-    $('roomKit').textContent=(keeper?'Вратарь · № 1':`Клюшка: ${worn('sticks')} · Шайба: ${worn('pucks')}`)+
-      (fitting.length?' · Примерка: '+fitting.join(', '):'');
-    for(const tab of racks)tab.setAttribute('aria-pressed',String(tab.dataset.rack===rack));
+    visuals.player(actor,'blue','7');
+    visuals.fitStick(actor,wallet.sticks);
+    const bought=Equipment.inventory(wallet);
+    const worn=bought.filter(item=>item.equipped).map(item=>item.name);
+    $('roomKit').textContent=worn.length?'На льду: '+worn.join(' · '):'На льду: базовая экипировка';
+    $('roomCount').textContent='Куплено: '+bought.length;
     const list=$('roomGear'),status=$('roomStatus');
     list.replaceChildren();
-    $('roomShop').hidden=rack==='jersey';
-    function option(name,active,select,art){
-      const button=document.createElement('button');
-      button.setAttribute('aria-pressed',String(active));
-      if(art){
-        const img=new Image();img.alt='';img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art);
-        button.append(img);
+    status.textContent=bought.length?'Нажмите на вещь, чтобы надеть или снять её.':'Пока нет покупок. Здесь появятся ваши вещи.';
+    for(const [kind,stock] of Object.entries(Equipment.stock)){
+      const items=bought.filter(item=>item.kind===kind);
+      if(!items.length)continue;
+      const group=document.createElement('div');
+      group.setAttribute('role','group');
+      group.setAttribute('aria-label',stock.label);
+      const label=document.createElement('strong');
+      label.textContent=stock.label+' · '+items.length;
+      group.append(label);
+      for(const {name,index,equipped} of items){
+        const button=document.createElement('button');
+        button.setAttribute('aria-pressed',String(equipped));
+        button.textContent=(equipped?'✓ ':'')+name;
+        button.onclick=()=>{
+          if(!club.wallet.owned.includes(kind+':'+index))return;
+          const error=equipItem(kind,equipped?-1:index);
+          if(error){status.textContent=error;return}
+          rack=kind;
+          const position=[...list.querySelectorAll('button')].indexOf(button);
+          drawRoom();
+          list.querySelectorAll('button')[position]?.focus({preventScroll:true});
+        };
+        group.append(button);
       }
-      button.append(name);
-      button.onclick=()=>{
-        if(active)return;
-        const error=select();
-        if(error){status.textContent=error;return}
-        const index=[...list.children].indexOf(button);
-        drawRoom();list.children[index]?.focus({preventScroll:true});
-      };
-      list.append(button);
-    }
-    if(Object.hasOwn(Equipment.stock,rack)){
-      const stock=Equipment.stock[rack];
-      const owned=i=>wallet.owned.includes(rack+':'+i);
-      const choose=i=>{
-        // The locker can only re-equip inventory, never initiate a purchase.
-        if(i!==-1&&!club.wallet.owned.includes(rack+':'+i))return 'Сначала купите модель в магазине.';
-        return equipItem(rack,i);
-      };
-      option('Стандартная',wallet[rack]===-1,()=>choose(-1));
-      stock.names.forEach((name,i)=>{if(owned(i))option(name,wallet[rack]===i,()=>choose(i))});
-      status.textContent=list.children.length===1?'Пока только стандартная модель. Другие есть в магазине.':'Выберите модель — она сразу появится на льду. Смена бесплатна.';
-    }else if(Object.hasOwn(outfit,rack)){
-      status.textContent='Примерка без покупки. На лёд выйдете в клубной экипировке.';
-      const fit=item=>()=>{outfit[rack]=item};
-      option('Стандарт',!outfit[rack],fit(null));
-      for(const item of Collection.items[rack])option(item.name,item===outfit[rack],fit(item),item.art);
-    }else{
-      status.textContent={jersey:'Форма клуба постоянная. Сменные комплекты предназначены для соперников.',
-        goals:'После гола — стандартное празднование. Другие варианты можно посмотреть в магазине.',
-        goalie:'Примерьте маски, щитки, ловушку или полный комплект в магазине. В матче остаётся базовая экипировка.'}[rack];
+      list.append(group);
     }
   }
   for(const trigger of document.querySelectorAll('[data-shop]')){
