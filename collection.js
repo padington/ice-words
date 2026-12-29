@@ -208,7 +208,8 @@ window.Collection=(()=>{
       p('M-7 -10Q-4 -7 -1 -7L-2 -11Q2 -10 4 -6L4 -8Q10 -6 12 -3H-5Z',c)+p('M-4 -6L2 -4L1 -7L9 -3H-3Z','#ffd54d')
     ][i];
     const field=group(l(runner,ink,3.3)+l(runner,'#d6faff',1.6)+sock+
-      p(boot,shell,ink,2.2)+mark+l('M9 -5L11 -4',snow,1.1));
+      p(boot,shell,ink,2.2)+mark+p('M-6 -4H11L12 -3H-6Z','#04162c66')+
+      l('M-5 -10L-3 -9.5M9 -5L11 -4',snow,1.1));
 
     const blade='M12 84H94Q103 84 108 78L111 81Q106 91 94 91H19Q13 91 12 84Z';
     const body='M17 14Q17 9 23 10L44 15L52 11Q57 9 59 15L64 36Q67 45 78 48L96 53Q108 56 106 69L101 73H21Q13 73 14 63L18 41Z';
@@ -247,10 +248,20 @@ window.Collection=(()=>{
       p('M18 63H78Q79 55 87 52L97 55Q105 57 105 68L100 71H21Z',ink)+
       p('M35 15Q46 43 60 61L84 52L66 40L57 12Z','#101f35')+motif+
       p(body,'url(#leather)')+
+      // Moulded heel cup and layered ankle binding, clear of the side graphic.
+      p('M18 41L23 33L21 52Q20 60 29 64H17Z','#07152c77')+
+      l('M19 40L21 27M22 20L36 24','#f4ffff88',1.4)+
+      p('M36 15L43 18L52 14L53 17L44 22L37 19Z','#0b1936')+
+      l('M37 17L43 19L51 16','url(#metal)',1.6)+
+      l('M28 75L30 82M80 77L88 77M39 83Q43 74 55 75H63Q74 76 76 83','#5383ac',1.3)+
+      l('M30 75H37M80 75H89',snow,1.8)+
       '<path d="M20 24L21 41Q13 61 22 65H77M31 21L37 34M82 63Q85 56 96 58" fill="none" stroke="#e6f4ff" stroke-width="1.1" stroke-dasharray="1.2 2.4" opacity=".78"/>'+
       l('M22 15L43 20L53 15',i===2?snow:'#6484a4',2)+eyelets+cord+
       p('M79 67Q82 53 92 54Q105 55 105 67Z','#142842')+
-      l('M86 59Q92 54 99 60',steel,1.7)+l('M20 69H97','#59738e',1.5)+p(body,'none',ink,2.3)+
+      p('M80 66Q87 49 99 57L103 62Q93 57 88 65Z','#6593ba')+
+      l('M88 64L90 62M94 64L96 62M100 64L101 63','#060f21',1.7)+
+      l('M86 59Q92 54 99 60',steel,1.7)+l('M20 69H97','#59738e',1.5)+
+      l('M24 70H45M74 70H96','#b2daea',.85)+rivet(24,68,1.35)+rivet(74,68,1.35)+p(body,'none',ink,2.3)+
       l('M19 13L39 17M17 52L19 44','#ffffff99',1.5)
     )+'</svg>';
     return {card,field};
@@ -259,26 +270,45 @@ window.Collection=(()=>{
     const ink='#091d37',light=['#fff2cb','#a2f4ff','#1e79ac','#2e1e35','#101e42','#ffcaff'][i];
     const stripe=['M-5 0H5','M-5 1L0 -1L5 1','M-5 0H5M0 -2V2','M-4 -2L-2 2M0 -2L2 2M4 -2L6 2','M-5 1H-2L0 -2L1 1H5','M-5 1L-2 -1L1 1L4 -1'][i];
     const mark=`<path d="${stripe}" stroke="${light}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+    // Split foam blocks, bound edges and a contrasting gusset behind each finger.
+    const pad=y=>`<g transform="translate(0 ${y})">
+      <rect width="15" height="17" rx="5" fill="${c}"/>
+      <rect width="15" height="17" rx="5" stroke="none" fill="url(#foam)"/>
+      <path d="M3 10V6Q3 3 9 3" fill="none" stroke="#fff" opacity=".74" stroke-width="1.45" stroke-linecap="round"/>
+      <path d="M4 13H11" stroke="${light}" stroke-width=".95" stroke-dasharray="1.4 1" opacity=".8"/></g>`;
     const glove=`<g stroke="${ink}" stroke-width="2.4" stroke-linejoin="round">
       <path d="M28 61Q16 55 22 34L28 18Q33 10 41 14Q55 3 67 10Q84 5 90 22L94 51L84 70H35Z" fill="${ink}"/>
       ${[0,1,2,3].map(j=>`<g transform="translate(${29+15*j} ${[21,14,12,17][j]}) rotate(${j*4-6})">
-        <rect width="15" height="34" rx="6" fill="${c}"/><path d="M1 16H14"/>
-        <path d="M4 11V6L9 4M4 26V21" fill="none" stroke="#ffffff91" stroke-linecap="round"/></g>`).join('')}
+        <path d="M0 0Q8 -7 15 0L18 33H0Z" fill="#354967"/>
+        ${pad(-2)}${pad(16)}</g>`).join('')}
       <path d="M33 51Q60 39 89 47L83 66L36 70Z" fill="${c}"/>
-      <path d="M33 55L53 50L72 64H37Z" fill="${ink}" opacity=".26"/>
+      <path d="M33 51Q60 39 89 47L83 66L36 70Z" fill="url(#foam)" stroke="none"/>
+      <path d="M42 51Q61 45 83 47" fill="none" stroke="white" opacity=".68" stroke-width="1.25"/>
       <path d="M30 67L87 60L94 82L34 93Z" fill="${c}"/>
-      <path d="M34 84L91 73L94 82L34 93Z" fill="${ink}" opacity=".4"/>
+      <path d="M30 67L87 60L94 82L34 93Z" fill="url(#foam)" stroke="none"/>
+      <path d="M34 84L91 73L94 82L34 93Z" fill="${ink}" opacity=".72"/>
+      <path d="M34 81L90 71" stroke="${light}" stroke-width="2"/>
+      <path d="M62 64L70 74M70 63L78 73M78 62L86 72" stroke="${ink}" opacity=".48" stroke-width="1.6"/>
       <path d="M38 89L89 79" stroke="#ddedff" stroke-width="1.3" stroke-dasharray="2 2"/>
       <path d="M38 69Q15 67 12 40Q12 30 25 33L45 56Z" fill="${c}"/>
-      <path d="M16 42Q19 36 24 38M38 55L30 62M41 72L64 69" stroke="white" opacity=".7" fill="none"/>
+      <path d="M38 69Q15 67 12 40Q12 30 25 33L45 56Z" fill="url(#foam)" stroke="none"/>
+      <path d="M17 45Q20 60 36 65" fill="none" stroke="${light}" stroke-dasharray="2 1.6" stroke-width="1.1"/>
+      <path d="M20 53L33 44" stroke="${ink}" stroke-width="2"/>
+      <path d="M16 42Q19 36 24 38M38 55L30 62M41 72L59 69" stroke="white" opacity=".7" fill="none"/>
       <g transform="translate(61 55) rotate(-7) scale(3 2.5)">${mark}</g>
     </g>`;
-    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">${glove}</svg>`;
+    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">
+      <defs><radialGradient id="foam" cx=".33" cy=".2" r=".86">
+        <stop stop-color="white" stop-opacity=".38"/><stop offset=".45" stop-color="white" stop-opacity="0"/>
+        <stop offset=".8" stop-color="#091736" stop-opacity=".29"/><stop offset="1" stop-color="#08132f" stop-opacity=".65"/>
+      </radialGradient></defs>
+      <ellipse cx="56" cy="92" rx="37" ry="4" fill="#06142a" opacity=".52"/>${glove}</svg>`;
     const cuff=`<path d="M-7 -4L-6 -9H6L7 -3Z" fill="${c}"/><g transform="translate(0 -6) scale(.88 .7)">${mark}</g>`;
+    const seam='<path d="M-5 5Q0 7 4 5" fill="none" stroke="#051530" stroke-width="1.3" opacity=".52"/>';
     const field=cuff+`<path d="M-7 -1Q-7 -5 -2 -4L5 -3Q10 -1 6 5L3 7H-4Q-8 6 -7 -1Z" fill="${c}"/>
       <path d="M-4 0V4M0 0V5M4 0L3 4" stroke="${ink}" stroke-width="1.35"/><path d="M-6 -1L0 -2" stroke="${light}" stroke-width="1.6"/>`;
     const grip=cuff+`<path d="M-7 -1Q-8 -5 -4 -5H4Q7 -5 6 -1H1L-2 -2ZM-7 2.6H5Q6 7 0 7H-4Q-7 7 -7 2Z" fill="${c}"/><path d="M-4 3V5M0 3V5M3 3V4M-4 -3H0" stroke="${ink}"/>`;
-    return {card,field,grip};
+    return {card,field:field+seam,grip:grip+seam};
   }
   // Use the same shell and decals on the shelf and the player. Keep the eye line clear.
   function helmetsArt(i,c){
@@ -311,12 +341,25 @@ window.Collection=(()=>{
         <g stroke="none"><path d="M-17 -6L-7 -8L-8 5L-16 5ZM-6 -8L16 -10L19 -7L-6 -6Z" fill="${trim}"/>
         <path d="${mark}" fill="${paint}"/>
         <path d="M-14 -12Q-8 -22 5 -19L-3 -17Z" fill="white" opacity="${i===2 ? .13 : .65}"/></g>
+        ${!card?'<path d="M-17 3L-8 4V5Q-13 7 -16 5ZM0 -7L17 -8V-7L0 -6Z" fill="#020d29" opacity=".48" stroke="none"/>':`<path d="M-18 1Q-20 -20 0 -21Q16 -21 18 -10L21 -6L-6 -5L-7 6Q-12 9 -17 5Z" fill="url(#shell)" stroke="none"/>
+          <path d="M-16 -8Q-14 -15 -6 -18M-3 -19Q6 -20 12 -16" stroke="white" opacity="${i===2 ? .23 : .89}" stroke-width=".87" fill="none"/>
+          <path d="M-16 4Q-13 6 -9 4M-5 -6L18 -7" stroke="#071a38" fill="none" stroke-width=".8"/>
+          <path d="M-5 -5H17L16 -2Q6 -5 -5 -3Z" fill="#06173c" stroke="none" opacity=".46"/>
+          <path d="M-3 5L4 -4H7L0 6ZM11 5L16 -4H17L14 5Z" fill="white" stroke="none" opacity=".3"/>
+          ${i===4?'<path d="M-11 -21L-10 -25L-4 -22Z" fill="#99ffff" stroke="none"/>':''}
+          <path d="M9 -11L11 -13M13 -10L14 -11" stroke="#c9ecff" stroke-width="1.7"/>`}
         <path d="M9 -12L11 -14M13 -11L14 -12" stroke-width="1.6"/>
         <circle cx="-12" cy="0" r="3.6" fill="${snow}" stroke-width="1.4"/><circle cx="-12" cy="0" r="1.6" fill="${ink}" stroke="none"/>
-        ${card?'<path d="M-16 -4L-11 -6M-4 -7L14 -8" stroke="white" opacity=".6" stroke-width=".7"/><circle cx="-8" cy="-5" r=".85" fill="white"/>':''}
+        ${card?'<path d="M-16 -4L-11 -6M-4 -7L14 -8" stroke="white" opacity=".6" stroke-width=".7"/><circle cx="-8" cy="-5" r="1.25" fill="url(#bolt)" stroke-width=".55"/><path d="M-8.6 -4.5L-7.4 -5.5" stroke-width=".4"/><circle cx="-12" r="2.8" fill="none" stroke="url(#bolt)" stroke-width="1.3"/><path d="M-6 11L-4 10L-2 13L-4 14Z" fill="url(#bolt)" stroke-width=".55"/>':''}
       </g>`;
     }
-    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><ellipse cx="60" cy="93" rx="34" ry="3" fill="#0c162e" opacity=".35"/><g transform="translate(57 60) scale(2.05)">${render(true)}</g></svg>`;
+    const card=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">
+      <defs><radialGradient id="shell" cx=".32" cy=".2" r=".81">
+        <stop stop-color="white" stop-opacity="${i===2 ? .13 : .55}"/><stop offset=".4" stop-color="white" stop-opacity="0"/>
+        <stop offset=".75" stop-color="#021632" stop-opacity=".25"/><stop offset="1" stop-color="#031025" stop-opacity=".66"/>
+      </radialGradient>
+      <linearGradient id="bolt" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#9fc0db"/><stop offset=".68" stop-color="#51688c"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+      <ellipse cx="60" cy="93" rx="34" ry="3" fill="#0c162e" opacity=".35"/><g transform="translate(57 60) scale(2.05)">${render(true)}</g></svg>`;
     return {card,field:render(false)};
   }
   const prices=[0,25,50,100,150,250,350,450,500,600,700,800,900,1000,1100,1250,1400,1600,1800,2000,2500];

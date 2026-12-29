@@ -509,6 +509,8 @@
       <rect x="-2" y="-4.7" width="56.5" height="9.4" rx="2" fill="${base}"/>
       <g stroke="none">
         <g fill="${trim}">${pattern}</g>
+        <path fill="#0c1c36" d="M9-3.5H11V3.5H9ZM45-3.5H47V3.5H45Z"/>
+        <path fill="#c3d7ea" d="M9-3.5H10V3.5H9ZM46-3.5H47V3.5H46Z"/>
         <path fill="#090d27" opacity=".38" d="M6 2H53V3.5H6Z"/>
         <path fill="white" opacity=".52" d="M6-3.5H53L51-2.5H6Z"/>
         <rect x="-1.8" y="-4.3" width="10.8" height="8.6" rx="1" fill="#fff6e2"/>
