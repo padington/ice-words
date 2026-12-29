@@ -310,3 +310,6 @@ main.sceneDemo .grid{display:block}
 main.sceneDemo #ice{max-height:68dvh}
 #sceneControls:not([hidden]){display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
 #sceneControls a{color:var(--mint);font-weight:700;padding:10px 0}
+
+/* Respect the explicit break between context and the English prompt. */
+#challenge #question {white-space:pre-line}
