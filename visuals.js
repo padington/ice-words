@@ -42,7 +42,7 @@
   }
   function place(node,x,y,scale=1){node.style.transform=projected(x,y,scale)}
   const pt=(...p)=>project(...p).map(n=>+n.toFixed(2)).join(' ');
-  function rink(ice,wide=false) {
+  function rink(ice,wide=false,inset=0) {
     const extra=wide?62:0;
     ice.querySelector('.iw-surface')?.remove();
     const edge=(h=0)=>`M${pt(9,69,h)}Q${pt(9,12,h)} ${pt(73,12,h)}L${pt(727+extra,12,h)}Q${pt(791+extra,12,h)} ${pt(791+extra,69,h)}`;
@@ -64,17 +64,19 @@
     };
     const spot=(x,y,r,color)=>`<path d="${ring(x,y,r)}" stroke="${color}" fill="none" stroke-width="3"/>
       <path d="${ring(x,y,5)}" fill="${color}"/>`;
-    const marks=[70,229,400,571,730].map(x=>`<path d="M${pt(x,13)}L${pt(x,267)}" stroke="${x===229||x===571?'#3285c2':'#de4e64'}" stroke-width="${x===70||x===730?3:5}"/>`);
-    for(const x of [146,654])for(const y of [80,200])marks.push(spot(x,y,39,'#e77282'));
+    const marks=[70+inset,229,400,571,730-inset].map(x=>`<path d="M${pt(x,13)}L${pt(x,267)}" stroke="${x===229||x===571?'#3285c2':'#de4e64'}" stroke-width="${x===70||x===730?3:5}"/>`);
+    for(const x of [146+inset*.5,654-inset*.5])for(const y of [80,200])marks.push(spot(x,y,39,'#e77282'));
     dots.innerHTML=`${id('scratches')?`<path d="${outline(0)}" fill="url(#scratches)"/>`:''}
       <g opacity=".56">${marks.join('')}${spot(400,140,59,'#3186c5')}
-        <path d="${ring(730,140,52,true)}" fill="#66c7fb" stroke="#cc4057" stroke-width="3"/>
+        <path id="iw-crease" d="${ring(730-inset,140,52,true)}" fill="#66c7fb" stroke="#cc4057" stroke-width="3"/>
+        ${inset?'<use href="#iw-crease" transform="translate(800 0) scale(-1 1)"/>':''}
       </g>
       <path d="${edge(11)}L${pt(791+extra,69)}Q${pt(791+extra,12)} ${pt(727+extra,12)}L${pt(73,12)}Q${pt(9,12)} ${pt(9,69)}Z" fill="url(#iw-boards)"/>
       <path d="${edge(11)}" fill="none" stroke="#4584b5" stroke-width="4"/>
       <path d="${edge()}" fill="none" stroke="#f9bc46" stroke-width="3"/>`;
   }
-  function goalFrame() {
+  function goalFrame(inset=0) {
+    const pt=(x,y,z)=>project(x-inset,y,z).map(n=>+n.toFixed(2)).join(' ');
     // Share anchors between the steel and mesh. Only the fabric moves on impact.
     const h=29,far=pt(730,92),near=pt(730,188),top=pt(730,92,h),bottom=pt(730,188,h);
     const frame=`M${far}L${top}L${bottom}L${near}`;
@@ -112,20 +114,7 @@
     net = group();
     net.innerHTML = goalFrame();
     id('layer').before(net);
-    for (const [x,y] of [[752,32],[752,231]]) {
-      const beacon = group();
-      beacon.setAttribute('transform',`translate(${pt(x,y)}) scale(.61)`);
-      beacon.innerHTML = `<ellipse cy="13" rx="19" ry="5" fill="#234c76" opacity=".3"/>
-        <path d="M-12 8V-2Q-12 -13 0 -13T12 -2V8Z" fill="#9d2337" stroke="#54243e" stroke-width="2"/>
-        <path d="M-8 2V-3Q-8 -8 -3 -9" stroke="#ff9987" stroke-width="3" fill="none"/>
-        <g class="iw-light" opacity="0">
-          <circle r="46" fill="url(#iw-beacon)"/>
-          <g class="iw-rays" fill="#ff233b"><path d="M0 0L-65 -12V12ZM0 0L65 -12V12Z" opacity=".5"/><path d="M0 0L-37 -3V3ZM0 0L37 -3V3Z" fill="#fff4b2"/></g>
-          <rect x="-10" y="-10" width="20" height="20" rx="8" fill="#ff3728"/>
-          <ellipse class="iw-bulb" rx="5" ry="8" fill="#fffac9"/>
-        </g><rect x="-15" y="7" width="30" height="7" rx="3" fill="url(#iw-ink)"/><path d="M-11 9H10" stroke="#92afc8" stroke-width="2"/>`;
-      net.append(beacon);
-    }
+    addBeacons(net);
     fx = group(); fx.setAttribute('pointer-events','none'); ice.append(fx);
     const style = document.createElement('style');
     style.textContent = `@media(prefers-reduced-motion:no-preference){
@@ -140,8 +129,36 @@
     <path d="M-6 -13H4L6 -7Q15 -6 12 -2H-7Z" fill="url(#iw-ink)"/><path d="M1 -9L5 -10M2 -6L6 -7" stroke="white" stroke-width="1.5"/>
     <path d="M-8 -21Q-2 -26 7 -21L5 -10H-6Z" fill="url(#iw-snow)"/><path d="M-6 -16H5" stroke="currentColor" stroke-width="4"/></g>`;
   const pad = x => `<g transform="translate(${x} 0) rotate(${x>0?-9:10})"><rect x="-10" y="-25" width="20" height="29" rx="5" fill="url(#iw-snow)"/><path d="M-7 -19H7M-7 -13H7M-7 -2H7" stroke="#7190ac" stroke-width="1.5"/><path d="M-8 -12L0 -7L8 -12V-7L0 -3L-8 -7" fill="currentColor" stroke="none"/></g>`;
-  // Skins own only the artwork. Joint names, hierarchy and pivots belong to the rig.
+  function addBeacons(target,inset=0){
+    for (const [x,y] of [[752,32],[752,231]]) {
+      const beacon = group();
+      beacon.setAttribute('transform',`translate(${pt(x-inset,y)}) scale(.61)`);
+      beacon.innerHTML = `<ellipse cy="13" rx="19" ry="5" fill="#234c76" opacity=".3"/>
+        <path d="M-12 8V-2Q-12 -13 0 -13T12 -2V8Z" fill="#9d2337" stroke="#54243e" stroke-width="2"/>
+        <path d="M-8 2V-3Q-8 -8 -3 -9" stroke="#ff9987" stroke-width="3" fill="none"/>
+        <g class="iw-light" opacity="0">
+          <circle r="46" fill="url(#iw-beacon)"/>
+          <g class="iw-rays" fill="#ff233b"><path d="M0 0L-65 -12V12ZM0 0L65 -12V12Z" opacity=".5"/><path d="M0 0L-37 -3V3ZM0 0L37 -3V3Z" fill="#fff4b2"/></g>
+          <rect x="-10" y="-10" width="20" height="20" rx="8" fill="#ff3728"/>
+          <ellipse class="iw-bulb" rx="5" ry="8" fill="#fffac9"/>
+        </g><rect x="-15" y="7" width="30" height="7" rx="3" fill="url(#iw-ink)"/><path d="M-11 9H10" stroke="#92afc8" stroke-width="2"/>`;
+      target.append(beacon);
+    }
+  }
   const skins=new Map();
+  // Workshop only. Move the two goal lines inwards, never the boards or viewBox.
+  function fullRink() {
+    const inset=58;
+    rink(id('ice'),false,inset);
+    net.innerHTML=goalFrame(inset);
+    net.id='awayGoal';
+    addBeacons(net,inset);
+    const home=net.cloneNode(true);
+    home.id='homeGoal';
+    home.setAttribute('transform','translate(800 0) scale(-1 1)');
+    net.before(home);
+  }
+  // Skins own only the artwork. Joint names, hierarchy and pivots belong to the rig.
   function setSkin(kind,paint) {
     if (paint) skins.set(kind,paint); else skins.delete(kind);
   }
@@ -834,5 +851,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {project,unproject,contact,place,rink,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {project,unproject,contact,place,rink,fullRink,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

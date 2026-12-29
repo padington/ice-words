@@ -1,0 +1,52 @@
+// Run with Playwright installed: node tests/browser/fixed-rink.cjs
+const {chromium,webkit}=require('playwright');
+const {pathToFileURL}=require('node:url');
+const assert=require('node:assert/strict');
+const url=pathToFileURL(require.resolve('../../index.html')).href;
+(async()=>{
+ for(const engine of [webkit,chromium]){
+  const b=await engine.launch();
+  try{
+   const p=await b.newPage({hasTouch:true,reducedMotion:'reduce'});
+   const errors=[];p.on('pageerror',e=>errors.push(e.message));
+   p.setDefaultTimeout(8000);
+   for(const [width,height] of [[768,1024],[1024,768],[375,667]]){
+    await p.setViewportSize({width,height});
+    await p.goto(new URL('animations.html#attacks',url).href);
+    await p.tap('.defRink');
+    await p.waitForSelector('#homeGoal');
+    const slider=p.locator('#sceneControls + input');
+    assert.equal(await slider.inputValue(),'0');
+    const geometry=()=>p.evaluate(()=>{
+      const ice=$('ice').getBoundingClientRect();
+      const box=el=>{const {left,top,right,bottom}=el.getBoundingClientRect();
+        if(left<ice.left||top<ice.top||right>ice.right||bottom>ice.bottom)throw Error('Outside rink: '+el.id);
+        return [left,top,right,bottom]};
+      if(ice.bottom>innerHeight||document.documentElement.scrollWidth>innerWidth)throw Error('Clipping');
+      for(const keeper of document.querySelectorAll('#figures>g:not(.iw-skater)'))box(keeper);
+      box($('disk'));
+      return [box($('homeGoal')),box($('awayGoal')),ice.width,ice.height,$('ice').getAttribute('viewBox')];
+    });
+    const fixed=await geometry();
+    assert.equal(await p.locator('#figures .iw-mitt').count(),2);
+    assert.equal(await p.locator('.iw-net').count(),2);
+    assert.equal(await p.locator('.iw-light').count(),4);
+    for(const t of [2.5,3,4,6,7.6,8.3,9.5,11,13]){
+      await slider.evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input'))},t);
+      assert.deepEqual(await geometry(),fixed);
+    }
+    await p.tap('#sceneReplay');await p.waitForFunction(()=>document.querySelector('#sceneControls + input').valueAsNumber>0.1&&document.querySelector('#sceneControls + input').valueAsNumber<1);
+    assert.deepEqual(await geometry(),fixed);
+    assert.equal(await p.evaluate(()=>localStorage.getItem(saveKey)),null);
+    console.log(engine.name(),width,height,'fixed');
+   }
+   await p.emulateMedia({reducedMotion:'no-preference'});
+   for(let n=0;n<9;n++){
+    await p.goto(url+'?test='+n+'#attack-demo='+n);
+    assert.equal(await p.locator('.iw-net').count(),1);
+    assert.equal(await p.evaluate(()=>attack.k),n);
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await b.close()}
+ }
+})();

@@ -14,6 +14,7 @@ main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,32px)}header{flex-wrap:
 #large{font-size:94px;height:min(40vh,310px);margin:14px auto}#large img,#large svg,#large video,.thumb svg,.thumb img{width:100%;height:100%;object-fit:contain;min-height:0}#large audio{max-width:95%}#detail{width:min(94vw,460px);padding:17px;border:1px solid #5881a2;border-radius:18px;color:white;background:#102740;text-align:center}#detail::backdrop{background:#020d20bd}#detail h2{font-size:20px;color:white;margin:8px 44px 16px;overflow-wrap:anywhere}#detail form{float:right}#tryAsset{background:#99f4de;color:#102740;margin-top:10px}
 #attacks{margin-bottom:12px;background:#102740;border:1px solid #355977;border-radius:12px;padding:0 12px;scroll-margin-top:8px}
 #attacks summary{cursor:pointer;padding:12px 0;color:#99f4de;font-weight:700;min-height:44px}
+.defRink{display:block;background:#dff4fc;color:#102740;border-inline:5px solid #d14453;border-radius:10px;margin:0 0 12px;padding:14px;text-align:center;font-weight:750}
 #attackLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;padding-bottom:12px}
 #attackLinks a{display:flex;align-items:center;gap:8px;min-height:44px;border:1px solid #42627e;border-radius:10px;padding:9px;background:#183651;color:#eef8ff;font:600 15px system-ui}
 #attackLinks a::before{content:'▶';color:#99f4de;font-size:12px}
@@ -28,7 +29,7 @@ main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,32px)}header{flex-wrap:
 </div>
 <div id="motionView">
 <details id="attacks" hidden><summary>Атаки · показ на арене</summary>
-<div id="attackLinks"></div></details>
+<a class="defRink" href="index.html#defense-demo">🥅 Двое ворот · От атаки до сейва →</a><div id="attackLinks"></div></details>
 <div class="controls"><label>Форма <select id="skin"><option value="base">Игровая</option><option value="classic">Вратарь · прежняя форма</option><option value="alt">Пробная · Полярная ночь</option></select></label>
 <label>Клюшка <select id="sticks"></select></label>
 <label>Шайба <select id="pucks"></select></label>
