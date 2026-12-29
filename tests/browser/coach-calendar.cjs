@@ -1,0 +1,55 @@
+// node tests/browser/coach-calendar.cjs [--shots]
+const {chromium,webkit}=require('playwright');
+const assert=require('node:assert/strict');
+const url=require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
+async function check(b,width,height){
+  const p=await b.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(7000);
+  const active='#coachList [aria-current=step]';
+  const board=()=>p.waitForSelector('#coach[open] #coachList details[open]');
+  const saved=()=>p.evaluate(()=>localStorage.getItem(saveKey));
+  const shot=async tag=>{if(process.argv.includes('--shots'))await p.screenshot({path:`/tmp/coach-${width}-${tag}.png`})};
+  await p.goto(url+'?play');await p.tap('#coachBack');await board();
+  assert.equal(await p.locator('#coachList details').count(),11);
+  assert.equal(await p.locator('#coachList li').count(),45);
+  assert.equal(await p.locator(active).count(),1);
+  assert.match(await p.innerText(active),/Давай знакомиться/);
+  assert.match(await p.innerText('#coachTotals'),/0\/34.*0\/11/);
+  assert.ok(await p.locator('#coach').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await shot('first');
+  const before=await saved();
+  await p.tap('#coachList [data-unit="9"] summary');
+  assert.equal(await p.locator('#coachList [data-unit="9"] li').count(),6);
+  assert.equal(await p.locator('#coachList [data-unit="9"] button').count(),0);
+  assert.equal(await saved(),before);
+  await p.tap(active);await p.waitForFunction(()=>!busy&&current===0&&!$('coach').open);
+  await p.tap('#coachBack');await board();assert.match(await p.innerText(active),/Продолжить/);
+  await p.reload();await board();assert.match(await p.innerText(active),/Продолжить/);
+  async function restore(junior){
+    await p.evaluate(junior=>{
+      const old=JSON.parse(localStorage.getItem(saveKey));old.junior=junior;old.matches={};
+      localStorage.setItem(saveKey,JSON.stringify(old));
+    },junior);
+    await p.reload();await board();
+  }
+  await restore({unit:3,step:5,score:{home:1,away:0}});
+  assert.match(await p.innerText('#coachList details[open] summary'),/Период 2 из 3/);
+  assert.match(await p.innerText('#coachTotals'),/15\/34.*3\/11/);
+  await restore({unit:5,step:2,finished:true,cupResult:{clean:18,hard:[],score:{home:3,away:1}}});
+  assert.match(await p.innerText(active),/К разделу/);
+  await p.tap(active);await p.waitForFunction(()=>$('coachTitle').textContent.includes('Дни недели'));
+  assert.match(await p.innerText('#coachTotals'),/18\/34.*6\/11/);
+  await restore({unit:9,step:5,review:[0,1,2,3,4],scores:{8:{home:3,away:0}}});
+  assert.match(await p.innerText(active),/Разбор/);
+  assert.equal(await p.locator('#coachList details').first().getAttribute('data-unit'),'9');
+  assert.equal(await p.locator(active).count(),1);await shot('review');
+  await p.tap('#coachList [data-unit="8"] summary');
+  assert.match(await p.innerText('#coachList [data-unit="8"]'),/3:0/);
+  await restore({unit:10,step:2,finished:true,cupResult:{clean:20,hard:[],score:{home:5,away:0}}});
+  assert.equal(await p.locator(active).count(),0);
+  assert.match(await p.innerText('#coachTotals'),/34\/34.*11\/11/);
+  assert.deepEqual(errors,[]);console.log(b.browserType().name(),width,'calendar OK');await p.close();
+}
+(async()=>{for(const engine of [chromium,webkit]){
+  const b=await engine.launch();try{await Promise.all([[1024,768],[768,1024],[390,844]].map(([w,h])=>check(b,w,h)))}finally{await b.close()}
+}})();

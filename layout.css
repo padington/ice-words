@@ -405,3 +405,45 @@ main.sceneDemo #ice{max-height:68dvh}
   }
   main:not(.junior,.inCup,.sceneDemo):has(#coachBack:not([hidden])) #modes {min-height:44px;align-items:stretch}
 }
+
+/* Two sheets clipped to the same board. The list can be explored independently
+   of the next exercise, which stays in reach even at the end of the season. */
+#coach {max-height:94dvh;overscroll-behavior:contain}
+#coach[open]:has(#coachSchedule:not([hidden])) {width:min(96vw,940px);display:grid;grid-template-columns:1.05fr 1fr;gap:20px;align-items:center;padding:18px}
+#coach .coach-now {min-width:0;padding:10px 6px 2px}
+#coach .coach-now .clip {margin:-10px auto 14px;border-radius:6px;box-shadow:0 4px 0 #04171f88;height:11px}
+#coach .coach-exits {display:flex;align-items:stretch;gap:8px}
+#coach .coach-exits button {flex:1;min-width:0;padding:6px;font-size:15px}
+#coachLeague:not([hidden]) {display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #cda960;color:#ffe19b;background:#102838}
+#coachSchedule {min-width:0;color:#142d41;background:#fff9e9;border-radius:6px 6px 16px 6px;box-shadow:0 4px #cca971,0 7px 12px #06192277;text-align:left;overflow:hidden}
+#coachSchedule .schedule-heading {font-size:21px;font-weight:850;padding:14px 16px 2px}
+#coachTotals {font-size:14px;font-weight:650;color:#395569;padding:0 16px 12px}
+#coachList {position:relative;overflow:auto;height:clamp(290px,59dvh,528px);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a9b8b7 transparent}
+#coachList .schedule-section {background:#264861;color:white;padding:6px 15px;font-size:13px;letter-spacing:1px;font-weight:800;text-transform:uppercase}
+#coachList details {border-bottom:1px solid #cdd7d5}
+#coachList summary {display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:9px 13px;min-height:58px}
+#coachList summary::-webkit-details-marker {display:none}
+#coachList summary::after {content:'›';margin-left:auto;font-size:23px;color:#44637a}
+#coachList details[open] summary::after {transform:rotate(90deg)}
+#coachList .is-now summary {background:#d3f4e5;box-shadow:inset 4px 0 #057657}
+#coachList strong {display:block;font:750 16px/1.23 system-ui;color:#17364f;white-space:normal}
+#coachList small {display:block;color:#3e5968;font:550 13px/1.3 system-ui}
+#coachList .sheet-number {flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#234562;color:white;box-shadow:0 3px #081e31;font-weight:bold}
+#coachList :is(.is-now,.is-past) .sheet-number {background:#087357;box-shadow:0 3px #075341}
+#coachList ol {list-style:none;margin:0;padding:0 8px 7px;background:#f8f4e5}
+#coachList li>* {display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 14px/1.25 system-ui;color:#23445c;border-top:1px solid #dbe2dc;min-height:37px;padding:6px 9px}
+#coachList li small {flex:none}
+#coachList li button {min-height:46px;text-align:left;margin:0;background:#076955;border:0;color:white;border-radius:8px}
+#coachList li button small {font-weight:700;color:white}
+#coachList :focus-visible {outline:3px solid #c36218;outline-offset:-3px}
+#coachSchedule .schedule-hint {padding:10px;font-size:13px;text-align:center;color:#455f6b;border-top:1px solid #d8d4bc}
+@media(max-width:710px){
+ #coach[open]:has(#coachSchedule:not([hidden])) {display:block;padding:12px}
+ #coach .coach-now {padding:10px 0 14px}
+ #coach .coach-now h2 {margin:8px 0}
+ #coach .coach-now p {font-size:16px;line-height:1.4;margin:7px 0}
+ #coach .coach-exits button {font-size:14px}
+ #coachList {height:auto;max-height:none;overflow:visible}
+ #coachSchedule .schedule-hint {display:none}
+}
+#coachList li span {color:inherit;white-space:normal}

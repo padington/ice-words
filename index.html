@@ -3,7 +3,7 @@
 <header><div class="score-lane"><div id="points" title="Всего звёзд клуба" aria-live="polite">★ 0</div></div><strong>❄ ЛОКО <small> / 02</small></strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
 <button id="coachBack" hidden>▤ Доска тренера</button>
 <dialog id="coach" aria-labelledby="coachTitle">
-  <div class="clip"></div><b>ЛОКОМОТИВ · ПЛАН ТРЕНЕРА</b><h2 id="coachTitle"></h2>
+  <div class="coach-now"><div class="clip"></div><b>ЛОКОМОТИВ · ПЛАН ТРЕНЕРА</b><h2 id="coachTitle"></h2>
   <div id="coachCup" hidden>
     <svg viewBox="0 0 144 92" width="136" height="86" role="img" aria-label="Учебный кубок за раздел">
       <defs><linearGradient id="juniorGold"><stop stop-color="#b96a1a"/><stop offset=".33" stop-color="#fff2ac"/><stop offset=".6" stop-color="#ffcf56"/><stop offset="1" stop-color="#c97716"/></linearGradient></defs>
@@ -14,11 +14,18 @@
     </svg>
   </div>
   <div id="coachTrack"></div><p id="coachNote"></p><p id="coachWords"></p>
-  <button id="coachGo" autofocus></button><button id="coachRepeat" hidden>Повторить задания кубка</button><button id="coachFree">Свободная игра</button>
+  <button id="coachGo" autofocus></button><button id="coachRepeat" hidden>Повторить задания кубка</button><div class="coach-exits"><button id="coachFree">Свободная игра</button><button id="coachLeague" hidden><svg width="25" height="25" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="#ffd278" stroke-width="3" d="M9 7H3q0 10 9 10M23 7h6q0 10-9 10M16 18v8m-7 2h14"/><path fill="#ffcc6d" d="M7 3h18c-1 24-17 24-18 0Z"/></svg>Чемпионат</button></div></div>
+  <aside id="coachSchedule" aria-label="Учебный календарь" hidden>
+    <div class="schedule-heading">Матчи и тренировки</div>
+    <div id="coachTotals"></div>
+    <div id="coachList"></div>
+    <div class="schedule-hint">Нажми на матч, чтобы увидеть тренировки</div>
+  </aside>
 </dialog>
 <link rel="stylesheet" href="training/lesson.css?v=1">
 <script src="tools/season-engine.js?v=1"></script><script src="training/lesson.js?v=1"></script>
-<script src="training/first-topic.js?v=1"></script><script src="training/week.js?v=1"></script><script src="career.js?v=7"></script>
+<script defer src="league.js?v=1"></script>
+<script src="training/first-topic.js?v=1"></script><script src="training/week.js?v=1"></script><script src="career.js?v=8"></script>
 <nav id="modes" aria-label="Режим игры"></nav>
 <div id="sceneControls" hidden><a href="animations.html#attacks">← Все атаки</a><button id="sceneReplay">↻ Ещё раз</button><a href="index.html">В игру</a></div>
 <div id="cupBar" hidden>

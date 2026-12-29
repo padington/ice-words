@@ -85,7 +85,7 @@ else if(!window.courseRun) (() => {
   const indexByWord=new Map(pool.map((card,i)=>[card[1],i]));
   const enter = document.createElement('button');
   enter.id = 'cupEnter';
-  enter.textContent = 'Чемпионат';
+  enter.textContent = 'Товарищеский матч';
   $('modes').append(enter);
   enter.onclick = () => openMatch(false);
   $('cupReplay').onclick = () => { if (cup && !$('cupReplay').hidden) openMatch(true); };
@@ -145,7 +145,7 @@ else if(!window.courseRun) (() => {
 // Same rink and rules for a friendly and one period of a learning match.
 // Callers own their checkpoints; the friendly never writes to the course or club.
 function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:0},onBreak,
-                        periods=onBreak?3:1,onContinue}){
+                        periods=onBreak?3:1,onContinue,opponent}){
   cup?.close();
   const learning = !!onBreak; // The course owns its own intermission and answer protocol.
   const controller = {save, prompt, advance:completeTask, close, fault(reason){draft[reason]=true}};
@@ -154,8 +154,12 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
   const size=cards.length||saved.done; // Local season restores a completed break without the previous hand.
   const modeAt=index=>index<3?0:index<5?5:4;
   const help = $('help'), helpText = help.textContent, helpLabel = help.getAttribute('aria-label');
+  const rivalName = opponent && $('cupScore').parentNode.lastChild;
+  const defaultName = rivalName?.nodeValue;
+  if(opponent) rivalName.nodeValue = ' '+opponent.name;
   let ticket,phases;
   function close(){
+    if(opponent) rivalName.nodeValue = defaultName;
     nextPeriod?.remove();
     cup = null;
     document.querySelector('main').classList.remove('inCup');
@@ -194,7 +198,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
     help.setAttribute('aria-label','Подсказка — задание не будет чистым');
     $('keys').hidden=false;help.disabled = false;
     $('banner').textContent = '';
-    $('title').textContent=learning?'Матч с волками':'Товарищеский матч';
+    $('title').textContent=opponent?'Чемпионат':learning?'Матч с волками':'Товарищеский матч';
     $('cupSave').textContent=learning?storageProblem:'';
     if(learning)showClub();
     const t=saved.ticket;
@@ -203,7 +207,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
     queue = cards;
     misses = new Set(saved.faults);
     current = saved.done;
-    rivalKit = Collection.items.kits[5];
+    rivalKit = opponent?.kit ?? Collection.items.kits[5];
     scoreboard(current);
     if (current === size) { prepareIce(size-1); finishMatch(); return; }
     prepareIce(current);
@@ -238,7 +242,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
     $('disk').style.transition = '';
   }
   function prompt() {
-    $('title').textContent=attack?.title||(mode===4?'Буллит Локо':learning?'Защита ворот':'Товарищеский матч');
+    $('title').textContent=attack?.title||(mode===4?'Буллит Локо':learning||opponent?'Защита ворот':'Товарищеский матч');
     $('status').textContent=attack?.turns[step].carry?'Ведение':current===2&&attack.k===6?'Добивание':labels[current];
     $('count').textContent=periods===1?'1 период · без наград':`Период ${period} из ${periods}`;
     $('number').textContent=(current+1)+' / '+size;
@@ -256,7 +260,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
     $('feedback').textContent = misses.has(current) ? 'Не считается чистым. Закончи слово!' :
       attack ? `Чистых ответов: ${cupScore(current, misses).clean} из 3. Для гола нужно 2.` :
       'Без ошибок и подсказок — сейв!';
-    $('explain').textContent = 'Два чистых ответа из трёх в атаке — гол. Затем два сейва: ошибка или подсказка — гол волков. Время не ограничено. Матч без наград.';
+    $('explain').textContent = opponent ? 'Два чистых ответа из трёх — гол. Затем отбей два броска!' : 'Два чистых ответа из трёх в атаке — гол. Затем два сейва: ошибка или подсказка — гол волков. Время не ограничено. Матч без наград.';
   }
   function completeTask() {
     if (cup !== controller || current !== completed || current >= size) return;
@@ -285,7 +289,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
       if (mode === 5 && !conceded) visuals.save();
       scoreboard(done);
       $('banner').textContent = done < 3 ? (attack.turns[step-1].carry?'ПРОРЫВ!':attack.turns[step-1].shot?'ОТСКОК!':'ПАС!') : shot ? (blocked ? 'ОТБИТО!' : 'ГОЛ!') :
-        done === 6 ? 'ПРОРЫВ!' : conceded ? 'ГОЛ ВОЛКОВ!' : 'СЕЙВ!';
+        done === 6 ? 'ПРОРЫВ!' : conceded ? (opponent?'ГОЛ СОПЕРНИКА!':'ГОЛ ВОЛКОВ!') : 'СЕЙВ!';
     });
     const wait = shot ? 1450 : mode === 5 ? flight + 320 : 290;
     const read=learning&&(queue[current][3].kind===4||$('question').querySelector('.gapMark.solved'));
