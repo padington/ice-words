@@ -32,6 +32,10 @@ function coachIce(initial,onArrival) {
     for (const name of ['body','foot','lead','core','head','stick','blade','mitt']) {
       joints[name] = g.querySelector('.iw-'+name);
     }
+    if (!keeper) {
+      joints.foot.style.transformOrigin = '-14px 1px';
+      joints.lead.style.transformOrigin = '15px 4px';
+    }
     actors.set(id,{g,keeper,ring,joints});
   }
 
@@ -43,7 +47,43 @@ function coachIce(initial,onArrival) {
     return visuals.unproject(hit.x,hit.y);
   }
 
+  // Keep the two-goal mask on its plane, including between a goal and the draw.
+  const skaters = [];
+  function placePuck(point) {
+    const [x,y] = point;
+    if (x < 150 || x > 648) {
+      // Past the keeper. A save stays on the near side at the mitt.
+      const plane = disk.parentNode;
+      if (figures.previousElementSibling !== plane) figures.before(plane);
+      visuals.place(disk,x,y,scale);
+    } else visuals.defensePuck(point,skaters,scale);
+  }
+
+  // Phase follows distance travelled. Both blades settle at the checkpoint,
+  // including after a reload, without a trailing step during the question.
+  function stride(a,b,progress,id) {
+    const distance = Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const count = Math.max(1,Math.round(distance/82));
+    const phase = progress*count, u = phase%1;
+    const side = (Math.floor(phase)+(id===4||id===8?1:0))%2 ? -1 : 1;
+    const power = reduced.matches ? 0 : Math.min(1,distance/55);
+    const ramp = (a,b) => smooth(Math.min(1,Math.max(0,(u-a)/(b-a))));
+    const pulse = (a,b,c,d) => power*ramp(a,b)*(1-ramp(c,d));
+    const load = pulse(0,.17,.23,.49), push = pulse(.15,.43,.49,.74);
+    const lift = pulse(.44,.59,.63,.83), weight = pulse(.08,.38,.57,.90);
+    const dip = 5*load, hips = 2.5*side*weight;
+    const parts = visuals.skatePose({side,contact:0,lift:0,crouch:0,dip,
+      sway:hips/2,lean:.55*load+.25*push,rise:.5,turn:0});
+    const forward = Math.sign(b[0]-a[0])*(id===4||id===9?1:-1);
+    for (const [name,leg] of [['foot',1],['lead',-1]]) {
+      const drive = side===leg ? push : 0, up = side===leg ? lift : 0;
+      parts[name] = `translate(${-hips-forward*13*drive}px,${-dip-9*up}px) rotate(${forward*(12*drive+16*up)}deg) skewX(${-7*load}deg)`;
+    }
+    return parts;
+  }
+
   function pose(from,to,t,progress) {
+    skaters.length = 0;
     for (const [id,{g,keeper,ring,joints}] of actors) {
       const a = from.players[id], b = to.players[id];
       const [x,y] = blend(a,b,progress);
@@ -59,12 +99,8 @@ function coachIce(initial,onArrival) {
         joints.mitt.style.transform = `translate(${catchAmount*7}px,${-catchAmount*11}px) rotate(${-catchAmount*35}deg)`;
         continue;
       }
-      const distance = Math.hypot(b[0]-a[0],b[1]-a[1]);
-      const steps = Math.max(1,Math.round(distance/85));
-      const push = reduced.matches ? 0 : Math.sin(Math.PI*t*steps)*Math.min(1,distance/48);
-      const load = Math.abs(push);
-      const parts = visuals.skatePose({side:push>0 ? 1 : -1,contact:load,lift:load*.6,
-        crouch:load*.36,dip:load*4,sway:push*.5,lean:load*.55,rise:.5,turn:0});
+      skaters.push([x,y]);
+      const parts = stride(a,b,progress,id);
       const blocks = frame => ['block','rebound'].includes(frame.kind) && id === 4;
       const brace = mix(+blocks(from),+blocks(to),smooth(t));
       if (brace) {
@@ -83,7 +119,7 @@ function coachIce(initial,onArrival) {
   pose(initial,initial,1,1);
   ice.dataset.play=initial.kind;
   let puck = contact(initial.puck);
-  visuals.place(disk,...puck,scale);
+  placePuck(puck);
   const timings = {faceoff:600,draw:220,intercept:420,carry:510,pass:405,outlet:425,
     shot:205,block:245,rebound:240,pickup:295,goal:265,save:275,whistle:110};
   const holds = {goal:960,save:420,block:65,pickup:145,faceoff:140,whistle:300};
@@ -127,7 +163,7 @@ function coachIce(initial,onArrival) {
         if (t === 1 || (same && !touch)) puck = contact(to.puck);
         else if (touch) puck = [mix(start[0],end[0],touch.slide),mix(start[1],end[1],progress)];
         else puck = blend(start,end,['pickup','intercept','faceoff','draw'].includes(kind) ? progress : t);
-        visuals.place(disk,...puck,scale);
+        placePuck(puck);
         if (t === 1) {
           arrived = true; current = to; ice.dataset.play = kind;
           onArrival(to);
