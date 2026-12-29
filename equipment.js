@@ -14,6 +14,7 @@ window.Equipment = (()=>{
   const valid=w=>!!w&&Number.isSafeInteger(w.coins)&&w.coins>=0&&Array.isArray(w.owned)&&
     Number.isSafeInteger(w.spentStars??0)&&(w.spentStars??0)>=0&&
     w.owned.every(key=>typeof key==='string'&&/^[a-z]+:(0|[1-9]\d?)$/.test(key)&&product(key.split(':')[0],Number(key.split(':')[1])))&&validKit(w)&&
+    validMascot(w)&&
     (w.practice===undefined||w.practice===-1||Number.isInteger(w.practice)&&w.owned.includes('practice:'+w.practice))&&
     Object.keys(stock).every(k=>w[k]===-1||Number.isInteger(w[k])&&w.owned.includes(k+':'+w[k]))&&validRack(w);
   // The attack shuffles positions every play. Bind equipment to shirt numbers.
@@ -42,6 +43,12 @@ window.Equipment = (()=>{
     return stickFor(w,'1')===w.sticks&&stock.sticks.names.every((_,i)=>
       !w.owned.includes('sticks:'+i)||w.stickRack.some(s=>s.model===i));
   }
+  function validMascot(w){
+    const worn=w.mascot??[];
+    return Array.isArray(worn)&&new Set(worn).size===worn.length&&
+      (!w.owned.some(k=>k.startsWith('mascot:'))||w.owned.includes('mascot:0'))&&
+      worn.every(i=>Number.isInteger(i)&&w.owned.includes('mascot:'+i))&&!(worn.includes(2)&&worn.includes(3));
+  }
   function inventory(w){
     const sticks=stickRack(w).map(({model,player},slot)=>({kind:'sticks',index:model,slot,player,
       name:stock.sticks.names[model],equipped:player!==null}));
@@ -54,7 +61,9 @@ window.Equipment = (()=>{
     }));
     const shirts=window.Collection.jerseys.flatMap(({name},index)=>w.owned.includes('practice:'+index)
       ?[{kind:'practice',index,name,equipped:w.practice===index}]:[]);
-    return [...sticks,...pucks,...gear,...shirts];
+    const mascot=(window.Collection.items.mascot||[]).flatMap(({name},index)=>w.owned.includes('mascot:'+index)
+      ?[{kind:'mascot',name,index,equipped:!!w.mascot?.includes(index)}]:[]);
+    return [...sticks,...pucks,...gear,...shirts,...mascot];
   }
   // A locker action identifies a particular slot. It can never charge the club.
   function issue(w,slot,player){
@@ -67,6 +76,7 @@ window.Equipment = (()=>{
   const wearable=['visors','helmets','gloves','skates','goalie'];
   function product(kind,index){
     if(!Number.isInteger(index)||index<0)return null;
+    if(kind==='mascot')return window.Collection.items.mascot[index]||null;
     if(kind==='practice')return window.Collection.jerseys[index]||null;
     if(wearable.includes(kind))return window.Collection?.items[kind]?.[index]||null;
     if(!Object.hasOwn(stock,kind)||index>=stock[kind].names.length)return null;
@@ -111,6 +121,15 @@ window.Equipment = (()=>{
   }
   function wear(w,kind,index,id){
     if(!valid(w)||!roster.includes(id)||!w.owned.includes(kind+':'+index))return null;
+    if(kind==='mascot'){
+      const worn=new Set(w.mascot);
+      if(!worn.delete(index)){
+        if(index===2||index===3)worn.delete(5-index);
+        worn.add(index);
+        worn.add(0);
+      }
+      return {...w,mascot:[...worn]};
+    }
     if(kind==='practice')return {...w,practice:w.practice===index?-1:index};
     if(kind==='pucks')return {...w,pucks:w.pucks===index?-1:index};
     if(!wearable.includes(kind)||(kind==='goalie')!==(id==='keeper'))return null;
@@ -189,6 +208,11 @@ window.Equipment = (()=>{
     });
   }
   function apply(w,ice,training=false){
+    const mascot=ice.querySelector('#clubMascot');
+    if(mascot){
+      if(w.mascot?.includes(0))mascot.setAttribute('href','data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.Collection.mascot(w.mascot)));
+      else mascot.removeAttribute('href');
+    }
     for(const player of ice.querySelectorAll('.club-skater')){
       if(w.owned)dress(player,w,player.dataset.player,training);
       else window.visuals.fitStick(player,w.sticks);

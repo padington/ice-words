@@ -1,6 +1,6 @@
 // A visit to the stands is a local sketch, never a change to the club or match.
 window.createHomeArena=function(host,onSection){
-  const names={fans:'Трибуны',arena:'Табло и свет',rink:'Лёд'};
+  const names={fans:'Трибуны',arena:'Табло и свет',rink:'Лёд',mascot:'Талисман'};
   const fresh=()=>({fans:-1,arena:-1,rink:new Set()});
   let look=fresh();
   const picture=document.createElement('div');
@@ -8,6 +8,10 @@ window.createHomeArena=function(host,onSection){
   host.append(picture);
   for(const [id,name] of Object.entries(names)){
     const b=document.createElement('button');b.type='button';b.dataset.section=id;
+    if(id==='mascot'){
+      const bear=new Image();bear.alt='';bear.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(Collection.items.mascot[0].art);
+      b.append(bear);
+    }
     const sign=document.createElement('span');sign.textContent=name;b.append(sign);
     b.onclick=()=>onSection(id);host.append(b);
   }
