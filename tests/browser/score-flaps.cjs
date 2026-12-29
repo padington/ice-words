@@ -9,6 +9,18 @@ const {pathToFileURL}=require('node:url');
       const page=await browser.newPage({viewport:{width:768,height:1024},reducedMotion});
       await page.goto(pathToFileURL(require.resolve('../../index.html')).href);
       const data=await page.evaluate(()=>{
+        // Exercise the real spelling board and the real results renderer.
+        queue=[['Пример','cat']];current=0;typed='';prepareBoard();
+        typed='c';renderAnswer(true);
+        const letter=document.querySelector('#answer .flap.filled');
+        window.letterTurns=letter.querySelectorAll('.flap-leaf').length;
+        window.landed=[];
+        document.addEventListener('animationend',event=>{
+          if(event.animationName!=='flap-open')return;
+          const tile=event.target.parentNode;
+          if(tile===letter||tile?.closest('.score-strip')===document.querySelector('.score-strip')&&tile===tile.parentNode.lastElementChild)
+            window.landed.push(event.target.dataset.face);
+        },true);
         const summary=scoring.summary();
         $("summary").showModal();
         Rewards.tally($('breakdown'),{...summary,base:75,hinted:1,hintCost:5,timeBonus:1,seconds:42,total:71});
@@ -30,7 +42,12 @@ const {pathToFileURL}=require('node:url');
       await page.waitForFunction(()=>document.querySelector('#breakdown .rw-score>div:last-child .score-strip').textContent==='71'&&document.querySelector('#breakdown .rw-score>div:nth-last-child(2) b').textContent==='0:42'&&!document.querySelector('.score-digit.turning'),null,{timeout:6500});
       assert.deepEqual(await page.locator('#breakdown .score-strip').allTextContents(),
         final);
-      if(reducedMotion!=='reduce'){
+      const leaves=await page.evaluate(()=>[window.letterTurns,window.landed]);
+      if(reducedMotion==='reduce')assert.deepEqual(leaves,[0,[]]);
+      else {
+        assert.equal(leaves[0],2);
+        assert.ok(leaves[1].includes('c'));
+        assert.deepEqual(leaves[1].filter(x=>x!=='c'),Array.from({length:75},(_,i)=>String((i+1)%10)));
         const trace=await page.evaluate(()=>window.trace);
         const range=n=>Array.from({length:n+1},(_,i)=>i);
         assert.deepEqual(trace[0].map(Number),range(75));

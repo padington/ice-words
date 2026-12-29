@@ -386,7 +386,7 @@ function prepareBoard(){
   for(const part of target.match(/[^ ]+ ?/g)){
     const word=document.createElement('div');word.className='flapWord';
     for(const char of part){
-      const tile=document.createElement('div');tile.className='flap';
+      const tile=SplitFlap.create();
       if(char===' ')tile.classList.add('spaceSlot');
       word.append(tile);
     }
@@ -403,13 +403,8 @@ function renderAnswer(turn=false){
     tile.classList.toggle('current',i===n);
     if(filled===tile.classList.contains('filled'))return;
     tile.classList.toggle('filled',filled);
-    tile.classList.toggle('turn',filled&&turn&&i===n-1);
-    tile.replaceChildren();
-    if(filled&&target[i]!==' '){
-      const face=document.createElement('div');
-      face.textContent=face.dataset.letter=target[i];
-      tile.append(face);
-    }
+    const symbol=target[i]===' '?'✓':target[i];
+    SplitFlap.set(tile,filled?symbol:'',filled&&turn&&i===n-1);
   });
   const next=target[n]===' ' ? ' Нажми пробел.' : '';
   board.setAttribute('aria-label',`Введено ${n} из ${target.length}: ${typed}.${next}`);

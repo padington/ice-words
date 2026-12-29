@@ -30,7 +30,7 @@ jobs:
           mkdir "$site"
           scripts=(puck-moves.js skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js attack.js solo.js goalie.js visuals.js scoring.js arena.js cup.js plaza.js equipment-art.js equipment.js shop.js)
           if grep -Ei "src[[:space:]]*=[[:space:]]*['\"](\./)?rewards\.js" index.html season.html >/dev/null; then
-            scripts+=(rewards.js)
+            scripts+=(split-flap.js rewards.js)
           fi
           for file in "${scripts[@]}"; do node --check "$file"; done
           node <<'NODE'

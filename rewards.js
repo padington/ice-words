@@ -44,24 +44,9 @@
     strip.style.setProperty('--places',Math.max(4,places,text.length));
     while(strip.children.length>text.length)strip.firstElementChild.remove();
     for(let i=1;i<=text.length;i++){
-      const digit=text.at(-i),old=strip.children[strip.children.length-i];
-      if(old?.textContent===digit)continue;
-      const tile=document.createElement('span');
-      tile.className='flap score-digit'+(flip?' turning':'');
-      tile.textContent=digit;
-      if(flip){
-        const leaf=document.createElement('i');
-        leaf.setAttribute('aria-hidden','true');
-        leaf.dataset.old=old?.textContent||'';
-        leaf.dataset.next=digit;
-        tile.append(leaf);
-        leaf.addEventListener('animationend',event=>{
-          if(event.animationName==='flap-open'){
-            leaf.remove();tile.classList.remove('turning');
-          }
-        });
-      }
-      if(old)old.replaceWith(tile);else strip.prepend(tile);
+      let tile=strip.children[strip.children.length-i];
+      if(!tile){tile=SplitFlap.create('score-digit');strip.prepend(tile)}
+      SplitFlap.set(tile,text.at(-i),flip);
     }
   }
 
