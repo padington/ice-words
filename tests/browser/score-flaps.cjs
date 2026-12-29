@@ -38,6 +38,14 @@ const {pathToFileURL}=require('node:url');
         assert.deepEqual(trace[6],range(42).map(i=>'0:'+String(i).padStart(2,'0')));
         assert.deepEqual(trace[7].map(Number),[...range(75),74,73,72,71,70,71]);
       }
+      if(reducedMotion!=='reduce'){
+        // Check the requested pace without imposing a frame rate on CI.
+        const beat=await page.evaluate(()=>{
+          Rewards.tally($('breakdown'),{...scoring.summary(),base:133,total:133});
+          return parseFloat(document.querySelector('.rw-score').style.getPropertyValue('--beat'));
+        });
+        assert.ok(Math.abs(beat*133-2600)<1);
+      }
       await page.close();
     }
   }finally{await browser.close()}

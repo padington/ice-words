@@ -239,7 +239,8 @@
     score(clock,time(animated?0:stats.seconds),time(stats.seconds).length);
     score(total,animated?0:stats.total,places);
     if(!animated)return;
-    const beat=visuals.motionMs(Math.max(12,Math.min(32,2600/Math.max(1,steps))));
+    // At the standard ×0.5 rate aim for 2.6 s, bounded by one step per frame.
+    const beat=visuals.motionMs(Math.max(6,Math.min(16,1300/Math.max(1,steps))));
     board.style.setProperty('--beat',beat+'ms');
     const clockStart=Math.max(0,steps-stats.seconds);
     let next=performance.now()+beat,index=0,amount=0,sum=0,seconds=0,progress=0;
