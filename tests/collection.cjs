@@ -42,3 +42,10 @@ test('Opponent uniforms rotate as a team and are never priced or gated',()=>{
     assert.equal(window.Collection.opponent(mode,12),cycle[0]);
   }
 });
+test('Goalie fitting uses shelf artwork in two independent slots, not the five sketches',()=>{
+  assert.deepEqual(Array.from(items.goalie,x=>x.slot||null),['pads','pads','mitt',null,null,null,null,null]);
+  for(const item of items.goalie.slice(0,3)){
+    assert.ok(item.art.includes(item.field));
+    assert.doesNotMatch(item.field,/undefined|NaN|\bid=|<script|href=/);
+  }
+});
