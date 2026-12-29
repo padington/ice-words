@@ -60,7 +60,8 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
       await slider.fill(String(t));
       assert.deepEqual(await geometry(),fixed);
       const state=await p.evaluate(i=>{
-        const player=$('figures').children[i];
+        const number=['9','4','8','5','1','31'][i];
+        const player=[...$('figures').children].find(g=>g.querySelector('.iw-number').textContent===number);
         const blade=player.querySelector('.iw-blade');
         const tip=new DOMPoint(36,3).matrixTransform(blade.getCTM());
         const disc=$('disk').getCTM();
@@ -130,6 +131,74 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
       assert.deepEqual(await positions(2.8,1,touch),stick);
       assert.equal(await p.evaluate(()=>localStorage.getItem(saveKey)),null);
     }
+    await p.goto(new URL('animations.html#attacks',url).href);
+    await p.tap('[href="index.html#two-on-one"]');
+    await p.waitForSelector('[data-outcome=cut]');
+    const initial=await positions(3.4,2,'Пас на дальнюю');
+    const midpoint=await positions(4,1,'Перехват № 4!');
+    assert.ok(initial.gap<1&&midpoint.gap<1);
+    const counter=await positions(8.5,0,'Контратака →');
+    assert.ok(counter.gap<1&&counter.x>midpoint.x);
+    for(const branch of ['chase','save']){
+      await p.tap(`[data-outcome=${branch}]`);
+      assert.deepEqual(await positions(3.4,2,'Пас на дальнюю'),initial);
+      const open=await positions(4,1,'Пас на дальнюю');
+      assert.ok(open.gap>15&&Math.hypot(open.x-midpoint.x,open.y-midpoint.y)<3);
+      if(branch==='chase'){
+        assert.ok((await positions(4.6,0,'№ 9 догоняет')).gap>12);
+        assert.ok((await positions(5.3,0,'Сорвал бросок!')).gap<2);
+        assert.ok((await positions(5.3,3,'Сорвал бросок!')).gap<1);
+        assert.ok((await positions(6.3,1,'Подбор № 4')).gap<1);
+      }else{
+        const shot=await positions(5.3,3,'Бросок!');
+        assert.ok(shot.gap<1&&(await positions(5.9,4,'Сейв!')).x<shot.x);
+        assert.ok((await positions(6.6,1,'Подбор № 4')).gap<1);
+      }
+      const received=await positions(8.5,0,'Контратака →');
+      assert.ok(received.gap<1&&Math.hypot(received.x-counter.x,received.y-counter.y)<.01);
+      assert.equal(await lit(),0);
+      await p.tap('#sceneReplay');
+      assert.ok(await p.locator(`[data-outcome=${branch}]`).isDisabled());
+    }
+    assert.equal(await p.evaluate(()=>localStorage.getItem(saveKey)),null);
+    await p.tap('#sceneControls a[href="animations.html#attacks"]');
+    await p.waitForSelector('[href="index.html#two-on-one"]');
+    await p.tap('[href="index.html#keeper-saves"]');
+    await p.waitForSelector('[data-outcome=glove]');
+    const samples=[
+      ['glove','Поймал!','mitt',33,-16],['blocker','Отбил блином!','grip',19,-13],
+      ['butterfly','Щиток!','right-pad',12,-5],['slide','Успел к штанге!','right-pad',12,-5],
+      ['challenge','Закрыл угол!','blade',32,1]
+    ];
+    const keeper=()=>p.evaluate(()=>{
+      const goalie=$('figures').children[4].getCTM();
+      return [goalie.e,goalie.f];
+    });
+    for(const [id,label,joint,x,y] of samples){
+      if(id!=='glove')await p.tap(`[data-outcome=${id}]`);
+      assert.equal(await slider.inputValue(),'0');
+      const start=await keeper();
+      const release=await positions(3.2,id==='slide'?3:2,'Бросок!');
+      assert.ok(release.gap<1);
+      const hit=await positions(3.9,4,label);
+      assert.ok(hit.x<release.x);
+      const gap=await p.evaluate(([name,x,y])=>{
+        const part=$('figures').children[4].querySelector('.iw-'+name);
+        const target=new DOMPoint(x,y).matrixTransform(part.getCTM());
+        const puck=$('disk').getCTM();
+        return Math.hypot(target.x-puck.e,target.y-puck.f);
+      },[joint,x,y]);
+      assert.ok(gap<1,id+': wrong contact');
+      const stop=await keeper();
+      if(id==='slide')assert.ok(stop[1]-start[1]>15);
+      if(id==='challenge')assert.ok(stop[0]-start[0]>15);
+      assert.ok((await positions(5.1,1,'Подбор № 4')).gap<1);
+      assert.ok((await positions(7,0,'Контратака →')).gap<1);
+      assert.equal(await lit(),0);
+    }
+    await p.tap('#sceneReplay');
+    assert.ok(await p.locator('[data-outcome=challenge]').isDisabled());
+    assert.equal(await p.evaluate(()=>localStorage.getItem(saveKey)),null);
    }
    await p.emulateMedia({reducedMotion:'no-preference'});
    for(let n=0;n<9;n++){
@@ -138,6 +207,15 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
     assert.equal(await p.evaluate(()=>attack.k),n);
     await checkSignals(2);
    }
+   for(const id of ['glove','blocker','butterfly','slide','challenge']){
+    await p.goto(url+'?save='+id+'#keeper-saves');
+    assert.ok(await p.locator('[data-outcome='+id+']').isDisabled());
+    await p.waitForFunction(()=>document.querySelector('#sceneControls + input').valueAsNumber>0);
+   }
+   await p.goto(url+'?play');
+   await p.locator('#modes button',{hasText:'Вратарь'}).tap();
+   assert.equal(await p.evaluate(()=>mode),5);
+   assert.equal(await p.locator('.iw-net').count(),1);
    assert.deepEqual(errors,[]);
   }finally{await b.close()}
  }
