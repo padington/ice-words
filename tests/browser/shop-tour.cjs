@@ -35,7 +35,7 @@ const assert=require('node:assert/strict');
       state.stars=38350;state.records={};localStorage.setItem(saveKey,JSON.stringify(state));
     });
     await page.reload();
-    const shops=[['rink','arena'],['sticks','pucks'],['helmets','visors','goalie'],['skates','gloves','practice'],['fans','mascot'],['goals','legends']];
+    const shops=[['rink','arena','lamps'],['sticks','pucks'],['helmets','visors','goalie'],['skates','gloves','practice'],['fans','mascot'],['goals','legends']];
     let total=0,spent=0,previews=0;
     for(const [id,departments] of shops.entries()){
       await door(id);
@@ -70,7 +70,7 @@ const assert=require('node:assert/strict');
       }
       await tap(id===1?'#plazaBack':'#shopBack');
     }
-    assert.equal(spent,38350);assert.equal(total,72);assert.equal(previews,20);
+    assert.equal(spent,38350);assert.equal(total,72);assert.equal(previews,23);
     await page.reload();assert.equal(await page.evaluate(()=>Equipment.inventory(club.wallet).length),total);
     assert.equal(await page.evaluate(()=>starBalance()),38350-spent);
     assert.deepEqual(errors,[]);console.log({total,spent,previews});

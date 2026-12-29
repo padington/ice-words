@@ -186,12 +186,12 @@
     for(const button of (panorama.hidden?grid:panorama).querySelectorAll('[data-section]'))button.setAttribute('aria-pressed',String(button.dataset.section===id));
     const rack=$('collection');
     rack.dataset.kind=id;
-    const models=id==='practice'?Collection.jerseys:Collection.items[id];
+    const models=id==='lamps'?home.lampCards:id==='practice'?Collection.jerseys:Collection.items[id];
     const enabled=!!Equipment.product(id,0);
     checkout.hidden=true;
     $('shopNote').textContent=id==='mascot'?(club.wallet.owned.includes('mascot:0')?'Шарф и медаль носят по очереди.':'Сначала пригласите медведя «Локо», затем выберите аксессуары.'):id==='visors'?'Один визор для одного полевого игрока. Подходит к любому шлему. Примерка после покупки.':id==='practice'?'Форма звена только для тренировок. В матче — красный «Локо».':
       enabled?'Осмотрите вещь. Примерка — в раздевалке после покупки.':'Коллекция для просмотра';
-    if(sketch)$('shopNote').textContent='Эскиз не сохраняется. '+(id==='rink'?'Совмещайте улучшения льда.':'Выберите вариант.')+' Нажмите ещё раз, чтобы снять.';
+    if(sketch)$('shopNote').textContent=id==='lamps'?'Сравните свет маяков у ворот и отражения на льду. Только просмотр.':'Эскиз не сохраняется. '+(id==='rink'?'Совмещайте улучшения льда.':'Выберите вариант.')+' Нажмите ещё раз, чтобы снять.';
     rack.replaceChildren(...models.map((item,index)=>{
       const slot=document.createElement(!enabled&&!sketch?'article':'button');
       slot.className='displaySlot';

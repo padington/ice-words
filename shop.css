@@ -250,9 +250,11 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #homeView{position:relative;width:min(100%,max(480px,101dvh));margin:auto;overflow:hidden;border-radius:12px;border:2px solid #497697;isolation:isolate}
 .arenaDrawing svg{display:block;width:100%;height:auto;stroke:none;fill:none}
 #profile #homeView button{position:absolute;display:flex;justify-content:center;align-items:end;min-height:44px;background:transparent;border:0;box-shadow:none;padding:0;margin:0;color:white;letter-spacing:0}
-#homeView [data-section=fans]{left:0;top:12%;width:34%;height:31%}
-#homeView [data-section=arena]{left:34%;top:0;width:32%;height:41%}
-#homeView [data-section=rink]{left:12%;width:76%;top:50%;height:45%}
+#homeView [data-section=fans]{left:0;top:7%;width:31%;height:29%}
+#homeView [data-section=arena]{left:31%;top:0;width:30%;height:35%}
+#homeView [data-section=rink]{left:16%;width:64%;top:50%;height:48%}
+#homeView [data-section=lamps]{right:0;top:45%;width:20%;height:47%}
+#shopShelf.homeArena #collection[data-kind=lamps]{--columns:3}
 #homeView button span{background:#081c34ed;border:1px solid #d5eeff;border-radius:6px;color:white;padding:4px 10px;font:750 clamp(12px,1.8vw,17px)/1.2 system-ui;box-shadow:0 2px 4px #001b34aa;white-space:nowrap}
 #homeView [aria-pressed=true] span{background:#ffd674;border-color:#fff3c3;color:#301b0d}
 #profile #homeView button:focus-visible{outline:3px solid #ffbd38;outline-offset:-3px}
@@ -262,11 +264,11 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 @media(max-width:640px){
   #shopShelf.homeArena{gap:4px}
   #profile .homeArena :is(#arenaLocker,#homeReset,#shopBack){padding:4px;font-size:11px;letter-spacing:0}
-  #homeView button span{padding:2px 5px}
+  #homeView button span{padding:2px 4px;font-size:clamp(10px,3vw,12px)}
   #shopShelf.homeArena #collection{--columns:2;--height:64px}
 }
 @media(prefers-reduced-motion:no-preference){#homeView button span{transition:transform .2s ease-out}#homeView [aria-pressed=true] span{transform:translateY(-4px)}}
-#profile #homeView [data-section=mascot]{left:65%;top:0;width:19%;height:48%;flex-direction:column;align-items:center}
+#profile #homeView [data-section=mascot]{left:61%;top:0;width:21%;height:40%;flex-direction:column;align-items:center}
 #homeView [data-section=mascot] img{height:74%;width:100%;object-fit:contain;filter:drop-shadow(1px 2px 2px #0b182a)}
 #homeView [data-section=mascot] span{margin-top:-5px}
 #shopShelf.homeArena:has([data-kind=mascot]) #homeView{width:min(100%,max(320px,61dvh))}

@@ -11,7 +11,7 @@ async function check(browser,width,height){
   for(const floor of [3,1,2,4,5,0]){
     await page.tap(`.place[data-id="${floor}"]`);
     if(floor===0||floor===4){
-      assert.equal(await page.locator('#homeView button').count(),4);
+      assert.equal(await page.locator('#homeView button').count(),5);
       await page.tap('#shopBack');assert.ok(await page.isVisible('#plaza'));continue;
     }
     const objects=page.locator('#shopGrid button');

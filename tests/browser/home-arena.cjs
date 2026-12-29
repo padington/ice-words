@@ -12,10 +12,28 @@ async function visit(browser,width,height){
   await page.tap('[data-id="0"]');
   const scene=page.locator('.arenaDrawing');
   const before=await scene.innerHTML();
+  const live=()=>page.evaluate(()=>Array.from(document.querySelectorAll('#ice .iw-surface,#ice .iw-signals'),el=>el.outerHTML));
+  const original=await live();
+  assert.equal(await scene.locator('.iw-net').count(),2);
+  assert.equal(await scene.locator('.iw-signals').count(),2);
+  assert.ok(await page.evaluate(()=>{
+    const logo=document.getElementById('plaza').shadowRoot.getElementById('locoBadge');
+    return [...document.querySelectorAll('[data-club=loko]')].every(g=>g.firstElementChild.innerHTML===logo.innerHTML);
+  }));
   assert.equal(await page.locator('[data-section=badges]').count(),0);
+  const checkZones=async()=>assert.ok(await page.evaluate(()=>{
+    const view=document.getElementById('homeView');
+    const zones=Array.from(view.querySelectorAll('button'),b=>b.getBoundingClientRect());
+    const bear=view.querySelector('[data-section=mascot]').getBoundingClientRect();
+    const obstacles=view.querySelectorAll('[data-club=loko], .iw-signals');
+    const disjoint=(a,b)=>a.right<=b.left+.5||a.left>=b.right-.5||a.bottom<=b.top+.5||a.top>=b.bottom-.5;
+    return zones.length===5&&zones.every((a,i)=>a.width>=44&&a.height>=44&&zones.slice(i+1).every(b=>disjoint(a,b)))&&
+      [...obstacles].every(o=>disjoint(bear,o.getBoundingClientRect()));
+  }));
+  await checkZones();
   const cards=page.locator('#collection .displaySlot');
   assert.equal(await page.getAttribute('#collection','data-kind'),'rink');
-  for(const [id,n] of Object.entries({rink:4,fans:4,arena:4})){
+  for(const [id,n] of Object.entries({rink:4,fans:4,arena:4,lamps:3})){
     const zone=page.locator(`#homeView [data-section=${id}]`);
     const rect=await zone.boundingBox();assert.ok(rect.width>=44&&rect.height>=44);
     await zone.press('Enter');
@@ -33,6 +51,9 @@ async function visit(browser,width,height){
     }
     if(width===768)assert.equal(await scene.evaluate(el=>el.getAnimations().length),0);
   }
+  await page.tap('#homeView [data-section=mascot]');await checkZones();
+  await page.tap('#homeView [data-section=lamps]');await checkZones();
+  assert.deepEqual(await live(),original);
   await page.tap('[data-section=rink]');assert.equal(await page.locator('#collection [aria-pressed=true]').count(),4);
   await page.tap('#homeReset');assert.equal(await scene.innerHTML(),before);
   await cards.first().tap();await cards.first().tap();assert.equal(await scene.innerHTML(),before);

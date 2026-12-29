@@ -42,10 +42,10 @@
   }
   function place(node,x,y,scale=1){node.style.transform=projected(x,y,scale)}
   const pt=(...p)=>project(...p).map(n=>+n.toFixed(2)).join(' ');
-  function rink(ice,wide=false,inset=0) {
+  function rink(ice,wide=false,inset=0,preview=false) {
     const extra=wide?62:0;
     // On a wraparound only the boards and their signal move, not the net.
-    net?.querySelector('.iw-signals')?.setAttribute('transform',`translate(${extra} 0)`);
+    if(!preview)net?.querySelector('.iw-signals')?.setAttribute('transform',`translate(${extra} 0)`);
     ice.querySelector('.iw-surface')?.remove();
     const edge=(h=0)=>`M${pt(9,69,h)}Q${pt(9,12,h)} ${pt(73,12,h)}L${pt(727+extra,12,h)}Q${pt(791+extra,12,h)} ${pt(791+extra,69,h)}`;
     const rearTop=edge(22);
@@ -54,9 +54,9 @@
     surface.innerHTML=`<path d="${outline(-6)}" fill="#386894" stroke="#3e6995" stroke-width="7"/>
       <path d="${outline(0)}" fill="url(#snow)" stroke="#f2faff" stroke-width="8"/>`;
     ice.querySelector('defs').after(surface);
-    const print=id('print');
+    const print=preview?null:id('print');
     if(print) print.setAttribute('transform',`translate(${pt(400,140)}) scale(.91 .72)`);
-    const dots=id('dots');
+    const dots=preview?ice.querySelector('#dots'):id('dots');
     // Project the entire circle, not only its centre, so left and right mirror.
     const ring=(x,y,r,half=false)=>{
       const points=Array.from({length:65},(_,i)=>{
@@ -86,6 +86,29 @@
       <g mask="url(#iw-puck-window)" clip-path="url(#iw-ice-only)" pointer-events="none">
         ${reflection(extra,false)}${inset?reflection(0,true):''}
       </g>`;
+  }
+  // Reuse the match projection, markings and two goals without touching live actors.
+  function rinkPreview(){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','-12 0 824 280');
+    const defs=document.createElementNS(svg.namespaceURI,'defs');
+    for(const key of ['snow','mesh','scratches','iw-boards','iw-metal','iw-glow0','iw-glow1','iw-dome']){
+      defs.append(id(key).cloneNode(true));
+    }
+    const dots=group();dots.id='dots';svg.append(defs,dots);
+    rink(svg,false,58,true);
+    const goal=group();goal.innerHTML=goalFrame(58);addBeacons(goal);
+    const home=goal.cloneNode(true);home.setAttribute('transform','translate(800 0) scale(-1 1)');
+    svg.append(home,goal);
+    // The preview and the match coexist in one document; isolate SVG paint servers.
+    for(const node of svg.querySelectorAll('[id]'))node.id='ha-'+node.id;
+    for(const node of svg.querySelectorAll('[fill],[stroke],[mask],[clip-path],[href]')){
+      for(const key of ['fill','stroke','mask','clip-path','href']){
+        const value=node.getAttribute(key);
+        if(value?.startsWith('url(#')||key==='href'&&value?.startsWith('#'))node.setAttribute(key,value.replace('#','#ha-'));
+      }
+    }
+    return svg;
   }
   function goalFrame(inset=0) {
     const pt=(x,y,z)=>project(x-inset,y,z).map(n=>+n.toFixed(2)).join(' ');
@@ -942,5 +965,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {project,unproject,contact,place,rink,fullRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {project,unproject,contact,place,rink,rinkPreview,fullRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();
