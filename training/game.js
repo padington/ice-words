@@ -9,7 +9,28 @@ window.Activities=(()=>{
   const audio=new Audio();
   let generation=0, heard=false;
 
+  // Keep the prompt and key identical across typing and recognition.
+  const subjects=['I','you','he','she','it','we','they'];
+  const owners=['my','your','his','her','our','their'];
+  function gapCard([prompt,answer,hint],choose){
+    const meta={kind:choose?1:0,pronoun:true};
+    if(choose){
+      const pool=subjects.includes(answer)?subjects:owners;
+      const wrong=shuffle(pool.filter(word=>word!==answer)).slice(0,2);
+      meta.options=shuffle([answer,...wrong]);
+    }
+    return [prompt,answer,hint,meta];
+  }
+  function restorePronoun(card){
+    // Keep partially typed letters, old phrase tiles and step counts intact.
+    if(card[0].includes('___')||card[1].includes(' '))return card;
+    const matches=topics[0].items.filter(t=>t[1]===card[1]);
+    const replacement=card[0]==='Две шайбы'?matches.at(-1):matches[0];
+    if(!replacement)return card;
+    return [...replacement,{...card[3],kind:card[3]?.kind||0,pronoun:true}];
+  }
   function topicCard(card,i){
+    if(topic===0)return gapCard(card,i%2===1);
     const [prompt,answer,hint]=card;
     if(i%3===0)return card;
     if(answer.includes(' ')){
@@ -17,9 +38,9 @@ window.Activities=(()=>{
       if(options.join(' ')===answer)options.push(options.shift());
       return [prompt,answer,hint,{kind:4,options}];
     }
-    const pool=topic===0?['I','you','he','she','it','we','they']:topics[topic].items.map(t=>t[1]);
+    const pool=topics[topic].items.map(t=>t[1]);
     const wrong=shuffle([...new Set(pool)].filter(a=>a!==answer&&!a.includes(' '))).slice(0,2);
-    return wrong.length?[prompt,answer,hint,{kind:1,options:shuffle([answer,...wrong]),pronoun:!!hint}]:card;
+    return wrong.length?[prompt,answer,hint,{kind:1,options:shuffle([answer,...wrong])}]:card;
   }
   function dealSeries(size,attack=null){
     if(topic!==topics.length-1)return deal(size).map(topicCard);
@@ -83,7 +104,8 @@ window.Activities=(()=>{
     const kind=m?.kind||0;
     $('keys').hidden=demo||!!kind;
     $('rail').dataset.kind=kind;
-    const label=m?.pronoun?'Выбери местоимение':!m&&card[2]?'Печатай местоимение':formats[kind];
+    const label=m?.pronoun?(kind?'Выбери слово для пропуска':'Напечатай слово для пропуска')
+      :!m?(card[1].includes(' ')?'Напечатай фразу по-английски':'Напечатай слово по-английски'):formats[kind];
     $('action').textContent=(demo?'Показ · ':'')+label;
     if(!m)return;
     const source=rounds[m.lesson]?.[kind];
@@ -218,5 +240,5 @@ function dragTile(b,word){
     if(e.type==='pointerup'&&inside(e))check(word,b);
   };
 }
-  return {interactive,chooseByKey,strides,dealSeries,show,auto,release,clear};
+  return {restorePronoun,interactive,chooseByKey,strides,dealSeries,show,auto,release,clear};
 })();

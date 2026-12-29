@@ -312,6 +312,7 @@ function start(m=mode,preview=false,fresh=false){
   rush=attack?.rush??(m<4?makeRush(modes[m][2],size):null);
   queue=saved?.queue||(course?course.deal(topics[topic],shuffle):Activities.dealSeries(size,attack));
   if(saved){
+    if(!course&&topic===0)queue=queue.map(Activities.restorePronoun);
     current=saved.current;step=saved.step;misses=new Set(saved.misses);
     scoring=Scoring.create(saved.score);
     if(saved.rush)rush=Object.assign(saved.rush,{markers:saved.markers});
@@ -320,7 +321,7 @@ function start(m=mode,preview=false,fresh=false){
   order=queue.map((t,i)=>(t[1].length+i)%3);
   for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
   $('title').textContent=attack?.title??title;
-  $('explain').textContent=topic===0?'Смотри, о ком речь. Один предмет — it, даже если по-русски это «он» или «она». Несколько людей или предметов — they.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Каждое слово — шаг к воротам. Нажми пробел между словами. Последнее слово — бросок!':'Верный ответ — пас или бросок. Если соперник отобрал шайбу, верни её правильной буквой.';
+  $('explain').textContent=topic===0?'Прочитай обе части. Вставь одно английское слово вместо пропуска.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Каждое слово — шаг к воротам. Нажми пробел между словами. Последнее слово — бросок!':'Верный ответ — пас или бросок. Если соперник отобрал шайбу, верни её правильной буквой.';
   if(queue.some(t=>t[3]))$('explain').textContent='';
   if(course){
     $('title').textContent=topics[topic].name;
@@ -345,7 +346,7 @@ function ask(saved){
   typed=saved?.typed||'';busy=demo;wordStart=performance.now();
   watchPossession();
   if(!cup&&!demo&&!saved?.score.round)scoring.begin(queue[current][1],Activities.interactive());
-  $('action').textContent=demo?'ПОКАЗ · БЕЗ ОЧКОВ':queue[current][2]?'Печатай местоимение':'Печатай по-английски';
+  $('action').textContent=demo?'ПОКАЗ · БЕЗ ОЧКОВ':'Печатай по-английски';
   $('number').textContent=attack?'':`${current+1} / ${queue.length}`;
   drawPicture(queue[current]);
   $('question').textContent=queue[current][0];$('feedback').textContent=demo?'Нажми «Играть», чтобы попробовать самому.':'Печатай по букве — начни с золотой рамки.';
@@ -526,7 +527,7 @@ function type(c){
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       $('answer').querySelector('.current')?.animate?.([{borderColor:'#ff736c',transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'none'}],200);
     }
-    visuals.fall({mode,step,total,actors});misses.add(current);saveMatch();$('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
+    visuals.fall({mode,step,total,actors});misses.add(current);saveMatch();$('feedback').textContent=queue[current][3]?.pronoun?'Попробуй другую букву.':queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
   typed+=c.toLowerCase();renderAnswer(true);$('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Верно!';
   const pressure=!!challenger||stolen;
   if(stolen)recoverPuck();

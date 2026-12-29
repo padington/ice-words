@@ -56,3 +56,21 @@ test('number shortcuts use the displayed order and respect disabled choices, dem
   rail.dataset.kind='4';press('2');
   assert.deepEqual(clicks,[1,2]);
 });
+test('pronouns: one contextual gap, alternating typing and choice, no answer in the hint',()=>{
+  const g=game();g.topic=0;
+  const cards=g.Activities.dealSeries(18);
+  assert.equal(cards.length,18);
+  for(const [i,[prompt,key,hint,m]] of cards.entries()){
+    assert.equal(prompt.split('___').length,2);
+    assert.match(key,/^[a-z]+$/i);assert.doesNotMatch(hint,/[a-z]/i);
+    assert.equal(m.kind,i%2);assert(m.pronoun);
+    if(m.kind){
+      assert.equal(new Set(m.options).size,3);assert(m.options.includes(key));
+      const owner=/^(my|your|his|her|our|their)$/;
+      assert(m.options.every(o=>owner.test(o)===owner.test(key)));
+    }else assert.equal(m.options,undefined);
+  }
+  const old=g.Activities.restorePronoun(['Две шайбы','they','use they']);
+  assert.match(old[0],/___/);assert.equal(old[1],'they');assert.equal(old[3].kind,0);
+  const phrase=['Мой шлем','my helmet'];assert.equal(g.Activities.restorePronoun(phrase),phrase);
+});
