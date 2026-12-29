@@ -94,6 +94,7 @@ function saveMatch(next=false){
     records[key]=(records[key]||0)+1;
     delete club.matches[key];
     if(course)club.topic=course.completed?.()??Math.min(topic+1,topics.length-1);
+    else club.topic=nextPractice();
   }else{
     club.matches[key]={queue,current:current+Number(next),typed:next?'':typed,step,misses:[...misses],score:scoring.snapshot(),attack:attack?.ticket,rush:attack?undefined:rush,markers:rush?.markers};
   }
@@ -553,6 +554,13 @@ function playAction(complete,power){
     if(demo)move(450,auto);
   });
 }
+// Public practice follows the menu order, not the local course cursor.
+function nextPractice(){
+  const mix=topics.length-1;
+  if(topic===mix)return 6;
+  if(topic===mix-1)return 0;
+  return topic===5?mix:topic+1;
+}
 function finish(){
   if(!demo){
     updateNav();
@@ -567,9 +575,16 @@ function finish(){
   $('result').textContent=mode===5?'Пять сейвов!':'Гол за «Локо»!';
   $('report').textContent=demo?'Показ завершён. Теперь твоя очередь!':`Без ошибок и подсказок: ${queue.length-misses.size} из ${queue.length}`;
   $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К атаке →':'Дальше →';
+  const suggest=!course&&!demo;
+  $('summary').classList.toggle('suggest-topic',suggest);
+  if(suggest){
+    $('next').textContent='Дальше: '+topics[nextPractice()].name+' →';
+    $('repeat').textContent='Ещё по теме';
+  }
   course?.results();
   if(!course?.clubGames)showLevelResult();
   $('summary').showModal();
+  if(suggest)$('next').focus();
   if(!demo)Rewards.tally($('breakdown'),scoring.summary());
 }
 function type(c){
@@ -602,7 +617,10 @@ $('help').onclick=()=>{
   $('feedback').textContent=hint||(course||Activities.interactive()?'Ответ: ':'Набери: ')+answer;
 };
 $('showResults').onclick=()=>$('summary').showModal();
-$('preview').onclick=()=>start(mode,!demo);$('repeat').onclick=()=>start();$('restart').onclick=()=>start(mode,false,true);$('next').onclick=()=>start(mode<4?4:mode===4?5:0);
+$('preview').onclick=()=>start(mode,!demo);$('repeat').onclick=()=>start();$('restart').onclick=()=>start(mode,false,true);$('next').onclick=()=>{
+  if(!demo&&!course){topic=nextPractice();$('topic').value=String(topic)}
+  start(mode<4?4:mode===4?5:0);
+};
 visibleModes.forEach(i=>{const label=modes[i][0];const b=document.createElement('button');b.textContent=label;b.onclick=()=>start(i);$('modes').append(b)});
 if(course)course.setup();
 else {

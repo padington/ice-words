@@ -23,3 +23,20 @@ test('Malformed checkpoints cannot supply arena cards or future faults', () => {
   for (const patch of [{done:6},{faults:[3]},{ids:[0,1,2,3,8]},{ids:null}])
     assert.equal(validCup({...base,...patch},5),false);
 });
+
+test('friendly keeps original ids, deals the full vocabulary and avoids back-to-back repeats',()=>{
+  const {friendlyPool,friendlyDraw}=require('../cup.js');
+  const context={};context.window=context;
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../topics.js'),'utf8'),context);
+  const pool=friendlyPool(context.topics),answers=pool.map(c=>c[1]);
+  assert.deepEqual(answers.slice(0,16),[...context.topics[2].items,...context.topics[3].items].filter(c=>!c[1].includes(' ')).map(c=>c[1]));
+  assert.equal(new Set(answers).size,124);
+  let prev=null;const seen=[];
+  for(let i=0;i<80;i++){
+    const hand=friendlyDraw(pool.length,prev,a=>a.reverse());
+    assert.equal(new Set(hand.ids).size,5);
+    assert.ok(hand.ids.every(n=>!prev?.ids.includes(n)));
+    seen.push(...hand.ids);prev=hand;
+  }
+  assert.equal(new Set(seen.slice(0,124)).size,124);
+});

@@ -361,3 +361,8 @@ main.sceneDemo #ice{max-height:68dvh}
 .club-level progress::-webkit-progress-value {background:#82edd8}
 .club-level progress::-moz-progress-bar {background:#82edd8}
 #summary:has(#resultLevel:not([hidden])) #report {margin-bottom:6px;text-wrap:balance}
+
+/* In free practice lead with the named next topic. Course and demo keep their own actions. */
+#summary.suggest-topic #next {order:-1;flex-basis:100%;background:var(--mint);color:#092339}
+#summary.suggest-topic #repeat {background:#20445a;color:#eef7ff}
+#summary.suggest-topic .result-actions button {min-height:48px}

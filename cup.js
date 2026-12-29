@@ -32,10 +32,28 @@ function cupPhases(play){
   return [0,Math.ceil(last/2),last,last+1];
 }
 
-if (typeof module !== 'undefined') module.exports = {cupScore, validCup, cupPhases};
+// Preserve the first 16 indices for matches already saved on the device.
+function friendlyPool(topics){
+  const groups=[topics[2],topics[3],...topics.slice(6,-1)];
+  return groups.flatMap(t=>t.items).filter(card=>/^[a-z]+$/i.test(card[1]));
+}
+function friendlyDraw(size,previous,shuffle){
+  const last=previous?.ids||[];
+  const rest=previous?.rest;
+  const remaining=Array.isArray(rest)&&rest.length<=size-5&&new Set(rest).size===rest.length&&
+    rest.every(i=>Number.isInteger(i)&&i>=0&&i<size&&!last.includes(i))?rest.slice():[];
+  if(remaining.length<5){
+    const ids=Array.from({length:size},(_,i)=>i);
+    const available=ids.filter(i=>!last.includes(i)&&!remaining.includes(i));
+    // Put the previous hand back after the boundary, never in the next hand.
+    remaining.push(...shuffle(available),...shuffle(last.slice()));
+  }
+  return {ids:remaining.splice(0,5),rest:remaining};
+}
+if (typeof module !== 'undefined') module.exports = {cupScore, validCup, cupPhases, friendlyPool, friendlyDraw};
 else if(!window.courseRun) (() => {
   const key = 'iceWords.cup.friendly.v1';
-  const pool = [...topics[2].items, ...topics[3].items].filter(card => !card[1].includes(' '));
+  const pool = friendlyPool(topics);
   const enter = document.createElement('button');
   enter.id = 'cupEnter';
   enter.textContent = 'Чемпионат';
@@ -44,15 +62,14 @@ else if(!window.courseRun) (() => {
   $('cupReplay').onclick = () => openMatch(true);
   function openMatch(fresh) {
     let saved;
-    if (!fresh) try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
-    if (!validCup(saved, pool.length)) {
-      saved = {done:0, faults:[], ids:shuffle(pool.map((_,i) => i)).slice(0,5)};
-    }
-    const {ids}=saved;
+    try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
+    if (!validCup(saved, pool.length)) saved=null;
+    if (fresh || !saved) saved={done:0,faults:[],...friendlyDraw(pool.length,saved,shuffle)};
+    const {ids,rest}=saved;
     playCupPeriod({cards:ids.map(i=>pool[i]),saved,exit:()=>start(club.mode),
       checkpoint({done,ticket,faults}){
         try {
-          localStorage.setItem(key, JSON.stringify({ids, done, ticket, faults}));
+          localStorage.setItem(key, JSON.stringify({ids, rest, done, ticket, faults}));
           $('cupSave').textContent = '';
         } catch { $('cupSave').textContent = 'Матч не сохранён'; }
       }

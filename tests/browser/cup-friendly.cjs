@@ -11,9 +11,12 @@ async function check(browser,width,height){
   const match=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.cup.friendly.v1')));
   const original=await club();
   await page.tap('#cupEnter');
+  let previous=[];
   for(const [faults,expected] of [[[],'1:0'],[[3],'1:1'],[[0,1,3,4],'0:2']]){
     const cards=await page.evaluate(()=>queue);
     assert.equal(cards.length,5);
+    assert.ok(cards.every(card=>!previous.includes(card[1])));
+    previous=cards.map(card=>card[1]);
     for(const [i,[,word]] of cards.entries()){
       await page.waitForFunction(i=>current===i&&!busy,i);
       if(faults.includes(i)){await page.tap('#help');await page.tap('#help')}
