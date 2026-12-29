@@ -90,7 +90,7 @@ async function check(engine,width){
     assert.ok(await p.locator('#disk .iw-wake').count(),'wake in the same layer');
     await photo('shot-239');
     const goal=await p.evaluate(()=>frameAt(1.01));
-    assert.ok(!goal.behind&&goal.intact,'restore the masked plane at the net');
+    assert.ok(goal.behind&&goal.intact,'keep the scored puck behind the keeper');
     await p.evaluate(()=>{
       setup(1580543848,4,.5,3);stopPressure();step=total-1;draw(true);
       step++;busy=true;playAction(.5);

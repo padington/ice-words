@@ -11,7 +11,7 @@ window.solo = function ({ step, total, flight, power=0, blocked=false, player, p
   player('solo', x, y, 'blue', '9');
   player('rival', 718, 161 + (y-155)*.34, 'keeper');
   document.getElementById('disk').classList.add('solo-carry');
-  puck(x + 55, y + 4);
+  puck(x + 55, y + 4,{phase:'carry'});
 
   if (step !== total) return;
 
@@ -19,11 +19,11 @@ window.solo = function ({ step, total, flight, power=0, blocked=false, player, p
   move(420, () => {
     document.getElementById('disk').classList.remove('solo-carry');
     visuals.wake(tx,ty,flight,power);
-    puck(tx,ty);
+    puck(tx,ty,{kind:blocked?'block':'shot',ms:flight});
   });
   move(420 + flight, () => {
     if(blocked){
-      puck(620,82);
+      puck(620,82,{kind:'rebound',ms:flight});
       return;
     }
     const [px,py]=visuals.project(tx,ty);
@@ -41,5 +41,5 @@ solo.carry=function(actor,step,total,fraction,ms,rival){
   if(rival)visuals.place(rival,718,161+(y-155)*.34);
   actor.style.transitionDuration=disk.style.transitionDuration=visuals.motionMs(ms)+'ms';
   visuals.place(actor,x,y);
-  visuals.place(disk,x+55,y+4);
+  PuckEngine.place(x+55,y+4,{phase:'carry'});
 };

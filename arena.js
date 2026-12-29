@@ -167,7 +167,7 @@ $('profile').addEventListener('close',()=>{
 });
 function move(ms,fn){timers.push(setTimeout(fn,ms))}
 function place(node,x,y){visuals.place(node,x,y,attack ? .75 : 1)}
-function puck(x,y){place($('disk'),x,y)}
+function puck(x,y,request){PuckEngine.place(x,y,request,attack ? .75 : 1)}
 function player(id,x,y,kind='blue',label=''){
   if(!actors[id]){
     const g=document.createElementNS('http://www.w3.org/2000/svg','g');
@@ -263,11 +263,11 @@ function draw(restoring=false,power=0,outcome={}){
       return actor;
     }
     // Each sample ends with the disk, after both lines have their new Y.
-    function finishSample(x,y){
+    function finishSample(x,y,request){
       orderSkaters(depth);
-      puck(x,y);
+      puck(x,y,request);
     }
-    animationMs=Attack.animate(attack,step,flight,restoring,position,finishSample,power,outcome.blocked,passLayer);
+    animationMs=Attack.animate(attack,step,flight,restoring,position,finishSample,power,outcome.blocked);
     if(cup){
       showProgress(current+Number(!restoring));
       return;
@@ -455,22 +455,7 @@ function recoverPuck(){
   $('feedback').textContent='Шайба у нас!';
 }
 let rivalKit;
-// Keep puck, wake and mask together. Generated shots use route samples,
-// not a second timer; CSS passes change layer before their transition.
-function passLayer(low){
-  const disk=$('disk'),figures=$('figures');
-  const plane=disk.parentNode===$('ice')?disk:disk.parentNode; // keep the net mask attached
-  const behind=!!(plane.compareDocumentPosition(figures)&Node.DOCUMENT_POSITION_FOLLOWING);
-  if(low===behind)return;
-  if(low)figures.before(plane);
-  else{
-    const hook=plane===disk&&disk.nextElementSibling;
-    figures.after(plane);
-    if(hook&&hook.matches('use[href="#iw-turn-hook"]'))disk.after(hook);
-  }
-}
 function resetArena(m,preview){
-  passLayer(false);
   LessonCards.clear();
   stopPressure();stolen=false;returnUntil=0;
   cancelAnimationFrame(depthFrame);
@@ -553,7 +538,7 @@ function updateNav(){
 }
 
 function ask(saved){
-  passLayer(false);
+  PuckEngine.ready();
   typed=saved?.typed||'';busy=demo;wordStart=performance.now();
   watchPossession();
   if(!cup&&!demo&&!saved?.score.round)scoring.begin(queue[current][1],Activities.interactive());
@@ -666,7 +651,6 @@ function launchPuck(power,outcome){
   $('figures').style.setProperty('--skate',visuals.motionMs(Math.min(390,flight))+'ms');
   const carryOnly=attack?.turns[step-1].carry;
   if(!carryOnly||attack.wrap)visuals.action({mode,step,total,power,actors,order,flight,carryOnly,slap:attack?.k===3});
-  passLayer(mode<4&&step<total&&!attack?.turns[step-1].shot);
   draw(false,power,outcome);
 }
 function playAction(power){

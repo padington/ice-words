@@ -60,9 +60,11 @@ async function check(browser,width){
   });
   await page.waitForFunction(()=>$('banner').textContent==='ГОЛ!');
   await page.waitForFunction(()=>+getComputedStyle(actors['red-0']).opacity<.2);
+  // The lights fade in after 100 ms; the opponent can fade first.
+  await page.waitForFunction(()=>document.querySelectorAll('.iw-light[opacity="1"]').length===2);
+  assert.equal(await page.locator('.iw-light[opacity="1"]').count(),2);
   await capture('huddle');
   assert.equal(await page.evaluate(()=>Math.min(...window.keeperOpacity)),1,'keeper through release, impact and huddle');
-  assert.equal(await page.locator('.iw-light[opacity="1"]').count(),2);
   assert.equal(await page.evaluate(()=>$('disk').parentNode.getAttribute('mask')),'url(#iw-screen)');
 
   // Interrupt the celebration with a real save, not a new document.
@@ -89,7 +91,7 @@ async function check(browser,width){
       visuals.wake(755,y,300,.5);
       // Reduced motion suppresses the wake, not the spatial occlusion.
       const from=disk.style.transform;
-      visuals.place(disk,755,y);
+      PuckEngine.place(755,y,{kind:'shot',ms:300});
       const flight=disk.animate({transform:[from,disk.style.transform]},{duration:750,fill:'both'});
       flight.pause();
     },{skin,y});

@@ -28,7 +28,7 @@ jobs:
         run: |
           site="$RUNNER_TEMP/site"
           mkdir "$site"
-          scripts=(supporters.js career.js slap-shot.js puck-moves.js skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js arena.js cup.js plaza.js equipment-art.js equipment.js arena-art.js home-arena.js shop.js)
+          scripts=(puck-engine.js puck-lab.js supporters.js career.js slap-shot.js puck-moves.js skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js arena.js cup.js plaza.js equipment-art.js equipment.js arena-art.js home-arena.js shop.js)
           if grep -Ei "src[[:space:]]*=[[:space:]]*['\"](\./)?rewards\.js" index.html season.html >/dev/null; then
             scripts+=(split-flap.js rewards.js)
           fi
@@ -51,12 +51,12 @@ jobs:
           node --check training/tasks.js
           node --check training/game.js
           cp training/{game.js,tasks.js,1.mp3,2.mp3,3.mp3,4.mp3,5.mp3} "$site/training/"
-          cp skating.html animations.html index.html season.html arena.css layout.css shop.css shop-interiors.css "${scripts[@]}" "$site/"
+          cp puck-lab.html skating.html animations.html index.html season.html arena.css layout.css shop.css shop-interiors.css "${scripts[@]}" "$site/"
           node .github/scripts/asset-index.cjs "$site"
           # Bust asset caches as a unit and stamp the HTML served to players.
           short="${GITHUB_SHA:0:7}"
           sed -Ei "s/\?v=[a-zA-Z0-9]+/?v=$GITHUB_SHA/g; s| / 02</small>| / 02 · $short</small>|; s|<head>|<head><meta name=\"release\" content=\"$GITHUB_SHA\">|" "$site/index.html"
-          sed -Ei "s/\?v=[a-zA-Z0-9]+/?v=$GITHUB_SHA/g" "$site/animations.html" "$site/skating.html"
+          sed -Ei "s/\?v=[a-zA-Z0-9]+/?v=$GITHUB_SHA/g" "$site/animations.html" "$site/skating.html" "$site/puck-lab.html"
           grep -Fq "animations.js?v=$GITHUB_SHA" "$site/animations.html"
           grep -Fq "$short</small>" "$site/index.html"
           for file in rewards.js pictures.js layout.css; do

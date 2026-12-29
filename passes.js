@@ -64,7 +64,7 @@ window.passes = function ({ step, total, flight, power=0, blocked=false, restori
   const [toX, toY] = shot ? [blocked ? 675 : 755, 162] : [x, y];
   const release = () => {
     visuals.wake(toX,toY,flight,power);
-    puck(toX,toY);
+    puck(toX,toY,{kind:shot?(blocked?'block':'shot'):'pass',ms:flight});
   };
   if (shot) {
     // The defender stays on the shooting line through release.

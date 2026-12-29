@@ -94,7 +94,7 @@
     const power=$('power').hidden ? .42 : +$('power').value;
     const actors={},disk=$('disk'),flight=Math.round(460-240*power);
     disk.style.transition='none';disk.style.opacity='1';
-    const puck=(x,y)=>place(disk,x,y);
+    const puck=PuckEngine.place;
     function player(id,x,y,kind='blue',number=''){
       if(!actors[id]){
         const g=document.createElementNS($('ice').namespaceURI,'g');

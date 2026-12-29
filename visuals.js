@@ -36,11 +36,11 @@
     const [px,py]=project(x,y),s=depth(y)*scale;
     return unproject(px+s*dx,py+s*dy);
   }
-  function projected(x,y,scale=1){
-    const [px,py]=project(x,y);
+  function projected(x,y,scale=1,height=0){
+    const [px,py]=project(x,y,height);
     return point(px,py)+' scale('+depth(y)*scale+')';
   }
-  function place(node,x,y,scale=1){node.style.transform=projected(x,y,scale)}
+  function place(node,x,y,scale=1,height=0){node.style.transform=projected(x,y,scale,height)}
   const pt=(...p)=>project(...p).map(n=>+n.toFixed(2)).join(' ');
   function rink(ice,wide=false,inset=0,preview=false) {
     const extra=wide?62:0;
@@ -696,10 +696,6 @@
   }
   // The moving disk owns the wake; it can never outrun the puck or draw ahead of it.
   function wake(x,y,flight,power){
-    // Enable before CSS interpolation, including reduced motion. A wraparound
-    // receiver behind the cage must not bring the mask along on the turn.
-    if(x>=730&&x<=778&&y>=92&&y<=188)puckPlane.setAttribute('mask','url(#iw-screen)');
-    else puckPlane.removeAttribute('mask');
     window.SlapShot?.contact();
     const disk=id('disk');
     disk.querySelector('.iw-wake')?.remove();
@@ -940,6 +936,7 @@
     window.RinkTurn?.settle();
   }
   function letter({mode,step,total,actors,order,fraction,count,fast=false,miss=false,pressure=false}){
+    if(mode!==5)window.PuckEngine?.carry();
     if(reduced())return;
     const g=active(mode,step,total,actors);
     if(!g)return;
@@ -1044,6 +1041,7 @@
     else cloud.remove();
   }
   function goal() {
+    window.PuckEngine?.settle();
     window.SlapShot?.reset();
     celebrateGoal();
     for(const fabric of [net.querySelector('.iw-net'),id('iw-screen').querySelector('.iw-threads')]){
@@ -1055,12 +1053,14 @@
     }
   }
   function save() {
+    window.PuckEngine?.settle();
     turn(team.keeper,'mitt',[0,24,-9,0],265);
     turn(team.keeper,'core',[0,-10,0],240);
     const puck=new DOMMatrix(id('disk').style.transform);
     saveBurst(puck.m41,puck.m42);
   }
   function reset() {
+    window.PuckEngine?.reset();
     window.SlapShot?.reset();
     puckPlane?.removeAttribute('mask');
     stopSignal();

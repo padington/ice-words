@@ -206,7 +206,7 @@ function generate(force=-1,saved=null){
  const rush=holds.map(t=>paths.map(path=>path(t)));
  const carriers=turns.map(e=>e.from);
  if(wrap)Object.assign(wrap,{catch:turns[0].b,step:k===7?.54:.35});
- return {ticket,k,n,wrap,title:plays[k][0],paths,defense,numbers,turns,holds,rush,carriers,puck,duration,end,goal};
+ return {ticket,k,n,wrap,title:plays[k][0],paths,defense,numbers,turns,holds,rush,carriers,puck,duration,end,goal,rebound:events.find(e=>e.from===null)};
 }
 // Widen only the ice and boards. Net, face-off markings and player coordinates stay fixed.
 function rink(wide){
@@ -228,7 +228,7 @@ function challenge(g,step){
 // Resting blade in skater space. The near edge of the blade touches the
 // back rim of the puck; neither the carrier nor the logical play is shifted.
 function contact(point,side=1){return visuals.contact(...point,44*side,11,.75)}
-function animate(g,step,flight,restoring,player,puck,power,blocked=false,shotLayer){
+function animate(g,step,flight,restoring,player,puck,power,blocked=false){
  cancelAnimationFrame(frame);
  const final=step===g.turns.length;
  const stop=final?g.end:g.holds[step];
@@ -238,7 +238,10 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false,shotLay
  const wrap=g.wrap&&{...g.wrap,hold:g.holds[outIndex]};
  const event=g.turns[step-1];
  const passing=event&&!event.shot&&!event.carry;
+ const endpoint=blocked&&final?[693,155]:event?.q;
+ const rebound=event?.shot&&!final?g.rebound:null;
  let receive,releasePoint;
+ if(event?.shot&&g.k!==3)releasePoint=contact(g.paths[event.from](event.a));
  if(passing){
    releasePoint=contact(g.paths[event.from](event.a));
    receive=contact(g.paths[event.to](event.b));
@@ -255,32 +258,45 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false,shotLay
    player('goalie',705-17*clamp(t/g.duration)+9*dive,155+(watch[1]-155)*.34+(g.goal[1]>135?12:-12)*dive,'keeper');
    // Logical positions (including the keeper's target) stay in rink space.
    // Only the carrier's stick supplies the visible contact and release point.
-   const shot=g.turns.at(-1);
+   let pose;
    if(!override&&passing&&t>=event.a&&t<event.b){
      if(wrap&&event===pass&&runner)receive=RinkTurn.atRest(runner,wrap.path(pass.b),false);
-     override=lerp(releasePoint,receive,(t-event.a)/(event.b-event.a));
+     pose=PuckEngine.sample(releasePoint,receive,(t-event.a)/(event.b-event.a),'pass');
+     override=[pose.x,pose.y];
    }
    if(!override&&!final&&(!event||!event.shot)){
      override=contact(g.paths[g.carriers[step]](t));
    }
    if(wrap&&runner){
      if(t>=wrap.catch&&t<=wrap.hold){
+       pose={phase:'carry'};
        override=RinkTurn.sample(runner,wrap,t);
      }else if(t>=out.a){
        if(runner.dataset.facing!=='left')RinkTurn.sample(runner,wrap,wrap.hold);
        RinkTurn.release();
        if(t<=out.b){
          releasePoint??=RinkTurn.atRest(runner,wrap.path(out.a),true);
-         override=lerp(releasePoint,receive||out.q,(t-out.a)/(out.b-out.a));
+         pose=PuckEngine.sample(releasePoint,receive||out.q,(t-out.a)/(out.b-out.a),'pass');
+         override=[pose.x,pose.y];
        }
      }
    }
-   // A missed cup shot ends at the keeper, not in the back of the net.
-   if(blocked&&final&&t>=shot.a)override=lerp(releasePoint||shot.p,[693,155],clamp((t-shot.a)/(shot.b-shot.a)));
-   // The exact contact and the catch belong in front. Only the open
-   // interval is screened by skaters, including the shot before a rebound.
-   if(event?.shot)shotLayer?.(t>event.a&&t<event.b);
-   puck(...(override||g.puck(t)));
+   if(event?.shot&&t>=event.a){
+     if(rebound&&t>event.b){
+       const receiver=g.paths[rebound.to];
+       pose=PuckEngine.sample(event.q,contact(receiver(rebound.b)),
+         (t-event.b)/(rebound.b-event.b),'rebound');
+       if(t>=rebound.b)[pose.x,pose.y]=contact(receiver(t));
+     }else{
+       pose=PuckEngine.sample(releasePoint||event.p,endpoint,
+         (t-event.a)/(event.b-event.a),rebound||blocked?'block':'shot');
+     }
+     override=[pose.x,pose.y];
+   }
+   if(!pose&&passing&&t>=event.b)pose={phase:'receive',layer:'field'};
+   if(!pose&&event?.carry)pose={phase:'carry'};
+   const [px,py]=override||g.puck(t);
+   puck(px,py,pose);
  };
  if(!step||restoring){sample(stop);return 0}
  const release=final?155:95;
@@ -305,7 +321,7 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false,shotLay
    return Math.ceil(elapsed/factor);
  }
  if(event===out)releasePoint=RinkTurn.atRest(document.querySelector('#figures [data-wrap]'),wrap.path(out.a),true);
- const start=performance.now();let released=false;
+ const start=performance.now();let released=false,deflected=false;
  function tick(now){
    const dt=Math.max(0,now-start)/factor;
    const t=dt<release?mix(g.holds[step-1],event.a,dt/release):dt<release+flight?
@@ -315,9 +331,15 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false,shotLay
      // Keep the original flight clock: no extra wait before the next prompt.
      const slap=final&&g.k===3&&window.SlapShot?.running();
      if(slap)sample(event.a,event.p);
-     visuals.wake(...(blocked&&final?[693,155]:receive||event.q),flight,power);
+     visuals.wake(...(receive||endpoint),flight,power);
      released=true;
      if(slap&&dt<release+flight){frame=requestAnimationFrame(tick);return}
+   }
+   // Show contact with the pad even if a slow frame straddled the bounce.
+   if(rebound&&t>=event.b&&!deflected){
+     deflected=true;
+     sample(event.b);
+     if(t<stop){frame=requestAnimationFrame(tick);return}
    }
    sample(t,dt<release?lerp(visible,releasePoint||event.p,dt/release):null);
    if(dt<ms)frame=requestAnimationFrame(tick);

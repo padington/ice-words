@@ -1,0 +1,40 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {runInNewContext}=require('node:vm');
+const scope={};scope.window=scope;
+for(const file of ['attack','puck-engine'])runInNewContext(readFileSync(require.resolve(`../${file}.js`),'utf8'),scope);
+const {sample}=scope.PuckEngine;
+test('free puck: identical rink distances regardless of frame rate, no reversal at either boundary',()=>{
+  for(const [kind,phase] of Object.entries({pass:'receive',shot:'goal',block:'save',rebound:'receive'})){
+    const from=[200,170],to=[755,110];
+    for(const fps of [24,60,120]){
+      const at=t=>sample(from,to,t,kind);
+      assert.deepEqual(at(-1),at(0));assert.deepEqual(at(1.1),at(1));
+      assert.equal(at(1).phase,phase);
+      for(let i=0;i<fps;i++){
+        const a=at(i/fps),b=at((i+1)/fps);
+        assert.ok(Math.abs(Math.hypot(b.x-a.x,b.y-a.y)-Math.hypot(555,60)/fps)<1e-9);
+        assert.equal(a.layer==='net',kind==='shot'&&a.x>=730);
+      }
+      assert.equal(at(0).z,0);assert.equal(at(1).z,0);
+      assert.equal(at(.5).z,kind==='shot'?5:0);
+    }
+  }
+});
+test('actual route tickets: no goal on a wrap or first deflection; save is never masked',()=>{
+  for(let force=0;force<9;force++)for(let seed=1;seed<=12;seed++){
+    const g=scope.Attack.generate(-1,{version:2,force,seed,last:-1,finisher:0,previous:0});
+    for(const event of g.turns){
+      const final=event===g.turns.at(-1);
+      const end=sample(event.p,event.q,1,final?'shot':event.shot?'block':'pass');
+      assert.equal(end.layer==='net',final);
+      if(final)assert.ok(end.x>730);
+      if(event.shot&&!final){
+        assert.equal(end.layer,'front');
+        const start=sample(g.rebound.p,g.rebound.q,0,'rebound');
+        assert.deepEqual([end.x,end.y],[start.x,start.y]);
+      }
+    }
+  }
+});

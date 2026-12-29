@@ -34,7 +34,7 @@ window.goalie = function ({ step, total = 5, flight, power=0, conceded=false, re
   const endX=conceded?755:675;
   move(95, () => {
     visuals.wake(endX,target,flight,power);
-    puck(endX,target);
+    puck(endX,target,{kind:conceded?'shot':'block',ms:flight});
   });
 
   if (step < total) move(95 + flight + 260, () => {
