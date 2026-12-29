@@ -16,6 +16,10 @@ async function check(browser,width,height){
     assert.equal(cards.length,5);
     for(const [i,[,word]] of cards.entries()){
       await page.waitForFunction(i=>current===i&&!busy,i);
+      if(i>=3){
+        assert.equal(await page.locator('#ice[data-defense] .iw-net').count(),2);
+        assert.equal(await page.locator('#homeGoal .iw-light[opacity="1"]').count(),0);
+      }
       if(faults.includes(i)){await page.tap('#help');await page.tap('#help')}
       if(i===1){
         const checkpoint=await match();
@@ -30,6 +34,12 @@ async function check(browser,width,height){
     assert.deepEqual((await match()).faults,faults);
     assert.equal(await club(),original);
     if(expected!=='0:2')await page.tap('#cupReplay');
+    else{
+      await page.reload();await page.tap('#cupEnter');
+      assert.equal(await page.innerText('#cupScore'),expected);
+      assert.equal(await page.locator('#figures .iw-mitt').count(),2);
+      assert.equal(await page.locator('#homeGoal .iw-light[opacity="1"]').count(),2);
+    }
   }
   await page.tap('#cupExit');
   assert.equal(await page.locator('#cupBar').isVisible(),false);

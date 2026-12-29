@@ -33,6 +33,11 @@ async function check(browser,width,height,withVoice){
     if(expected)assert(await p.locator('#cupBar').isVisible());
     for(const [i,[,key,,meta]] of cards.entries()){
       await ready(i);
+      const phase=await p.evaluate(()=>topics[topic].phase);
+      if(['training','period'].includes(phase)&&i>=cards.length-2){
+        assert.equal(await p.locator('#ice[data-defense] .iw-net').count(),2);
+        assert.equal(await p.locator('#homeGoal .iw-light[opacity="1"]').count(),0);
+      }
       if(meta.spoken){
         assert.equal(await p.locator('#activities button:enabled').count(),0);
         await p.tap('#question button');

@@ -1,13 +1,15 @@
-// Workshop: standalone choreography. Never deal a card or write match state.
-window.showDefenseDemo=function(scene){
+// Shared playhead: the workshop owns its timeline, the game owns its answers.
+window.showDefenseDemo=function(scene,live){
   'use strict';
   const $=id=>document.getElementById(id);
   const cross=scene==='#cross-pass',block=scene==='#block-shot';
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  document.querySelector('main').classList.add('sceneDemo');
-  $('sceneControls').hidden=false;
-  $('print').style.visibility='hidden';
-  $('title').textContent='Локо • Полярные волки';
+  if(!live){
+    document.querySelector('main').classList.add('sceneDemo');
+    $('sceneControls').hidden=false;
+    $('print').style.visibility='hidden';
+    $('title').textContent='Локо • Полярные волки';
+  }
   $('disk').style.transition='none';
   visuals.fullRink();
   const scale=.75;
@@ -15,9 +17,10 @@ window.showDefenseDemo=function(scene){
     const g=document.createElementNS('http://www.w3.org/2000/svg','g');
     const home=i<2||i===4;
     visuals.player(g,i>=4?'keeper':home?'blue':'red',number,home);
+    if(live)live.dress(g,number,home,i>=4);
     g.style.transition='none';
     $('figures').append(g);
-    return {g,parts:Object.fromEntries(['body','foot','lead','core','head','stick','mitt'].map(k=>[k,g.querySelector('.iw-'+k)]))};
+    return {g,parts:Object.fromEntries(['body','foot','lead','core','head','stick','mitt','grip','left-pad','right-pad','blade'].map(k=>[k,g.querySelector('.iw-'+k)]))};
   });
   // t, red forward, red defender, blue interceptor, blue shooter.
   let intercept=true;
@@ -42,8 +45,127 @@ window.showDefenseDemo=function(scene){
     [5.1,341,159,202,118,306,85,259,213],
     [7, 322,155,206,125,296,88,249,210]
   ];
+  // DEF-05. Same rush and passing lane. #4 takes away the pass, #1 the near post.
+  // #9 can recover from behind if the first line is beaten.
+  const twoOnOne=scene==='#two-on-one';
+  // The backchecker skates closest to the near boards, in front of the shooter.
+  if(twoOnOne)$('figures').append(actors[0].g);
+  const approach=[
+    [0,  625,232,354,143,501,91,473,233],
+    [1.8,489,237,275,141,398,88,384,229],
+    [3.4,386,243,218,133,324,92,313,223]
+  ];
+  const exit=[
+    [7.6,412,224,315,129,347,78,343,178],
+    [8.5,484,212,371,119,393,74,418,151],
+    [10, 574,184,468,108,476,82,514,126]
+  ];
+  const cutLane=[...approach,
+    [4,  377,244,255,158,319,93,307,221],
+    [5.5,371,230,304,145,332,82,283,213],...exit];
+  const through=[...approach,
+    [4,  372,246,206,127,319,93,307,221],
+    [4.6,346,248,199,123,308,92,291,220]];
+  const backcheck=[...through,
+    [5.3,279,246,197,123,297,91,249,216],
+    [6.3,310,247,200,128,291,86,225,222],...exit];
+  const rescue=[...through,
+    [5.3,340,242,197,123,297,91,249,216],
+    [5.9,332,234,193,120,282,87,235,213],
+    [6.6,337,231,201,133,293,78,248,225],...exit];
+  const rushTracks={cut:cutLane,chase:backcheck,save:rescue};
+  const rushEvents={
+    cut:[[4,'Перехват № 4!']],
+    chase:[[4.6,'№ 9 догоняет'],[5.3,'Сорвал бросок!'],[6.3,'Подбор № 4']],
+    save:[[4.6,'Пас прошёл'],[5.3,'Бросок!'],[5.9,'Сейв!'],[6.6,'Подбор № 4']]
+  };
+  function rushPlay(t,tips){
+    const events=[[0,'Два в одного'],[3.4,'Пас на дальнюю'],...rushEvents[outcome],
+      [7.6,'Первый пас →'],[8.5,'Контратака →']];
+    const label=events.filter(([start])=>start<=t).at(-1)[1];
+    let disc;
+    if(t<4 || (outcome!=='cut'&&t<4.6)){
+      // Same pass speed up to the interception point on every replay.
+      disc=blend(tips[2],tips[3],ramp(t,3.4,4.6));
+    }else if(outcome==='chase'&&t<6.3){
+      const loose=[192,174];
+      disc=t<5.75?blend(tips[3],loose,ramp(t,5.3,5.75)):blend(loose,tips[1],ramp(t,5.75,6.3));
+    }else if(outcome==='save'&&t<6.6){
+      disc=t<5.9?blend(tips[3],tips[4],ramp(t,5.3,5.9)):blend(tips[4],tips[1],ramp(t,5.9,6.6));
+    }else disc=blend(tips[1],tips[0],ramp(t,7.6,8.5));
+    return {disc,label};
+  }
+  // DEF-06. Equipment targets are points on the moving rig, not fixed ice marks.
+  const saves=scene==='#keeper-saves';
+  const techniques={
+    glove: ['Ловушка','Верхний угол','Поймал!','mitt',33,-16],
+    blocker: ['Блин','Бросок в сторону блина','Отбил блином!','grip',19,-13],
+    butterfly: ['Бабочка','Бросок низом','Щиток!','right-pad',12,-5],
+    slide: ['От штанги к штанге','Поперечный пас','Успел к штанге!','right-pad',12,-5],
+    challenge: ['Один на один','Выход навстречу','Закрыл угол!','blade',32,1]
+  };
+  const requested=new URLSearchParams(location.search).get('save');
+  const saveId=Object.hasOwn(techniques,requested)?requested:'glove';
+  const saveTrack=[
+    [0,  492,115,287,207,448,93,397,239],
+    [2,  399,108,235,216,344,89,336,233],
+    [3.2,358,98,206,216,290,99,294,226],
+    [3.9,344,97,202,214,283,100,287,226],
+    [5.1,363,96,206,221,278,103,304,207],
+    [6,  403,91,280,225,324,146,353,212],
+    [7,  480,95,369,217,398,146,434,217],
+    [8,  569,109,447,201,488,159,504,230]
+  ];
+  function keeperPositions(t,pos){
+    const attack=ramp(t,0,3.2),reset=ramp(t,3.9,5.4);
+    const low=outcome==='blocker'||outcome==='butterfly';
+    let x=153,y=141;
+    if(outcome==='slide'){
+      y=114+56*ramp(t,2.2,3.75);
+      pos[1][1]-=108*ramp(t,0,2)*(1-ramp(t,3.95,5.1));
+    }else if(outcome==='challenge'){
+      x+=51*ramp(t,1.4,3.55);
+      pos[2]=blend(pos[2],[268,142],attack*(1-reset));
+    }else{
+      pos[2][1]+=low?62*attack*(1-reset):0;
+      y+=low?17*attack:-17*attack;
+    }
+    // Leave the shooter and the returning winger in separate lanes.
+    pos[0][0]+=48*attack*(1-reset);
+    pos.push(blend([x,y],[153,143],reset),[648,143+(pos[0][1]-140)*.18]);
+  }
+  function keeperPose(t,parts){
+    const reach=ramp(t,3.2,3.84)*(1-ramp(t,4.2,5.05));
+    const drop=['butterfly','slide','challenge'].includes(outcome)?reach:0;
+    const high=outcome==='glove'?reach:0;
+    const block=outcome==='blocker'?reach:0;
+    const push=outcome==='slide'?Math.sin(Math.PI*ramp(t,2.2,3.75)):0;
+    const pose=(joint,x,y,a)=>parts[joint].style.transform=`translate(${x}px,${y}px) rotate(${a}deg)`;
+    pose('core',5*drop,13*drop,12*drop+8*push+5*high);
+    pose('mitt',8*high-24*block-7*drop,-12*drop-13*high-19*block,-53*high-20*block-30*drop);
+    pose('stick',14*block,-6*block,4*drop-9*block);
+    for(const side of [-1,1]){
+      pose(side<0?'left-pad':'right-pad',side*(9*drop+4*push),6*drop,-side*(65*drop+22*push));
+    }
+  }
+  function keeperPlay(t,tips,inverse){
+    const [,before,after,joint,x,y]=techniques[outcome];
+    const target=actors[4].parts[joint];
+    const hit=new DOMPoint(x,y).matrixTransform(inverse.multiply(target.getCTM()));
+    const contact=visuals.unproject(hit.x,hit.y);
+    const slide=outcome==='slide',hold=outcome==='glove'?4.55:3.96;
+    const shooter=slide?tips[3]:tips[2];
+    let disc;
+    if(t<3.2)disc=slide?blend(tips[2],tips[3],ramp(t,2,2.95)):shooter;
+    else if(t<3.9)disc=blend(shooter,contact,ramp(t,3.2,3.9));
+    else if(t<hold)disc=contact;
+    else if(t<5.1)disc=blend(contact,tips[1],ramp(t,hold,5.1));
+    else disc=blend(tips[1],tips[0],ramp(t,6,7));
+    const label=t<3.2?before:t<3.9?'Бросок!':t<5.1?after:t<6?'Подбор № 4':t<7?'Первый пас →':'Контратака →';
+    return {disc,label};
+  }
+  let outcome=live?.variant??(saves?saveId:twoOnOne?'cut':'block');
   // DEF-03: the puck is loose after the block. No possession until #4 recovers.
-  let outcome='block';
   const windup=[
     [0,369,105,199,111,365,194,270,78],
     [1.5,336,126,196,118,302,173,261,78]
@@ -131,6 +253,8 @@ window.showDefenseDemo=function(scene){
     return blend(tips[1],tips[0],ramp(t,5.5,6.5));
   }
   const track=()=>{
+    if(saves)return saveTrack;
+    if(twoOnOne)return rushTracks[outcome];
     if(duel)return duelKeys;
     if(block)return outcome==='block'?recovery:unblocked;
     if(cross)return intercept?takeaway:shot;
@@ -143,6 +267,13 @@ window.showDefenseDemo=function(scene){
     while(j<keys.length-1&&keys[j][0]<t)j++;
     const a=keys[j-1],b=keys[j],frame=blend(a,b,(t-a[0])/(b[0]-a[0]));
     const pos=[1,3,5,7].map(i=>frame.slice(i,i+2));
+    if(saves){keeperPositions(t,pos);return pos}
+    if(twoOnOne){
+      const slide=ramp(t,3.4,outcome==='cut'?4.4:5.4);
+      const y=121+slide*(outcome==='cut'?22:48)-23*ramp(t,6,8);
+      pos.push([153,y],[648,141+(pos[0][1]-140)*.15]);
+      return pos;
+    }
     if(duel){
       const watch=blend(pos[2],pos[1],ramp(t,2.8,4.2));
       pos.push([154,144+(watch[1]-140)*.21],[648,144+(pos[0][1]-140)*.19]);
@@ -187,20 +318,23 @@ window.showDefenseDemo=function(scene){
   // Puck paths are anchored to the actual stick, including during turns.
   function facesRight(i,t){
     if(i>=4)return i===4;
+    if(saves)return i===1||t>=5.2;
+    if(twoOnOne)return i===1||t>=(outcome==='cut'?4.4:outcome==='chase'?6.35:6.7);
     if(duel)return i===1||t>=[3.1,0,3.9,3.6][i];
     if(block)return i===1||(outcome==='block'&&t>=(i===0?3.5:4.1));
     if(cross)return i===1||(intercept&&t>=3.4);
     return i<2?t<3.15||t>=8.45:t>=9.5;
   }
-  function render(t){
+  function render(t,goal=0){
     const pos=positions(t);
     actors.forEach(({g,parts},i)=>{
       const [x,y]=pos[i];
       visuals.place(g,x,y,scale);
       RinkTurn.faceDefender(g,facesRight(i,t));
       if(i>=4){
-        const saveTime=block?3.25:cross?5.2:8.3;
-        const saving=block?outcome==='save':!(cross&&intercept);
+        if(saves&&i===4){keeperPose(t,parts);return}
+        const saveTime=twoOnOne?5.9:block?3.25:cross?5.2:8.3;
+        const saving=block||twoOnOne?outcome==='save':!(cross&&intercept);
         const save=!duel&&i===4&&saving?Math.max(0,1-Math.abs(t-saveTime)/.58):0;
         parts.body.style.transform=`translateY(${save*6}px)`;
         parts.mitt.style.transform=`rotate(${-24*save}deg)`;
@@ -208,6 +342,11 @@ window.showDefenseDemo=function(scene){
       }
       const p=t*2.7+i, push=Math.sin(p*Math.PI),load=Math.abs(push);
       const pose=visuals.skatePose({side:push>0?1:-1,contact:load,lift:load*.55,crouch:.3*load,dip:4*load,sway:push*.5,lean:.45,rise:.6,turn:0});
+      if(twoOnOne&&outcome==='chase'&&i===0){
+        const reach=ramp(t,4.7,5.3)*(1-ramp(t,5.3,5.85));
+        pose.core+=` rotate(${reach*16}deg)`;
+        pose.stick+=` translateX(${reach*7}px) rotate(${-reach*34}deg) scaleX(${1+reach*.85})`;
+      }
       if(duel)duelPose(pose,t,i);
       if(block&&i===1&&outcome==='block'){
         const drop=ramp(t,2,2.63)*(1-ramp(t,3.2,4));
@@ -232,7 +371,11 @@ window.showDefenseDemo=function(scene){
     });
     // Start and end a pass while both sticks have a stable facing.
     let disc,label;
-    if(duel){
+    if(saves){
+      ({disc,label}=keeperPlay(t,tips,inverse));
+    }else if(twoOnOne){
+      ({disc,label}=rushPlay(t,tips));
+    }else if(duel){
       disc=duelPuck(t,tips);
       label=duelPhases.filter(([start])=>start<=t).at(-1)[1];
     }else if(!block){
@@ -250,12 +393,19 @@ window.showDefenseDemo=function(scene){
       if(outcome!=='block')label=t<2.5?'Бросок от синей':t<3.25?'Бросок прошёл':outcome==='goal'?'Гол соперника · 0:1':'Сейв!';
       for(const light of lights)light.setAttribute('opacity',outcome==='goal'&&t>=3.25?'1':'0');
     }
+    if(goal){
+      const near=pos[4][1]<145;
+      disc=blend(disc,[104,near?171:109],goal);
+      if(goal===1)for(const light of lights)light.setAttribute('opacity','1');
+    }
     visuals.place($('disk'),...disc,scale);
+    if(live){if(goal===1)$('status').textContent='Гол соперника';else if(t>0)$('status').textContent=label;return}
     if($('status').textContent!==label)$('status').textContent=label;
     const counter=`${Math.floor(t)} / ${end} с`;
     if($('count').textContent!==counter)$('count').textContent=counter;
     timeline.value=t;
   }
+  if(live)return {render,end,players:actors.map(a=>a.g)};
   const controls=$('sceneControls');
   const pause=document.createElement('button'),timeline=document.createElement('input');
   timeline.type='range';timeline.min=0;timeline.max=end;timeline.step=.01;
@@ -274,10 +424,12 @@ window.showDefenseDemo=function(scene){
   pause.onclick=()=>frame?stop():play();
   timeline.oninput=()=>{stop();time=Number(timeline.value);render(time)};
   $('sceneReplay').onclick=()=>{time=0;play()};
-  if(block){
+  if(block||twoOnOne||saves){
+    const variants=saves?Object.entries(techniques).map(([id,[title]])=>[id,title]):twoOnOne?[['cut','Перехват'],['chase','Погоня'],['save','Сейв']]:
+      [['block','Блок и выход'],['save','Сейв'],['goal','Ошибка и гол']];
     const choices=document.createElement('div');
     choices.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
-    for(const [id,title] of [['block','Блок и выход'],['save','Сейв'],['goal','Ошибка и гол']]){
+    for(const [id,title] of variants){
       const button=document.createElement('button');
       button.textContent=title;
       button.dataset.outcome=id;
@@ -305,3 +457,62 @@ window.showDefenseDemo=function(scene){
   }
   render(0);stop();if(!reduce.matches)play();
 };
+
+// One answer owns one episode. The seed belongs to the existing checkpoint;
+// replaying a card never deals new English or advances the hockey schedule.
+window.Defense=(()=>{
+  const plays=[
+    ['cross-pass','Перехвати пас',2.45],
+    ['keeper-saves','Поймай ловушкой',3,'glove'],
+    ['poke-check','Выбей шайбу',2.25],
+    ['two-on-one','Догони нападающего',4.4,'chase'],
+    ['block-shot','Заблокируй бросок',2.3,'block'],
+    ['keeper-saves','Закрой низ',3,'butterfly'],
+    ['board-battle','Отбор у борта',2.2],
+    ['two-on-one','Перекрой пас',3.3,'cut'],
+    ['keeper-saves','Сместись к штанге',2.9,'slide'],
+    ['defense-demo','Верни шайбу',7.3],
+    ['keeper-saves','Отбей блином',3,'blocker'],
+    ['two-on-one','Спаси ворота',4.5,'save'],
+    ['keeper-saves','Выйди навстречу',3,'challenge']
+  ];
+  function open(seed,index,dress){
+    const [scene,title,limit,variant]=plays[(seed+index)%plays.length];
+    const view=window.showDefenseDemo('#'+scene,{variant,dress});
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+    const ice=document.getElementById('ice');
+    for(const light of ice.querySelectorAll('.iw-light'))light.setAttribute('opacity','0');
+    ice.dataset.defense=variant||scene;
+    // The long workshop sequence opens in attack. In defence begin at the turnover.
+    const startTime=scene==='defense-demo'?3:0;
+    let raf,time=startTime;
+    function progress(fraction,instant=false){
+      cancelAnimationFrame(raf);
+      const target=startTime+(limit-startTime)*fraction;
+      if(instant||reduce.matches){time=target;view.render(time);return}
+      const from=time,start=performance.now();
+      function slide(now){
+        const u=Math.min(1,Math.max(0,(now-start)/145));
+        time=from+(target-from)*u;view.render(time);
+        if(u<1)raf=requestAnimationFrame(slide);
+      }
+      raf=requestAnimationFrame(slide);
+    }
+    function finish(conceded,done){
+      cancelAnimationFrame(raf);
+      const from=time,start=performance.now();
+      const duration=reduce.matches?0:conceded?1050:1900;
+      function frame(now){
+        const u=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
+        if(conceded)view.render(from+(limit-from)*Math.min(1,u*3),Math.max(0,(u-.33)/.67));
+        else view.render(from+(view.end-from)*u);
+        if(u<1)raf=requestAnimationFrame(frame);else done();
+      }
+      frame(start);
+    }
+    function cancel(){cancelAnimationFrame(raf);delete ice.dataset.defense}
+    function result(conceded){view.render(conceded?limit:view.end,conceded?1:0)}
+    return {title,progress,finish,cancel,result,players:view.players};
+  }
+  return {open};
+})();
