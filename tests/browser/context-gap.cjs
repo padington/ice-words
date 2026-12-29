@@ -27,6 +27,8 @@ async function check(browser,width,height,large){
   assert.deepEqual(await page.evaluate(()=>queue.map(c=>c[3].kind)),[0,1,0,1,0]);
   assert.equal(await at('.gapContext').innerText(),'Вот два яблока.');
   assert.equal(await at('.gapSentence').textContent().then(s=>s.replace(/\s/g,' ')),'___ are red.');
+  assert.equal(await at('.gapContext strong').textContent(),'два яблока');
+  assert.equal(await at('#action').textContent(),'Впиши пропущенное слово');
   const keys=await keyBox();
   assert(keys.y+keys.height<=height,JSON.stringify({width,height,large,keys}));
   await shot('start');
@@ -34,7 +36,7 @@ async function check(browser,width,height,large){
   await shot('typed');
   await page.keyboard.press('z');
   await page.waitForTimeout(220);
-  assert.equal(await at('#feedback').innerText(),'Попробуй другую букву.');
+  assert.equal(await at('#feedback').innerText(),'Сколько яблок: одно или два?');
   assert.deepEqual(await keyBox(),keys);
   await shot('error');
   await at('#help').tap();
@@ -51,13 +53,18 @@ async function check(browser,width,height,large){
   await page.keyboard.press('Backspace');
   assert.equal(await at('.flaps').textContent(),'');
   await page.keyboard.type('they');
+  assert.equal(await at('.gapMark.solved').textContent(),'They');
   await at('#activities button').first().waitFor();
   assert.equal(await at('.gapContext').innerText(),'У Тома и Лизы есть собака.');
   assert.equal(await at('#feedback').innerText(),'');
   await shot('choice');
+  assert.equal(await at('#action').textContent(),'Выбери пропущенное слово');
   await at('#activities').getByText('their',{exact:true}).tap();
+  assert.equal(await at('.gapMark.solved').textContent(),'their');
   await at('.flap.current').waitFor();
   assert.equal(await at('.flap').count(),1);
+  assert.equal(await at('#feedback').textContent(),'');
+  assert.deepEqual(await page.evaluate(()=>[decks.pronouns.apples,decks.pronouns.dog]),[false,true]);
   assert(await at('#keyI').isEnabled());
   await page.keyboard.press('i');
   await at('#activities').getByText('we',{exact:true}).tap();

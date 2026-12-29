@@ -77,3 +77,14 @@ test('course: only listening tasks carry spoken text; unknown skill IDs fail',()
   const t=tasks.find(t=>t.kind==='listen');t.spoken='';assert.throws(()=>compile(doc),/spoken/);
   t.spoken='Hello';doc.skills=doc.skills.filter(s=>s.id!==t.target);assert.throws(()=>compile(doc),/нет цели/);
 });
+test('all Academy Stars blanks have a clue without the English key',()=>{
+  for(const [suffix,count] of [['.demo',2],['.unit01',13],['',99]]){
+    const {sections}=compile(require(`../courses/academy-stars-2${suffix}.json`));
+    const gaps=sections.flatMap(s=>s.items).filter(c=>c[0].includes('__'));
+    assert.equal(gaps.length,count);
+    for(const [prompt,key,hint] of gaps){
+      assert(hint,prompt);
+      assert(!hint.toLowerCase().split(/[^a-z]+/).includes(key.toLowerCase()),prompt);
+    }
+  }
+});

@@ -12,8 +12,11 @@ window.Activities=(()=>{
   // Keep the prompt and key identical across typing and recognition.
   const subjects=['I','you','he','she','it','we','they'];
   const owners=['my','your','his','her','our','their'];
-  function gapCard([prompt,answer,hint],choose){
-    const meta={kind:choose?1:0,pronoun:true};
+  function gapCard([prompt,answer,hint,lesson],choose){
+    const review=decks.pronouns?.[lesson.id]===true;
+    const meta={kind:choose?1:0,pronoun:true,lessonId:lesson.id,review};
+    if(review){prompt=lesson.check;hint=lesson.clue}
+    else meta.focus=lesson.focus;
     if(choose){
       const pool=subjects.includes(answer)?subjects:owners;
       const wrong=shuffle(pool.filter(word=>word!==answer)).slice(0,2);
@@ -21,13 +24,19 @@ window.Activities=(()=>{
     }
     return [prompt,answer,hint,meta];
   }
+  function recordPractice(m,independent){
+    if(!m?.pronoun||!m.lessonId||demo)return;
+    // An assisted attempt brings the Russian scaffold back next time.
+    (decks.pronouns??={})[m.lessonId]=independent;
+    try{localStorage.iceDecks1=JSON.stringify(decks)}catch{}
+  }
   function restorePronoun(card){
     // Keep partially typed letters, old phrase tiles and step counts intact.
     if(card[0].includes('___')||card[1].includes(' '))return card;
     const matches=topics[0].items.filter(t=>t[1]===card[1]);
     const replacement=card[0]==='Две шайбы'?matches.at(-1):matches[0];
     if(!replacement)return card;
-    return [...replacement,{...card[3],kind:card[3]?.kind||0,pronoun:true}];
+    return [...replacement.slice(0,3),{...card[3],kind:card[3]?.kind||0,pronoun:true}];
   }
   function topicCard(card,i){
     if(topic===0)return gapCard(card,i%2===1);
@@ -100,13 +109,19 @@ window.Activities=(()=>{
     $('question').classList.remove('illustrated');
   }
   // A newline is the card author's explicit boundary, never infer it from punctuation.
-  function showGap(prompt){
+  function showGap(prompt,m){
     const [context,phrase,extra]=prompt.split('\n');
     if(!context||!phrase||extra!==undefined)return;
     const [before,after,other]=phrase.split('___');
     if(!after||other!==undefined)return;
     const cue=document.createElement('span');
-    cue.className='gapContext';cue.textContent=context;
+    cue.className='gapContext';cue.lang=m.review?'en':'ru';
+    const at=m.focus?context.indexOf(m.focus):-1;
+    if(at<0)cue.textContent=context;
+    else{
+      const focus=document.createElement('strong');focus.textContent=m.focus;
+      cue.append(context.slice(0,at),focus,context.slice(at+m.focus.length));
+    }
     const sentence=document.createElement('span');
     sentence.className='gapSentence';sentence.lang='en';
     const blank=document.createElement('span');
@@ -117,11 +132,11 @@ window.Activities=(()=>{
   }
   function show(){
     clear();const card=queue[current],m=meta();
-    if(m?.pronoun)showGap(card[0]);
+    if(m?.pronoun)showGap(card[0],m);
     const kind=m?.kind||0;
     $('keys').hidden=demo||!!kind;
     $('rail').dataset.kind=kind;
-    const label=m?.pronoun?(kind?'Выбери слово для пропуска':'Напечатай слово для пропуска')
+    const label=m?.pronoun||card[0].includes('___')?(kind?'Выбери пропущенное слово':'Впиши пропущенное слово')
       :!m?(card[1].includes(' ')?'Напечатай фразу по-английски':'Напечатай слово по-английски'):formats[kind];
     $('action').textContent=(demo?'Показ · ':'')+label;
     if(!m)return;
@@ -158,6 +173,32 @@ window.Activities=(()=>{
       if(kind===4)dragTile(b,value);
     }
     if(kind===4){$('answer').classList.add('dropZone');updateWords()}
+  }
+  // Run after course illustrations have been placed. Keep pictures and audio controls intact.
+  function markGap(){
+    const question=$('question');
+    if(question.querySelector('.gapMark'))return;
+    const text=[...question.childNodes].find(n=>n.nodeType===3&&/_{2,3}/.test(n.data));
+    if(!text)return;
+    const [before,blank,after]=text.data.split(/(_{2,3})/);
+    if(!blank)return;
+    const line=document.createElement('span');
+    const mark=document.createElement('span');mark.className='gapMark';mark.textContent=blank;
+    line.append(before,mark,after);text.replaceWith(line);
+    if(demo)return;
+    const options=meta()?.options||[];
+    const unit=/[a-z]$/i.test(before)||/^[a-z]/i.test(after);
+    if(unit&&options.every(v=>/^[a-z]+$/i.test(v)))
+      $('action').textContent=options.every(v=>v.length===1)?'Выбери пропущенную букву':'Выбери пропущенные буквы';
+    else if(options.length&&options.every(v=>/^[?!.,]$/.test(v)))$('action').textContent='Выбери знак препинания';
+  }
+  function completeGap(answer){
+    const mark=$('question').querySelector('.gapMark');
+    if(!mark)return false;
+    const first=mark.parentElement.textContent.trimStart().startsWith('_');
+    mark.textContent=first?answer[0].toUpperCase()+answer.slice(1):answer;
+    mark.classList.add('solved');
+    return true;
   }
   function drawTargets(names){
     const layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='passTargets';
@@ -203,7 +244,8 @@ window.Activities=(()=>{
     if(!demo)scoring.key(ok);
     if(!ok){
       misses.add(current);saveMatch();
-      $('feedback').textContent=kind===3?'Послушай ещё раз.':kind===4?'Попробуй другое слово.':'Попробуй ещё раз.';
+      const gapHint=$('question').querySelector('.gapMark')&&queue[current][2];
+      $('feedback').textContent=kind===3?'Послушай ещё раз.':kind===4?'Попробуй другое слово.':gapHint||'Попробуй ещё раз.';
       b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),350);return;
     }
     if(kind===4){
@@ -257,5 +299,5 @@ function dragTile(b,word){
     if(e.type==='pointerup'&&inside(e))check(word,b);
   };
 }
-  return {restorePronoun,interactive,chooseByKey,strides,dealSeries,show,auto,release,clear};
+  return {markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,strides,dealSeries,show,auto,release,clear};
 })();

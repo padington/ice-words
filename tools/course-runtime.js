@@ -115,7 +115,6 @@ window.courseRun=(()=>{
       if(count===1)iceCue(first);
       else icon.classList.add('groupCue');
     }
-    if(meta.skill==='gap')$('action').textContent='Выбери слово для пропуска';
     if(meta.skill==='listen'&&!demo)showSound(meta);
     else if(meta.skill==='listen')$('question').textContent=meta.spoken;
     if(meta.skill==='choose'&&!demo)$('feedback').textContent='';

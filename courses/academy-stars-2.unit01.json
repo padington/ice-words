@@ -324,6 +324,7 @@
               "kind": "gap",
               "target": "gram.there-are",
               "prompt": "🐺🐺 There ___ some wolves.",
+              "hint": "Посмотри, сколько животных на картинке.",
               "answer": "are",
               "options": [
                 "are",
@@ -346,6 +347,7 @@
               "kind": "gap",
               "target": "gram.some-any",
               "prompt": "🐻🐻 There are ___ bears.",
+              "hint": "Это утверждение, вопрос или отрицание?",
               "answer": "some",
               "options": [
                 "any",
@@ -357,6 +359,7 @@
               "kind": "gap",
               "target": "gram.some-any",
               "prompt": "🐼🐼 There aren’t ___ camels.",
+              "hint": "Это утверждение, вопрос или отрицание?",
               "answer": "any",
               "options": [
                 "some",
@@ -391,6 +394,7 @@
               "kind": "gap",
               "target": "gram.negative",
               "prompt": "🐺🐺 There ___ any crocodiles.",
+              "hint": "Каких животных нет на картинке?",
               "answer": "aren’t",
               "options": [
                 "are",
@@ -409,6 +413,7 @@
               "kind": "gap",
               "target": "gram.some-any",
               "prompt": "🦘🦘 There are ___ kangaroos.",
+              "hint": "Это утверждение, вопрос или отрицание?",
               "answer": "some",
               "options": [
                 "some",
@@ -624,6 +629,7 @@
               "kind": "gap",
               "target": "gram.spelling.vowels",
               "prompt": "Кот: c___t",
+              "hint": "Вспомни слово, которое рифмуется с hat.",
               "answer": "a",
               "options": [
                 "a",
@@ -636,6 +642,7 @@
               "kind": "gap",
               "target": "gram.spelling.vowels",
               "prompt": "Ручка: p___n",
+              "hint": "Рифмуется с числом ten.",
               "answer": "e",
               "options": [
                 "e",
@@ -648,6 +655,7 @@
               "kind": "gap",
               "target": "gram.spelling.vowels",
               "prompt": "Рыба: f___sh",
+              "hint": "Вспомни короткий гласный звук в слове six.",
               "answer": "i",
               "options": [
                 "i",
@@ -660,6 +668,7 @@
               "kind": "gap",
               "target": "gram.spelling.vowels",
               "prompt": "Собака: d___g",
+              "hint": "Рифмуется со словом frog.",
               "answer": "o",
               "options": [
                 "o",
@@ -672,6 +681,7 @@
               "kind": "gap",
               "target": "gram.spelling.vowels",
               "prompt": "Волчонок: c___b",
+              "hint": "Вспомни гласный звук в слове sun.",
               "answer": "u",
               "options": [
                 "u",
@@ -700,6 +710,7 @@
               "kind": "gap",
               "target": "gram.question",
               "prompt": "___ there any pandas?",
+              "hint": "В вопросе глагол ставим перед словом there.",
               "answer": "Are",
               "options": [
                 "Is",
@@ -712,6 +723,7 @@
               "kind": "gap",
               "target": "gram.some-any",
               "prompt": "Есть ли волки? Are there ___ wolves?",
+              "hint": "Это утверждение, вопрос или отрицание?",
               "answer": "any",
               "options": [
                 "a",
@@ -858,6 +870,7 @@
               "kind": "choose",
               "target": "gram.writing.period",
               "prompt": "Это сообщение: A bear can swim__ Какой знак в конце?",
+              "hint": "Как закончить спокойное сообщение?",
               "answer": ".",
               "options": [
                 ".",

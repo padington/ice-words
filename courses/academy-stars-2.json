@@ -1048,6 +1048,7 @@
               "kind": "gap",
               "target": "gram.welcome",
               "prompt": "I ___ nine.",
+              "hint": "Кто говорит о своём возрасте?",
               "answer": "am",
               "options": [
                 "am",
@@ -1333,6 +1334,7 @@
               "kind": "gap",
               "target": "gram.there-are",
               "prompt": "🐺🐺 There ___ some wolves.",
+              "hint": "Посмотри, сколько животных на картинке.",
               "answer": "are",
               "options": [
                 "are",
@@ -1355,6 +1357,7 @@
               "kind": "gap",
               "target": "gram.some-any",
               "prompt": "🐻🐻 There are ___ bears.",
+              "hint": "Это утверждение, вопрос или отрицание?",
               "answer": "some",
               "options": [
                 "any",
@@ -1366,6 +1369,7 @@
               "kind": "gap",
               "target": "gram.some-any",
               "prompt": "🐼🐼 There aren’t ___ camels.",
+              "hint": "Это утверждение, вопрос или отрицание?",
               "answer": "any",
               "options": [
                 "some",
@@ -1400,6 +1404,7 @@
               "kind": "gap",
               "target": "gram.negative",
               "prompt": "🐺🐺 There ___ any crocodiles.",
+              "hint": "Каких животных нет на картинке?",
               "answer": "aren’t",
               "options": [
                 "are",
@@ -1418,6 +1423,7 @@
               "kind": "gap",
               "target": "gram.some-any",
               "prompt": "🦘🦘 There are ___ kangaroos.",
+              "hint": "Это утверждение, вопрос или отрицание?",
               "answer": "some",
               "options": [
                 "some",
@@ -1633,6 +1639,7 @@
               "kind": "gap",
               "target": "gram.spelling.vowels",
               "prompt": "Кот: c___t",
+              "hint": "Вспомни слово, которое рифмуется с hat.",
               "answer": "a",
               "options": [
                 "a",
@@ -1645,6 +1652,7 @@
               "kind": "gap",
               "target": "gram.spelling.vowels",
               "prompt": "Ручка: p___n",
+              "hint": "Рифмуется с числом ten.",
               "answer": "e",
               "options": [
                 "e",
@@ -1657,6 +1665,7 @@
               "kind": "gap",
               "target": "gram.spelling.vowels",
               "prompt": "Рыба: f___sh",
+              "hint": "Вспомни короткий гласный звук в слове six.",
               "answer": "i",
               "options": [
                 "i",
@@ -1669,6 +1678,7 @@
               "kind": "gap",
               "target": "gram.spelling.vowels",
               "prompt": "Собака: d___g",
+              "hint": "Рифмуется со словом frog.",
               "answer": "o",
               "options": [
                 "o",
@@ -1681,6 +1691,7 @@
               "kind": "gap",
               "target": "gram.spelling.vowels",
               "prompt": "Волчонок: c___b",
+              "hint": "Вспомни гласный звук в слове sun.",
               "answer": "u",
               "options": [
                 "u",
@@ -1709,6 +1720,7 @@
               "kind": "gap",
               "target": "gram.question",
               "prompt": "___ there any pandas?",
+              "hint": "В вопросе глагол ставим перед словом there.",
               "answer": "Are",
               "options": [
                 "Is",
@@ -1721,6 +1733,7 @@
               "kind": "gap",
               "target": "gram.some-any",
               "prompt": "Есть ли волки? Are there ___ wolves?",
+              "hint": "Это утверждение, вопрос или отрицание?",
               "answer": "any",
               "options": [
                 "a",
@@ -1867,6 +1880,7 @@
               "kind": "choose",
               "target": "gram.writing.period",
               "prompt": "Это сообщение: A bear can swim__ Какой знак в конце?",
+              "hint": "Как закончить спокойное сообщение?",
               "answer": ".",
               "options": [
                 ".",
@@ -2250,6 +2264,7 @@
               "kind": "gap",
               "target": "gram.present.plural",
               "prompt": "We ___ tennis on Friday.",
+              "hint": "После I, we и they глаголу не нужно окончание -s.",
               "answer": "play",
               "options": [
                 "play",
@@ -2262,6 +2277,7 @@
               "kind": "gap",
               "target": "gram.present.plural",
               "prompt": "I ___ to school.",
+              "hint": "После I, we и they глаголу не нужно окончание -s.",
               "answer": "go",
               "options": [
                 "go",
@@ -2295,6 +2311,7 @@
               "kind": "gap",
               "target": "gram.present.plural",
               "prompt": "They ___ not visit us on Fridays.",
+              "hint": "Как построить отрицание, если речь о нескольких людях?",
               "answer": "do",
               "options": [
                 "do",
@@ -2307,6 +2324,7 @@
               "kind": "gap",
               "target": "gram.present.plural",
               "prompt": "We don’t ___ on Monday.",
+              "hint": "После don’t глагол не меняется.",
               "answer": "cook",
               "options": [
                 "cook",
@@ -2390,6 +2408,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "🦀 Краб: __ab",
+              "hint": "Начало звучит так же, как в слове cry.",
               "options": [
                 "cr",
                 "dr",
@@ -2402,6 +2421,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "🥁 Барабан: __um",
+              "hint": "Начало звучит так же, как в слове dress.",
               "options": [
                 "dr",
                 "gr",
@@ -2414,6 +2434,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "🟢 Зелёный: __een",
+              "hint": "Начало звучит так же, как в слове grass.",
               "options": [
                 "gr",
                 "cr",
@@ -2441,6 +2462,7 @@
               "kind": "gap",
               "target": "gram.do.questions",
               "prompt": "___ you read comics?",
+              "hint": "Вспомни, с чего начинается вопрос о привычке.",
               "answer": "Do",
               "options": [
                 "Do",
@@ -2813,6 +2835,7 @@
               "kind": "gap",
               "target": "gram.do.questions",
               "prompt": "___ you play basketball?",
+              "hint": "Вспомни, с чего начинается вопрос о привычке.",
               "answer": "Do",
               "options": [
                 "Do",
@@ -2838,6 +2861,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Зелёный: __een",
+              "hint": "Начало звучит так же, как в слове grass.",
               "options": [
                 "gr",
                 "dr",
@@ -3090,6 +3114,7 @@
               "kind": "gap",
               "target": "gram.our-their",
               "prompt": "We have a radio. It is ___ radio.",
+              "hint": "Говорящий тоже владеет этой вещью?",
               "answer": "our",
               "options": [
                 "our",
@@ -3101,6 +3126,7 @@
               "kind": "gap",
               "target": "gram.our-their",
               "prompt": "They have a camera. It is ___ camera.",
+              "hint": "Говорящий тоже владеет этой вещью?",
               "answer": "their",
               "options": [
                 "their",
@@ -3133,6 +3159,7 @@
               "kind": "gap",
               "target": "gram.our-their",
               "prompt": "Ben and I have a guitar. It is ___ guitar.",
+              "hint": "Говорящий тоже владеет этой вещью?",
               "answer": "our",
               "options": [
                 "our",
@@ -3144,6 +3171,7 @@
               "kind": "gap",
               "target": "gram.our-their",
               "prompt": "The girls have two phones. These are ___ phones.",
+              "hint": "Говорящий тоже владеет этой вещью?",
               "answer": "their",
               "options": [
                 "their",
@@ -3224,6 +3252,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "🐸 Лягушка: __og",
+              "hint": "Начало звучит так же, как в слове friend.",
               "options": [
                 "fr",
                 "br",
@@ -3236,6 +3265,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "🌳 Дерево: __ee",
+              "hint": "Начало звучит так же, как в слове train.",
               "options": [
                 "tr",
                 "fr",
@@ -3248,6 +3278,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "🟤 Коричневый: __own",
+              "hint": "Начало звучит так же, как в слове bread.",
               "options": [
                 "br",
                 "tr",
@@ -3275,6 +3306,7 @@
               "kind": "gap",
               "target": "gram.whose",
               "prompt": "___ tablet is this? — It’s May’s.",
+              "hint": "Нужно узнать, кому принадлежит вещь.",
               "answer": "Whose",
               "options": [
                 "Whose",
@@ -3287,6 +3319,7 @@
               "kind": "gap",
               "target": "gram.whose",
               "prompt": "Whose glasses ___ these?",
+              "hint": "Очки в английском — множественное число.",
               "answer": "are",
               "options": [
                 "are",
@@ -3857,6 +3890,7 @@
               "kind": "gap",
               "target": "gram.present.singular",
               "prompt": "She ___ in a flat.",
+              "hint": "Если действие выполняет один человек, проверь окончание.",
               "answer": "lives",
               "options": [
                 "lives",
@@ -3869,6 +3903,7 @@
               "kind": "gap",
               "target": "gram.present.singular",
               "prompt": "He ___ to the park on Mondays.",
+              "hint": "Если действие выполняет один человек, проверь окончание.",
               "answer": "goes",
               "options": [
                 "goes",
@@ -3881,6 +3916,7 @@
               "kind": "gap",
               "target": "gram.present.singular",
               "prompt": "Anna ___ karate.",
+              "hint": "Если действие выполняет один человек, проверь окончание.",
               "answer": "does",
               "options": [
                 "does",
@@ -3907,6 +3943,7 @@
               "kind": "gap",
               "target": "gram.does-not",
               "prompt": "He ___ not play tennis.",
+              "hint": "Кто не играет? Выбери форму для одного человека.",
               "answer": "does",
               "options": [
                 "does",
@@ -3919,6 +3956,7 @@
               "kind": "gap",
               "target": "gram.does-not",
               "prompt": "She doesn’t ___ to the shop.",
+              "hint": "После отрицания нужен глагол без окончания.",
               "answer": "go",
               "options": [
                 "go",
@@ -4003,6 +4041,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "🔵 Синий: __ue",
+              "hint": "Начало звучит так же, как в слове black.",
               "options": [
                 "bl",
                 "pl",
@@ -4015,6 +4054,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Квартира: __at",
+              "hint": "Начало звучит так же, как в слове flower.",
               "options": [
                 "fl",
                 "bl",
@@ -4027,6 +4067,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Играть: __ay",
+              "hint": "Начало звучит так же, как в слове plane.",
               "options": [
                 "pl",
                 "fl",
@@ -4065,6 +4106,7 @@
               "kind": "gap",
               "target": "gram.does.wh",
               "prompt": "___ does Mia live? — In London.",
+              "hint": "Ответ называет место.",
               "answer": "Where",
               "options": [
                 "Where",
@@ -4077,6 +4119,7 @@
               "kind": "gap",
               "target": "gram.does.wh",
               "prompt": "What ___ he eat?",
+              "hint": "Вопрос о привычке одного человека.",
               "answer": "does",
               "options": [
                 "does",
@@ -4089,6 +4132,7 @@
               "kind": "gap",
               "target": "gram.does.wh",
               "prompt": "When does he ___ home?",
+              "hint": "Кто выполняет действие? Проверь форму глагола.",
               "answer": "go",
               "options": [
                 "go",
@@ -4168,6 +4212,7 @@
               "kind": "choose",
               "target": "skill.write",
               "prompt": "Добавь ещё одно занятие: She sings ___ dances.",
+              "hint": "Два занятия дополняют друг друга.",
               "options": [
                 "and",
                 "but"
@@ -4179,6 +4224,7 @@
               "kind": "choose",
               "target": "skill.write",
               "prompt": "Подчеркни различие: I like tea, ___ Ben hates it.",
+              "hint": "Чувства говорящих противоположны.",
               "options": [
                 "but",
                 "and"
@@ -4386,6 +4432,7 @@
               "kind": "gap",
               "target": "gram.does.wh",
               "prompt": "What does she ___?",
+              "hint": "Кто выполняет действие? Проверь форму глагола.",
               "answer": "play",
               "options": [
                 "play",
@@ -4410,6 +4457,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Дерево: __ee",
+              "hint": "Начало звучит так же, как в слове train.",
               "options": [
                 "tr",
                 "br",
@@ -4662,6 +4710,7 @@
               "kind": "gap",
               "target": "gram.now.positive",
               "prompt": "I ___ reading now.",
+              "hint": "Кто действует сейчас: я, один человек или несколько?",
               "answer": "am",
               "options": [
                 "am",
@@ -4674,6 +4723,7 @@
               "kind": "gap",
               "target": "gram.now.positive",
               "prompt": "It ___ raining.",
+              "hint": "Кто действует сейчас: я, один человек или несколько?",
               "answer": "is",
               "options": [
                 "is",
@@ -4686,6 +4736,7 @@
               "kind": "gap",
               "target": "gram.now.positive",
               "prompt": "The children ___ running.",
+              "hint": "Кто действует сейчас: я, один человек или несколько?",
               "answer": "are",
               "options": [
                 "are",
@@ -4719,6 +4770,7 @@
               "kind": "gap",
               "target": "gram.now.negative",
               "prompt": "The boys ___ not swimming.",
+              "hint": "Проверь, кто выполняет действие и где стоит отрицание.",
               "answer": "are",
               "options": [
                 "are",
@@ -4731,6 +4783,7 @@
               "kind": "gap",
               "target": "gram.now.negative",
               "prompt": "He isn’t ___ TV now.",
+              "hint": "Действие происходит сейчас. Проверь окончание.",
               "answer": "watching",
               "options": [
                 "watching",
@@ -4811,6 +4864,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Снег: __ow",
+              "hint": "Начало звучит так же, как в слове snake.",
               "options": [
                 "sn",
                 "sk",
@@ -4823,6 +4877,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Улыбка: __ile",
+              "hint": "Начало звучит так же, как в слове small.",
               "options": [
                 "sm",
                 "st",
@@ -4835,6 +4890,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Небо: __y",
+              "hint": "Начало звучит так же, как в слове skate.",
               "options": [
                 "sk",
                 "sn",
@@ -4847,6 +4903,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Звезда: __ar",
+              "hint": "Начало звучит так же, как в слове stop.",
               "options": [
                 "st",
                 "sm",
@@ -4874,6 +4931,7 @@
               "kind": "gap",
               "target": "gram.now.where",
               "prompt": "What ___ she wearing?",
+              "hint": "Кто сейчас в этой одежде?",
               "answer": "is",
               "options": [
                 "is",
@@ -4886,6 +4944,7 @@
               "kind": "gap",
               "target": "gram.now.where",
               "prompt": "___ are you going? — To the beach.",
+              "hint": "Посмотри на ответ: о чём спрашивают?",
               "answer": "Where",
               "options": [
                 "Where",
@@ -4977,6 +5036,7 @@
               "kind": "choose",
               "target": "skill.write",
               "prompt": "Удивись: Wow__",
+              "hint": "Как показать сильное чувство или предупреждение?",
               "options": [
                 "!",
                 "?",
@@ -4989,6 +5049,7 @@
               "kind": "choose",
               "target": "skill.write",
               "prompt": "What is she wearing__",
+              "hint": "Это вопрос или сообщение?",
               "options": [
                 "?",
                 ".",
@@ -5001,6 +5062,7 @@
               "kind": "choose",
               "target": "skill.write",
               "prompt": "Спокойно сообщи: It is cold today__",
+              "hint": "Как закончить спокойное сообщение?",
               "options": [
                 ".",
                 "?",
@@ -5511,6 +5573,7 @@
               "kind": "gap",
               "target": "gram.commands",
               "prompt": "___ at the traffic light.",
+              "hint": "Начни команду с глагола без окончания.",
               "answer": "Look",
               "options": [
                 "Look",
@@ -5557,6 +5620,7 @@
               "kind": "gap",
               "target": "gram.commands.no",
               "prompt": "Don’t ___ on the stairs.",
+              "hint": "После запрета нужен глагол без окончания.",
               "answer": "run",
               "options": [
                 "run",
@@ -5650,6 +5714,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Облако: __oud",
+              "hint": "Начало звучит так же, как в слове class.",
               "options": [
                 "cl",
                 "gl",
@@ -5662,6 +5727,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Очки: __asses",
+              "hint": "Начало звучит так же, как в слове glue.",
               "options": [
                 "gl",
                 "cl",
@@ -5674,6 +5740,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Медленно: __owly",
+              "hint": "Начало звучит так же, как в слове sleep.",
               "options": [
                 "sl",
                 "gl",
@@ -5713,6 +5780,7 @@
               "kind": "gap",
               "target": "gram.now.yesno",
               "prompt": "___ the driver smiling?",
+              "hint": "Один человек или несколько? Посмотри, о ком вопрос.",
               "answer": "Is",
               "options": [
                 "Is",
@@ -5813,6 +5881,7 @@
               "kind": "choose",
               "target": "skill.write",
               "prompt": "Сильное предупреждение: Stop__",
+              "hint": "Как показать сильное чувство или предупреждение?",
               "options": [
                 "!",
                 "?",
@@ -6050,6 +6119,7 @@
               "kind": "gap",
               "target": "gram.now.yesno",
               "prompt": "___ they waiting for a bus?",
+              "hint": "Один человек или несколько? Посмотри, о ком вопрос.",
               "answer": "Are",
               "options": [
                 "Are",
@@ -6084,6 +6154,7 @@
               "kind": "choose",
               "target": "skill.letters",
               "prompt": "Очки: __asses",
+              "hint": "Начало звучит так же, как в слове glue.",
               "options": [
                 "gl",
                 "sl",
@@ -6373,6 +6444,7 @@
               "kind": "gap",
               "target": "gram.like.ing",
               "prompt": "We like ___ outside.",
+              "hint": "После слова like здесь нужна форма на -ing.",
               "answer": "playing",
               "options": [
                 "playing",
@@ -6385,6 +6457,7 @@
               "kind": "gap",
               "target": "gram.like.ing",
               "prompt": "They like ___ flowers.",
+              "hint": "После слова like здесь нужна форма на -ing.",
               "answer": "planting",
               "options": [
                 "planting",
@@ -6418,6 +6491,7 @@
               "kind": "gap",
               "target": "gram.like.ing",
               "prompt": "He likes ___ kites.",
+              "hint": "После слова like здесь нужна форма на -ing.",
               "answer": "flying",
               "options": [
                 "flying",
@@ -6430,6 +6504,7 @@
               "kind": "gap",
               "target": "gram.like.ing",
               "prompt": "Do you like ___ snowmen?",
+              "hint": "После слова like здесь нужна форма на -ing.",
               "answer": "making",
               "options": [
                 "making",
@@ -6442,6 +6517,7 @@
               "kind": "gap",
               "target": "gram.like.ing",
               "prompt": "She doesn’t ___ sailing.",
+              "hint": "После doesn’t глагол не меняется.",
               "answer": "like",
               "options": [
                 "like",
@@ -6580,6 +6656,7 @@
               "kind": "gap",
               "target": "gram.suggest",
               "prompt": "Let’s ___ a picnic.",
+              "hint": "Сравни предложение с Let’s и вопрос с What about.",
               "answer": "have",
               "options": [
                 "have",
@@ -6592,6 +6669,7 @@
               "kind": "gap",
               "target": "gram.suggest",
               "prompt": "What about ___ outside?",
+              "hint": "Сравни предложение с Let’s и вопрос с What about.",
               "answer": "playing",
               "options": [
                 "playing",
@@ -7254,6 +7332,7 @@
               "kind": "gap",
               "target": "gram.food.article",
               "prompt": "Would you like ___ apple?",
+              "hint": "Один предмет или несколько? С какого звука начинается слово?",
               "answer": "an",
               "options": [
                 "an",
@@ -7265,6 +7344,7 @@
               "kind": "gap",
               "target": "gram.food.article",
               "prompt": "I would like ___ lemon.",
+              "hint": "Один предмет или несколько? С какого звука начинается слово?",
               "answer": "a",
               "options": [
                 "a",
@@ -7276,6 +7356,7 @@
               "kind": "gap",
               "target": "gram.food.article",
               "prompt": "Would you like ___ grapes?",
+              "hint": "Один предмет или несколько? С какого звука начинается слово?",
               "answer": "some",
               "options": [
                 "some",
@@ -7310,6 +7391,7 @@
               "kind": "gap",
               "target": "gram.food.article",
               "prompt": "I’d like ___ peas, please.",
+              "hint": "Один предмет или несколько? С какого звука начинается слово?",
               "answer": "some",
               "options": [
                 "some",
@@ -7458,6 +7540,7 @@
               "kind": "gap",
               "target": "gram.would-like.to",
               "prompt": "Would you like ___ feed the sheep?",
+              "hint": "После просьбы идёт действие, а не название еды.",
               "answer": "to",
               "options": [
                 "to",
@@ -7470,6 +7553,7 @@
               "kind": "gap",
               "target": "gram.would-like.to",
               "prompt": "I’d like to ___ grapes.",
+              "hint": "После to нужен глагол без окончания.",
               "answer": "pick",
               "options": [
                 "pick",
@@ -7793,6 +7877,7 @@
               "kind": "gap",
               "target": "gram.would-like.to",
               "prompt": "Would you like ___ go sailing?",
+              "hint": "После просьбы идёт действие, а не название еды.",
               "answer": "to",
               "options": [
                 "to",
@@ -8090,6 +8175,7 @@
               "kind": "gap",
               "target": "gram.past.be",
               "prompt": "I ___ in the kitchen yesterday.",
+              "hint": "Событие уже было. О ком идёт речь?",
               "answer": "was",
               "options": [
                 "was",
@@ -8102,6 +8188,7 @@
               "kind": "gap",
               "target": "gram.past.be",
               "prompt": "We ___ in the garden last night.",
+              "hint": "Событие уже было. О ком идёт речь?",
               "answer": "were",
               "options": [
                 "were",
@@ -8135,6 +8222,7 @@
               "kind": "gap",
               "target": "gram.past.be",
               "prompt": "He ___ not asleep at six yesterday.",
+              "hint": "Событие уже было. О ком идёт речь?",
               "answer": "was",
               "options": [
                 "was",
@@ -8147,6 +8235,7 @@
               "kind": "gap",
               "target": "gram.past.be",
               "prompt": "We ___ in the hall yesterday. Нас там не было.",
+              "hint": "Событие уже было. О ком идёт речь?",
               "answer": "weren’t",
               "options": [
                 "weren’t",
@@ -8280,6 +8369,7 @@
               "kind": "gap",
               "target": "gram.past.be.questions",
               "prompt": "___ you at the lake yesterday?",
+              "hint": "Вопрос о прошлом. О ком спрашивают?",
               "answer": "Were",
               "options": [
                 "Were",
@@ -8292,6 +8382,7 @@
               "kind": "gap",
               "target": "gram.past.be.questions",
               "prompt": "___ she at the castle yesterday?",
+              "hint": "Вопрос о прошлом. О ком спрашивают?",
               "answer": "Was",
               "options": [
                 "Was",
@@ -8997,6 +9088,7 @@
               "kind": "gap",
               "target": "gram.past.regular",
               "prompt": "Yesterday we ___ the zoo.",
+              "hint": "Действие уже закончилось. Проверь окончание глагола.",
               "answer": "visited",
               "options": [
                 "visited",
@@ -9009,6 +9101,7 @@
               "kind": "gap",
               "target": "gram.past.regular",
               "prompt": "On Sunday I ___ a film. Выбери прошлое время.",
+              "hint": "Действие уже закончилось. Проверь окончание глагола.",
               "answer": "watched",
               "options": [
                 "watched",
@@ -9042,6 +9135,7 @@
               "kind": "gap",
               "target": "gram.past.regular",
               "prompt": "Yesterday the bus ___ here.",
+              "hint": "Действие уже закончилось. Проверь окончание глагола.",
               "answer": "stopped",
               "options": [
                 "stopped",
@@ -9054,6 +9148,7 @@
               "kind": "gap",
               "target": "gram.past.regular",
               "prompt": "Last year she ___ in London.",
+              "hint": "Действие уже закончилось. Проверь окончание глагола.",
               "answer": "lived",
               "options": [
                 "lived",
@@ -9066,6 +9161,7 @@
               "kind": "gap",
               "target": "gram.past.regular",
               "prompt": "Last weekend I ___ a picture.",
+              "hint": "Действие уже закончилось. Проверь окончание глагола.",
               "answer": "painted",
               "options": [
                 "painted",
@@ -9214,6 +9310,7 @@
               "kind": "gap",
               "target": "gram.past.be.questions",
               "prompt": "Where ___ you last Saturday?",
+              "hint": "Вопрос о прошлом. Здесь нет глагола действия.",
               "answer": "were",
               "options": [
                 "were",
@@ -9226,6 +9323,7 @@
               "kind": "gap",
               "target": "gram.past.did",
               "prompt": "What did you ___ yesterday?",
+              "hint": "После did нужен глагол без окончания.",
               "answer": "watch",
               "options": [
                 "watch",
@@ -9597,6 +9695,7 @@
               "kind": "gap",
               "target": "gram.past.did",
               "prompt": "What did she ___ last night?",
+              "hint": "После did нужен глагол без окончания.",
               "answer": "paint",
               "options": [
                 "paint",

@@ -75,3 +75,22 @@ test('pronouns: one contextual gap, alternating typing and choice, no answer in 
   assert.match(old[0],/___/);assert.equal(old[1],'they');assert.equal(old[3].kind,0);
   const phrase=['Мой шлем','my helmet'];assert.equal(g.Activities.restorePronoun(phrase),phrase);
 });
+test('every pronoun has an English check; assistance restores the scaffold; demos do not teach',()=>{
+  const g=game();g.topic=0;
+  const first=g.Activities.dealSeries(18);
+  assert.equal(new Set(first.map(c=>c[3].lessonId)).size,18);
+  for(const [prompt,,hint,m] of first){
+    assert(prompt.split('\n')[0].includes(m.focus));assert(hint);
+    g.Activities.recordPractice(m,true);
+  }
+  const checks=g.Activities.dealSeries(18);
+  checks.forEach(([prompt,key,hint,m],i)=>{
+    assert.match(prompt,/^[A-Za-z ,.!?]+\n[A-Za-z ]*___[A-Za-z .]+$/);
+    assert.equal(key,first[i][1]);assert.equal(m.kind,i%2);
+    assert(m.review&&!m.focus);assert.doesNotMatch(hint,/[A-Za-z]/);
+  });
+  g.demo=true;g.Activities.recordPractice(checks[0][3],false);g.demo=false;
+  assert(g.Activities.dealSeries(1)[0][3].review);
+  g.Activities.recordPractice(checks[0][3],false);
+  assert.equal(g.Activities.dealSeries(1)[0][0],first[0][0]);
+});

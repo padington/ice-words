@@ -38,8 +38,8 @@
       "targets":["gram.there-are","gram.some-any","lex.bear.animal"],
       "tasks":[
         {"id":"bear-spell", "kind":"type", "target":"lex.bear.animal", "prompt":"🐻 Медведь"},
-        {"id":"foxes-some", "kind":"gap", "target":"gram.some-any", "prompt":"There are ___ foxes.", "answer":"some", "options":["some","any"]},
-        {"id":"bears-any", "kind":"gap", "target":"gram.some-any", "prompt":"Спроси, есть ли медведи: Are there ___ bears?", "answer":"any", "options":["any","a"]},
+        {"id":"foxes-some", "kind":"gap", "target":"gram.some-any", "prompt":"There are ___ foxes.", "hint":"Это утверждение или вопрос?", "answer":"some", "options":["some","any"]},
+        {"id":"bears-any", "kind":"gap", "target":"gram.some-any", "prompt":"Спроси, есть ли медведи: Are there ___ bears?", "hint":"Вопрос о нескольких медведях.", "answer":"any", "options":["any","a"]},
         {"id":"birds-order", "kind":"order", "target":"gram.there-are", "prompt":"Сообщи: есть птицы.", "answer":"There are some birds"},
         {"id":"foxes-order", "kind":"order", "target":"gram.there-are", "prompt":"Сообщи: есть лисы.", "answer":"There are some foxes"}
       ]

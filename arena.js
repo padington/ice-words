@@ -349,10 +349,18 @@ function ask(saved){
   $('action').textContent=demo?'ПОКАЗ · БЕЗ ОЧКОВ':'Печатай по-английски';
   $('number').textContent=attack?'':`${current+1} / ${queue.length}`;
   drawPicture(queue[current]);
-  $('question').textContent=queue[current][0];$('feedback').textContent=demo?'Нажми «Играть», чтобы попробовать самому.':'Печатай по букве — начни с золотой рамки.';
+  $('question').textContent=queue[current][0];$('feedback').textContent=demo?'Нажми «Играть», чтобы попробовать самому.':'';
   Activities.show();
-  if(!Activities.interactive())prepareBoard();
+  if(!Activities.interactive()){
+    prepareBoard();
+    if(!demo&&!saved&&!decks.typingIntro){
+      $('feedback').textContent='Начни с золотой рамки.';
+      decks.typingIntro=true;
+      try{localStorage.iceDecks1=JSON.stringify(decks)}catch{}
+    }
+  }
   course?.present(queue[current]);
+  Activities.markGap();
   // Choice cards have no letter events. Settle the puck while the question
   // is already available; a tap can interrupt this movement immediately.
   if(mode<4&&Activities.interactive()){
@@ -429,7 +437,11 @@ function auto(){
   if(typed.length<a.length&&!(mode===4&&typed.endsWith(' ')))move(185,auto);
 }
 function advance(complete){
-  if(complete){Activities.release();course?.silence()}
+  if(complete){
+    Activities.completeGap(queue[current][1]);
+    Activities.recordPractice(queue[current][3],!misses.has(current));
+    Activities.release();course?.silence();
+  }
   stopPressure();
   busy=true;step++;
   if(cup){cup.advance();return}
@@ -479,7 +491,8 @@ function playAction(complete,power){
   // Never start timing the next prompt before the receiver has the puck.
   const ready=attack||final||mode===5 ? visuals.motionMs(wait)
     : Math.max(wait,visuals.motionMs(flight+(mode===4?0:95)));
-  move(ready,()=>{
+  const readingTime=complete&&$('question').querySelector('.gapMark.solved')?950:0;
+  move(Math.max(ready,readingTime),()=>{
     $('banner').textContent='';
     if(final){finish();return}
     if(complete){
@@ -527,7 +540,7 @@ function type(c){
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       $('answer').querySelector('.current')?.animate?.([{borderColor:'#ff736c',transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'none'}],200);
     }
-    visuals.fall({mode,step,total,actors});misses.add(current);saveMatch();$('feedback').textContent=queue[current][3]?.pronoun?'Попробуй другую букву.':queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
+    visuals.fall({mode,step,total,actors});misses.add(current);saveMatch();$('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
   typed+=c.toLowerCase();renderAnswer(true);$('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Верно!';
   const pressure=!!challenger||stolen;
   if(stolen)recoverPuck();

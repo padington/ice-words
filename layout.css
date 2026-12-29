@@ -320,6 +320,8 @@ main.sceneDemo #ice{max-height:68dvh}
   overflow-wrap:normal;text-wrap:balance;
 }
 .gapMark {color:#ffda71;letter-spacing:.05em}
+.gapMark.solved {color:#99f4bd;letter-spacing:normal}
+.gapContext strong {color:#fff;font-weight:800}
 #challenge:has(.gapContext) #feedback {min-height:36px}
 
 /* Split-flap numbers in the series breakdown only. */
