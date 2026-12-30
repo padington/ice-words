@@ -57,7 +57,7 @@ test('HOK: deterministic outcomes, separate rebounds and pickup, no answer after
   for(const kind of ['block','goal','save','miss','post','pass','carry','rebound','pickup'])assert.ok(seen.has(kind),kind);
 });
 test('HOK: no threat requiring a 21st answer; finish a shot already in flight at 19/20',()=>{
-  let s=open(3,undefined,3);
+  let s=open(3,undefined,1);
   while(s.done<6 && task(s)!=='Заблокируй бросок')s=go(s,true).next;
   assert.equal(task(s),'Заблокируй бросок');
   const shot=go({...s,done:18},true).next;assert.equal(shot.ice.kind,'shot');
@@ -125,7 +125,7 @@ test('Alternating accuracy moves the fight to both boards; loose puck costs a se
       if(f.puck.owner)owners.add(f.puck.owner);
       centers.add(f.players[9][0]);s=turn.next;
     }
-    assert.equal(boards.size,2);assert.equal(owners.size,4);assert.ok(centers.size>=4);
+    assert.equal(boards.size,2);assert.ok(owners.size>=4);assert.ok(centers.size>=4);
     assert.deepEqual(s.score,{home:0,away:0});
   }
 });
@@ -153,4 +153,37 @@ test('Timer: wide skaters are caught at blade distance, with space for both team
     }
   }
   assert.deepEqual([...checked].sort(),[2,3,7]);
+});
+test('5×5: real press, deke and slap shot reachable, survive restore, one answer per phase',()=>{
+  const seen=new Set();
+  for(let seed=1;seed<=80;seed++)for(const wrong of [true,false]){
+    let s=open(1,undefined,seed);
+    while(s.done<20){
+      const label=task(s),t=go(s,wrong);
+      if(t.frames[0].slap)seen.add(wrong?'away slap':'home slap');
+      if(label==='Догони соперника'&&wrong){
+        let q=s;
+        for(const kind of ['chase','close','loose','pickup']){
+          const recovered=go(copy(q));
+          assert.deepEqual(recovered,go(q));assert.equal(recovered.frames.filter(f=>f.kind!=='whistle').length,1);
+          assert.equal(recovered.frames[0].kind,kind);assert.equal(recovered.next.done,q.done+1);
+          assert.ok(require('../hok-flow').hokFlow().validRoute(recovered.next));
+          q=recovered.next;
+        }
+        assert.equal(q.ice.possession,'home');seen.add('press');
+      }
+      if(t.frames[0].kind==='fake'){
+        let q=s;
+        for(const kind of ['fake','commit','deke','shot']){
+          const restored=go(copy(q),wrong);
+          assert.deepEqual(restored,go(q,wrong));assert.equal(restored.frames[0].kind,kind);
+          assert.equal(restored.next.done,q.done+1);q=restored.next;
+          if(!wrong&&q.route==='solo')assert.equal(steal(q).next.plan,null);
+        }
+        seen.add(wrong?'away solo':'home solo');
+      }
+      s=t.next;
+    }
+  }
+  assert.deepEqual([...seen].sort(),['away slap','away solo','home slap','home solo','press']);
 });

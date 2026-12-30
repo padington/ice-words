@@ -7,6 +7,8 @@ function hokFlow() {
   const partner = {9:4, 4:9, 8:5, 5:8};
   const team = typeof module !== 'undefined' ? require('./hok-lines.js') : HokLines;
   const home = team.isHome;
+  const solo=typeof module!=='undefined'?require('./hok-breakaway.js'):HokBreakaway;
+  const press=typeof module!=='undefined'?require('./hok-press.js'):HokPress;
   const pair = typeof module !== 'undefined' ? require('./hok-two-on-one.js') : HokTwoOnOne;
   const wrap = typeof module !== 'undefined' ? require('./hok-wrap.js') : HokWrap;
   // A support pass is a real possession, not an extra frame. The next
@@ -125,13 +127,15 @@ function hokFlow() {
     if (!state || state.done >= limit || state.immune || state.ice.possession !== 'home') return null;
     const ice = closeDown(state.ice);
     if(state.ice.rim?.k)ice.rim=state.ice.rim;
-    return {next:{...state,ice,build:0,route:null,back:null,stolen:true},frames:[ice],goal:null};
+    return {next:{...state,ice,build:0,route:null,back:null,plan:null,stolen:true},frames:[ice],goal:null};
   }
 
   // Preview and execution use the same roll; reading a prompt consumes nothing.
   function play(state) {
     const {ice,done} = state;
     const id = ice.puck.owner;
+    if(state.route==='press')return 'press';
+    if(state.route==='solo')return state.build<3?'solo':home(id)?'shoot':'threat';
     if (ice.kind === 'faceoff') return 'draw';
     if (ice.kind === 'shot') return 'save';
     if (id === null) return 'pickup';
@@ -140,14 +144,19 @@ function hokFlow() {
     if(state.route==='wrap')return state.build<4?'wrap':home(id)?'shoot':'threat';
     if(ice.kind==='draw' && !state.recent.includes('wrap') && done+(home(id)?6:7)<=limit && mix(state.seed,53)%3===0)return 'wrap';
     if(ice.rim?.k)return 'escape';
-    if(ice.possession==='away' && ice.kind==='carry' && !state.stolen && done<=limit-3 && !state.recent.includes('pair') &&
+    if(ice.possession==='away' && ice.kind==='carry' && state.build>0 && !state.stolen && done<=limit-3 && !state.recent.includes('pair') &&
       mix(state.seed,0x298)%2===0 && pair.open(team.expand(ice)))return 'pair';
+    if(ice.possession==='away' && !state.stolen && ['draw','pass','carry'].includes(ice.kind) &&
+       done<=limit-4 && !state.recent.includes('press') && mix(state.seed,0x472)%4===0 &&
+       ice.players[id][0]>=280 && press.open(team.expand(ice)))return 'press';
     const x = ice.players[id][0];
     // Even when recovering in the slot, create space before the shot.
     // A loose rebound is an opportunity for a direct follow-up.
     const close = home(id) ? x >= 566 : x <= 234;
     if (close) {
       if (state.build < 2 && ice.kind !== 'pickup') return 'pass';
+      if((ice.kind==='carry'||ice.kind==='pass') && ['rush','flank','cross'].includes(state.route) && !state.recent.includes('solo') &&
+         done+(home(id)?4:5)<=limit && mix(state.seed,0x694)%4===0 && solo.open(team.expand(ice)))return 'solo';
       if (home(id)) return 'shoot';
       return done < limit-1 ? 'threat' : 'pass';
     }
@@ -160,9 +169,18 @@ function hokFlow() {
     // Only a near-board pickup allows this shortcut, never two in a row.
     return ice.kind==='pickup' && ice.players[ice.puck.owner][1]>150 && (mix(seed,0x147)&1);
   }
+  function slap(s){
+    const {ice}=s,x=ice.players[ice.puck.owner]?.[0];
+    return !!s.route && s.route!=='wrap' && ['carry','pass'].includes(ice.kind) && (x===566||x===234) &&
+      !s.recent.includes('pair') && mix(s.seed,0x421)%3===0;
+  }
   function task(state) {
     if (state.done >= limit) return 'Сирена';
     const action = play(state);
+    if(action==='press')return press.task(state.route==='press'?state.build:0);
+    if(action==='solo')return solo.step(state.plan||solo.open(team.expand(state.ice)),state.route==='solo'?state.build:0).hint;
+    if(action==='shoot'&&slap(state))return 'Щелчок от синей';
+    if(action==='threat'&&slap(state))return 'Блокируй щелчок от синей';
     if(action==='pair')return 'Два в одного · перекрой пас';
     if(action==='wrap')return wrap.prompt(state.ice.direction,state.route==='wrap'?state.build+1:0);
     if(action==='escape'&&!state.stolen)return state.ice.possession==='home'?'Выведи шайбу из-за ворот':'Не дай выйти из-за ворот';
@@ -225,13 +243,21 @@ function hokFlow() {
     }
 
     const action = play(state);
-    let route=null, back=null, recent=state.recent||[];
+    let route=null, plan=null, back=null, recent=state.recent||[];
     if (['support','return','pass','carry'].includes(action) && home(id)===clean) {
       route=state.route||choose(state);
       if(!state.route)recent=[route,...recent].slice(0,2);
     }
     if (action === 'draw') {
       push('draw',held(clean ? 9 : 8),clean ? 1 : -1);
+    } else if(action==='press'){
+      const index=state.route==='press'?state.build:0;
+      const pursuit=state.plan||press.open(team.expand(ice));
+      const move=press.step(pursuit,index,clean);
+      push(move.kind,move.puck,move.direction,move.players);
+      if(index===0)recent=['press',...recent].slice(0,2);
+      if(clean&&index<3){route='press';build=index+1;plan=pursuit}
+      immune=clean&&index===3;
     } else if(action==='pair'){
       frames.push(pair.step(pair.open(team.expand(ice)),0,clean));
       recent=['pair',...recent].slice(0,2);
@@ -273,6 +299,12 @@ function hokFlow() {
         const center=Math.max(200,Math.min(600,players[9][0]+34+dir*48));
         push('intercept',held(defender(id)),dir,chase?lines(center,0):players);
       }
+    } else if(action==='solo'){
+      const index=state.route==='solo'?state.build:0;
+      plan=state.plan||solo.open(team.expand(ice));
+      frames.push(solo.step(plan,index));
+      route='solo';build=index+1;
+      if(index===0)recent=['solo',...recent].slice(0,2);
     } else if(action==='wrap'||action==='escape'){
       const escaping=action==='escape';
       const dir=escaping?ice.rim.dir:ice.direction;
@@ -303,14 +335,20 @@ function hokFlow() {
       const center = Math.max(200,Math.min(600,x+step*dir));
       push(action === 'return' ? 'pass' : action,held(action === 'return' ? state.back||wings[id] : action === 'pass' ? partner[id] : id),dir,lines(center,(seed>>>24)%25-12));
     }
+    if(frames[0].kind==='shot'&&slap(state))frames[0].slap=true;
     if (last) {
       const end = frames.at(-1);
       push('whistle',end.puck,0,end.players);
     }
-    return {next:{period,done,score,ice:frames.at(-1),seed,build,route,back,recent,immune:immune && !last},frames,goal};
+    return {next:{period,done,score,ice:frames.at(-1),seed,build,route,plan,back,recent,immune:immune && !last},frames,goal};
   }
   function validRoute(s){
-    const known=r=>r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
+    const known=r=>r==='solo'||r==='press'||r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
+    if(s.route==='solo'||s.route==='press'){
+      if(!s.plan||![1,2,3].includes(s.build))return false;
+      const phases=s.route==='solo'?s.plan.frames?.map(f=>f.players):[s.plan.chase,s.plan.close,s.plan.pickup];
+      if(phases?.length!==3||!phases.every(p=>team.ids.every(id=>p?.[id]?.length===2&&p[id].every(Number.isFinite))))return false;
+    }else if(s.plan)return false;
     const rim=s.ice?.rim;
     if(rim&&(![1,-1].includes(rim.dir)||![0,1,2,3].includes(rim.k)))return false;
     if(s.route==='wrap' && (s.build>4 || (s.build<4 && rim?.k!==s.build)))return false;
