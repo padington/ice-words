@@ -15,7 +15,7 @@ function checkBlade([x,y],side,puck){
   assert.ok(px>post+12,'puck clears the home post');
   assert.ok(Math.hypot(px-sx-44*side*scale,py-sy-11*scale)<1e-8);
 }
-for(const [n,total] of [[2,3],[3,4],[4,5],[4,7]]){
+for(const [n,total] of [[2,3],[3,4],[4,5],[4,6],[4,7],[4,8]]){
   test(`practice ${total} steps: both blades clear the home net, including legacy restores`,()=>{
     for(const value of [0,.499,.999])for(const legacy of [false,true]){
       ctx.Math.random=()=>value;

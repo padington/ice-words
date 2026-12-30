@@ -7,6 +7,7 @@ async function check(browser,width,height){
   page.setDefaultTimeout(7000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/60,...args)});
+  await page.addInitScript(require('./preparation.cjs').mockVoice,true);
   await page.goto(url);
   const order=await page.evaluate(()=>{
     const initial=topic,route=[];
@@ -21,10 +22,11 @@ async function check(browser,width,height){
     assert.ok(size>=2&&size<=4);
     for(let i=0;i<size;i++){
       await page.waitForFunction(i=>!busy&&current===i,i);
+      if(await page.locator('#question .listen:enabled').count())await page.locator('#question .listen:enabled').tap();
       await page.evaluate(()=>{
         const target=queue[current][1];
         if(!Activities.interactive()){for(const c of target)type(c);return}
-        for(const word of target.split(' ')){
+        for(const word of queue[current][3].kind===4?target.split(' '):[target]){
           [...$('activities').children].find(b=>!b.disabled&&b.textContent.toLowerCase()===word.toLowerCase()).click();
         }
       });

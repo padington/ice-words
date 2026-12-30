@@ -8,6 +8,7 @@ async function check(b,width,height){
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(5500);
   const select=name=>p.locator('#modes button').getByText(name,{exact:true}).tap();
   const snapshot=()=>p.evaluate(()=>[current,typed,$('ice').dataset.defense,$('disk').style.transform,starBalance()]);
+  await p.addInitScript(require('./preparation.cjs').mockVoice,true);
   await p.goto(url);await p.selectOption('#topic','2');await select('Защита');
   assert.equal(await p.locator('#figures .iw-mitt').count(),2);
   const initial=await snapshot();
@@ -26,6 +27,7 @@ async function check(b,width,height){
   await p.emulateMedia({reducedMotion:'reduce'});
   for(let i=1;i<5;i++){
     await p.waitForFunction(i=>current===i&&!busy,i);
+    if(await p.locator('#question .listen:enabled').count())await p.locator('#question .listen:enabled').tap();
     if(i===1){await p.tap('#help');await p.tap('#help')}
     await p.evaluate(()=>{
       const answer=queue[current][1];

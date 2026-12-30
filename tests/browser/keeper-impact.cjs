@@ -13,6 +13,7 @@ async function check(browser,reduce){
     if(Activities.interactive())return Activities.auto();
     for(const c of queue[current][1])type(c);
   });
+  await page.addInitScript(require('./preparation.cjs').mockVoice,true);
   await page.goto(url);await select('Вратарь');await page.selectOption('#topic','6');
   const lanes=await page.evaluate(()=>order.map(i=>['Верхний угол','По центру','Нижний угол'][i]));
   for(let i=0;i<5;i++){
@@ -21,6 +22,7 @@ async function check(browser,reduce){
     const state=[`Сейвы: ${i}/5`,i,lanes[i],true,''];
     assert.deepEqual(await snapshot(),state);
     if(!i){await page.keyboard.type('!');assert.deepEqual(await snapshot(),state)}
+    if(await page.locator('#question .listen:enabled').count())await page.locator('#question .listen:enabled').tap();
     await answer();
     await page.waitForFunction(reduce=>busy&&!$('layer').childElementCount&&(reduce||$('disk').querySelector('.iw-wake')),reduce);
     assert.deepEqual(await snapshot(),[...state.slice(0,3),false,'']);

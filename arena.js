@@ -506,10 +506,12 @@ function start(m=mode,preview=false,fresh=false){
   attack=!career?.training&&!course&&m<4&&(!saved||saved.attack)?Attack.generate(-1,saved?.attack):null;
   Attack.rink();
   passes.carriers={...oldOrders};
-  const size=m===4?(saved?.queue.length??(2+Math.floor(Math.random()*3))):(attack?.turns.length??oldSize);
+  // A resumed training keeps its original length, even after the lesson plan changes.
+  const training=career?.training?(saved?.queue??career.cards()):null;
+  const size=training?.length??(m===4?(saved?.queue.length??(2+Math.floor(Math.random()*3))):(attack?.turns.length??oldSize));
   if(attack)passes.carriers[size]=attack.carriers;
   rush=attack?.rush??(m<4?makeRush(modes[m][2],size):null);
-  queue=saved?.queue||(career?.training?career.cards():course?course.deal(topics[topic],shuffle):Activities.dealSeries(size,attack,{
+  queue=training||saved?.queue||(course?course.deal(topics[topic],shuffle):Activities.dealSeries(size,attack,{
     list:club.wordReview,count:playedGames(),matches
   }));
   if(saved){
@@ -533,7 +535,8 @@ function start(m=mode,preview=false,fresh=false){
     step=current;
   }
   total=m===4?queue.length:size;
-  order=queue.map((t,i)=>(t[1].length+i)%3);
+  // An audio choice must not reveal its key through the keeper's aim.
+  order=queue.map(([prompt,answer,,m],i)=>((m?.taskId?.startsWith('ear:')?prompt:answer).length+i)%3);
   for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
   $('title').textContent=attack?.title??title;
   $('explain').textContent=topic===0?'Прочитай обе части. Вставь одно английское слово вместо пропуска.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Одно задание — один шаг к воротам. Последний ответ — бросок!':'Верный ответ — пас или бросок. Если соперник отобрал шайбу, верни её правильной буквой.';
@@ -753,7 +756,6 @@ function finish(){
   $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К атаке →':'Дальше →';
   if(career?.training){career.show();return}
   const suggest=!course&&!demo;
-  if(typeof VoiceBoard!=='undefined')VoiceBoard.result(suggest&&!drill?topics[topic].name:null);
   $('summary').classList.toggle('suggest-topic',suggest);
   if(suggest){
     $('next').textContent='Дальше: '+topics[nextPractice()].name+' →';

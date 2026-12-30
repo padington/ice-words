@@ -9,6 +9,8 @@ async function check(browser,width,height){
   await p.addInitScript(()=>{const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/60,...args)});
   await p.goto(url);
   await p.locator('#modes button').nth(2).tap();
+  // Five original words on the recall hand. Listening credits are tested separately.
+  await p.evaluate(()=>{decks.listening={6:6}});
   await p.selectOption('#topic','6');
   const words=()=>p.evaluate(()=>queue.map(c=>c[1]));
   const training=await words();assert.equal(training.length,5);

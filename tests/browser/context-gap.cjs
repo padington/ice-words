@@ -17,6 +17,7 @@ async function check(browser,width,height,large){
   await page.evaluate(()=>{
     topic=0;
     const deck=topics[0].items;
+    decks.listening={0:6}; // Plain recall hand after the six listening cards.
     const original=deal;
     // Fix only the draw; retain the real typing/choice assignment and scoring.
     deal=()=>[deck.find(c=>c[0].startsWith('Вот два яблока')), ...['their','I','we','their'].map(key=>deck.find(c=>c[1]===key))];

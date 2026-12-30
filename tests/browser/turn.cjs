@@ -17,6 +17,8 @@ async function check(engine,k){
       // Pick the route without changing the saved ticket or skipping the keyboard.
       const generate=Attack.generate;
       Attack.generate=()=>generate(k);
+      // This scenario reopens the second prompt as keyboard recall, not an audio choice.
+      decks.listening={2:6};decks.shortListen={2:true};
       topic=2;start(0,false,true);Attack.generate=generate;
       visuals.setRate(1);
       type('!');

@@ -8,6 +8,7 @@ const {pathToFileURL}=require('node:url');
   const page=await browser.newPage({hasTouch:true,viewport:{width:768,height:1024},reducedMotion:process.argv.includes('--motion')?'no-preference':'reduce'});
   page.setDefaultTimeout(6000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(require('./preparation.cjs').mockVoice,true);
   await page.goto(pathToFileURL(require.resolve('../../index.html')).href+'?play');
   await page.evaluate(()=>{
     const saved=JSON.parse(localStorage.getItem(saveKey));
@@ -19,10 +20,11 @@ const {pathToFileURL}=require('node:url');
   const mode=i=>page.locator('#modes button').nth(i).click();
   const answer=async()=>{
     await page.waitForFunction(()=>!busy);
+    if(await page.locator('#question .listen:enabled').count())await page.locator('#question .listen:enabled').tap();
     await page.evaluate(()=>{
       const target=queue[current][1];
       if(!Activities.interactive()){for(const c of target)type(c);return}
-      for(const word of target.split(' ')){
+      for(const word of queue[current][3].kind===4?target.split(' '):[target]){
         [...$('activities').children].find(b=>!b.disabled&&b.textContent.toLowerCase()===word.toLowerCase()).click();
       }
     });

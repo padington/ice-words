@@ -29,7 +29,7 @@ window.Activities=(()=>{
   }
   function restorePronoun(card){
     // Keep partially typed letters, old phrase tiles and step counts intact.
-    if(card[0].includes('___')||card[1].includes(' '))return card;
+    if(card[3]?.spoken||card[0].includes('___')||card[1].includes(' '))return card;
     const matches=topics[0].items.filter(t=>t[1]===card[1]);
     const replacement=card[0]==='Две шайбы'?matches.at(-1):matches[0];
     if(!replacement)return card;
@@ -113,11 +113,15 @@ window.Activities=(()=>{
     return null;
   }
   function dealSeries(size,attack=null,review=null){
+    const listening=typeof Listening!=='undefined'&&typeof FreeListening!=='undefined'&&!demo&&mode<7;
     if(topic!==topics.length-1){
       const revisit=!demo&&size>=4&&wordTheme(topic)&&review?reviewCard(review.list,review.count,review.matches):null;
-      const hand=deal(size-Number(!!revisit));
+      // Reserve before deal() persists the deck. Nothing is drawn and then discarded.
+      const audio=listening&&Listening.draw(decks,topic,size,shuffle);
+      const hand=deal(size-Number(!!revisit)-Number(!!audio));
       if(revisit)hand.splice(1,0,revisit);
-      return hand.map((card,i)=>card===revisit?card:topicCard(card,i));
+      if(audio)hand.splice(audio.index,0,audio.card);
+      return hand.map((card,i)=>card===revisit||card===audio?.card?card:topicCard(card,i));
     }
     const sequence=decks.lessonTurn||0;
     if(!demo)decks.lessonTurn=sequence+1;
@@ -132,12 +136,24 @@ window.Activities=(()=>{
       // A named pass only makes sense before an actual receiver, never on a rebound.
       while(layout.length<size)layout.push(layout.length%2?1:-1);
       layout.length=size;
+      if(listening&&size===2){
+        decks.shortMix=!decks.shortMix;
+        if(decks.shortMix)layout[1]=3;
+      }
       layout.forEach((kind,i)=>{if(kind===5&&attack.turns[i].shot)layout[i]=2});
+    }
+    // Count actual listening slots, not visits: some short layouts have none.
+    let sound=lesson;
+    if(listening&&layout.includes(3)){
+      sound=Number.isInteger(decks.mixSound)&&decks.mixSound>=0&&decks.mixSound<=rounds.length?decks.mixSound:0;
+      decks.mixSound=(sound+1)%(rounds.length+1);
     }
     const original=deal(layout.filter(k=>k===-1).length);
     return layout.map((kind,i)=>{
       if(kind===-1)return original.shift();
-      const [prompt,,answer,hint,options,transcript]=rounds[lesson][kind];
+      if(kind===3&&sound===rounds.length)return Listening.free(topic,0,shuffle);
+      const source=kind===3?sound:lesson;
+      const [prompt,,answer,hint,options,transcript]=rounds[source][kind];
       if(kind===5){
         const receiver=passes.carriers[size][i+1];
         const pool=['Max','Anna','Leo','Sofia'];
@@ -148,7 +164,7 @@ window.Activities=(()=>{
         return [`Pass to ${answer}!`,answer,`Отдай пас: ${answer}.`,{kind,names}];
       }
       const target=kind===3?transcript.replace(/\.$/,''):kind===0?answer.toLowerCase():answer;
-      return [prompt,target,hint,{kind,lesson,order:options?shuffle(options.map((_,j)=>j)):[]}];
+      return [prompt,target,hint,{kind,lesson:source,order:options?shuffle(options.map((_,j)=>j)):[]}];
     });
   }
   function release(){
@@ -326,7 +342,7 @@ window.Activities=(()=>{
     if(!ok){
       markMiss('wrong');
       const gapHint=$('question').querySelector('.gapMark')&&queue[current][2];
-      $('feedback').textContent=kind===3?(meta().asReading?'Прочитай ещё раз.':'Послушай ещё раз.'):kind===4?(typed?'Какое слово идёт дальше?':'С какого слова начнётся ответ?'):gapHint||'Попробуй ещё раз.';
+      $('feedback').textContent=kind===3||meta().spoken?(meta().asReading?'Прочитай ещё раз.':'Послушай ещё раз.'):kind===4?(typed?'Какое слово идёт дальше?':'С какого слова начнётся ответ?'):gapHint||'Попробуй ещё раз.';
       b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),350);return;
     }
     if(kind===4){

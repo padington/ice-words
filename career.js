@@ -58,14 +58,17 @@ function firstCareer(){
   }
   function cards(){
     const s=state();
-    if(usesPack(s))return learn(s,route=>LessonCards.prepare(engine.deal(route,s.step,Date.now(),shuffle),shuffle));
+    if(usesPack(s)){
+      const hand=learn(s,route=>LessonCards.prepare(engine.deal(route,s.step,Date.now(),shuffle),shuffle));
+      return s.review?hand:Listening.insert(hand,'welcome',s.step,shuffle);
+    }
     const all=deck(s);
     const count=series(s);
     const size=s.step<count?5:periodSize(s);
     const offset=(s.step<count?s.step:s.step-count)*size;
     const list=s.review?s.review.map(i=>all[i]):s.step<count?all.slice(offset,offset+5):s.draw.slice(offset,offset+size).map(i=>all[i]);
-    if(!themes[s.unit].vocabulary)return LessonCards.prepare(list,shuffle);
-    return s.review?list:AnimalPlan.vocabularyCards(list,shuffle);
+    const hand=themes[s.unit].vocabulary?(s.review?list:AnimalPlan.vocabularyCards(list,shuffle)):LessonCards.prepare(list,shuffle);
+    return s.review||s.step>=count?hand:Listening.insert(hand,s.unit,s.step,shuffle);
   }
   function free(){
     board.close();trainingKey='';runId=undefined;locationMark(false);
@@ -146,9 +149,18 @@ function firstCareer(){
     $('coachTotals').textContent=`Тренировки ${trained}/${possible}  ·  Матчи и кубки ${passed}/${themes.length}`;
     list.scrollTop=0;
   }
+  function missingPlan(){
+    if(!animalsReady)return 'Не загрузились задания о животных';
+    if(!weekReady&&club.junior?.unit>=weekStart)return 'Не загрузились задания недели';
+    if(typeof Listening==='undefined'){
+      const s=state();
+      if(!s.review&&s.step<series(s)&&!club.matches[key()])return 'Не загрузились задания на слух';
+    }
+  }
   function show(){
-    if(!animalsReady||(!weekReady&&club.junior?.unit>=weekStart)){
-      $('coachTitle').textContent=animalsReady?'Не загрузились задания недели':'Не загрузились задания о животных';
+    const problem=missingPlan();
+    if(problem){
+      $('coachTitle').textContent=problem;
       $('coachNote').textContent='Проверь интернет и попробуй ещё раз. Твой прогресс сохранён.';
       $('coachGo').textContent='Загрузить заново';
       $('coachGo').onclick=()=>location.reload();
@@ -173,12 +185,13 @@ function firstCareer(){
     $('coachTrack').style.setProperty('--done',count?Math.min(s.step,count)*100/count+'%':'100%');
     const intro=s.unit?'Иди по списку: сначала тренировки, потом матч.':'Сыграй четыре короткие тренировки. В конце каждой — два задания в защите. Потом — матч с «Полярными волками» на знакомых заданиях.';
     $('coachNote').textContent=storageProblem||s.note||intro;
+    const resume=s.period||club.matches[key()];
     const words=$('coachWords');
     words.hidden=s.finished||(!s.review&&s.step>=series(s));
     if(!words.hidden&&usesPack(s)){
       const section=FirstTopic.sections[s.step];
       words.textContent=s.review?'Начнём с трудных заданий. '+FirstTopic.cards[s.review[0]][2]:
-        `${section.name} · ${section.size} заданий\n${section.objective}\n${section.intro}`;
+        `${section.name} · ${resume?.queue?.length??section.size+Listening.extras('welcome',s.step).length} заданий\n${section.objective}\n${section.intro}`;
     }else if(!words.hidden){
       const lesson=theme.lessons[s.step];
       words.textContent=s.practice?'Пять заданий для закрепления. Кубок останется у тебя.':
@@ -189,11 +202,6 @@ function firstCareer(){
       const list=deck(s);
       words.hidden=false;
       words.textContent='Повторим: '+list.filter(c=>s.cupResult.hard.includes(c[3].taskId)).map(c=>c[1]).join(' · ');
-    }
-    const resume=s.period||club.matches[key()];
-    if(typeof VoiceBoard!=='undefined'){
-      const ready=!resume&&!s.finished&&!s.review&&!s.practice&&s.step<count;
-      VoiceBoard.coach(theme.name,ready?s.step:null,s.unit===0&&!usesPack(s),!!storageProblem);
     }
     if(resume&&!storageProblem){
       const n=(resume.done??resume.current)+1;
@@ -245,7 +253,7 @@ function firstCareer(){
     show();
   }
   function play(){
-    if(storageProblem||!animalsReady||(!weekReady&&club.junior?.unit>=weekStart)){show();return}
+    if(storageProblem||missingPlan()){show();return}
     const s=state();
     if(s.finished){
       const list=deck(s),hard=s.cupResult?.hard||[];

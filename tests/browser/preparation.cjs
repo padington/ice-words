@@ -1,18 +1,55 @@
-// Recovery checks for the coach's first training, including pre-4×7 saves.
+// Recovery checks for the coach's first training, including five- and seven-card saves.
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 const read=p=>p.evaluate(()=>JSON.parse(localStorage.getItem(saveKey)));
 const ready=(p,i)=>p.waitForFunction(i=>career.training&&!busy&&current===i&&!$('coach').open,i);
 const pick=(p,value)=>p.locator('#activities button:enabled').getByText(value,{exact:true}).first();
+
+// Shared by the coach scenarios. Only a fresh training may gain inline listening cards.
+const juniorIds=(unit,lesson)=>Array.from({length:5},(_,i)=>`junior:${unit}:${lesson}:${i}`);
+function checkQueue(cards,size,original){
+  assert.equal(cards.length,size);
+  const ids=cards.map(c=>c[3].taskId);
+  const added=ids.flatMap((id,i)=>id.startsWith('ear:')?[i]:[]);
+  // Zero-based positions after the second and fourth original cards.
+  assert.deepEqual(added,original?[2,5].slice(0,size-original.length):[]);
+  assert.equal(new Set(added.map(i=>ids[i])).size,added.length);
+  if(original)assert.deepEqual(ids.filter(id=>!id.startsWith('ear:')),original);
+  for(const i of added){
+    const meta=cards[i][3];
+    assert.equal(meta.kind,2);assert.equal(meta.skill,'listen');assert.ok(meta.spoken);
+  }
+  return ids;
+}
+function mockVoice(voice){
+  Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>voice?[{lang:'en-US',localService:true}]:[],
+    speak:msg=>{window.lastSpoken=msg.text;msg.onend()},cancel(){}}});
+  window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
+}
+async function listen(p,meta,voice){
+  assert.match(await p.innerText('#action'),/Послушай и выбери/);
+  assert.equal(await p.locator('#activities button:enabled').count(),0);
+  await p.tap('#question button');await p.waitForSelector('#activities button:enabled');
+  if(voice){
+    assert.equal(await p.evaluate(()=>window.lastSpoken),meta.spoken);
+    assert.match(await p.innerText('#question button'),/Ещё раз/);
+    assert(!(await p.innerText('#question')).includes(meta.spoken));
+  }else{
+    assert((await p.innerText('#question')).includes(meta.spoken));
+    assert.match(await p.innerText('#action'),/Прочитай/);
+  }
+}
+module.exports={juniorIds,checkQueue,mockVoice,listen};
+
 async function enter(p){
   await p.goto(url);await p.tap('#plaza [data-id="0"]');await p.tap('#coachGo');
 }
 async function atomic(browser){
   const c=await browser.newContext({hasTouch:true,reducedMotion:'reduce',viewport:{width:1024,height:768}});
   c.setDefaultTimeout(6500);
+  await c.addInitScript(mockVoice,false);
   await c.addInitScript(()=>{
-    Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[]}});
     const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/40,...args);
   });
   const p=await c.newPage();
@@ -21,20 +58,23 @@ async function atomic(browser){
     await pick(p,'I’m nine.').tap();await p.tap('#help');await p.tap('#help');
     await p.reload();await ready(p,0);
     assert.deepEqual(await p.evaluate(()=>[...misses]),[0]);
-    for(let i=0;i<6;i++){
-      await ready(p,i);const [,key,,meta]=await p.evaluate(()=>queue[current]);
-      if(meta.spoken)await p.tap('#question button');
+    const cards=await p.evaluate(()=>queue);
+    assert.equal(cards.length,8);assert.equal(cards.at(-1)[3].taskId,'season-1-age');
+    const last=cards.length-1;
+    for(let i=0;i<last;i++){
+      await ready(p,i);const [,key,,meta]=cards[i];
+      if(meta.spoken)await listen(p,meta,false);
       for(const w of meta.kind===4?key.split(' '):[key])await pick(p,w).tap();
     }
-    await ready(p,6);
+    await ready(p,last);
     const before=await read(p);
     await p.evaluate(()=>{Storage.prototype.setItem=()=>{throw new Error('simulated quota')}});
     await pick(p,'is').tap();await p.waitForSelector('#coach[open]');
     assert.match(await p.innerText('#coachNote'),/Не удалось сохранить/);
     assert.deepEqual(await read(p),before);
     assert.deepEqual(await p.evaluate(()=>[club.junior.step,playedGames(),club.stars]),[0,0,0]);
-    await p.tap('#coachGo');await p.waitForSelector('#coach[open]');await p.tap('#coachGo');await ready(p,6);
-    const other=await c.newPage();await enter(other);await ready(other,6);
+    await p.tap('#coachGo');await p.waitForSelector('#coach[open]');await p.tap('#coachGo');await ready(p,last);
+    const other=await c.newPage();await enter(other);await ready(other,last);
     await p.bringToFront();
     // Repeat the last tap, then reload in the same event turn before the shot lands.
     await p.evaluate(()=>{
@@ -51,6 +91,22 @@ async function atomic(browser){
     console.log(browser.browserType().name(),'quota, two tabs, reload at last answer OK');
   }finally{await c.close()}
 }
+async function previous(browser){
+  const p=await browser.newPage({hasTouch:true,reducedMotion:'reduce'});p.setDefaultTimeout(5000);
+  try{
+    await enter(p);await ready(p,0);
+    // A seven-card draft from before inline listening must never be expanded on reload.
+    const saved=await p.evaluate(()=>{
+      const s=JSON.parse(localStorage.getItem(saveKey)),hand=s.matches['junior:0:0'];
+      hand.queue=hand.queue.filter(c=>!c[3].taskId.startsWith('ear:'));
+      localStorage.setItem(saveKey,JSON.stringify(s));return hand.queue;
+    });
+    assert.equal(saved.length,7);await p.reload();await ready(p,0);
+    assert.equal(await p.innerText('#number'),'1 / 7');
+    assert.deepEqual(await p.evaluate(()=>queue),saved);
+    assert.deepEqual((await read(p)).matches['junior:0:0'].queue,saved);
+  }finally{await p.close()}
+}
 async function legacy(browser){
   const p=await browser.newPage({hasTouch:true,reducedMotion:'reduce'});p.setDefaultTimeout(5000);
   try{
@@ -64,17 +120,19 @@ async function legacy(browser){
     });
     await enter(p);await ready(p,0);
     assert.deepEqual(await p.evaluate(()=>[typed,queue.length,mode,club.stars]),['he',5,2,70]);
+    checkQueue(await p.evaluate(()=>queue),5,juniorIds(0,0));
     for(let i=0;i<5;i++){
       await ready(p,i);await p.evaluate(()=>{for(const c of queue[current][1].slice(typed.length))type(c)});
     }
     await p.waitForSelector('#coach[open]');await p.tap('#coachGo');await ready(p,0);
-    assert.deepEqual(await p.evaluate(()=>[queue[0][1],queue.length,club.junior.step,playedGames()]),['cat',5,1,1]);
+    assert.deepEqual(await p.evaluate(()=>[queue[0][1],queue.length,club.junior.step,playedGames()]),['cat',7,1,1]);
+    checkQueue(await p.evaluate(()=>queue),7,juniorIds(0,1));
     console.log(browser.browserType().name(),'existing five-word training retained');
   }finally{await p.close()}
 }
-(async()=>{
+if(require.main===module)(async()=>{
   for(const engine of [webkit,chromium]){
     const browser=await engine.launch();
-    try{await atomic(browser);await legacy(browser)}finally{await browser.close()}
+    try{await atomic(browser);await previous(browser);await legacy(browser)}finally{await browser.close()}
   }
 })().catch(error=>{console.error(error);process.exitCode=1});

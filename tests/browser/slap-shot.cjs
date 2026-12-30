@@ -73,6 +73,7 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
       assert.equal(await p.evaluate(()=>shots.length),1);
       // Play a full generated attack through the real answer handlers.
       await p.setViewportSize({width:768,height:1024});
+      await p.addInitScript(require('./preparation.cjs').mockVoice,true);
       await p.goto(url+'?play');
       const total=await p.evaluate(()=>{
         const generate=Attack.generate;
@@ -86,6 +87,7 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
       assert.equal(total,7); // six passes and the shot
       for(let i=0;i<total;i++){
         await p.waitForFunction(index=>current===index&&!busy,i);
+        if(await p.locator('#question .listen:enabled').count())await p.locator('#question .listen:enabled').tap();
         await p.evaluate(()=>{if(Activities.interactive())Activities.auto();else for(const c of queue[current][1])type(c)});
       }
       await check(47);

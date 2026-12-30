@@ -1,10 +1,12 @@
 // node tests/browser/coach-section.cjs [--shots]
 const {webkit,chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const {juniorIds,checkQueue,mockVoice,listen}=require('./preparation.cjs');
 const url=require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 async function check(browser,width,height,rematch){
  const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.setDefaultTimeout(7000);
+ await p.addInitScript(mockVoice,rematch);
  await p.addInitScript(()=>{const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/60,...args)});
  await p.goto(url+'?play');
  const newFirst=width===768;
@@ -21,15 +23,16 @@ async function check(browser,width,height,rematch){
  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem(saveKey)).junior);
  const games=()=>p.evaluate(()=>records['junior:matches']);
  const shot=async tag=>{if(process.argv.includes('--shots'))await p.screenshot({path:`/tmp/iw-section-${width}-${tag}.png`})};
- async function play(size,faults=0,restore=false){
+ async function play(size,faults=0,restore=false,original){
    await p.tap(await p.isVisible('#coachRepeat')?'#coachRepeat':'#coachGo');await ready(0);
    const cards=await p.evaluate(()=>queue);
-   assert.equal(cards.length,size);
+   const ids=checkQueue(cards,size,original);
    for(let i=0;i<size;i++){
      await ready(i);
-     const [,answer,,meta]=cards[i];
+     const meta=cards[i][3];
      assert.equal(await p.getAttribute('#challenge','data-course'),meta.skill??null);
-     if(size===7){
+     if(meta.skill==='listen')await listen(p,meta,rematch);
+     if(!original&&size===7){
        assert.deepEqual(await p.evaluate(()=>[cup?.continuous,!!defense,!!$('ice').dataset.defense,
          document.querySelectorAll('.iw-net').length,document.querySelectorAll('#figures .iw-mitt').length]),
          [true,false,false,2,2]);
@@ -50,7 +53,15 @@ async function check(browser,width,height,rematch){
        }
      });
    }
-   await board();assert.deepEqual(errors,[]);return cards.map(c=>c[3].taskId);
+   await board();assert.deepEqual(errors,[]);return ids;
+ }
+ async function train(unit,sizes){
+   const heard=[];
+   for(const [lesson,size] of sizes.entries()){
+     const ids=await play(size,0,false,juniorIds(unit,lesson));
+     heard.push(...ids.filter(id=>id.startsWith('ear:')));
+   }
+   assert.equal(heard.length,6);assert.equal(new Set(heard).size,6);
  }
  async function match(size,retry){
    const misses=size===7?4:3;
@@ -69,12 +80,12 @@ async function check(browser,width,height,rematch){
  }
  await board();assert.match(await p.innerText('#coachGo'),/1 из 4/);
  await shot('numbers');
- for(let i=0;i<4;i++)await play(5);
+ await train(3,[7,6,6,7]);
  const numbers=await match(7,rematch);
  assert.ok(numbers.includes('junior:2:2:0'));
  assert.equal((await state()).unit,4);
  await shot('questions');
- for(let i=0;i<3;i++)await play(5);
+ await train(4,[7,7,7]);
  await match(5,rematch);
  assert.equal((await state()).unit,5);
  await shot('cup');

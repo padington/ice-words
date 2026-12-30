@@ -21,6 +21,7 @@ async function open(p){
     }
     localStorage['iceWords.club.v1']=JSON.stringify({mode:5,topic:0,stars:0,best:{},matches:{},records:{}});
     localStorage.iceDecks1=JSON.stringify({
+      listening:{0:6}, // Pin the original all-gap hand for the five-card timing test.
       0:deck(0,['keys','dog','apples','class','self']),
       4:deck(4,['where is the puck']),5:deck(5,['where is my stick'])
     });
@@ -187,7 +188,7 @@ async function run(browser,width,large,reduce){
     assert.deepEqual(await match(p),saved);assert.deepEqual(await options(p),order);
     assert.equal(await p.textContent('.gapContext'),'У Тома и Лизы есть собака.');
     // Force the next encounter, never the review flag or the answer format.
-    await p.evaluate(()=>{decks[0].remaining=decks[0].previous.slice()});
+    await p.evaluate(()=>{decks[0].remaining=decks[0].previous.slice();decks.listening[0]=6});
     await p.tap('#restart');await resize();
     await prompt(p,'You have two books.',null,'These are ___ books.');
     assert.equal(await p.textContent('#feedback'),'');await shot('books');

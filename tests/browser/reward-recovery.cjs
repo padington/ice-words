@@ -94,7 +94,7 @@ async function check(browser,reduce){
     if(!localStorage.getItem(key)){
       localStorage.setItem(key,JSON.stringify({mode:5,topic:6,records:{},stars:0,best:{},matches:{}}));
       const ids=Array.from({length:14},(_,i)=>i);
-      localStorage.setItem('iceDecks1',JSON.stringify({6:{length:14,remaining:ids,previous:ids}}));
+      localStorage.setItem('iceDecks1',JSON.stringify({listening:{6:6},6:{length:14,remaining:ids,previous:ids}}));
     }
     window.atGain=[];window.failAt=1;window.victories=0;
     document.addEventListener('club:victory',()=>victories++);

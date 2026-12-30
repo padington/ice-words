@@ -1,15 +1,15 @@
 // node tests/browser/coach-week.cjs [--shots]
 const {webkit,chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const {checkQueue,mockVoice,listen}=require('./preparation.cjs');
 const url=require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 async function check(browser,width,height,retry){
  const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.setDefaultTimeout(8000);
- await p.addInitScript(voice=>{
-   Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>voice?[{lang:'en-US',localService:true}]:[],speak:m=>m.onend(),cancel(){}}});
-   window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
+ await p.addInitScript(mockVoice,retry);
+ await p.addInitScript(()=>{
    const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/60,...args);
- },retry);
+ });
  await p.goto(url+'?play');
  const award={clean:19,total:21,score:{home:4,away:2},hard:[]};
  await p.evaluate(award=>{
@@ -33,19 +33,20 @@ async function check(browser,width,height,retry){
  await p.waitForFunction(()=>document.querySelector('#coachTitle').textContent.includes('Дни недели'));
  await shot('start');await p.tap('#coachFree');await p.tap('#coachBack');await board();
  let restored=false;
- async function play(size,faults=0,match=false){
+ const heard=[];
+ async function play(size,faults=0,match=false,original){
    await p.tap('#coachGo');await ready(0);
-   const cards=await p.evaluate(()=>queue);assert.equal(cards.length,size);
+   const cards=await p.evaluate(()=>queue);
+   const ids=checkQueue(cards,size,original);
    for(let i=0;i<size;i++){
      await ready(i);
      if(match&&i===2&&!restored){
        const before=await state();await p.reload();await ready(i);assert.deepEqual(await state(),before);restored=true;
      }
-     const [,answer,,meta]=cards[i];
+     const meta=cards[i][3];
      if(meta.skill==='listen'){
-       await p.evaluate(()=>$('question').querySelector('button').click());
-       await p.waitForSelector('#activities button:enabled');
-       if(!retry)assert.ok((await p.innerText('#question')).includes(meta.spoken));
+       await listen(p,meta,retry);
+       if(original)heard.push(meta.taskId);
      }
      if(i<faults)await p.evaluate(()=>$('help').click());
      await p.evaluate(()=>{
@@ -56,7 +57,7 @@ async function check(browser,width,height,retry){
        }
      });
    }
-   await board();assert.deepEqual(errors,[]);return cards.map(c=>c[3].taskId);
+   await board();assert.deepEqual(errors,[]);return ids;
  }
  async function match(size){
    const misses=size===7?4:3;
@@ -71,8 +72,13 @@ async function check(browser,width,height,retry){
      assert.equal(await games(),before+1);
    }
  }
- for(const [i,n] of [3,3,5,5].entries()){
-   for(let j=0;j<n;j++)await play(5);
+ for(const [i,sizes] of [[6,6,6],[6,6,6],[6,5,5,5,5],[6,5,5,5,5]].entries()){
+   heard.length=0;
+   for(const [j,size] of sizes.entries()){
+     const original=Array.from({length:5},(_,k)=>`week-${i+1}-${j+1}-${k+1}`);
+     await play(size,0,false,original);
+   }
+   assert.equal(heard.length,6);assert.equal(new Set(heard).size,6);
    assert.equal(await games(),6+i);await match(5);assert.equal((await state()).unit,7+i);
  }
  await shot('cup');await match(7);

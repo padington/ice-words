@@ -26,7 +26,7 @@ async function open(browser,index,saved){
     if(!localStorage.getItem(key)){
       localStorage.setItem(key,JSON.stringify(saved));
       const ids=Array.from({length:14},(_,i)=>i);
-      localStorage.setItem('iceDecks1',JSON.stringify({6:{length:14,remaining:ids,previous:ids}}));
+      localStorage.setItem('iceDecks1',JSON.stringify({listening:{6:6},6:{length:14,remaining:ids,previous:ids}}));
     }
   },{key,saved});
   const url=new URL(index);url.searchParams.set('play','');

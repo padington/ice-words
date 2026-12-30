@@ -88,4 +88,7 @@ window.passes = function ({ step, total, flight, power=0, blocked=false, restori
 };
 
 window.passes.contact = ([x,y],side=1) => visuals.contact(x,y,44*side,11,visuals.playerScale ?? 1);
-window.passes.carriers = {3:[0,1,0],4:[0,1,2,1],5:[0,1,2,3,2],7:[0,1,2,0,3,1,3]};
+window.passes.carriers = {
+  3:[0,1,0], 4:[0,1,2,1], 5:[0,1,2,3,2], 6:[0,1,2,3,2,1],
+  7:[0,1,2,0,3,1,3], 8:[0,1,2,0,3,1,3,2]
+};

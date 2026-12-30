@@ -7,16 +7,18 @@ async function check(browser,width,height){
   p.setDefaultTimeout(7000);
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/60,...args)});
+  await p.addInitScript(require('./preparation.cjs').mockVoice,true);
   await p.goto(url);
   const mode=()=>p.locator('#modes button').nth(1).tap();await mode();
   await p.selectOption('#topic','6');
   const ready=i=>p.waitForFunction(i=>!busy&&current===i,i);
   const answer=async i=>{
     await ready(i);
+    if(await p.locator('#question .listen:enabled').count())await p.locator('#question .listen:enabled').tap();
     await p.evaluate(()=>{
       const target=queue[current][1];
       if(!Activities.interactive()){for(const c of target)type(c);return}
-      for(const word of target.split(' ')){
+      for(const word of queue[current][3].kind===4?target.split(' '):[target]){
         [...$('activities').children].find(b=>!b.disabled&&b.textContent.toLowerCase()===word.toLowerCase()).click();
       }
     });
