@@ -4,13 +4,15 @@ const assert = require('node:assert/strict');
 const {answer} = require('../helpers/hok-input.cjs');
 const url = (process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href)+'?play&debug&hok';
 
-// Keeper, seed, number of completed answers including the save, pass direction, contact.
+// Keeper, seed, answers through the save (x = corrected, + = clean), pass direction, contact.
+// For #31, win the puck back with #4 for the 4 → 9 → 4 entry; a clean draw starts with #9.
 const cases = [
-  [1,1,5,1,'pad'], [31,231,15,1,'pad'], [1,7,5,1,'mitt'], [31,813,15,1,'mitt'],
-  [1,60,6,-1,'pad'], [31,108,4,-1,'pad'], [1,16,7,-1,'mitt'], [31,20,4,-1,'mitt']
+  [1,1,'xxxx+',1,'pad'], [31,14,'xx++++',1,'pad'], [1,7,'xxxx+',1,'mitt'], [31,47,'xx++++',1,'mitt'],
+  [1,60,'xxxxx+',-1,'pad'], [31,108,'++++',-1,'pad'], [1,16,'xxxxxx+',-1,'mitt'], [31,20,'++++',-1,'mitt']
 ];
 
-async function match(browser,[id,seed,count,side,joint],reduced=false) {
+async function match(browser,[id,seed,answers,side,joint],reduced=false) {
+  const count=answers.length;
   const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:reduced?'reduce':'no-preference'});
   const errors=[];
   const label=`#${id} seed=${seed} ${joint} ${reduced?'reduced':'normal'}`;
@@ -66,7 +68,7 @@ async function match(browser,[id,seed,count,side,joint],reduced=false) {
         },id);
         await page.clock.runFor(32);
       }
-      await answer(page,{wrong:home&&i<count-1,ms:40});
+      await answer(page,{wrong:answers[i]==='x',ms:40});
       for(let n=0;n<16;n++) {
         await page.clock.runFor(240);
         if(await page.evaluate(n=>!busy&&current===n,i+1)) break;
