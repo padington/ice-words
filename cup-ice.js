@@ -111,7 +111,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
   }
   function windup(from,to){
     if(!fullTeam||reduced.matches||from===to||to.launch||!from.puck.owner||from.puck.anchor!=='blade')return false;
-    return to.kind==='shot'||(to.kind==='pass'&&to.puck.owner!==from.puck.owner);
+    return to.kind==='shot'||to.kind==='block'||(to.kind==='pass'&&to.puck.owner!==from.puck.owner);
   }
   // Cross the stick in front of the skates before passing back into the slot.
   // Face changes at the centre of the transfer, not across a one-frame leap.
@@ -190,7 +190,10 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         parts.lead+=' rotate('+(19*bank)+'deg)';
       }
       if(touch?.owner===id)HokDribble.pose(parts,touch);
-      const blocks = frame => ['block','rebound'].includes(frame.kind) && id === 4;
+      // The field player absorbs the hit and recovers during the loose rebound.
+      // A pad save has no field blocker. Keep the separate training choreography.
+      const blocks = frame => fullTeam ? frame.kind==='block' && frame.blocker===id :
+        ['block','rebound'].includes(frame.kind) && id===4;
       const brace = mix(+blocks(from),+blocks(to),smooth(t));
       if (brace) {
         parts.body += ` translateY(${brace*12}px)`;
@@ -215,7 +218,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       if(has && fromMitt(from,to))HokPassMotion.pose(parts,t,'receiver');
       else if(windup(from,to)&&(had||has)){
         if(to.slap)HokSlap.pose(parts,t,'sender');
-        else if(to.kind==='shot'&&!to.oneTouch)HokPassMotion.shot(parts,t);
+        else if((to.kind==='shot'||to.kind==='block')&&!to.oneTouch)HokPassMotion.shot(parts,t);
         else HokPassMotion.pose(parts,t,had?'sender':'receiver');
       } else if (had && !has && !reduced.matches) parts.stick += ` rotate(${-12*Math.sin(Math.PI*t)}deg)`;
       for (const key in parts) joints[key].style.transform = parts[key];
@@ -257,7 +260,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const outlet=fromMitt(from,to);
     const swing=windup(from,to);
     const catching=fullTeam&&!short&&kind==='save'&&to.puck.anchor==='mitt';
-    const duration = short ? 55 : fullTeam&&kind==='save'?490 : fullTeam&&kind==='fake'?600 : swing ? (to.oneTouch?275:to.slap?840:kind==='shot'?435:655) : tackle ? 720 : wrapping ? 740 : timings[kind] || 360;
+    const duration = short ? 55 : fullTeam&&kind==='save'?490 : fullTeam&&kind==='fake'?600 : swing && kind!=='block' ? (to.oneTouch?275:to.slap?840:kind==='shot'?435:655) : tackle ? 720 : wrapping ? 740 : timings[kind] || 360;
     const pad=fullTeam&&!short&&kind==='save'&&to.puck.owner===null;
     const impact=pad?{owner:to.direction>0?1:31,anchor:'right-pad'}:to.puck;
     const hold = pad ? 0 : holds[kind] ?? (job.index === job.frames.length ? 160 : 0);
@@ -268,7 +271,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const start = puck;
     // Sample the receiving pose synchronously and restore before paint. A released
     // puck flies straight to this contact, not after a still-moving receiver.
-    const release=to.slap?HokSlap.release:.26,arrival=to.slap?1:.86;
+    const release=to.slap?HokSlap.release:.26,arrival=to.slap||kind==='block'?1:.86;
     let launch=start;
     if(swing||outlet){
       pose(from,to,release,0);
@@ -282,7 +285,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const same = from.puck.owner != null && from.puck.owner === to.puck.owner;
     const dribble=fullTeam&&!short?HokDribble.plan(from,to,duration):null;
     const carry = same && kind === 'carry';
-    const wrist=swing && kind==='shot' && !to.oneTouch && !to.slap && !from.solo;
+    const showContact=swing && (kind==='block'||(kind==='shot' && !to.oneTouch && !to.slap && !from.solo));
     const started = performance.now();
     let arrived = false,released=false,received=false;
     function tick(now) {
@@ -291,7 +294,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       let t = Math.min(1,elapsed/duration);
       // As in Attack.animate, show the contact even when the frame crosses it.
       // No extra time, and never rewind a shot after a suspended tab.
-      if(wrist && !released && t>=release){
+      if(showContact && !released && t>=release){
         released=true;
         if(t<arrival)t=release;
       }

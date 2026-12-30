@@ -527,6 +527,9 @@ function hokFlow() {
       } else if (action === 'threat' && !state.stolen) {
         const [x,y] = players[marker[id]];
         push('block',loose(x+30,y+3),-1);
+        // Motion cues only on the transient impact, never on the saved rebound.
+        frames[0].blocker=marker[id];
+        if(slap(state))frames[0].slap=true;
         push('rebound',loose(x+68,y<140?160:120),1);
       } else {
         immune = clean;
