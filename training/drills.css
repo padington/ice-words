@@ -1,0 +1,17 @@
+#drillEntry{color:#8bffdd;white-space:nowrap}
+#drillEntry svg{vertical-align:middle}
+#drillEntry[aria-pressed=true]{color:#0a233b;background:#91efd9}
+#drillBoard{width:min(940px,96vw);max-width:96vw;max-height:92dvh;background:#0b2836;color:#eefaff;border:4px solid #966942;padding:0 15px 18px;overscroll-behavior:contain}
+#drillBoard::backdrop{background:#001328cf}
+#drillBoard form{position:sticky;top:0;z-index:1;display:flex;gap:20px;align-items:center;background:#0b2836;padding:10px 0;border-bottom:1px solid #59b4a1}
+#drillBoard form button{position:static;width:auto;height:auto;min-height:44px;font-size:16px}
+#drillBoard h2,#drillBoard p{margin:6px 0;text-align:left}
+.drillSheet{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;text-align:left}
+.drillSheet h3{color:#ffd078;font-size:16px;margin:8px 0}
+.drillSheet button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 2px;background:transparent;border:0;border-radius:0;border-bottom:1px dashed #6d979c;text-align:left;color:white;font-size:16px}
+.drillSheet button:is(:hover,:focus-visible){background:#16465a}
+.drillSheet svg{width:72px;flex:none}
+.drillSheet small{color:#96fbe5;margin-left:auto}
+@media(prefers-reduced-motion:no-preference){#drillBoard[open] polyline{animation:drillLine .6s ease-out}@keyframes drillLine{from{stroke-dasharray:0 2500}to{stroke-dasharray:2500 2500}}}
+@media(max-width:900px){#drillEntry svg{width:21px}}
+@media(max-width:680px){.drillSheet{grid-template-columns:1fr}#modes #drillEntry{grid-column:span 2}#modes #cupEnter{grid-column:span 2}}

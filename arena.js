@@ -13,6 +13,10 @@ const modes = [
   ['Защита','Защита',2,5,null]
 ];
 const course=window.courseRun;
+let drill=null;
+if(!course&&typeof IceDrills!=='undefined'){
+  for(const {title,steps} of IceDrills.list)modes.push([title,title,2,steps.length,null]);
+}
 let current=0, typed='', step=0, total, busy=false, demo=false, queue=[], order=[], timers=[], actors={}, misses=new Set();
 let career;
 const recordKey=()=>career?.training||`${mode}:${topic}`;
@@ -417,6 +421,7 @@ function defending(){
   return !!course?.playPeriod&&['training','period','practice'].includes(topics[topic].phase)&&current>=queue.length-2;
 }
 function defenseProgress(instant=false){
+  drill?.progress(current,typed.length/queue[current][1].length);
   if(defense)defense.progress(typed.length/Math.max(1,queue[current][1].length),instant);
 }
 function prepareDefense(finished=false){
@@ -459,6 +464,7 @@ function clearDefense(){
   }
 }
 function resetArena(m,preview){
+  drill?.cancel();drill=null;
   clearDefense();
   LessonCards.clear();
   stopPressure();stolen=false;returnUntil=0;
@@ -532,12 +538,14 @@ function start(m=mode,preview=false,fresh=false){
   $('keys').hidden=demo;$('help').disabled=demo;
   $('preview').textContent=demo?'■ Играть':'▷ Показать';$('banner').textContent='';
   updateNav();
-  if(!defending()&&(m!==4||course||career?.training))drawOpening(saved);
+  if(!course&&m>=7)drill=IceDrills.open(m,current);
+  else if(!defending()&&(m!==4||course||career?.training))drawOpening(saved);
   const begin=()=>{ask(saved);showClub();if(demo)move(850,auto)};
   if(course&&!saved&&!demo&&topics[topic].intro)course.welcome(topics[topic],begin);
   else begin();
 }
 function updateNav(){
+  $('drillEntry')?.setAttribute('aria-pressed',String(mode>=7));
   [...$('modes').children].slice(0,visibleModes.length).forEach((b,index)=>{
     const i=visibleModes[index];
     b.setAttribute('aria-pressed',i===(mode<4?0:mode));
@@ -581,6 +589,7 @@ function ask(saved){
   }
   if(saved&&mode===4&&typed&&!Activities.interactive())positionInWord(solo.variant?0:170);
   if(saved&&(typed||step||misses.size))$('feedback').textContent='Продолжаем с места остановки!';
+  if(drill){drill.prompt(current);if(typed)drill.progress(current,typed.length/queue[current][1].length)}
   if(cup)cup.prompt();
   saveMatch();
 }
@@ -629,7 +638,7 @@ function respond(pressure=false){
   const a=queue[current][1];
   if(typed.length===a.length){advance();return}
   if(cup?.continuous)return;
-  if(defense){defenseProgress();return}
+  if(drill||defense){defenseProgress();return}
   const count=typed.length,size=a.length;
   const fast=performance.now()-wordStart<450+300*count;
   visuals.letter({mode,step,total,actors,order,count,fraction:count/size,
@@ -658,6 +667,7 @@ function advance(){
       catch{ /* A failed effect must not skip the play or leave input locked. */ }
     }
   }
+  if(drill){drill.play(current,()=>nextCard(step===total));return}
   if(defense){finishDefense(false,()=>nextCard(step===total));return}
   playAction(power,returnUntil-performance.now());
 }
@@ -730,7 +740,7 @@ function finish(){
   $('number').textContent='';
   $('showResults').hidden=false;
   $('keys').hidden=true;$('help').disabled=true;
-  $('result').textContent=defense?'Защита завершена!':mode===5?'Пять сейвов!':'Гол за «Локо»!';
+  $('result').textContent=drill?drill.result():defense?'Защита завершена!':mode===5?'Пять сейвов!':'Гол за «Локо»!';
   $('report').textContent=demo?'Показ завершён. Теперь твоя очередь!':`Без ошибок и подсказок: ${queue.length-misses.size} из ${queue.length}`;
   $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К атаке →':'Дальше →';
   if(career?.training){career.show();return}
@@ -740,6 +750,7 @@ function finish(){
     $('next').textContent='Дальше: '+topics[nextPractice()].name+' →';
     $('repeat').textContent='Ещё по теме';
   }
+  if(drill){$('next').textContent='К эпизодам';$('repeat').textContent=demo?'Играть':'Повторить'}
   course?.results();
   if(!course?.clubGames)showLevelResult();
   $('summary').showModal();
@@ -763,7 +774,7 @@ function type(c){
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       $('answer').querySelector('.current')?.animate?.([{borderColor:'#ff736c',transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'none'}],200);
     }
-    if(!cup?.continuous&&!defense)visuals.fall({mode,step,total,actors});
+    if(!cup?.continuous&&!defense&&!drill)visuals.fall({mode,step,total,actors});
     markMiss('wrong');$('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
   typed+=c.toLowerCase();renderAnswer(true);$('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Верно!';
   const pressure=!!challenger||stolen;
@@ -780,10 +791,12 @@ $('help').onclick=()=>{
 };
 $('showResults').onclick=()=>$('summary').showModal();
 $('preview').onclick=()=>{if(!career?.training&&!cup)start(mode,!demo)};$('repeat').onclick=()=>start();$('restart').onclick=()=>start(mode,false,true);$('next').onclick=()=>{
+  if(drill){$('summary').close();$('drillEntry').click();return}
   if(!demo&&!course){topic=nextPractice();$('topic').value=String(topic)}
   start(mode<4?4:mode===4?5:0);
 };
 visibleModes.forEach(i=>{const label=modes[i][0];const b=document.createElement('button');b.textContent=label;b.onclick=()=>start(i);$('modes').append(b)});
+if(!course&&typeof IceDrills!=='undefined')mountDrillBoard();
 if(course)course.setup();
 else {
 for(const [label,first,last] of [['На каждый день',6,topics.length-1],['На льду',0,6]]){
@@ -799,7 +812,7 @@ for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
   const div=document.createElement('div');for(const c of row){const key=document.createElement('button');key.textContent=c===' '?'Пробел':c;key.id=c===' '?'space':'key'+c;if(c===' ')key.className='space';key.onclick=()=>type(c);div.append(key)}$('keys').append(div);
 }
 document.addEventListener('keydown',e=>{
-  if(arriving||$('coach').open||course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
+  if($('drillBoard')?.open||arriving||$('coach').open||course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
   if(e.key===' '&&e.target===$('coachBack'))return;
   if(Activities.interactive())return Activities.chooseByKey(e);
   const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});

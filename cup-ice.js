@@ -176,7 +176,32 @@ function coachIce(initial,onArrival) {
     }
     raf = requestAnimationFrame(tick);
   }
+  // In drills, lean into the move without releasing a pass or awarding a pickup.
+  let origin=initial,previewRaf;
+  function prepare(to,fraction){
+    if(cancelled||busy||reduced.matches)return;
+    cancelAnimationFrame(previewRaf);
+    const from=current, start=performance.now(), target={};
+    for(const id of actors.keys())target[id]=blend(origin.players[id],to.players[id],fraction*.48);
+    // For a pass or shot the carrier loads the stick, but retains possession.
+    const owner=origin.puck.owner;
+    if(owner && owner!==to.puck.owner && ![1,31].includes(owner)){
+      const [x,y]=target[owner];
+      target[owner]=[x+([4,9].includes(owner)?-12:12)*fraction,y+4*fraction];
+    }
+    function tick(now){
+      const t=Math.min(1,Math.max(0,(now-start)/140)),players={};
+      for(const id of actors.keys())players[id]=blend(from.players[id],target[id],smooth(t));
+      current={...origin,players};
+      pose(from,current,t,1);
+      puck=placePuck(PuckEngine.anchor(contact(current.puck),current.kind));
+      if(t<1)previewRaf=requestAnimationFrame(tick);
+    }
+    previewRaf=requestAnimationFrame(tick);
+  }
   function play(frames,done) {
+    cancelAnimationFrame(previewRaf);
+    origin=frames.at(-1);
     if (cancelled) return;
     queue.push({frames,index:0,done});
     if (!busy) advance();
@@ -185,11 +210,12 @@ function coachIce(initial,onArrival) {
     if (cancelled) return;
     cancelled = true;
     queue.length = 0;
+    cancelAnimationFrame(previewRaf);
     cancelAnimationFrame(raf);
     for (const id of ['homeGoal','awayGoal']) visuals.signalAt($(id),-1);
     delete ice.dataset.play;
     disk.style.transition = transition;
     visuals.singleRink();
   }
-  return {play,cancel};
+  return {play,cancel,prepare};
 }

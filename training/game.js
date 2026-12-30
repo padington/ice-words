@@ -101,7 +101,7 @@ window.Activities=(()=>{
     const layouts=[[-1,1,4],[0,3,-1],[-1,5,2]];
     // A solo player never receives a named pass. Rotate the other exercises.
     const soloLayouts=[[-1,2,3,4],[-1,4,1,2],[-1,1,4,3],[-1,3,2,1]];
-    const layout=mode===4?soloLayouts[sequence%soloLayouts.length].slice(0,size):size===3?layouts[sequence%3]:size===4?[-1,3,5,4]:
+    const layout=mode>=7?[-1,2,3,1,4].slice(0,size):mode===4?soloLayouts[sequence%soloLayouts.length].slice(0,size):size===3?layouts[sequence%3]:size===4?[-1,3,5,4]:
       size===7?[0,1,-1,2,3,5,4]:mode<4?[-1,1,3,5,4]:[-1,2,3,1,4];
     if(attack){
       // A named pass only makes sense before an actual receiver, never on a rebound.
