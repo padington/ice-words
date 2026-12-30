@@ -28,6 +28,47 @@ window.HokPassMotion = (() => {
     parts.core += ` rotate(${lean}deg)`;
     parts.head += ` rotate(${-lean*.7}deg)`;
   }
+  // Move the whole grip, compensating the rotation about (0,-18) so the
+  // contact point (36,3) follows the intended sweep instead of lifting.
+  function contest(parts,plan,id,t){
+    if(t<=0||t>=1)return;
+    const ramp=(a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};
+    const won=id===plan.winner;
+    let lean,angle,x,y;
+    if(plan.draw){
+      if(id!==9&&id!==8)return;
+      // Both centres close on the dot before either pulls away.
+      const load=ramp(0,.19)*(1-ramp(.19,plan.meet));
+      const close=ramp(.15,plan.meet)*(1-ramp(plan.meet,.8));
+      const sweep=ramp(plan.meet,.72)*(1-ramp(.72,1));
+      lean=8*close+(won?4:-6)*sweep;
+      angle=13*load+(won?-14:17)*sweep;
+      x=-8*load+plan.dotX*close-(won?9:6)*sweep;
+      y=3*load-3*close+(won?-6:7)*sweep;
+    }else if(won){
+      const reach=ramp(.18,plan.meet)*(1-ramp(plan.meet,1));
+      const give=ramp(plan.meet,.87)*(1-ramp(.87,1));
+      lean=9*reach-5*give;
+      angle=-11*reach+8*give;
+      // Bend over a planted leading edge in traffic. The free skate opens
+      // behind the hips; counter the dip at the grip to keep the same contact.
+      const dip=4*reach;
+      parts.body+=` translateY(${dip}px)`;
+      parts.lead+=` translateY(${-dip}px)`;
+      parts.foot+=` translate(${-7*reach}px,${-dip}px)`;
+      x=plan.x*reach;y=plan.y*reach-dip;
+    }else if(id===plan.sender){
+      if(plan.pass)return pose(parts,t,'sender');
+      const lose=ramp(.32,.7)*(1-ramp(.7,1));
+      lean=-6*lose;angle=15*lose;x=-7*lose;y=4*lose;
+    }else return;
+    const a=angle*Math.PI/180,c=1-Math.cos(a),s=Math.sin(a);
+    parts.stick+=` translate(${x+36*c+21*s}px,${y+21*c-36*s}px) rotate(${angle}deg)`;
+    parts.core+=` rotate(${lean}deg)`;
+    parts.head+=` rotate(${-lean*.72}deg)`;
+    parts.foot+=` rotate(${-1.3*lean}deg)`;
+    parts.lead+=` rotate(${.65*lean}deg)`;
+  }
   // Sample Attack's linear keyframes on coachIce's clock, including seeks.
   function sample({times,tracks},ms,apply) {
     let i=1;
@@ -63,5 +104,5 @@ window.HokPassMotion = (() => {
       joints[joint].style.transform=x||y||r ? `translate(${x}px,${y}px) rotate(${r}deg)` : '';
     });
   }
-  return Object.freeze({pose,shot,outlet,attempt});
+  return Object.freeze({pose,shot,outlet,attempt,contest});
 })();

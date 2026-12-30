@@ -119,8 +119,38 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     if(frame.rim?.k!==3||id!==(frame.rim.dir===1?9:8))return 0;
     return frame.puck.owner===id?1:0;
   }
+  // Only after the answer. Leave timed tackles, board battles and authored
+  // recoveries on their own paths. No new destination enters the journal.
+  function contestPlan(from,to,start){
+    const winner=to.puck.owner,sender=from.puck.owner;
+    if(!fullTeam||reduced.matches||to.puck.anchor!=='blade')return null;
+    if(to.kind==='draw')return {draw:true,winner,dotX:34/scale-36,meet:.42};
+    const cut=to.kind==='intercept'&&from.possession==='away'&&from.puck.anchor==='blade'&&
+      !from.challenged&&!to.challenged&&!to.episode&&!to.rim;
+    if(to.kind!=='pickup'&&!cut)return null;
+    const [x,y]=to.players[winner],sign=HokLines.isHome(winner)?1:-1;
+    const [u,v]=visuals.contact(x,y,36*sign,3,scale);
+    const dx=start[0]-u,dy=start[1]-v,d=Math.hypot(dx,dy);
+    const pass=cut&&d>60;
+    // A short edge push towards a distant loose puck. Keep the authored
+    // glide for a skater already moving to a stationary puck (press/boards).
+    const [a,b]=from.players[winner];
+    let push=d>60&&x===a&&y===b?Math.min(10,d*.07):0;
+    // Reserve existing spacing at the crease. When boxed in, plant both
+    // skates and extend the grip instead of skating through a neighbour.
+    if(push)for(const id of HokLines.ids){
+      if(id===winner)continue;
+      const [px,py]=to.players[id];
+      const gap=Math.hypot(px-x,py-y);
+      if((px-x)*dx+(py-y)*dy>0)push=Math.min(push,Math.max(0,gap-54));
+    }
+    if(push<1)push=0;
+    const reach=Math.min(16-.4*push,d*.24)/Math.max(d,1);
+    return {winner,sender,pass,meet:pass ? .76 : .68,x:sign*dx*reach,y:dy*reach,
+      dx:push*dx/Math.max(1,d),dy:push*dy/Math.max(1,d)};
+  }
   const depthOrder = [...actors.values()];
-  function pose(from,to,t,progress,touch=null) {
+  function pose(from,to,t,progress,touch=null,contest=null) {
     skaters.length = 0;
     soloGrip=null;
     const finish=fullTeam&&from.solo?.index===2&&to.kind==='shot'&&!to.launch;
@@ -135,8 +165,12 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     for (const [id,actor] of actors) {
       const {g,keeper,ring,joints,home} = actor;
       const a = from.players[id], b = to.players[id];
-      const [x,y] = soloGrip?.owner===id?soloGrip.feet:
+      let [x,y] = soloGrip?.owner===id?soloGrip.feet:
         (fullTeam&&!reduced.matches&&HokSlide.path(from,to,id,t))||travel(from,to,id,progress);
+      if(contest?.winner===id&&!contest.draw){
+        const edge=smooth(t<contest.meet?t/contest.meet:(1-t)/(1-contest.meet));
+        x+=contest.dx*edge;y+=contest.dy*edge;
+      }
       actor.y = y;
       visuals.place(g,x,y,scale);
       const had = from.puck.owner === id, has = to.puck.owner === id;
@@ -215,7 +249,8 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         parts.core+=' rotate('+(9*load)+'deg)';
         parts.foot+=' rotate('+(-14*load)+'deg)';
       }
-      if(has && fromMitt(from,to))HokPassMotion.pose(parts,t,'receiver');
+      if(contest)HokPassMotion.contest(parts,contest,id,t);
+      else if(has && fromMitt(from,to))HokPassMotion.pose(parts,t,'receiver');
       else if(windup(from,to)&&(had||has)){
         if(to.slap)HokSlap.pose(parts,t,'sender');
         else if((to.kind==='shot'||to.kind==='block')&&!to.oneTouch)HokPassMotion.shot(parts,t);
@@ -258,6 +293,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const tackle = fullTeam && kind==='intercept' && to.challenged;
     const wrapping=fullTeam&&kind==='carry'&&to.rim;
     const outlet=fromMitt(from,to);
+    const contest=contestPlan(from,to,puck);
     const swing=windup(from,to);
     const catching=fullTeam&&!short&&kind==='save'&&to.puck.anchor==='mitt';
     const duration = short ? 55 : fullTeam&&kind==='save'?490 : fullTeam&&kind==='fake'?600 : swing && kind!=='block' ? (to.oneTouch?275:to.slap?840:kind==='shot'?435:655) : tackle ? 720 : wrapping ? 740 : timings[kind] || 360;
@@ -271,13 +307,14 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const start = puck;
     // Sample the receiving pose synchronously and restore before paint. A released
     // puck flies straight to this contact, not after a still-moving receiver.
-    const release=to.slap?HokSlap.release:.26,arrival=to.slap||kind==='block'?1:.86;
+    const release=to.slap?HokSlap.release:.26,arrival=contest?.meet??(to.slap||kind==='block'?1:.86);
     let launch=start;
-    if(swing||outlet){
-      pose(from,to,release,0);
+    if(swing||outlet||contest?.pass){
+      pose(from,to,release,0,null,contest);
       launch=contact(from.puck);
     }
-    pose(from,to,(catching||pad) ? .62 : (swing||outlet)?arrival:1,1);
+    if(contest)pose(from,to,arrival,1,null,contest);
+    else pose(from,to,(catching||pad) ? .62 : (swing||outlet)?arrival:1,1);
     const end = contact(impact);
     pose(from,to,0,0);
     const bounce=pad&&job.frames[job.index]?.kind==='rebound'
@@ -285,7 +322,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const same = from.puck.owner != null && from.puck.owner === to.puck.owner;
     const dribble=fullTeam&&!short?HokDribble.plan(from,to,duration):null;
     const carry = same && kind === 'carry';
-    const showContact=swing && (kind==='block'||(kind==='shot' && !to.oneTouch && !to.slap && !from.solo));
+    const showContact=contest?.pass || swing && (kind==='block'||(kind==='shot' && !to.oneTouch && !to.slap && !from.solo));
     const started = performance.now();
     let arrived = false,released=false,received=false;
     function tick(now) {
@@ -299,17 +336,21 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         if(t<arrival)t=release;
       }
       // Show the extended hook before it gives under the arriving puck.
-      if(outlet && !received && t>=arrival){
+      if((outlet||contest) && !received && t>=arrival){
         received=true;
         if(t<.94)t=arrival;
       }
       if (!arrived) {
         const touch = dribble ? HokDribble.sample(dribble,t) : carry && !wrapping && !short ? PuckMoves.long(t) : null;
-        const flight=(swing||outlet)?Math.max(0,Math.min(1,(t-release)/(arrival-release))):t;
-        const reach=catching||pad?Math.min(1,t/.62):flight;
+        const flight=(swing||outlet||contest?.pass)?Math.max(0,Math.min(1,(t-release)/(arrival-release))):t;
+        const reach=contest&&!contest.pass?Math.min(1,t/arrival):catching||pad?Math.min(1,t/.62):flight;
         const progress = touch ? touch.stride : smooth(reach);
-        pose(from,to,t,progress,dribble?touch:null);
-        if(pad){
+        pose(from,to,t,contest?.draw?smooth(t):progress,dribble?touch:null,contest);
+        if(contest){
+          if(t>=arrival)puck=placePuck(PuckEngine.anchor(contact(to.puck),t===1?kind:'receive'));
+          else if(contest.pass&&t<release)puck=placePuck(PuckEngine.anchor(blend(start,launch,smooth(t/release))));
+          else puck=placePuck(PuckEngine.sample(launch,end,contest.pass?flight:progress,contest.pass?'pass':kind));
+        } else if(pad){
           puck=placePuck(t<.62?PuckEngine.sample(start,end,reach,'block'):
             PuckEngine.sample(end,bounce||contact(to.puck),(t-.62)/.38,'rebound'));
         } else if(catching){
