@@ -395,6 +395,19 @@ function hokFlow() {
     const ice=team.expand(s.ice);
     return [...defence.options(ice),...stops.options(ice)].filter(p=>p.frames.length<=limit-s.done);
   }
+  // Losing the loose puck after a home pin starts a new possession.
+  // Commit at pickup, not when the next card is previewed or answered.
+  function boardTurn(s){
+    s.ice.turnover=true;
+    const choices=s.recent.includes('defend')?[]:
+      defensiveOptions(s).map(plan=>({route:'defend',plan}));
+    const ice=s.ice;
+    if(s.done+4<=limit&&!s.recent.includes('press')&&ice.players[ice.puck.owner][0]>=280){
+      const plan=press.open(ice);
+      if(plan)choices.push({route:'press',plan});
+    }
+    if(choices.length)Object.assign(s,choices[mix(s.seed,13)%choices.length]);
+  }
   // A timed loss commits the choice at contact, before the card is finished.
   function defend(s){
     if(s.route==='defend')return s.plan;
@@ -628,7 +641,8 @@ function hokFlow() {
       route=null;build=0;
     } else if ((state.plan?.link&&state.build<state.plan.link.length)||(ice.fromFourteen&&action!=='shoot')) {
       plan=state.plan||{link:link(ice,route)};
-      frames.push(plan.link[state.build]);
+      // Preview adds slide to the outgoing frame, not the saved plan.
+      frames.push({...plan.link[state.build]});
       build=state.build+1;
       if(action==='support')back=route==='wall'?id:partner[id];
     } else if (action === 'support') {
@@ -661,6 +675,7 @@ function hokFlow() {
       push('whistle',end.puck,0,end.players);
     }
     const next={period,done,score,ice:frames.at(-1),seed,build,route,plan,back,recent,immune:immune && !last};
+    if(!last&&action==='duel'&&ice.kind==='loose'&&next.ice.kind==='pickup'&&next.ice.possession==='away')boardTurn(next);
     if(next.ice.possession==='home'&&['rush','cross','wall','switch'].includes(route)){
       if(state.finishRoute)next.finishRoute=state.finishRoute;
       else if(build===1)next.finishRoute=ending(next);
@@ -676,10 +691,12 @@ function hokFlow() {
       if(!Number.isInteger(cost)||!['rush','cross','wall','switch'].includes(s.route)||s.build<1||
          s.build>routes[s.route].length||s.done+routes[s.route].length-s.build+cost>limit)return false;
     }
+    const boardStart=s.build===0&&!s.stolen&&s.ice?.turnover===true&&s.ice.kind==='pickup'&&
+      s.ice.possession==='away'&&[5,8].includes(s.ice.puck?.owner)&&s.recent?.[0]==='duel';
     if(s.route==='defend'){
       const p=s.plan;
       if(![12,14,20,21].includes(p?.episode)||!Array.isArray(p.frames)||p.frames.length!==episodes[p.episode-1].steps.length||
-         !Number.isInteger(s.build)||s.build<0||(s.build===0&&!(s.stolen===true&&s.ice.kind==='intercept'&&s.ice.possession==='away'))||s.build>=p.frames.length||s.done+p.frames.length-s.build>limit)return false;
+         !Number.isInteger(s.build)||s.build<0||(s.build===0&&!boardStart&&!(s.stolen===true&&s.ice.kind==='intercept'&&s.ice.possession==='away'))||s.build>=p.frames.length||s.done+p.frames.length-s.build>limit)return false;
       const valid=f=>f?.puck&&team.ids.every(id=>f.players?.[id]?.length===2&&f.players[id].every(Number.isFinite));
       if(!p.frames.every((f,i)=>valid(f)&&f.kind===episodes[p.episode-1].steps[i].frames[0].kind&&
           team.ids.includes(f.puck.owner)&&(f.kind!=='save'||(valid(f.attempt)&&f.attempt.kind==='shot'))))return false;
@@ -687,7 +704,10 @@ function hokFlow() {
       if(s.route==='corner'&&s.build>2)return false;
       if(s.route==='triangle'&&s.plan?.shot?.kind!=='shot')return false;
       const count=s.route==='point'?4:3;
-      if(!s.plan||s.build<1||s.build>count)return false;
+      const startPress=boardStart&&s.route==='press'&&s.done+4<=limit&&
+        s.plan?.away===s.ice.puck.owner&&s.plan.home===marker[s.plan.away]&&
+        s.plan.loose?.owner===null&&Number.isFinite(s.plan.loose.x)&&Number.isFinite(s.plan.loose.y);
+      if(!s.plan||(s.build<1&&!startPress)||s.build>count)return false;
       const phases=s.route==='duel'?[s.plan.shield,s.plan.pin,s.plan.pickup]:s.route==='press'?[s.plan.chase,s.plan.close,s.plan.pickup]:s.plan.frames?.map(f=>f.players);
       if(phases?.length!==count||!phases.every(p=>team.ids.every(id=>p?.[id]?.length===2&&p[id].every(Number.isFinite))))return false;
     }else if(s.plan?.breakout){
