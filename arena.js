@@ -189,7 +189,7 @@ function player(id,x,y,kind='blue',label=''){
 const rinkMove=(ms,fn)=>move(visuals.motionMs(ms),fn);
 // Stable insertion order: equal skate heights keep the previous frame's depth.
 // Never detach the charging defender: insertBefore can restart CSS transitions
-// on browsers without atomic moves. Only field players participate.
+// on browsers without atomic moves. Include the keeper; the puck keeps its own plane.
 function orderSkaters(depth,defender){
   const plane=$('figures');
   const field=Array.from(plane.children).filter(g=>depth.has(g));
@@ -209,7 +209,7 @@ function orderSkaters(depth,defender){
 let depthFrame;
 function followDefender(defender){
   cancelAnimationFrame(depthFrame);
-  const field=Object.entries(actors).filter(([id])=>/^(blue|red)-/.test(id)).map(([,g])=>g);
+  const field=Object.entries(actors).filter(([id])=>id==='goalie'||/^(blue|red)-/.test(id)).map(([,g])=>g);
   function follow(){
     // During a steal the target is already set; sample the visible roots instead.
     orderSkaters(new Map(field.map(g=>[g,g.getCTM().f])),defender);
@@ -260,7 +260,7 @@ function draw(restoring=false,power=0,outcome={}){
     const depth=new Map();
     function position(id,x,y,kind,label){
       const actor=player(id,x,y,kind,label);
-      if(kind!=='keeper')depth.set(actor,y);
+      depth.set(actor,y);
       return actor;
     }
     // Each sample ends with the disk, after both lines have their new Y.
