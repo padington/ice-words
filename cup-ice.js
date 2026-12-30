@@ -105,6 +105,10 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const offset=from.preview||0;
     return HokWrap.path(from.launch?.[id]||a,b,rim.dir,rim.k,mix(offset,1,t));
   }
+  function fromMitt(from,to){
+    return fullTeam && !reduced.matches && !to.launch && from!==to &&
+      from.puck.anchor==='mitt' && to.puck.anchor==='blade' && (to.kind==='outlet'||to.kind==='pass');
+  }
   function windup(from,to){
     if(!fullTeam||reduced.matches||from===to||to.launch||!from.puck.owner||from.puck.anchor!=='blade')return false;
     return to.kind==='shot'||(to.kind==='pass'&&to.puck.owner!==from.puck.owner);
@@ -152,10 +156,14 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
           HokSave.pose(joints,t,has?'catch':'pad');
           continue;
         }
+        if(had && fromMitt(from,to)){
+          HokPassMotion.outlet(joints,t);
+          continue;
+        }
         const catchAmount = mix(+had,+has,smooth(t));
         const miss = to.kind === 'goal' && id === (to.direction > 0 ? 31 : 1);
         const recover = from.kind === 'goal' && id === (from.direction > 0 ? 31 : 1);
-        const drop = mix(+recover,+miss,smooth(t));
+        const drop = fullTeam && !reduced.matches ? 0 : mix(+recover,+miss,smooth(t));
         joints.body.style.transform = `translateY(${drop*10}px)`;
         joints.mitt.style.transform = `translate(${catchAmount*7}px,${-catchAmount*11}px) rotate(${-catchAmount*35}deg)`;
         continue;
@@ -204,8 +212,10 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         parts.core+=' rotate('+(9*load)+'deg)';
         parts.foot+=' rotate('+(-14*load)+'deg)';
       }
-      if(windup(from,to)&&(had||has)){
+      if(has && fromMitt(from,to))HokPassMotion.pose(parts,t,'receiver');
+      else if(windup(from,to)&&(had||has)){
         if(to.slap)HokSlap.pose(parts,t,'sender');
+        else if(to.kind==='shot'&&!to.oneTouch)HokPassMotion.shot(parts,t);
         else HokPassMotion.pose(parts,t,had?'sender':'receiver');
       } else if (had && !has && !reduced.matches) parts.stick += ` rotate(${-12*Math.sin(Math.PI*t)}deg)`;
       for (const key in parts) joints[key].style.transform = parts[key];
@@ -244,6 +254,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const short = reduced.matches;
     const tackle = fullTeam && kind==='intercept' && to.challenged;
     const wrapping=fullTeam&&kind==='carry'&&to.rim;
+    const outlet=fromMitt(from,to);
     const swing=windup(from,to);
     const catching=fullTeam&&!short&&kind==='save'&&to.puck.anchor==='mitt';
     const duration = short ? 55 : fullTeam&&kind==='save'?490 : fullTeam&&kind==='fake'?600 : swing ? (to.oneTouch?275:to.slap?840:kind==='shot'?435:655) : tackle ? 720 : wrapping ? 740 : timings[kind] || 360;
@@ -252,16 +263,18 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const hold = pad ? 0 : holds[kind] ?? (job.index === job.frames.length ? 160 : 0);
     const pause = short ? Math.min(hold,kind === 'goal' ? 300 : 115) : hold;
     const lamp = kind === 'goal' ? $(to.direction > 0 ? 'awayGoal' : 'homeGoal') : null;
+    const attempt=lamp && fullTeam && !short
+      ? HokPassMotion.attempt(actors.get(to.direction>0?31:1).joints,duration) : null;
     const start = puck;
     // Sample the receiving pose synchronously and restore before paint. A released
     // puck flies straight to this contact, not after a still-moving receiver.
     const release=to.slap?HokSlap.release:.26,arrival=to.slap?1:.86;
     let launch=start;
-    if(swing){
+    if(swing||outlet){
       pose(from,to,release,0);
       launch=contact(from.puck);
     }
-    pose(from,to,(catching||pad) ? .62 : swing?arrival:1,1);
+    pose(from,to,(catching||pad) ? .62 : (swing||outlet)?arrival:1,1);
     const end = contact(impact);
     pose(from,to,0,0);
     const bounce=pad&&job.frames[job.index]?.kind==='rebound'
@@ -269,15 +282,27 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const same = from.puck.owner != null && from.puck.owner === to.puck.owner;
     const dribble=fullTeam&&!short?HokDribble.plan(from,to,duration):null;
     const carry = same && kind === 'carry';
+    const wrist=swing && kind==='shot' && !to.oneTouch && !to.slap && !from.solo;
     const started = performance.now();
-    let arrived = false;
+    let arrived = false,released=false,received=false;
     function tick(now) {
       if (cancelled) return;
       const elapsed = Math.max(0,now-started);
-      const t = Math.min(1,elapsed/duration);
+      let t = Math.min(1,elapsed/duration);
+      // As in Attack.animate, show the contact even when the frame crosses it.
+      // No extra time, and never rewind a shot after a suspended tab.
+      if(wrist && !released && t>=release){
+        released=true;
+        if(t<arrival)t=release;
+      }
+      // Show the extended hook before it gives under the arriving puck.
+      if(outlet && !received && t>=arrival){
+        received=true;
+        if(t<.94)t=arrival;
+      }
       if (!arrived) {
         const touch = dribble ? HokDribble.sample(dribble,t) : carry && !wrapping && !short ? PuckMoves.long(t) : null;
-        const flight=swing?Math.max(0,Math.min(1,(t-release)/(arrival-release))):t;
+        const flight=(swing||outlet)?Math.max(0,Math.min(1,(t-release)/(arrival-release))):t;
         const reach=catching||pad?Math.min(1,t/.62):flight;
         const progress = touch ? touch.stride : smooth(reach);
         pose(from,to,t,progress,dribble?touch:null);
@@ -286,6 +311,10 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
             PuckEngine.sample(end,bounce||contact(to.puck),(t-.62)/.38,'rebound'));
         } else if(catching){
           puck=placePuck(reach<1?PuckEngine.sample(start,end,reach,'block'):PuckEngine.anchor(contact(to.puck),'save'));
+        } else if(outlet){
+          if(t<release)puck=placePuck(PuckEngine.anchor(contact(from.puck),'save'));
+          else if(t>=arrival)puck=placePuck(PuckEngine.anchor(contact(to.puck),'receive'));
+          else puck=placePuck(PuckEngine.sample(launch,end,flight,'pass'));
         } else if(swing){
           // The stick winds up away from a stationary puck; the puck is never
           // lifted by that backswing. Give on reception follows the live blade.
@@ -315,6 +344,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
           onArrival(source);
         }
       }
+      if(attempt)attempt(reduced.matches ? Infinity : elapsed);
       if (lamp && arrived) visuals.signalAt(lamp,(elapsed-duration)*1550/pause);
       if (elapsed < duration+pause) raf = requestAnimationFrame(tick);
       else {

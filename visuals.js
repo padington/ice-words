@@ -760,15 +760,24 @@
         opacity:[0,1,.93,0]},flight*.54,i*flight*.04);
     }
   }
-  function swing(g,release,power,shot,{track,gripY=0}={}) {
+  // The live match samples these same keys without starting a WAAPI clock.
+  function swingKeys(wind,power,shot) {
     const strength = (shot?1:.63)*(.72+.28*power);
-    const delay = Math.max(0,release-180), wind = release-delay;
+    const times = [0,wind*.62,wind,wind+65,wind+235];
+    const tracks = {};
     for (const [joint,angle] of [['stick',43],['core',12],['foot',-22]]) {
       const v = angle*strength;
-      const ms = wind+235;
-      const clip=animate(g?.querySelector('.iw-'+joint),[0,v,0,-v*1.28,0].map((a,i)=>({
+      tracks[joint] = [0,v,0,-v*1.28,0];
+    }
+    return {times,tracks};
+  }
+  function swing(g,release,power,shot,{track,gripY=0}={}) {
+    const delay = Math.max(0,release-180), wind = release-delay;
+    const {times,tracks}=swingKeys(wind,power,shot),ms=times.at(-1);
+    for (const [joint,angles] of Object.entries(tracks)) {
+      const clip=animate(g?.querySelector('.iw-'+joint),angles.map((a,i)=>({
         transform:(joint==='stick'&&gripY?`translateY(${i===2?gripY:0}px) `:'')+`rotate(${a}deg)`,
-        offset:[0,wind*.62,wind,wind+65,ms][i]/ms
+        offset:times[i]/ms
       })),ms,delay);
       if(clip&&track)track.push(clip);
     }
@@ -1119,23 +1128,29 @@
   }
   // Opposing keeper is mirrored. Keep his skates on the crease, drop the
   // torso between the pads, then reach for the corner just after release.
-  function defend(g,release,flight,high){
-    if(!g||reduced())return;
+  function defendKeys(release,flight,high){
     const hit=release+flight, reach=release+flight*.72, end=hit+950;
     const times=[0,release*.65,release,reach,hit+220,hit+540,end];
-    function pose(node,values){
-      animate(node,values.map(([x,y,r],i)=>({offset:times[i]/end,
-        transform:`translate(${x}px,${y}px) rotate(${r}deg)`})),end);
-    }
-    const joint=name=>g.querySelector('.iw-'+name),rest=[0,0,0];
-    pose(joint('core'),[rest,[3,5,6],[3,12,8],[6,12,16],[5,12,12],[1,9,-6],rest]);
-    pose(joint('stick'),[rest,[0,1,-3],[1,2,-4],[4,1,-5],[3,1,-4],rest,rest]);
-    if(high)pose(joint('mitt'),[rest,[1,4,8],[3,7,15],[3,7,15],[3,7,15],rest,rest]);
-    else pose(joint('mitt'),[rest,[1,4,8],[3,7,15],[9,10,20],[7,9,15],[0,5,6],rest]);
+    const tracks={},rest=[0,0,0];
+    const pose=(name,values)=>{tracks[name]=values};
+    pose('core',[rest,[3,5,6],[3,12,8],[6,12,16],[5,12,12],[1,9,-6],rest]);
+    pose('stick',[rest,[0,1,-3],[1,2,-4],[4,1,-5],[3,1,-4],rest,rest]);
+    if(high)pose('mitt',[rest,[1,4,8],[3,7,15],[3,7,15],[3,7,15],rest,rest]);
+    else pose('mitt',[rest,[1,4,8],[3,7,15],[9,10,20],[7,9,15],[0,5,6],rest]);
     for(const side of [-1,1]){
-      const pad=joint(side<0?'left-pad':'right-pad');
+      const pad=side<0?'left-pad':'right-pad';
       pose(pad,[rest,[2*side,1,-12*side],[5*side,5,-46*side],
         [8*side,6,-63*side],[8*side,6,-63*side],[5*side,4,-43*side],rest]);
+    }
+    return {times,tracks};
+  }
+  function defend(g,release,flight,high){
+    if(!g||reduced())return;
+    const {times,tracks}=defendKeys(release,flight,high),end=times.at(-1);
+    const joint=name=>g.querySelector('.iw-'+name);
+    for(const [name,values] of Object.entries(tracks)){
+      animate(joint(name),values.map(([x,y,r],i)=>({offset:times[i]/end,
+        transform:`translate(${x}px,${y}px) rotate(${r}deg)`})),end);
     }
     animate(joint('spray'),{opacity:[0,.92,0],transform:['translateX(0)','translateX(-12px)']},245,release*.74);
   }
@@ -1241,5 +1256,5 @@
     fx?.replaceChildren(); team = {};
   }
   if(typeof module!=='undefined')module.exports={depth,project,contact};
-  if(typeof window!=='undefined')window.visuals = {rinkView,playerScale,depth,soloPose,soloTouch,syncSoloRelease,releaseSolo,project,unproject,contact,place,rink,rinkPreview,fullRink,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  if(typeof window!=='undefined')window.visuals = {rinkView,playerScale,depth,swingKeys,defendKeys,soloPose,soloTouch,syncSoloRelease,releaseSolo,project,unproject,contact,place,rink,rinkPreview,fullRink,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();
