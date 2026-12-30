@@ -5,7 +5,7 @@ const url = (process.argv[2]||require('node:url').pathToFileURL(require.resolve(
 
 // Keeper, seed, number of completed answers including the save, pass direction, contact.
 const cases = [
-  [1,1,5,1,'pad'], [31,330,14,1,'pad'], [1,7,5,1,'mitt'], [31,345,15,1,'mitt'],
+  [1,1,5,1,'pad'], [31,231,15,1,'pad'], [1,7,5,1,'mitt'], [31,813,15,1,'mitt'],
   [1,60,6,-1,'pad'], [31,108,4,-1,'pad'], [1,16,7,-1,'mitt'], [31,20,4,-1,'mitt']
 ];
 

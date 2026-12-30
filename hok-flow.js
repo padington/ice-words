@@ -7,6 +7,7 @@ function hokFlow() {
   const partner = {9:4, 4:9, 8:5, 5:8};
   const team = typeof module !== 'undefined' ? require('./hok-lines.js') : HokLines;
   const home = team.isHome;
+  const reclaim=typeof module!=='undefined'?require('./hok-reclaim.js'):HokReclaim;
   const defence=typeof module!=='undefined'?require('./hok-defence-turn.js'):HokDefenceTurn;
   const stops=typeof module!=='undefined'?require('./hok-stops-turn.js'):HokStopsTurn;
   // Stable drill indices, the same append-only order used by free practice.
@@ -37,6 +38,7 @@ function hokFlow() {
   const wings = {7:4,3:9,2:9,12:5,6:5,14:8};
   // Choose the sequence on entry, not another outcome at the shot.
   const routes = {
+    exitZone:['carry','pass'],releasePass:['pass'],quick:['pass','shoot'],shotOnly:['shoot'],boardEntry:['carry','duel'],
     flank:['carry','pass'], cross:['pass','carry'], rush:['carry','carry'],
     cycle:['pass','pass'], reboundPlay:['pass','pass'], keeperPlay:['pass','pass'], wall:['support','return','carry'],
     switch:['support','return','pass'], outlet:['carry','support','return']
@@ -49,6 +51,12 @@ function hokFlow() {
   function choose(s) {
     if(s.route)return s.route;
     const {ice,seed,recent=[]}=s;
+    // A new centre-ice rush needs two steps and a shot. Leave room for
+    // the actual finish; play the short counter or standalone shot instead.
+    if(ice.possession==='home' && s.done>=limit-2){
+      if(ice.zone==='own')return 'exitZone';
+      return s.done===limit-2?'quick':'shotOnly';
+    }
     const own=ice.zone===(ice.possession==='home'?'own':'rival');
     const available=own?['outlet','flank','cross','rush','wall']:
       ice.zone==='middle'?['flank','cross','rush','cycle','wall','switch']:['cycle','cross','flank'];
@@ -58,7 +66,16 @@ function hokFlow() {
       const available=['keeperPlay','reboundPlay'].filter(name=>!recent.includes(name));
       if(available.length)return available[Math.floor(draw/fresh.length)%available.length];
     }
+    if(entry==='rush'&&ice.possession==='home'&&s.done<=limit-5&&!recent.includes('duel')&&!recent.includes('boardEntry')&&mix(roll(seed),0x46)%5===0){
+      const next=advanceLine(ice,roll(seed),1,entry);
+      if(next[ice.puck.owner][0]<566&&duel.open(team.expand(frame('carry',next,ice.puck,1))))return 'boardEntry';
+    }
     return entry;
+  }
+  function advanceLine(ice,seed,dir,route){
+    const x=ice.players[9][0]+34;
+    const step=route==='outlet'?145:seed&0x20000?100:120;
+    return lines(Math.max(200,Math.min(600,x+step*dir)),(seed>>>24)%25-12);
   }
   function receiver(ice,seed,route) {
     const id=ice.puck.owner, [x,y]=ice.players[id];
@@ -169,6 +186,10 @@ function hokFlow() {
   function play(state) {
     const {ice,done} = state;
     const id = ice.puck.owner;
+    if(state.route==='pair')return done<limit-1?'threat':'pass';
+    if(state.route==='releasePass')return 'pass';
+    if(state.route==='boardEntry')return 'duel';
+    if(state.route==='quick')return 'shoot';
     if(state.route==='triangle'||state.route==='corner')return state.route;
     if(state.route==='point')return state.build<4?'point':home(id)?'shoot':'threat';
     if(state.route==='press'||state.route==='duel')return state.route;
@@ -194,8 +215,7 @@ function hokFlow() {
     // A loose rebound is an opportunity for a direct follow-up.
     const close = home(id) ? x >= 566 : x <= 234;
     const room=limit-done;
-    if(home(id)&&!state.recent.includes('duel')&&room>=4&&
-       ice.kind==='carry'&&!close&&mix(state.seed,0x46)%5===0&&duel.open(team.expand(ice)))return 'duel';
+    if(home(id)&&state.route==='flank')return state.build===1?'pass':'shoot';
     // A recovery in scoring position is an opportunity, not a new setup.
     if(home(id)&&['intercept','pickup'].includes(ice.kind)&&x>=510&&x<655)return 'shoot';
     if (close) {
@@ -367,7 +387,7 @@ function hokFlow() {
     } else if(action==='pair'){
       frames.push(pair.step(pair.open(team.expand(ice)),0,clean));
       recent=['pair',...recent].slice(0,2);
-      build=2;
+      route='pair';build=2;
     } else if (action === 'save') {
       finish(false);
     } else if (action === 'pickup') {
@@ -386,7 +406,16 @@ function hokFlow() {
     } else if (home(id) !== clean) {
       // A second challenge dislodges the puck. Nobody owns it until the
       // next answer; a timed steal still has its dedicated recovery turn.
-      if(ice.rim?.k){
+      const inSlot=state.stolen&&players[marker[id]]?.[0]>=510;
+      const cuts=state.stolen&&clean?reclaim.options(team.expand(ice)).filter(f=>{
+        if(inSlot)return f.episode===12&&f.players[f.puck.owner][0]>=510;
+        return f.episode!==14||(!last&&f.zone!=='rival');
+      }):[];
+      if(cuts.length){
+        const cut=cuts[mix(state.seed,0x157)%cuts.length];
+        frames.push(cut);immune=true;
+        if(cut.episode===14){route='releasePass';recent=['releasePass',...recent].slice(0,2)}
+      }else if(ice.rim?.k){
         immune=clean;
         push('intercept',held(marker[id]),clean?1:-1);
         frames[0].rim=ice.rim;
@@ -451,10 +480,9 @@ function hokFlow() {
     } else {
       build = recoveredWing?0:state.build+1;
       const dir = clean ? 1 : -1;
-      const x = players[9][0]+34;
-      const step = route==='outlet' ? 145 : seed & 0x20000 ? 100 : 120;
-      const center = Math.max(200,Math.min(600,x+step*dir));
-      push(action === 'return' ? 'pass' : action,held(action === 'return' ? state.back||wings[id] : action === 'pass' ? partner[id] : id),dir,lines(center,(seed>>>24)%25-12));
+      const formation=advanceLine(ice,seed,dir,route);
+      if(route==='releasePass'){route=null;build=0}
+      push(action === 'return' ? 'pass' : action,held(action === 'return' ? state.back||wings[id] : action === 'pass' ? partner[id] : id),dir,formation);
     }
     const lostAttack=ice.possession==='home'&&!['draw','intercept','pickup'].includes(ice.kind);
     if(frames[0].possession==='away'&&(action==='forecheck'||ice.kind==='rebound'||lostAttack)){
@@ -464,6 +492,7 @@ function hokFlow() {
     if(frames[0].kind==='shot'&&ice.kind==='pass')frames[0].slide=ice.slide||0;
     if(frames[0].kind==='shot'&&!frames[0].oneTouch&&slap(state))frames[0].slap=true;
     if (last) {
+      route=null;plan=null;back=null;build=0;
       const end = frames.at(-1);
       push('whistle',end.puck,0,end.players);
     }
