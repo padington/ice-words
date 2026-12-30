@@ -70,7 +70,7 @@ function hokFlow() {
     }
     return frames;
   }
-  // The two passes do not always reach shooting distance. Project the
+  // A cycle or a long outlet may still need skating after the passes. Project the
   // same formation and seed sequence used by complete, without consuming it.
   const cycleEnds={cycle:1,keeperPlay:2,reboundPlay:3};
   function approach(s,route){
@@ -81,12 +81,17 @@ function hokFlow() {
       const action=routes[route][build]||'carry';
       seed=roll(seed);
       const id=ice.puck.owner;
-      ice=frame(action,advanceLine(ice,seed,1,route),held(action==='pass'?partner[id]:id),1);
+      // Support uses a card but the formation stays put. The return
+      // advances the two centres together; their x coordinates coincide.
+      if(action!=='support'){
+        const pass=action==='pass'||action==='return';
+        ice=frame(pass?'pass':action,advanceLine(ice,seed,1,route),held(pass?partner[id]:id),1);
+      }
       steps++;build++;
     }
     return steps;
   }
-  function choose(s) {
+  function choose(s,explicitBreakout=false) {
     if(s.route)return s.route;
     const {ice,seed,recent=[]}=s;
     // A new centre-ice rush needs two steps and a shot. Leave room for
@@ -119,6 +124,11 @@ function hokFlow() {
       }
       return 'shotOnly';
     }
+    // Check only the proposed entry: shrinking the draw pool would also
+    // reroll unrelated attacks. #173 checks its own explicit frames.
+    if(entry==='outlet'&&ice.possession==='home'&&!explicitBreakout&&s.done+approach(s,entry)+1>limit){
+      return fresh.includes('flank')?'flank':'rush';
+    }
     if(ice.possession==='home'&&entry==='cycle'&&s.done<=limit-6){
       const available=['keeperPlay','reboundPlay'].filter(name=>!recent.includes(name)&&
         s.done+approach(s,name)+cycleEnds[name]<=limit);
@@ -139,7 +149,7 @@ function hokFlow() {
     const left=limit-s.done;
     const x=ice.players[4][0];
     const options=left<3?['exitZone']:left===3?['flank']:
-      choose(s)==='outlet'?['outlet','flank']:['flank','outlet'];
+      choose(s,true)==='outlet'?['outlet','flank']:['flank','outlet'];
     for(const route of options){
       const frames=[];
       let prev=ice;
