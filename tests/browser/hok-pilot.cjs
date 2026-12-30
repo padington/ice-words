@@ -58,7 +58,14 @@ async function check(engine,width,height){
         await p.reload();await ready(i);assert.deepEqual(await read(),lost);
         await p.evaluate(()=>window.squad=[...$('figures').children]);
         await p.keyboard.type(word.slice(partial.length));await ready(i+1);
-        assert.equal((await read()).state.immune,true);assert.equal(await p.isVisible('#pressure'),false);
+        const after=(await read()).state;
+        if(lost.state.route==='defend'){
+          assert.equal(after.ice.possession,'away');assert.equal(after.route,'defend');
+          assert.deepEqual(after.plan,lost.state.plan);assert.equal(after.build,1);
+        }else{
+          assert.equal(after.ice.possession,'home');assert.equal(after.immune,true);
+        }
+        assert.equal(await p.isVisible('#pressure'),false);
         continue;
       }
       if(j>=40&&j%2===0)await p.tap('#help');

@@ -158,7 +158,7 @@ async function run(browser,{source,seed,index,episode}){
   }finally{await page.close()}
 }
 (async()=>{
-  const cases=[...search(),{source:'opening',seed:1,index:0},{source:'timer',seed:1,index:1}];
+  const cases=[...search(),{source:'opening',seed:1,index:0},{source:'timer',seed:3,index:1}];
   for(const engine of [webkit,chromium]){
     const browser=await engine.launch();
     try{for(const c of cases){

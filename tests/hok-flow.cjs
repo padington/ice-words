@@ -5,7 +5,7 @@ const answer=(s,wrong=false,hint=false)=>({index:s.done,period:s.period,wrong,hi
 const go=(s,wrong=false)=>complete(s,answer(s,wrong));
 const copy=s=>JSON.parse(JSON.stringify(s));
 test('HOK: pressure changes possession once without spending a card; recovery protects one move',()=>{
-  let s=open(1);assert.equal(steal(s),null);
+  let s=open(1,undefined,3);assert.equal(steal(s),null);
   s=go(s).next;const before=copy(s),loss=steal(s);
   assert.deepEqual(s,before);assert.equal(loss.next.done,s.done);assert.equal(loss.next.seed,s.seed);
   assert.deepEqual(loss.next.ice.players,s.ice.players);assert.equal(steal(loss.next),null);

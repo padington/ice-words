@@ -78,7 +78,7 @@ function openHokPilot(){
       }
     }catch{fail('Не удалось прочитать пробный матч. Сохранение не перезаписано.');return}
     if(game){resume();return}
-    panel('Локомотив — Полярные волки','3 периода по 20 заданий. Атакуем вправо. Если 5 секунд не продвигаться, соперник отберёт шайбу. Закончи то же задание, чтобы вернуть её. Игра без наград.','На вбрасывание',newMatch,true);
+    panel('Локомотив — Полярные волки','3 периода по 20 заданий. Атакуем вправо. Если 5 секунд не продвигаться, соперник отберёт шайбу. Продолжай то же задание — теперь ты в защите. Игра без наград.','На вбрасывание',newMatch,true);
   }
   function newMatch(){
     const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
@@ -106,7 +106,7 @@ function openHokPilot(){
     previewProgress=0;
     ask({typed:game.draft.typed,draft:game.draft});
     if(failed)return;
-    $('feedback').textContent=resume&&game.draft.typed?'Продолжаем с места остановки!':game.state.stolen?'Время вышло. Закончи задание и верни шайбу.':game.lastPlay||'';
+    $('feedback').textContent=resume&&game.draft.typed?'Продолжаем с места остановки!':game.state.stolen?'Волки отобрали шайбу. Продолжай то же задание!':game.lastPlay||'';
     arm();
   }
   function prompt(){
@@ -171,7 +171,7 @@ function openHokPilot(){
     rink.play(change.frames,()=>{
       if(failed||paused)return;
       prompt();busy=false;help.disabled=false;
-      $('feedback').textContent='Время вышло. Закончи задание — верни шайбу!';
+      $('feedback').textContent='Волки отобрали шайбу. Продолжай то же задание!';
     });
   }
   function outcome(s,turn,d){
@@ -186,6 +186,7 @@ function openHokPilot(){
     if(has('intercept')&&turn.next.ice.possession==='home')return 'Шайба снова у нас!';
     if(has('loose'))return 'Шайба свободна. Подбери её!';
     if(has('block'))return 'Бросок заблокирован!';
+    if(s.stolen&&turn.next.ice.possession==='away')return 'Волки продолжают атаку!';
     if((d.wrong||d.hint)&&turn.next.ice.possession==='away')return (d.hint?'С подсказкой':'С ошибкой')+' — шайба у волков.';
     if(s.ice.possession==='home'&&turn.next.ice.possession==='home'&&(d.wrong||d.hint))return 'Ответ принят. Продолжаем атаку!';
     return '';

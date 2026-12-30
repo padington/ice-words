@@ -11,7 +11,16 @@ test('completed word: no retrospective steal, even after a timeout or an earlier
         for(const attempt of [turn(s,true),turn(s,false,true)])assert.deepEqual(attempt,expected);
         if(expected.next.ice.possession==='away')assert.deepEqual(expected.frames.slice(0,2).map(p=>p.kind),['shot','save']);
         const loss=f.steal(s);
-        if(loss)assert.equal(turn(loss.next,true,true).next.ice.possession,'home');
+        if(loss){
+          const first=turn(loss.next,true,true);
+          assert.deepEqual(first,turn(loss.next));
+          let active=first.next;
+          while(active.route==='defend')active=turn(active).next;
+          if(active.done<20){
+            assert.equal(active.ice.possession,'home');
+            assert.equal(f.steal(active),null);
+          }
+        }
       }
       s=expected.next;
     }

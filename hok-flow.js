@@ -219,7 +219,16 @@ function hokFlow() {
     const pin=state.route==='duel'&&state.build<=2?duel.step(state.plan,state.build,false):null;
     const ice=pin?{...frame(pin.kind,pin.players,pin.puck,pin.direction),challenged:pin.challenged}:closeDown(state.ice);
     if(state.ice.rim?.k)ice.rim=state.ice.rim;
-    return {next:{...state,ice,build:0,finishRoute:null,route:null,back:null,plan:null,stolen:true},frames:[ice],goal:null};
+    const next={...state,ice,build:0,finishRoute:null,route:null,back:null,plan:null,stolen:true};
+    // Near the opposing goal, on the boards and behind the net the
+    // current challenge already has its own recovery motion.
+    const deep=state.ice.players[state.ice.puck.owner][0]>=510;
+    if(!deep&&!ice.challenged&&!ice.rim&&!state.recent.includes('defend')&&state.done<=limit-2){
+      const options=[null,...defensiveOptions(next)]; // null: immediate countercheck
+      const plan=options[mix(state.seed,166)%options.length];
+      if(plan){next.plan=plan;next.route='defend'}
+    }
+    return {next,frames:[ice],goal:null};
   }
 
   // Preview and execution use the same roll; reading a prompt consumes nothing.
@@ -310,16 +319,18 @@ function hokFlow() {
     return !!s.route && s.route!=='wrap' && ['carry','pass'].includes(ice.kind) && (x===566||x===234) &&
       !s.recent.includes('pair') && mix(s.seed,0x421)%3===0;
   }
-  // A lost rebound, intercepted pass or keeper outlet can start a defensive
-  // play. A timed loss still belongs to the current exercise, not a new play.
+  function defensiveOptions(s){
+    const ice=team.expand(s.ice);
+    return [...defence.options(ice),...stops.options(ice)].filter(p=>p.frames.length<=limit-s.done);
+  }
+  // A timed loss commits the choice at contact, before the card is finished.
   function defend(s){
     if(s.route==='defend')return s.plan;
     if(s.route||s.stolen||s.recent.includes('defend')||s.ice.possession!=='away'||s.done>limit-2)return null;
     if(!s.ice.turnover){
       if(s.ice.kind!=='draw'||s.done===1||['wrap','triangle','press'].includes(play(s)))return null;
     }
-    const ice=team.expand(s.ice);
-    const choices=[...defence.options(ice),...stops.options(ice)].filter(p=>p.frames.length<=limit-s.done);
+    const choices=defensiveOptions(s);
     return choices.length?choices[mix(s.seed,153)%choices.length]:null;
   }
   function task(state) {
@@ -587,7 +598,7 @@ function hokFlow() {
     if(s.route==='defend'){
       const p=s.plan;
       if(![12,14,20,21].includes(p?.episode)||!Array.isArray(p.frames)||p.frames.length!==episodes[p.episode-1].steps.length||
-         !Number.isInteger(s.build)||s.build<1||s.build>=p.frames.length||s.done+p.frames.length-s.build>limit)return false;
+         !Number.isInteger(s.build)||s.build<0||(s.build===0&&!(s.stolen===true&&s.ice.kind==='intercept'&&s.ice.possession==='away'))||s.build>=p.frames.length||s.done+p.frames.length-s.build>limit)return false;
       const valid=f=>f?.puck&&team.ids.every(id=>f.players?.[id]?.length===2&&f.players[id].every(Number.isFinite));
       if(!p.frames.every((f,i)=>valid(f)&&f.kind===episodes[p.episode-1].steps[i].frames[0].kind&&
           team.ids.includes(f.puck.owner)&&(f.kind!=='save'||(valid(f.attempt)&&f.attempt.kind==='shot'))))return false;
