@@ -75,6 +75,6 @@ async function check(browser,variant){
 (async()=>{
   for(const engine of [chromium,webkit]){
     const browser=await engine.launch();
-    try{for(const variant of ['fake','A'])await check(browser,variant)}finally{await browser.close()}
+    try{for(const variant of ['fake','A','board'])await check(browser,variant)}finally{await browser.close()}
   }
 })().catch(e=>{console.error(e);process.exitCode=1});

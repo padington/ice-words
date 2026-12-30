@@ -127,3 +127,15 @@ test('fired handles disappear before callbacks, including nested timers and a th
   until(1);assert.equal(timers.length,1);
   assert.throws(()=>until(3),/effect/);assert.deepEqual(timers,[]);
 });
+
+test('a long bank drives practice and cup until reception, not the shot clock',()=>{
+  const bank={...turn,mode:4,carryMs:860};
+  const {seq,until,events}=rink({scale:2});
+  assert.equal(seq.launch(bank).flight,860);
+  seq.play(bank,{});
+  until(1719);assert.equal(events.at(-1)[1],'started');
+  until(1720);assert.deepEqual(events.at(-1),[1720,'ready',false]);
+  seq.play({...turn,mode:4,step:3},{});
+  until(1720+2*(420+340)-1);assert.equal(events.at(-1)[1],'started');
+  until(1720+2*(420+340));assert.equal(events.at(-1)[1],'victory');
+});

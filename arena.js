@@ -687,6 +687,8 @@ const playSequence=createPlaySequence({
     if(mode===5)keeperCount();else $('status').textContent='Шайба в воротах!';
   },
   ready(final){
+    // A slow compositor must not carry a bank into the first new letter.
+    if(mode===4&&solo.bankDuration(step,total))visuals.syncSoloRelease(flight);
     $('banner').textContent='';
     if(attack&&!final){
       for(const actor of Object.values(actors))actor.style.transitionDuration='';
@@ -698,7 +700,10 @@ const playSequence=createPlaySequence({
 });
 function move(ms,fn){playSequence.move(ms,fn)}
 const rinkMove=playSequence.rinkMove;
-function puckTurn(power){return {mode,step,total,actors,order,attack,power}}
+function puckTurn(power){
+  const carryMs=mode===4?solo.bankDuration(step,total):0;
+  return {mode,step,total,actors,order,attack,power,carryMs};
+}
 // The cup and the workshop read flight and animationMs synchronously and own
 // their own result, including multiple turns for a single accepted answer.
 function launchPuck(power,outcome){playSequence.launch(puckTurn(power),outcome)}

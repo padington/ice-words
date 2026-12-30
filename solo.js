@@ -69,7 +69,19 @@ solo.pick=queue=>{
   for(const c of queue.map(q=>q[1]).join('|'))key=(31*key+c.charCodeAt(0))>>>0;
   return ['arc','pace','fake','board'][key%4];
 };
-solo.phase=(step,total)=>step<total-1?step/(total-1):1+step-(total-1);
+// Before the last letter, leave an entire stride across the rink unspent.
+// Both a one-tap choice and a restored long word use the same boundary.
+solo.bankStep=total=>Math.ceil((total-1)/2);
+solo.bankMs=860;
+solo.bankDuration=(step,total)=>solo.variant==='board'&&step===solo.bankStep(total)&&
+  !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?solo.bankMs:0;
+solo.phase=(step,total)=>{
+  if(step>=total-1)return 1+step-(total-1);
+  const fraction=step/(total-1);
+  if(solo.variant!=='board')return fraction;
+  const reserved=272/(solo.shotX-44-90);
+  return fraction*(1-reserved)+(step>=solo.bankStep(total)?reserved:0);
+};
 solo.route=function(p){
   const smooth=(a,b)=>PuckMoves.short((p-a)/(b-a)).stride;
   const wave=(a,b,c)=>smooth(a,b)-smooth(b,c);
@@ -96,10 +108,9 @@ solo.route=function(p){
       lane=-12*lean;
       break;
     case 'board':
-      // The first whole answer at or beyond midfield owns the bank.
-      y=166+39*smooth(0,.4)-50*smooth(1,1.86);
-      lean=.7*wave(.45,.73,1.15);
-      lane=7*wave(.35,.58,1)-12*wave(1,1.45,2);
+      y=129-24*wave(0,.5,1)+26*smooth(1,1.86);
+      lean=.55*wave(.26,.73,1.15);
+      lane=-12*wave(1,1.45,2);
       break;
   }
   // Preserve the X574 candidate's release (629,159) exactly.
@@ -116,4 +127,25 @@ solo.frame=function(p){
   const push=PuckMoves.short((t-.19)/.77).stride;
   const weight=(a+(b-a)*push)*PuckMoves.short(p/.36).stride*(1-PuckMoves.short((p-1.65)/.35).stride);
   return {...solo.route(p),weight,plant:Math.sin(Math.PI*t)*Math.sign(b-a)};
+};
+
+// Same clock as the stride. The first and last eighths stay on the blade;
+// the middle 645 ms are two free, straight legs with one edge contact.
+solo.bankPath=function(from,to){
+  const at=t=>from+(to-from)*PuckMoves.long(t).stride;
+  const send=1/8,receive=1-send;
+  const launch=solo.route(at(send)),catchAt=solo.route(at(receive));
+  const rim=260;
+  return {
+    hitX:(launch.px+catchAt.px)/2,
+    sample(t){
+      const u=(t-send)/(receive-send);
+      const sweep=PuckMoves.short(t/send).stride-PuckMoves.short((t-receive)/send).stride;
+      const free=u>=0&&u<=1;
+      const px=launch.px+(catchAt.px-launch.px)*u;
+      const py=u<=.5?rim+(launch.py+12-rim)*(1-2*u):rim+(catchAt.py+12-rim)*(2*u-1);
+      const follow=PuckMoves.short((t-send)/.12).stride-PuckMoves.short((t-.68)/.17).stride;
+      return {p:at(t),free,px,py,sweep,follow};
+    }
+  };
 };

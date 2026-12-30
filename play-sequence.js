@@ -23,8 +23,9 @@ function createPlaySequence({clock=globalThis,timers=[],visuals,rewards,prepare,
     timers.length=0;
   }
 
-  function launch({mode,step,total,actors,order,attack,power},outcome){
-    const flight=Math.round(460-240*power);
+  function launch({mode,step,total,actors,order,attack,power,carryMs},outcome){
+    // A whole-answer self-pass owns the rink clock in both practice and cup.
+    const flight=carryMs||Math.round(460-240*power);
     prepare(flight,attack?0:visuals.motionMs(flight),visuals.motionMs(Math.min(390,flight)));
     const carryOnly=attack?.turns[step-1].carry;
     if(!carryOnly||attack.wrap)visuals.action({mode,step,total,power,actors,order,flight,carryOnly,routed:!!attack,slap:attack?.k===3});
@@ -58,6 +59,7 @@ function createPlaySequence({clock=globalThis,timers=[],visuals,rewards,prepare,
       if(final)wait=visuals.motionMs(contact+(teamParty?2450:1550));
       else if(keeper)wait=visuals.motionMs(contact+flight+300);
       else if(attack)wait=visuals.motionMs(contact+80);
+      else if(turn.carryMs)wait=visuals.motionMs(contact);
       else wait=Math.max(flight+290,visuals.motionMs(contact));
       move(Math.max(wait,read?950:0),()=>ready(final));
     }

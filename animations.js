@@ -122,7 +122,11 @@
     const bullit=key==='bullit',teamCarry=key==='teamCarry';
     const names={short:'А · Короткое касание',long:'Б · Длинный толчок',cross:'В · Перекладывание'};
     const first=finish&&!bullit?total-1:0;
-    const lastBeat=bullit?300+(total-1)*1040+600:300;
+    // Leave the same 440 ms between answers except for the extended bank.
+    const bankStep=bullit?solo.bankStep(total):0;
+    const bankExtra=bullit?Math.max(0,solo.bankDuration(bankStep,total)+80-440):0;
+    const beatAt=i=>300+i*1040+(i>=bankStep?bankExtra:0);
+    const lastBeat=bullit?beatAt(total-1)+600:300;
     if(comparing){
       player('solo',90,160,'blue','9');
       visuals.compareTouches(actors.solo,$('touch').value);
@@ -171,7 +175,7 @@
         const act=step=>{visuals.action({...context,step});draw(step)};
         if(bullit){
           for(let i=0;i<total;i++){
-            const beat=300+i*1040;
+            const beat=beatAt(i);
             for(let j=1;j<=3;j++)move(beat+(j-1)*200,()=>{
               $('title').textContent=(i+1)+' / '+total+' · '+names[PuckMoves.choose({mode,step:i,total})];
               visuals.letter({...context,step:i,count:j,fraction:j/4});

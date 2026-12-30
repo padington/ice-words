@@ -905,10 +905,10 @@
       const mid=(lo+hi)/2;
       if(solo.route(mid).x<from.x)lo=mid;else hi=mid;
     }
-    const start=bank&&position(disk),catchAt=bank&&solo.route(end);
-    if(bank){
-      const [x,y]=project((start.x+catchAt.px)/2,268);
-      saveBurst(x,y,.38,ms/2);
+    const pass=bank?solo.bankPath(lo,end):null;
+    if(pass){
+      const [x,y]=project(pass.hitX,268);
+      saveBurst(x,y,.67,ms/2);
     }
     const nodes={actor:g,disk};
     for(const part of ['foot','lead','body','core','head','stick'])nodes[part]=g.querySelector('.iw-'+part);
@@ -926,27 +926,27 @@
     stopCarry();
     const beats=Math.max(1,Math.min(3,Math.round(Math.abs(solo.route(end).x-from.x)/110)));
     for(let i=ms?1:40;i<=40;i++){
-      const t=i/40,p=lo+(end-lo)*PuckMoves.long(t).stride;
+      const t=i/40,bankFrame=pass?.sample(t);
+      const p=bankFrame?.p??lo+(end-lo)*PuckMoves.long(t).stride;
       const {x,y,px,py,weight,plant,lean,fake,transfer}=solo.frame(p);
+      // Push the puck out, let the wrists follow, then open the blade for
+      // the return. The blade never chases the free puck to the boards.
+      const {sweep=0,follow=0}=bankFrame||{};
+      const reach=sweep-follow;
       const phase=t*beats%1,load=Math.sin(Math.PI*phase),drive=load**2;
       const leg=Math.floor(t*beats)%2?-side:side;
       const pose=skatePose({side:leg,contact:drive,lift:drive*phase,crouch:.62*load+.35*Math.abs(lean),
-        dip:6*load+3*Math.abs(lean),sway:leg*drive+lean,lean:load-fake,rise:.5,turn:lean});
-      const [ax,ay]=project(x,y),[dx,dy]=project(px,py);
+        dip:6*load+3*Math.abs(lean),sway:leg*drive+lean,lean:load-fake+.6*reach,rise:.5,turn:lean-.6*reach});
+      const [ax,ay]=project(x,y),[dx,dy]=project(px,py+12*sweep);
       // Lift for the dummy, hook behind the puck, then close the other edge.
       // Keep the two hands on the shaft and solve its rotation in screen space.
       const wrist=shot?Math.sin(Math.PI*t)**2:0;
       const edge=solo.variant==='fake'?8*(PuckMoves.short((p-1.34)/.19).stride-PuckMoves.short((p-1.62)/.3).stride):0;
-      const tip={x:(dx-ax)/depth(y)-7-12*transfer-4*wrist,
-        y:(dy-ay)/depth(y)-3-7*fake+edge+5*wrist,blend:1};
+      const tip={x:(dx-ax)/depth(y)-7-12*transfer-4*wrist-6*follow,
+        y:(dy-ay)/depth(y)-3-7*fake+edge+5*wrist-21*follow,blend:1};
       pose.stick=gripTransform({tip,x:0,y:0},[{offset:0,...pose}],0);
-      pose.actor=projected(x,y);pose.disk=projected(px,py);
-      if(bank){
-        // Straight free legs; the disk rim, not its centre, meets y=268.
-        const bx=start.x+(catchAt.px-start.x)*t;
-        const by=t<=.5?start.y+(260-start.y)*2*t:260+(catchAt.py-260)*(2*t-1);
-        pose.disk=projected(bx,by);
-      }
+      pose.actor=projected(x,y);
+      pose.disk=bankFrame?.free?projected(bankFrame.px,bankFrame.py):projected(px,py+12*sweep);
       pose.kbody=point(3*plant+5*weight,4*Math.abs(plant)+4*weight)+` rotate(${plant*8+weight*9}deg)`;
       pose.kfoot=point(-8*Math.max(0,plant)-5*weight,-4*Math.abs(plant)-4*weight);
       pose.klead=point(-8*Math.min(0,plant)-5*weight,-4*Math.abs(plant)-4*weight);
@@ -1156,8 +1156,8 @@
     }
     if (mode===4) {
       if(solo.variant){
-        const bank=solo.variant==='board'&&step===Math.ceil((total-1)/2);
-        return soloTouch(actors.solo,actors.rival,solo.phase(step,total),shot?375:flight,step%2?1:-1,shot,bank);
+        const bank=solo.bankDuration(step,total);
+        return soloTouch(actors.solo,actors.rival,solo.phase(step,total),shot?375:bank||flight,step%2?1:-1,shot,bank);
       }
       const [x,y]=soloPosition(step,total);
       takeTouch(actors.solo,{kind:PuckMoves.choose({mode,step:step-1,total}),to:{x,y},

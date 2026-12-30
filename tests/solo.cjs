@@ -64,3 +64,31 @@ test('normal shootouts rotate all four routes and replay from saved answers',()=
     assert.deepEqual([...seen].sort(),['arc','board','fake','pace']);
   }
 });
+
+test('a long word reserves the entire bank, even when the last letter is delayed',()=>{
+  solo.variant='board';
+  try{
+    for(const n of [2,3,4]){
+      const beat=solo.bankStep(n);
+      assert.equal(solo.bankDuration(n,n),0);
+      assert.equal(solo.bankDuration(beat,n),860);
+      for(const letters of [1,4,20,1000]){
+        const start=solo.phase(beat-1/letters,n),end=solo.phase(beat,n);
+        assert.ok(solo.route(end).x-solo.route(start).x>=272);
+        const path=solo.bankPath(start,end);
+        const [send,hit,catchAt]=[.125,.5,.875].map(t=>path.sample(t));
+        assert.equal(hit.py,260);assert.ok(Math.abs(hit.px-path.hitX)<1e-6);
+        assert.ok(catchAt.px-send.px>215);
+        for(const item of [send,catchAt]){
+          const player=solo.route(item.p);
+          assert.ok(Math.abs(item.px-player.px)<1e-6);assert.ok(Math.abs(item.py-player.py-12)<1e-6);
+          assert.ok(hit.py-item.py>105);
+        }
+        const samples=Array.from({length:41},(_,i)=>path.sample(i/40));
+        assert.equal(samples.filter(f=>f.free).length,31);
+        assert.equal(samples.filter(f=>f.free&&f.py===260).length,1);
+        assert.ok(Math.abs(samples.at(-1).p-end)<1e-6);
+      }
+    }
+  }finally{solo.variant=null}
+});
