@@ -130,8 +130,41 @@ function hokFlow() {
     }
     return entry;
   }
+  // The keeper has sent #4 out while #9 is still far up the ice.
+  // Move from the defender's blade, keeping the other lines in order.
+  const breakoutOwners={outlet:[4,7,9],flank:[4,9],exitZone:[4,9]};
+  function breakout(s){
+    const {ice}=s;
+    if(ice.kind!=='outlet'||ice.puck.owner!==4||ice.zone!=='own'||!ice.players[7])return null;
+    const left=limit-s.done;
+    const x=ice.players[4][0];
+    const options=left<3?['exitZone']:left===3?['flank']:
+      choose(s)==='outlet'?['outlet','flank']:['flank','outlet'];
+    for(const route of options){
+      const frames=[];
+      let prev=ice;
+      const owners=breakoutOwners[route].slice(0,left);
+      for(const [i,id] of owners.entries()){
+        const players={...prev.players};
+        players[4]=[x+[120,171,229][i],194];
+        players[7]=[x+[84,169,205][i],78];
+        players[9]=[x+[255,292,321][i],102];
+        players[8]=[x+[355,376,396][i],76];
+        players[5]=[x+[240,283,317][i],200];
+        players[14]=[x+[357,397,429][i],250];
+        players[3]=[x+[8,73,128][i],245];
+        players[2]=[x+[-80,-16,44][i],229];
+        const move=frame(i?'pass':'carry',players,held(id),1);
+        if(!defence.clear(prev,move))break;
+        frames.push(move);prev=move;
+      }
+      if(frames.length===owners.length)return {route,frames};
+    }
+    return null;
+  }
   function advanceLine(ice,seed,dir,route){
-    const x=ice.players[9][0]+34;
+    const anchor=ice.kind==='outlet'&&ice.puck.owner===4?4:9;
+    const x=ice.players[anchor][0]+34;
     const step=route==='outlet'?145:seed&0x20000?100:120;
     return lines(Math.max(200,Math.min(600,x+step*dir)),(seed>>>24)%25-12);
   }
@@ -250,9 +283,14 @@ function hokFlow() {
   }
 
   // Preview and execution use the same roll; reading a prompt consumes nothing.
-  function play(state) {
+  function play(state,exit=breakout(state)) {
     const {ice,done} = state;
     const id = ice.puck.owner;
+    if(state.plan?.breakout){
+      if(state.build===state.plan.breakout.length)return 'shoot';
+      return routes[state.route][state.build];
+    }
+    if(exit)return 'carry';
     if(home(id)&&Object.hasOwn(cycleEnds,state.route)){
       // The chosen ending is already encoded by the route. Never replace
       // it with a new point/corner play after the extra skating step.
@@ -450,13 +488,14 @@ function hokFlow() {
     // Losing a defensive step ends only this plan. Continue from the live
     // puck and current formation, without using its step as an attack index.
     if(!clean&&state.route==='defend')state={...state,route:null,plan:null,build:0};
-    const action = defending?'defend':play(state);
+    const exit=!defending&&breakout(state);
+    const action = defending?'defend':play(state,exit);
     let route=null, plan=null, back=null, recent=state.recent||[];
     // After a timed steal the former passing route no longer exists. A
     // recovered winger can return the puck, not start a route mid-sequence.
     const recoveredWing=action==='return'&&!state.route;
     if (!recoveredWing && ['support','return','pass','carry'].includes(action) && home(id)===clean) {
-      route=action==='support'&&ice.kind==='intercept'?'wall':state.route||choose(state);
+      route=exit?exit.route:(action==='support'&&ice.kind==='intercept'?'wall':state.route||choose(state));
       if(!state.route)recent=[route,...recent].slice(0,2);
     }
     if(action==='defend'){
@@ -565,6 +604,11 @@ function hokFlow() {
       }
       push(escaping?'carry':move.kind,held(escaping?id:move.owner),clean?1:-1,move.players);
       if(k<4 && (!escaping||k===3))frames[0].rim={dir,k};
+    } else if (exit||(state.plan?.breakout&&action!=='shoot')) {
+      plan=state.plan||{breakout:exit.frames};
+      frames.push({...plan.breakout[state.build]});
+      build=state.build+1;
+      if(action==='support')back=9;
     } else if (state.route==='releasePass') {
       const players={...ice.players,9:[460,91],4:[400,160],8:[540,122],12:[580,70],6:[660,72],5:[405,245],14:[560,245]};
       const move=frame('pass',players,held(9),1);
@@ -636,6 +680,15 @@ function hokFlow() {
       if(!s.plan||s.build<1||s.build>count)return false;
       const phases=s.route==='duel'?[s.plan.shield,s.plan.pin,s.plan.pickup]:s.route==='press'?[s.plan.chase,s.plan.close,s.plan.pickup]:s.plan.frames?.map(f=>f.players);
       if(phases?.length!==count||!phases.every(p=>team.ids.every(id=>p?.[id]?.length===2&&p[id].every(Number.isFinite))))return false;
+    }else if(s.plan?.breakout){
+      if(!Object.hasOwn(breakoutOwners,s.route))return false;
+      const ids=breakoutOwners[s.route],frames=s.plan.breakout;
+      const remaining=ids.length-s.build+Number(s.route!=='exitZone');
+      if(s.build<1||remaining<1||s.done+remaining>limit||(s.route==='exitZone'&&s.done+remaining!==limit)||
+         s.ice.puck.owner!==ids[s.build-1]||
+         !Array.isArray(frames)||frames.length!==ids.length||!frames.every((f,i)=>
+           f?.puck?.owner===ids[i]&&f.kind===(i?'pass':'carry')&&
+           team.ids.every(id=>Array.isArray(f.players?.[id])&&f.players[id].length===2&&f.players[id].every(Number.isFinite))))return false;
     }else if(s.plan?.link){
       if(!Object.hasOwn(linkOwners,s.route))return false;
       const ids=linkOwners[s.route];
