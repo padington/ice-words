@@ -18,7 +18,7 @@ test('week: public cards are playable, uniquely identified and staged with the c
     }
   }
   assert.equal(ids.size,80);
-  for(const file of ['index.html','.github/workflows/pages.yml'])assert.ok(fs.readFileSync(require.resolve('../'+file),'utf8').includes('week.js'));
+  for(const file of ['index.html','.github/scripts/stage.cjs'])assert.ok(fs.readFileSync(require.resolve('../'+file),'utf8').includes('week.js'));
 });
 test('week: complete lesson coverage, every period includes all five skills and no duplicates',()=>{
   for(let seed=0;seed<30;seed++){

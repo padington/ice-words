@@ -26,44 +26,25 @@ jobs:
       - name: Check syntax, test and stage public files
         shell: bash
         run: |
-          site="$RUNNER_TEMP/site"
-          mkdir "$site"
-          scripts=(puck-engine.js puck-lab.js supporters.js league.js career.js slap-shot.js puck-moves.js skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js arena.js cup.js plaza.js equipment-art.js equipment.js arena-art.js home-arena.js shop.js)
-          if grep -Ei "src[[:space:]]*=[[:space:]]*['\"](\./)?rewards\.js" index.html season.html >/dev/null; then
-            scripts+=(split-flap.js rewards.js)
-          fi
-          scripts+=(cup-flow.js cup-ice.js coach-period.js)
-          for file in "${scripts[@]}"; do node --check "$file"; done
-          node <<'NODE'
-          const fs = require('node:fs');
-          const { Script } = require('node:vm');
-          for (const filename of ['index.html', 'season.html']) {
-            const html = fs.readFileSync(filename, 'utf8');
-            for (const [, code] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
-              new Script(code, {filename});
-            }
-          }
-          NODE
           node --test tests/*.cjs
-          mkdir "$site/training" "$site/tools"
-          for file in tools/season-engine.js training/{lesson,first-topic,week}.js; do node --check "$file"; done
-          cp tools/season-engine.js "$site/tools/"
-          cp training/{lesson.js,lesson.css,first-topic.js,week.js} "$site/training/"
-          node --check training/tasks.js
-          node --check training/game.js
-          cp training/{game.js,tasks.js,1.mp3,2.mp3,3.mp3,4.mp3,5.mp3} "$site/training/"
-          cp puck-lab.html skating.html animations.html index.html season.html arena.css layout.css shop.css shop-interiors.css "${scripts[@]}" "$site/"
-          node .github/scripts/asset-index.cjs "$site"
-          # Bust asset caches as a unit and stamp the HTML served to players.
-          short="${GITHUB_SHA:0:7}"
-          sed -Ei "s/\?v=[a-zA-Z0-9]+/?v=$GITHUB_SHA/g; s| / 02</small>| / 02 · $short</small>|; s|<head>|<head><meta name=\"release\" content=\"$GITHUB_SHA\">|" "$site/index.html"
-          sed -Ei "s/\?v=[a-zA-Z0-9]+/?v=$GITHUB_SHA/g" "$site/animations.html" "$site/skating.html" "$site/puck-lab.html"
-          grep -Fq "animations.js?v=$GITHUB_SHA" "$site/animations.html"
-          grep -Fq "$short</small>" "$site/index.html"
-          for file in rewards.js pictures.js layout.css; do
-            test -s "$site/$file"
-            grep -Fq "$file?v=$GITHUB_SHA" "$site/index.html"
-          done
+          node .github/scripts/stage.cjs "$RUNNER_TEMP/site" "$GITHUB_SHA"
+      - name: Verify screen geometry on the exact Pages artifact
+        env:
+          ICE_QA_ENGINE: chromium
+          ICE_QA_SHA: ${{ github.sha }}
+          ICE_QA_DIR: ${{ runner.temp }}/visual-qa
+        run: |
+          npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund
+          tests/browser/node_modules/.bin/playwright install --only-shell chromium
+          node tests/browser/visual-gate.cjs "file://$RUNNER_TEMP/site/"
+      - name: Save screen report, including failures
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: visual-qa-${{ github.sha }}
+          path: ${{ runner.temp }}/visual-qa
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/site

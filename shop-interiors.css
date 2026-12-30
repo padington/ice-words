@@ -74,21 +74,11 @@
   <rect x='79' y='82' width='21' height='9' rx='3' fill='%230c1425'/><ellipse cx='89' cy='82' rx='10' ry='3' fill='%23344f64'/></svg>");
 }
 
-/* The right-hand wall is empty in the wide layout. On phones only use the
-   free space next to the back button. No generated grid items or hit targets. */
-#shopCatalog .departments,
-#shopShelf:has(#shopGrid :is([data-section=helmets],[data-section=skates])) .departments {
-  position:relative;
-}
-#shopCatalog .departments::after,
-#shopShelf:has(#shopGrid :is([data-section=helmets],[data-section=skates])) .departments::after {
-  content:'';position:absolute;inset:0 0 0 auto;width:17%;pointer-events:none;
-  background:var(--scene) center/contain no-repeat;filter:drop-shadow(0 3px 2px #070e218c);
-}
-@media(max-width:680px){
-  #shop #shopCatalog .departments::after,#shop #shopShelf:not(.homeArena) .departments::after {
-    width:38%;height:44px;background-position:right 8px center;
-  }
+/* The workshop drawing fits in the free space after the return button.
+   It takes no space from the shelf or its touch targets. */
+#shop .shopRoute:has(button:not([hidden]))::after {
+  content:'';flex:1;align-self:stretch;pointer-events:none;
+  background:var(--scene,none) center/contain no-repeat;filter:drop-shadow(0 3px 2px #070e218c);
 }
 #shopShelf:has(#shopGrid :is([data-section=helmets],[data-section=skates])) #shopGrid {
   border-color:var(--frame);border-top-color:var(--edge);background:var(--wall);

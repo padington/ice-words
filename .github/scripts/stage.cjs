@@ -1,0 +1,48 @@
+// Same allowlist and cache keys for local acceptance and Pages. Never copy the checkout.
+const fs=require('node:fs');
+const path=require('node:path');
+const {Script}=require('node:vm');
+const {execFileSync}=require('node:child_process');
+const root=path.resolve(__dirname,'../..');
+const pages=['index.html','animations.html','skating.html','puck-lab.html','season.html'];
+const files=`
+  arena.css layout.css shop.css shop-interiors.css
+  puck-engine.js puck-lab.js supporters.js league.js career.js slap-shot.js puck-moves.js
+  skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js
+  turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js arena.js cup.js plaza.js
+  equipment-art.js equipment.js arena-art.js home-arena.js shop.js split-flap.js rewards.js
+  cup-flow.js cup-ice.js coach-period.js tools/season-engine.js training/lesson.js
+  training/lesson.css training/first-topic.js training/week.js training/game.js training/tasks.js
+  training/1.mp3 training/2.mp3 training/3.mp3 training/4.mp3 training/5.mp3
+`.trim().split(/\s+/);
+
+function stage(site,sha){
+  if(!/^[0-9a-f]{40}$/.test(sha))throw Error('Expected full release SHA');
+  fs.mkdirSync(site); // refuse a stale site, including any unlisted files
+  for(const name of files){
+    const source=path.join(root,name),target=path.join(site,name);
+    if(!fs.statSync(source).size)throw Error('Empty asset: '+name);
+    if(name.endsWith('.js'))new Script(fs.readFileSync(source,'utf8'),{filename:name});
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.copyFileSync(source,target);
+  }
+  const marker='?v=dev',meta=`<meta name="release" content="${sha}">`;
+  for(const name of pages){
+    let html=fs.readFileSync(path.join(root,name),'utf8');
+    for(const [,src] of html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)=["']([^"']+)["']/gi)){
+      if(!src.endsWith(marker)||!files.includes(src.slice(0,-marker.length)))throw Error(`${name}: unstaged or unversioned asset: ${src}`);
+    }
+    for(const [,code] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))new Script(code,{filename:name});
+    html=html.replaceAll(marker,'?v='+sha).replace(/<meta charset=[^>]+>/i,tag=>tag+meta);
+    if(!html.includes(meta))throw Error(name+': release stamp missing');
+    if(name==='index.html'){
+      const version=` / 02 · ${sha.slice(0,7)}</small>`;
+      html=html.replace(' / 02</small>',version);
+      if(!html.includes(version))throw Error('Release stamp missing');
+    }
+    fs.writeFileSync(path.join(site,name),html);
+  }
+  execFileSync(process.execPath,[require.resolve('./asset-index.cjs'),site]);
+}
+module.exports={stage};
+if(require.main===module)stage(process.argv[2],process.argv[3]);

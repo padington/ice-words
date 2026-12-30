@@ -19,10 +19,12 @@ test('preparation: only the approved first four drills, no book, scans or local 
   }
   const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
   const workflow=fs.readFileSync(require.resolve('../.github/workflows/pages.yml'),'utf8');
+  const stage=fs.readFileSync(require.resolve('../.github/scripts/stage.cjs'),'utf8');
+  assert(workflow.includes('node .github/scripts/stage.cjs'));
   for(const file of ['first-topic.js','lesson.js','lesson.css','season-engine.js']){
-    assert(html.includes(file+'?v='));assert(workflow.includes(file));
+    assert(html.includes(file+'?v='));assert(stage.includes(file));
   }
-  for(const src of [html,workflow])assert.doesNotMatch(src,/courses\/|academy-stars-2|season\.local|course\.local|course-runtime|cp -r\s+(?:training|tools)/);
+  for(const src of [html,workflow,stage])assert.doesNotMatch(src,/courses\/|academy-stars-2|season\.local|course\.local|course-runtime|cp -r\s+(?:training|tools)/);
 });
 
 test('preparation: 4 × 7, one learned repeat, 3 × 5 drawn from the same four drills',()=>{

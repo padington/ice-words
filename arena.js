@@ -106,17 +106,19 @@ function saveMatch(next=false){
       if(!completed.junior){storageProblem='Серия уже изменилась. Обнови страницу.';showClub();return}
     }else if(course)completed.topic=course.completed?.()??Math.min(topic+1,topics.length-1);
     else completed.topic=nextPractice();
-    if(persistClub(completed)){
+    const saved=persistClub(completed);
+    if(saved){
       club=completed;records=club.records;
       if(career?.training)career.onSaved();
     }
-    showClub();return;
+    showClub();return saved;
   }else{
     club.matches[key]={queue,defenseSeed,current:current+Number(next),typed:next?'':typed,step,misses:[...misses],score:scoring.snapshot(),attack:attack?.ticket,rush:attack?undefined:rush,markers:rush?.markers};
     if(career?.training)club.matches[key].runId=career.runId;
   }
-  persistClub(club);
+  const saved=persistClub(club);
   if(next||storageProblem)showClub();
+  return saved;
 }
 function persistClub(state){
   if(!storageProblem)try{
@@ -709,9 +711,12 @@ function advance(){
   if(demo)power=[.28,.62,.94][(step-1)%3];
   else{
     const earned=scoring.finish();power=earned.power;
-    Rewards.gain(earned.points);
+    // Commit the answer and update the counter before decorating it.
+    if(saveMatch(true)){
+      try{Rewards.gain(earned.points)}
+      catch{ /* A failed effect must not skip the play or leave input locked. */ }
+    }
   }
-  saveMatch(true);
   if(defense){
     finishDefense(false,()=>{
       if(step===total){finish();return}

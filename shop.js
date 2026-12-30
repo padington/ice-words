@@ -19,16 +19,20 @@
   }
   let recipient='1';
   let plaza,celebrate=false;
+  function ensurePlaza(){
+    plaza??=createPlaza($('plaza'),enter,$('plazaPause'));
+  }
   function victory(){
     if(panel.open&&!$('shop').hidden&&!$('plaza').hidden)plaza.salute();
     else celebrate=true;
   }
   document.addEventListener('club:victory',victory);
   function square(){
+    $('plazaBack').hidden=$('shopBack').hidden=true;
     title.textContent=arriving?'ЛОКО':'У арены';
     $('shopCatalog').hidden=$('shopShelf').hidden=true;
     $('plaza').hidden=$('plazaPause').hidden=false;
-    plaza??=createPlaza($('plaza'),enter,$('plazaPause'));
+    ensurePlaza();
     plaza.arrival(arriving,!!(club.matches[recordKey()]||club.junior?.step||club.junior?.unit||club.matches['junior:0:0']));
     plaza.show();
     if(celebrate){plaza.salute();celebrate=false}
@@ -36,7 +40,7 @@
   // One continuous display case. Each object opens the shelf directly below it.
   function displayCase(floor){
     const first=floor===1;
-    $(first?'plazaBack':'shopBack').after(grid);
+    $(first?'shopCatalog':'shopShelf').prepend(grid);
     grid.replaceChildren(...buildings[floor].map(id=>{
       const button=document.createElement('button');
       const art=new Image();art.alt='';
@@ -48,7 +52,7 @@
         label.textContent=Equipment.stock[id].label;
       }else{
         button.dataset.section=id;
-        const item=id==='practice'?Collection.practice[0]:Collection.items[id][0];
+        const item=Equipment.product(id,0)||Collection.items[id][0];
         art.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art);
         label.textContent=id==='practice'?'Форма':names[id]||item.label;
         if(id==='practice')button.setAttribute('aria-label','Тренировочная форма');
@@ -83,15 +87,21 @@
     $('shopCatalog').hidden=$('shopShelf').hidden=true;
     panel.scrollTop=0;
     $('plaza').hidden=$('plazaPause').hidden=true;
-    title.textContent=door?.textContent||'Магазин';
-    const back=returnToRoom||(()=>{square();door.focus()});
-    $(i===1?'plazaBack':'shopBack').textContent=returnToRoom?'← В раздевалку':'← К арене';
     const inArena=i===0||i===4;
+    title.textContent=inArena?'Домашняя арена':door?.textContent||'Магазин';
+    $('plazaBack').hidden=i!==1;
+    $('shopBack').hidden=i===1;
+    const back=$(i===1?'plazaBack':'shopBack');
+    back.textContent=returnToRoom?'← В раздевалку':inArena?'← На площадь':'← К арене';
+    back.onclick=returnToRoom?()=>returnToRoom():()=>{square();door.focus()};
+    // Capture the section on leaving, not after another shop has reused #collection.
+    const openFromShelf=kind=>openRoom(()=>enter(i,door,kind,returnToRoom),kind);
+    roomForItem=returnToRoom||openFromShelf;
     panorama.hidden=$('homeReset').hidden=!inArena;
     $('shopShelf').classList.toggle('homeArena',inArena);
     if(inArena){
-      title.textContent='Домашняя арена';
-      if(!returnToRoom)$('shopBack').textContent='← На площадь';
+      // A direct #locker visit also needs the facade badge, but must not show the square.
+      ensurePlaza();
       grid.replaceChildren();
       home.dress(club.wallet.mascot,club.wallet.terrace);
       home.reset(starBalance());
@@ -101,26 +111,19 @@
       $('equipment').hidden=false;
       $('equipment').after(checkout);
       Equipment.show($('equipment'),{
-        grid,revealShelf,balance:starBalance,read:()=>club.wallet,initialKind:section,clear:()=>{checkout.hidden=true},
-        offer(kind,index){
-          returnToShelf=returnToRoom?returnFromRoom:()=>enter(i,door,kind);
-          offer(kind,index);
-        }
+        grid,revealShelf,balance:starBalance,read:()=>club.wallet,initialKind:section,clear:()=>{checkout.hidden=true},offer
       });
-      $('plazaBack').onclick=back;
     }else{
       $('shopShelf').hidden=false;
       $('collection').after(checkout);
-      returnToShelf=returnToRoom?returnFromRoom:()=>enter(i,door,$('collection').dataset.kind);
-      $('shopBack').onclick=back;
       $('arenaLocker').hidden=!inArena||!club.wallet.owned.length;
-      $('arenaLocker').onclick=()=>openRoom(()=>enter(i,door,$('collection').dataset.kind));
+      $('arenaLocker').onclick=()=>openFromShelf($('collection').dataset.kind);
       showShelf(section||buildings[i][0]);
     }
     title.focus();
   }
   const checkout=$('checkout');
-  let returnToShelf;
+  let roomForItem;
   function offer(kind,index){
     const item=Equipment.product(kind,index);
     const {name,price}=item;
@@ -128,7 +131,7 @@
     const owned=club.wallet.owned.includes(kind+':'+index);
     const copies=kind==='sticks'?Equipment.stickRack(club.wallet).filter(s=>s.model===index):[];
     const canRepeat=copies.length&&copies.length<Equipment.roster.length&&copies.every(s=>s.player);
-    const open=()=>openRoom(returnToShelf,kind);
+    const open=roomForItem.bind(null,kind);
     checkout.replaceChildren();checkout.hidden=false;
     const label=document.createElement('strong');label.textContent=name;
     checkout.append(label);
@@ -138,7 +141,7 @@
     }
     if(kind==='mascot'&&index&&!club.wallet.owned.includes('mascot:0')){
       const first=document.createElement('button');first.textContent='Сначала нужен медведь';
-      first.onclick=()=>$('collection').firstElementChild.click();checkout.append(first);
+      first.onclick=()=>$('collection').querySelector('[data-model="0"]').click();checkout.append(first);
     }else if(!owned||(canRepeat&&starBalance()>=price)){
       const buy=document.createElement('button');buy.id='buy';
       const missing=price-starBalance();
@@ -200,7 +203,7 @@
     const rack=$('collection');
     rack.dataset.kind=id;
     const models=id==='lamps'?home.lampCards:id==='practice'?Collection.jerseys:Collection.items[id];
-    if(terrace)magnify('Чемпионская фан-зона','data:image/svg+xml;charset=utf-8,'+encodeURIComponent(models[5].art));
+    if(terrace)magnify('Чемпионская фан-зона','data:image/svg+xml;charset=utf-8,'+encodeURIComponent(Equipment.product('terrace',5).art));
     if(id==='mascot')magnify('Талисман «Локо»',panorama.querySelector('img').src);
     // Show the current choice, or a representative close-up before choosing.
     const focus=sketch?models.findLastIndex((_,i)=>home.selected(id,i)):-1;
@@ -214,7 +217,7 @@
       const note=$('shopNote'),link=document.createElement('button');
       link.id='fanStand';link.type='button';
       const scarf=new Image();scarf.alt='';
-      scarf.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(Collection.items.terrace[0].art);
+      scarf.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(Equipment.product('terrace',0).art);
       link.append(scarf,terrace?'← Трибуны':'Магазин фан-зоны');
       link.onclick=()=>{showShelf(terrace?'fans':'terrace');$('fanStand').focus({preventScroll:true})};
       note.replaceChildren(link,terrace?'Украшения для домашней арены.':'Зрители · бесплатный эскиз');
@@ -239,7 +242,7 @@
       if(!sketch){
         const price=document.createElement('small');
         if(!enabled)price.textContent='Скоро';
-        else Equipment.priceTag(slot,price,item,club.wallet.owned.includes(id+':'+index),starBalance());
+        else Equipment.priceTag(slot,price,item,club.wallet.owned.includes(id+':'+item.id),starBalance());
         tag.append(price);
       }
       slot.append(product,tag);
@@ -255,10 +258,11 @@
       }else if(enabled){
         slot.type='button';
         slot.dataset.kind=id;
+        slot.dataset.model=item.id;
         slot.onclick=()=>{
           for(const card of rack.children)card.setAttribute('aria-pressed',String(card===slot));
           if(terrace)magnify(item.name,art);
-          offer(id,index);
+          offer(id,item.id);
         };
       }
       return slot;
@@ -277,6 +281,7 @@
     $('clubInfo').hidden=$('shopShelf').hidden=$('shopCatalog').hidden=true;
     $('plaza').hidden=$('plazaPause').hidden=true;
     $('shop').hidden=room.hidden=false;
+    $('plazaBack').hidden=$('shopBack').hidden=true;
     title.textContent='Раздевалка';
     selectRack(rack);
     panel.scrollTop=0;
@@ -293,8 +298,8 @@
     room.hidden=true;
     const building=buildings.findIndex(keys=>keys.includes(section));
     const back=returnFromRoom;
-    const previous=rack;
-    enter(building,null,section,()=>openRoom(back,previous));
+    // Back restores the original bay; a delivery opens the bay of the chosen item.
+    enter(building,null,section,(kind=section)=>openRoom(back,kind));
   }
   const sections={terrace:'Фан-зона',mascot:'Талисман',helmets:'Шлемы',visors:'Визоры',gloves:'Перчатки',skates:'Коньки',sticks:'Клюшки',pucks:'Шайба команды',goalie:'Вратарь'};
 
@@ -391,7 +396,7 @@
       const model=Equipment.stickFor(wallet,id);
       const button=document.createElement('button');
       const who=Equipment.playerName(id);
-      button.setAttribute('aria-label',who+' · '+(Equipment.stock.sticks.names[model]||'Стандартная'));
+      button.setAttribute('aria-label',who+' · '+(Equipment.product('sticks',model)?.name||'Стандартная'));
       button.disabled=!Equipment.inventory(wallet).some(x=>Equipment.stock[x.kind]||(x.kind==='goalie')===(id==='keeper'));
       button.title=button.getAttribute('aria-label');
       button.setAttribute('aria-pressed',String(recipient===id));
@@ -468,7 +473,7 @@
     if(terrace){
       for(const i of shown.terrace||[]){
         const item=document.createElementNS('http://www.w3.org/2000/svg','image');
-        item.setAttribute('href','data:image/svg+xml;charset=utf-8,'+encodeURIComponent(Collection.items.terrace[i].art));
+        item.setAttribute('href','data:image/svg+xml;charset=utf-8,'+encodeURIComponent(Equipment.product('terrace',i).art));
         item.setAttribute('x',-78+(i%3)*55);item.setAttribute('y',-78+Math.floor(i/3)*46);
         item.setAttribute('width',54);item.setAttribute('height',34);actor.append(item);
       }
@@ -505,7 +510,7 @@
     }
     $('practiceHook').hidden=!bought.some(x=>x.kind==='practice');
     $('lockerPuck').setAttribute('href',Equipment.puckHref(shown,$('ice')));
-    const personal=Equipment.stock.sticks.names[Equipment.stickFor(shown,recipient)];
+    const personal=Equipment.product('sticks',Equipment.stickFor(shown,recipient))?.name;
     $('roomKit').textContent=terrace?'Фан-зона · На трибуне: '+(shown.terrace?.length||0):bear?(shown.mascot?.includes(0)?'Медведь · На трибуне':'Медведь · В раздевалке'):Equipment.playerName(recipient)+' · '+(personal||'Базовая клюшка');
     if(!bear&&!terrace)showSquad(wallet);
     const list=$('roomGear'),status=$('roomStatus');

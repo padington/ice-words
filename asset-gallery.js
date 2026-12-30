@@ -38,27 +38,30 @@
   for(const opt of $('skin').options){
     add('Форма',opt.textContent,artwork(defs,window.previewKit(opt.value),'-62 -88 124 109'),()=>{$('skin').value=opt.value;$('skin').onchange();play('fifth')});
   }
+  const products=new Set();
+  function addModel(kind,model,draw,run=null){
+    add(Equipment.stock[kind]?.label??model.label,model.name,draw,run);
+    // Sketches can have a provisional price; a real product need not have player artwork.
+    const product=Equipment.product(kind,model.id);
+    if(!product&&model.price==null)return;
+    const entry=entries.at(-1);
+    entry.caption=product?Collection.terms(product):'Только просмотр';
+    products.add(entry);
+  }
   for(const [kind,stock] of Object.entries(Equipment.stock)){
     const shelf=svg();shelf.innerHTML=window.lokoArt?.[kind]||'';
-    stock.names.forEach((name,i)=>{
-      const item=shelf.querySelector('#item-'+i);
+    for(const model of stock.models){
+      const item=shelf.querySelector('#item-'+model.id);
       item?.removeAttribute('transform');
       const draw=item?artwork(shelf.querySelector('defs'),item,'-96 -102 192 192'):icon('◆');
-      add(stock.label,name,draw,()=>{
-        $(kind).value=String(i);$(kind).onchange();
+      addModel(kind,model,draw,()=>{
+        $(kind).value=String(model.id);$(kind).onchange();
         if($('disk').style.opacity==='0')play('pass');
       });
-    });
-  }
-  const products=new Set(entries.filter(e=>Object.values(Equipment.stock).some(s=>s.label===e.group)));
-  for(const item of Object.values(Collection.items).flat().concat(Collection.jerseys)){
-    add(item.label,item.name,image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art)),null);
-    const entry=entries.at(-1);
-    entry.caption=item.price==null?'':Collection.terms(item);
-    if(item.price!=null){
-      if(!item.field&&!Collection.items.terrace.includes(item))entry.caption='Только просмотр';
-      products.add(entry);
     }
+  }
+  for(const [kind,models] of Object.entries({...Collection.items,practice:Collection.jerseys})){
+    for(const model of models)addModel(kind,model,image('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(model.art)));
   }
   for(const b of document.querySelectorAll('[data-scene]')){
     add('Движения',b.textContent,icon('▷'),()=>b.click(),b.dataset.scene);

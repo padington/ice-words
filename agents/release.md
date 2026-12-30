@@ -10,6 +10,6 @@
 
 **Источники:** [AGENTS.md](../AGENTS.md) · [.github/workflows/pages.yml](../.github/workflows/pages.yml) · [.github/workflows/changelog.yml](../.github/workflows/changelog.yml).
 
-**Проверка.** Проверь состав файлов, влияние на Wiki, тесты, обе операции Actions, SHA сайта и артефакт журнала.
+**Проверка.** Проверь состав файлов, влияние на Wiki, тесты, обе операции Actions, SHA сайта и артефакт журнала. До отправки проверь [матрицу экранов](../wiki/release.md#приёмка-собранного-сайта), после — статусы связанных задач.
 
 **Согласование:** [main](main.md) · [qa](qa.md). Результат передай по [регламенту](../wiki/maintenance.md).

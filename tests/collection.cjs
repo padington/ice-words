@@ -9,7 +9,8 @@ test('Season preview: issues 3–12, price bands and unique artwork',()=>{
   for(const [kind,[count,start,early]] of Object.entries(expected)){
     const rows=items[kind];
     assert.equal(rows.length,count);
-    assert.equal(rows[0].priceBand,start);
+    assert.equal(Math.min(...rows.map(row=>row.priceBand)),start);
+    if(window.Collection.byId[kind])assert.equal(rows.find(row=>row.id===0).priceBand,start);
     assert.equal(rows.filter(x=>x.priceBand<=5).length,early);
     for(const {name,priceBand,price,art:svg} of rows){
       assert.ok(name&&priceBand>=start&&priceBand<=20&&Number.isInteger(price)&&price>0);
@@ -50,7 +51,8 @@ test('Opponent uniforms rotate as a team and are never priced or gated',()=>{
   }
 });
 test('Goalie fitting uses shelf artwork in three independent slots and two full sets',()=>{
-  assert.deepEqual(Array.from(items.goalie,x=>x.slot||null),['pads','pads','mitt','mask','mask','mask','set','set']);
+  const slots=Array.from(items.goalie,({id,slot})=>[id,slot]).sort(([a],[b])=>a-b);
+  assert.deepEqual(slots,[[0,'pads'],[1,'pads'],[2,'mitt'],[3,'mask'],[4,'mask'],[5,'mask'],[6,'set'],[7,'set']]);
   for(const item of items.goalie){
     assert.ok(item.art.includes(item.field));
     if(item.slot==='set')for(const part of ['pads','mitt','blocker'])assert.ok(item.art.includes(item.parts[part]));
@@ -65,18 +67,23 @@ test('Keeper shelf finishes stay inside the self-contained SVG, not on the match
   }
 });
 test('Practice art stays separate from priced jerseys and opponent rotation',()=>{
-  const {practice,opponent}=window.Collection;
+  const {practice,jerseys,opponent}=window.Collection;
+  const prices=[50,50,100,150,250,350,500,700,900,1100,1400,1800];
   assert.equal(practice.length,12);
+  assert.equal(jerseys.length,12);
+  assert.equal(new Set(practice.map(x=>x.id)).size,12);
   assert.equal(new Set(practice.map(x=>x.art)).size,12);
   assert.equal(new Set(practice.map(x=>x.field)).size,12);
-  for(const [i,shirt] of practice.entries()){
-    assert.equal(shirt.name,items.kits[i].name);
+  for(const shirt of practice){
+    const jersey=jerseys.find(item=>item.id===shirt.id),rival=opponent(0,shirt.id);
+    assert.equal(items.kits.includes(rival),true);
+    assert.equal(shirt.name,rival.name);
     assert.equal(shirt.price,undefined);
-    assert.equal(window.Collection.jerseys[i].field,shirt.field);
-    assert.equal(window.Collection.jerseys[i].price,[50,50,100,150,250,350,500,700,900,1100,1400,1800][i]);
-    assert.ok(window.Collection.jerseys[i].price>0);
-    assert.notEqual(shirt.field,items.kits[i].field);
-    assert.equal(items.kits.includes(opponent(0,i)),true);
+    assert.equal(jersey.name,shirt.name);
+    assert.equal(jersey.field,shirt.field);
+    assert.equal(jersey.price,prices[shirt.id]);
+    assert.ok(jersey.price>0);
+    assert.notEqual(shirt.field,rival.field);
     assert.doesNotMatch(shirt.field,/undefined|NaN|\bid=|<text|<script|<image|href=/);
     assert.doesNotMatch(shirt.art,/undefined|NaN|<script|<image|href=/);
   }

@@ -1,12 +1,50 @@
-// Season catalogue. Only wearable sections are sold through Equipment.
+// Season catalogue. Only models in byId can be sold through Equipment.
 window.Collection=(()=>{
+  const byId=Object.create(null);
+  function shelf(kind,rows,describe){
+    const index=byId[kind]=[];
+    const models=rows.map(([id,name,...data])=>{
+      if(!Number.isInteger(id)||id<0||id>99)throw Error('Invalid product ID: '+kind+':'+id);
+      if(index[id])throw Error('Duplicate product ID: '+kind+':'+id);
+      const item=Object.freeze({id,name,...describe(id,...data)});
+      index[id]=item;
+      return item;
+    });
+    Object.freeze(index);
+    return models;
+  }
+  // [permanent wallet / drawing ID, name, price band, colour]. Row order is display only.
+  const shirts=[
+    [0,'Красная команда',2,'e83a46'],[1,'Синяя команда',2,'2675ed'],[2,'Лес',3,'149963'],
+    [3,'Пчёлы',4,'ffd047'],[4,'Апельсин',5,'ff8728'],[5,'Полярники',6,'e2f9ff'],
+    [6,'Тигры',8,'f59623'],[7,'Акулы',10,'19b7bc'],[8,'Ночная лига',12,'433784'],
+    [9,'Киберхоккей',14,'9b44fe'],[10,'Северное сияние',16,'41eac1'],[11,'Чемпионы',18,'faba28']
+  ];
+  const gear={
+    visors:['Визоры',visorArt,[
+      [0,'Ледник',10,'00bfff'],[1,'Янтарь',10,'ffab13'],[2,'Рубин',12,'ff2763'],
+      [3,'Аметист',12,'974dff'],[4,'Мята',14,'00d891'],[5,'Закат',14,'ff6024']
+    ]],
+    kits:['Форма соперников',kitsArt,shirts],
+    gloves:['Перчатки',glovesArt,[
+      [0,'Красный старт',2,'ed364d'],[1,'Синий лёд',2,'298aff'],[2,'Полярные',3,'e2f6ff'],
+      [3,'Тигровые',5,'ff9324'],[4,'Импульс',8,'36e7ba'],[5,'Космос',12,'9865ff']
+    ]],
+    skates:['Коньки',skatesArt,[
+      [0,'Красные шнурки',3,'ff4354'],[1,'Синие шнурки',3,'328bff'],[2,'Серебряные',5,'ccddef'],
+      [3,'Снежные',7,'8ffaff'],[4,'Турбо',11,'91ff40'],[5,'Огненные',15,'ff6b18']
+    ]],
+    helmets:['Шлемы',helmetsArt,[
+      [0,'Красный',4,'ed3548'],[1,'Синий',4,'207af8'],[2,'Чёрный матовый',5,'29354a'],[3,'Белый полярный',6,'f4fbff'],
+      [4,'Акулий плавник',8,'23bec6'],[5,'Тигриный',10,'ff9729'],[6,'Зеркальный визор',13,'8776ec'],[7,'Золотой капитан',17,'ffc431']
+    ]],
+    goalie:['Экипировка вратаря',goalieArt,[
+      [0,'Красная стена',5,'f6364a'],[1,'Синяя стена',5,'157bfc'],[2,'Стальная хватка',5,'b5d1eb'],[3,'Белый медведь',7,'edffff'],
+      [4,'Акула',9,'16bdcf'],[5,'Дракон',11,'ef542e'],[6,'Ледяной страж',14,'86edff'],[7,'Робот',18,'9785fe']
+    ]]
+  };
+  // Unpriced or preview-only sections do not participate in wallet lookup.
   const groups={
-    visors:['Визоры',[10,10,12,12,14,14],'00bfff ffab13 ff2763 974dff 00d891 ff6024'],
-    kits:['Форма соперников',null,'e83a46 2675ed 149963 ffd047 ff8728 e2f9ff f59623 19b7bc 433784 9b44fe 41eac1 faba28'],
-    gloves:['Перчатки',[2,2,3,5,8,12],'ed364d 298aff e2f6ff ff9324 36e7ba 9865ff'],
-    skates:['Коньки',[3,3,5,7,11,15],'ff4354 328bff ccddef 8ffaff 91ff40 ff6b18'],
-    helmets:['Шлемы',[4,4,5,6,8,10,13,17],'ed3548 207af8 29354a f4fbff 23bec6 ff9729 8776ec ffc431'],
-    goalie:['Экипировка вратаря',[5,5,5,7,9,11,14,18],'f6364a 157bfc b5d1eb edffff 16bdcf ef542e 86edff 9785fe'],
     goals:['Празднования',[6,7,9,11,14,17],'54f4cb ffd049 4baaff ff6370 b585ff ff932f'],
     badges:['Эмблемы соперников',null,'93befc d99f6e f89723 22ced6 ffc52a fc5341'],
     fans:['Болельщики',[10,12,15,18],'68b8ff 44eccb ff5964 ffc442'],
@@ -15,12 +53,6 @@ window.Collection=(()=>{
     legends:['Легендарная коллекция',[20,20],'ffc936 ad81ff']
   };
   const names={
-    visors:['Ледник','Янтарь','Рубин','Аметист','Мята','Закат'],
-    kits:["Красная команда","Синяя команда","Лес","Пчёлы","Апельсин","Полярники","Тигры","Акулы","Ночная лига","Киберхоккей","Северное сияние","Чемпионы"],
-    gloves:["Красный старт","Синий лёд","Полярные","Тигровые","Импульс","Космос"],
-    skates:["Красные шнурки","Синие шнурки","Серебряные","Снежные","Турбо","Огненные"],
-    helmets:["Красный","Синий","Чёрный матовый","Белый полярный","Акулий плавник","Тигриный","Зеркальный визор","Золотой капитан"],
-    goalie:["Красная стена","Синяя стена","Стальная хватка","Белый медведь","Акула","Дракон","Ледяной страж","Робот"],
     goals:["Конфетти","Чемпион","На коленях","Командное объятие","Световое шоу","Салют"],
     badges:["Волки","Медведи","Тигры","Акулы","Орлы","Драконы"],
     fans:["Первые фанаты","Фан-сектор","Клубные шарфы","Полные трибуны"],
@@ -115,8 +147,8 @@ window.Collection=(()=>{
     return {card,field};
   }
   // Practice jerseys share the season palette, not opponent artwork or wallet keys.
-  function practiceArt(i,name){
-    const base='#'+groups.kits[2].split(' ')[i], snow='#fff8e6', ink='#0c203c';
+  function practiceArt(i,base){
+    const snow='#fff8e6', ink='#0c203c';
     const [accent,edge,yoke]=[
       ['#162d64',snow,0],['#0b2c66','#baf0ff',1],['#083a34','#ffebbc',2],
       ['#211f2a','#fff6d2',3],['#42235d','#fff3cc',1],['#215780','#4dc7e4',2],
@@ -186,9 +218,8 @@ window.Collection=(()=>{
       <g transform="translate(0 5) scale(.74 .36)">${path(bands,accent)}</g>
       ${line('M-14 27Q0 30 14 27',edge,1.6)}${path('M-8 0L0 8L8 0Z',ink,edge,1.6)}
       ${path('M-16 10L-12 19L-16 25M16 10L12 20L16 25',ink+'55')}</g>`;
-    return {name,art,field};
+    return {art,field};
   }
-  const practice=names.kits.map((name,i)=>practiceArt(i,name));
   function skatesArt(i,c){
     const ink='#102440', snow='#f3fbff', steel='#8eeaff';
     const shell=['#253956','#192d52',c,'#1654a6','#10343e','#401d39'][i];
@@ -363,10 +394,10 @@ window.Collection=(()=>{
     return {card,field:render(false)};
   }
   const prices=[0,25,50,100,150,250,350,450,500,600,700,800,900,1000,1100,1250,1400,1600,1800,2000,2500];
-  const jerseys=practice.map((shirt,i)=>{
-    const priceBand=[2,2,3,4,5,6,8,10,12,14,16,18][i];
-    return {...shirt,label:'Тренировочная форма',priceBand,price:prices[priceBand]};
-  });
+  const jerseys=shelf('practice',shirts,(id,priceBand,color)=>({
+    ...practiceArt(id,'#'+color),label:'Тренировочная форма',priceBand,price:prices[priceBand]
+  }));
+  const practice=jerseys.map(({id,name,art,field})=>Object.freeze({id,name,art,field}));
   const items={};
   // The same drawings sit on the shop shelf, in the locker and in the home stands.
   const terraceArt=[
@@ -395,14 +426,17 @@ window.Collection=(()=>{
      <path d="M43 10H117M57 77H103" stroke="#fff9ba" stroke-width="5"/>
      <path d="M42 89Q14 78 12 47M118 89Q146 78 148 47" fill="none" stroke="#ffd362" stroke-width="5"/>`
   ];
-  items.terrace=[['Клубные шарфы',2000],['Большие флаги',3000],['Барабаны',4000],['Баннер «Локо»',5000],['Свет трибун',7500],['Чемпионская фан-зона',10000]].map(([name,price],i)=>({
-    name,price,label:'Фан-зона',art:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" stroke-linecap="round" stroke-linejoin="round">
+  items.terrace=shelf('terrace',[
+    [0,'Клубные шарфы',2000],[1,'Большие флаги',3000],[2,'Барабаны',4000],
+    [3,'Баннер «Локо»',5000],[4,'Свет трибун',7500],[5,'Чемпионская фан-зона',10000]
+  ],(id,price)=>({
+    price,label:'Фан-зона',art:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" stroke-linecap="round" stroke-linejoin="round">
       <defs>
         <linearGradient id="red" x2=".2" y2="1"><stop stop-color="#ff5664"/><stop offset=".52" stop-color="#d91b3f"/><stop offset="1" stop-color="#85102d"/></linearGradient>
         <linearGradient id="gold"><stop stop-color="#da7621"/><stop offset=".38" stop-color="#fff6a4"/><stop offset=".73" stop-color="#f5af24"/><stop offset="1" stop-color="#ffda6d"/></linearGradient>
         <radialGradient id="glow"><stop stop-color="#ffe59c"/><stop offset="1" stop-color="#ffbd56" stop-opacity="0"/></radialGradient>
       </defs><style>text{font:900 22px Arial;fill:white;stroke:none;text-anchor:middle}</style>
-      <g stroke="#101d37" stroke-width="3">${terraceArt[i]}</g></svg>`
+      <g stroke="#101d37" stroke-width="3">${terraceArt[id]}</g></svg>`
   }));
 
   // One club mascot. Cards and the dressed character use the same five accessory layers.
@@ -453,9 +487,11 @@ window.Collection=(()=>{
           +p('M-13 10Q-13 3 0 4Q13 3 13 10Q0 27 -13 10Z','#251d26',2)+e(-4,8,5,2,'#786369')
           +pair(()=>e(17,16,1,1,'#8e5537')+e(21,13,1,1,'#8e5537'))+acc(0,0,-24,1.08),sy)+'</svg>'}
     const boxes=['-50 -50 100 64','-50 -12 100 70','-36 -4 72 60','-12 -95 92 110','-36 -67 72 74'];
-    items.mascot=['Медведь','Шапка','Шарф','Медаль','Флаг','Лапа № 1'].map((name,i)=>({
-      name,label:'Талисман',price:[250,100,100,150,150,250][i],
-      art:i?'<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+boxes[i-1]+'" stroke-linejoin="round" stroke-linecap="round">'+gear[i-1]+'</svg>':render([],'card')
+    items.mascot=shelf('mascot',[
+      [0,'Медведь',250],[1,'Шапка',100],[2,'Шарф',100],[3,'Медаль',150],[4,'Флаг',150],[5,'Лапа № 1',250]
+    ],(id,price)=>({
+      label:'Талисман',price,
+      art:id?'<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+boxes[id-1]+'" stroke-linejoin="round" stroke-linecap="round">'+gear[id-1]+'</svg>':render([],'card')
     }));
     return worn=>render(worn||[],'bear');
   })();
@@ -667,20 +703,28 @@ window.Collection=(()=>{
     const field=`<path data-tint="${i}" d="M-7 -5H18L17 4Q11 8 -1 6L-7 3Z" fill="${c}" fill-opacity=".31" stroke="${dark}" stroke-width="1"/><path d="M-6 -4H17M-4 3Q6 8 16 4" fill="none" stroke="${edge}" stroke-width="1.65"/>`;
     return {card,field};
   }
-  const wearable={visors:visorArt,goalie:goalieArt,skates:skatesArt,gloves:glovesArt,helmets:helmetsArt};
+  for(const [kind,[label,illustrate,rows]] of Object.entries(gear)){
+    if(kind==='kits'){
+      // A different practice shelf order must not change the opponent in a saved match.
+      items.kits=[];
+      for(const [id,name,,color] of rows){
+        const {card:art,field}=illustrate(id,'#'+color);
+        items.kits[id]={name,label,art,field};
+      }
+      continue;
+    }
+    items[kind]=shelf(kind,rows,(id,priceBand,color)=>{
+      const {card:art,parts,slot,field,grip}=illustrate(id,'#'+color);
+      return {label,priceBand,price:prices[priceBand],art,parts,slot,field,grip};
+    });
+  }
   for(const [kind,[label,bands,palette]] of Object.entries(groups)){
     const colors=palette.split(' ');
     items[kind]=names[kind].map((name,i)=>{
       const color='#'+colors[i];
       if(kind==='badges')return {name,label,art:draw(kind,i,color)};
-      if(kind==='kits'){
-        const {card:art,field}=kitsArt(i,color);
-        return {name,label,art,field};
-      }
       const priceBand=bands[i];
-      const price=prices[priceBand];
-      const model=wearable[kind]?.(i,color);
-      return {name,label,priceBand,price,art:model?.card??draw(kind,i,color),parts:model?.parts,slot:model?.slot,field:model?.field,grip:model?.grip};
+      return {name,label,priceBand,price:prices[priceBand],art:draw(kind,i,color)};
     });
   }
   function draw(kind,i,c){
@@ -709,5 +753,5 @@ window.Collection=(()=>{
   }
   // One uniform per match, including when a saved round is resumed.
   const opponent=(mode,completed)=>items.kits[(mode+completed)%items.kits.length];
-  return {items,mascot,practice,jerseys,opponent,terms:item=>item.price==null?item.label:`${item.price} ★`};
+  return {items,byId:Object.freeze(byId),mascot,practice,jerseys,opponent,terms:item=>item.price==null?item.label:`${item.price} ★`};
 })();

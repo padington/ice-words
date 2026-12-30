@@ -20,7 +20,12 @@ const {pathToFileURL}=require('node:url');
         });
         await page.reload();
         assert.ok(!await page.isVisible('#locker'));
-        for(const [kind,floor] of Object.entries({sticks:1,pucks:1,helmets:2,visors:2,gloves:3,skates:3,goalie:2,practice:3})){
+        // Buy the same eight original models even if another model now opens the shelf.
+        const originals={
+          sticks:[1,'Красная молния',25],pucks:[1,'Апельсин',25],helmets:[2,'Красный',150],visors:[2,'Ледник',700],
+          gloves:[3,'Красный старт',50],skates:[3,'Красные шнурки',100],goalie:[2,'Красная стена',250],practice:[3,'Красная команда',50]
+        };
+        for(const [kind,[floor,name,cost]] of Object.entries(originals)){
           if(kind!=='sticks'){
             assert.ok(!await page.isVisible(kind==='practice'?'#practiceHook':'[data-bay='+kind+']'));
             await tap('#roomBack');await tap(['pucks','helmets'].includes(kind)?'#plazaBack':'#shopBack');
@@ -30,15 +35,17 @@ const {pathToFileURL}=require('node:url');
           const firstFloor=floor===1;
           await tap(firstFloor?'[data-kind='+kind+']':'[data-section='+kind+']');
           if(kind==='visors')assert.equal(await page.locator('.displaySlot').count(),6);
-          await tap(firstFloor?'.slot':'.displaySlot');
-          const cost=await page.evaluate(k=>Equipment.product(k,0).price,kind);
+          await page.tap(firstFloor?`.slot[aria-label^="${name} ·"]`:'.displaySlot[data-model="0"]');
+          assert.equal(await page.innerText('#checkout strong'),name);
+          assert.equal(await page.evaluate(k=>Equipment.product(k,0).price,kind),cost);
           assert.equal(await balance(),before);
           assert.equal(await page.locator('#buy .goldStar').count(),1);
           await tap('#buy');
           assert.equal(await balance(),before-cost);
           assert.equal(await page.locator('#roomGear button,#roomSamples button').count(),1);
           assert.equal(await page.locator('.delivered').count(),1);
-          assert.equal(await page.evaluate(k=>Equipment.inventory(club.wallet).find(x=>x.kind===k).equipped,kind),false);
+          const delivered=await page.evaluate(k=>Equipment.inventory(club.wallet).find(x=>x.kind===k),kind);
+          assert.deepEqual([delivered.index,delivered.name,delivered.equipped],[0,name,false]);
           const saved=await wallet();
           await tap('.delivered');assert.equal(await wallet(),saved);
           if(kind==='visors')assert.ok(await page.isVisible('#visorMirror [data-tint]'));
@@ -63,9 +70,9 @@ const {pathToFileURL}=require('node:url');
             const g=document.querySelector('#figures .club-skater[data-player="1"]');
             const expected=document.createElementNS('http://www.w3.org/2000/svg','g');
             visuals.player(expected,'blue','1',true);
-            const c=Collection.items;
-            visuals.fitUniform(expected,cup?null:Collection.practice[0].field,c.skates[0].field,c.gloves[0],c.helmets[0].field);
-            expected.querySelector('[data-glass]').outerHTML=c.visors[0].field;
+            const original=rows=>rows.find(item=>item.id===0),c=Collection.items;
+            visuals.fitUniform(expected,cup?null:original(Collection.practice).field,original(c.skates).field,original(c.gloves),original(c.helmets).field);
+            expected.querySelector('[data-glass]').outerHTML=original(c.visors).field;
             return ['.iw-jersey','.iw-helmet','.iw-glove > g','.iw-lead > g'].every(sel=>g.querySelector(sel).innerHTML===expected.querySelector(sel).innerHTML)&&
               g.querySelector('.iw-shaft .iw-custom rect')&&$('puckSkin').getAttribute('href')==='#rinkPuck0';
           }));
@@ -76,7 +83,7 @@ const {pathToFileURL}=require('node:url');
         assert.ok(await page.evaluate(()=>{
           const g=document.querySelector('#figures .club-skater[data-player="keeper"]');
           const expected=document.createElementNS('http://www.w3.org/2000/svg','g');
-          expected.innerHTML=Collection.items.goalie[0].field;
+          expected.innerHTML=Collection.items.goalie.find(item=>item.id===0).field;
           return g.querySelector('.iw-legs>g>g').innerHTML===expected.innerHTML;
         }));
         assert.deepEqual(errors,[]);console.log(engine.name(),width,'OK');await page.close();

@@ -20,6 +20,7 @@
 [Реестр](../agents/registry.yaml) описывает обязанности, а не наличие доступа.
 
 - [Координатор](../agents/main.md) — `main`
+- [Технический директор](../agents/cto.md) — `cto`
 - [Геймдизайн](../agents/game.md) — `game`
 - [Чемпионат](../agents/cup.md) — `cup`
 - [Методист](../agents/methodology.md) — `methodology`

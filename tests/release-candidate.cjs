@@ -1,0 +1,53 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'), os=require('node:os'), path=require('node:path');
+const {execFileSync}=require('node:child_process');
+
+test('release checks the latest ready SHA against a moving base, without checkout',t=>{
+  const cwd=fs.mkdtempSync(path.join(os.tmpdir(),'ice-queue-'));
+  t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+  const env={PATH:process.env.PATH,HOME:cwd,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_DIR:path.join(cwd,'.git'),GIT_WORK_TREE:cwd};
+  const run=(cmd,...args)=>execFileSync(cmd,args,{cwd,env,encoding:'utf8',stdio:'pipe'}).trim();
+  const git=(...args)=>run('git','-c','user.name=Test','-c','user.email=test@example.invalid','-c','core.hooksPath=/dev/null',...args);
+  const commit=(file,text,title='fix(test): '+text)=>{
+    fs.writeFileSync(path.join(cwd,file),text+'\n');git('add',file);git('commit','-m',title);return git('rev-parse','HEAD');
+  };
+  const mark=(action,sha)=>run(process.execPath,require.resolve('../tools/release-status.cjs'),action,sha);
+  const call=(...args)=>JSON.parse(run(process.execPath,require.resolve('../tools/release-candidate.cjs'),...args));
+  const baseRef='refs/remotes/origin/main',name='task/test/first',next='task/test/next';
+  git('init','-b','main');const base=commit('arena.js','original');git('update-ref',baseRef,base);
+  git('switch','-c',name);const a=commit('arena.js','first');
+  assert.throws(()=>call('pick','10',name,a),/not ready/);
+  mark('ready',a);
+  for(const issue of ['010','0'])assert.throws(()=>call('pick',issue,name,a),/ISSUE/);
+  const start=Date.now(),picked=call('pick','10',name,a);
+  assert.ok(Date.parse(picked.firstAt)>=start&&Date.parse(picked.firstAt)<=Date.now());
+  assert.equal(call('pick','10',name,a).firstAt,picked.firstAt);
+  assert.equal(call('check','10',name,a).tree,git('rev-parse','HEAD^{tree}'));
+  mark('hold',a);
+  const alias='task/test/alias';git('switch','-c',alias,a);mark('ready',a);
+  for(const action of ['pick','check'])assert.throws(()=>call(action,'10',alias,a),/branch mismatch/);
+  git('switch',name);mark('ready',a);
+  git('switch','-c',next,base);const b=commit('arena.js','new');mark('ready',b);
+  assert.throws(()=>call('pick','10',next,b),/current SHA/);
+  assert.throws(()=>call('pick','10',next,b,a),/previous branch on hold/);
+  git('switch',name);mark('hold',a);git('switch',next);
+  call('pick','10',next,b,a);
+  git('switch',name);mark('ready',a);git('switch',next);
+  assert.throws(()=>call('check','10',name,a),/superseded/);
+  assert.throws(()=>call('check','10',next,a),/head changed/);
+  mark('hold',b);assert.throws(()=>call('check','10',next,b),/hold/);mark('ready',b);
+  git('switch','main');const other=commit('other.js','other');git('update-ref',baseRef,other);
+  const result=call('check','10',next,b);
+  assert.equal(result.firstAt,picked.firstAt);assert.equal(result.replacements,1);
+  assert.equal(result.first,a);assert.equal(result.base,other);assert.deepEqual(result.conflicts,[]);
+  assert.equal(git('show',result.tree+':other.js'),'other');
+  assert.equal(git('show',result.tree+':arena.js'),'new');
+  const conflict=commit('arena.js','incompatible');git('update-ref',baseRef,conflict);
+  assert.throws(()=>call('check','10',next,b),e=>{
+    const report=JSON.parse(e.stdout);return report.conflicts.join()==='arena.js'&&report.tree===null;
+  });
+  assert.equal(git('status','--porcelain'),'');assert.equal(git('rev-parse','HEAD'),conflict);
+  git('switch','-c','task/test/draft',base);const draft=commit('draft','draft','fix(test): WIP');mark('ready',draft);
+  assert.throws(()=>call('pick','11','task/test/draft',draft),/Draft/);
+  git('update-ref',baseRef,b);assert.throws(()=>call('check','10',next,b),/integrated/);
+});

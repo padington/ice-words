@@ -3,6 +3,9 @@ roles:
   - id: main
     evidence: history
     card: main.md
+  - id: cto
+    evidence: defined
+    card: cto.md
   - id: game
     evidence: history
     card: game.md

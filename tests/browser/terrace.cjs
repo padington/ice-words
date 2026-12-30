@@ -10,6 +10,7 @@ async function check(browser,width,height){
   const tap=s=>page.locator(s).first().tap();
   const enter=async()=>{await tap('.place[data-id="4"]');await page.press('#fanStand','Enter')};
   const cards=page.locator('#collection .displaySlot');
+  const card=id=>page.locator(`#collection .displaySlot[data-model="${id}"]`);
   const balance=()=>page.evaluate(()=>starBalance());
   const saved=()=>page.evaluate(()=>localStorage.getItem(saveKey));
   const live=()=>page.evaluate(()=>[...new Set([...document.querySelectorAll('#clubTerrace image')].map(im=>Number(im.dataset.terrace)))].sort());
@@ -17,7 +18,8 @@ async function check(browser,width,height){
   await enter();
   assert.equal(await cards.count(),6);
   assert.equal(await page.locator('#collection .shortfall').count(),6);
-  await cards.last().tap();assert.ok(await page.isDisabled('#buy'));
+  await card(5).tap();assert.ok(await page.isDisabled('#buy'));
+  assert.equal(await page.innerText('#checkout strong'),'Чемпионская фан-зона');
   assert.match(await page.innerText('#buy'),/10000/);
   await tap('#homeZoom');await page.locator('#arenaDetail img').evaluate(im=>im.decode());
   await page.keyboard.press('Escape');
@@ -29,12 +31,13 @@ async function check(browser,width,height){
   let left=31500;
   for(const i of [5,4,3,2,1,0]){
     const start=await saved();
-    await cards.nth(i).tap();
+    await card(i).tap();
     assert.equal(await saved(),start);
-    await cards.nth(i).locator('img').evaluate(im=>im.decode());
+    await card(i).locator('img').evaluate(im=>im.decode());
     await tap('#buy');left-=[2000,3000,4000,5000,7500,10000][i];
     assert.equal(await balance(),left);
     const bought=await saved();
+    assert.equal(JSON.parse(bought).wallet.owned.at(-1),'terrace:'+i);
     assert.ok(!(await live()).includes(i));
     await tap('.delivered');await tap('#roomStatus button:last-child');
     assert.equal(await saved(),bought);
@@ -49,14 +52,14 @@ async function check(browser,width,height){
   const decor=()=>page.evaluate(()=>new Set(Array.from(document.querySelectorAll('#homeView [data-terrace]'),el=>el.dataset.terrace)).size);
   assert.equal(await decor(),6);
   assert.ok(await page.evaluate(()=>profile.scrollWidth<=profile.clientWidth+1));
-  await cards.first().tap();assert.ok(!await page.isVisible('#buy'));
+  await card(0).tap();assert.ok(!await page.isVisible('#buy'));
   await tap('#checkout button');await tap('#roomSamples [data-model="0"]');await tap('#wear');await tap('#roomBack');
   assert.deepEqual(await live(),[1,2,3,4,5]);
   assert.equal(await decor(),5);assert.equal(await balance(),0);
-  await cards.first().tap();await tap('#checkout button');
+  await card(0).tap();await tap('#checkout button');
   await tap('#roomSamples [data-model="0"]');await tap('#wear');await tap('#roomBack');
   assert.equal(await decor(),6);assert.equal(await balance(),0);
-  await tap('#fanStand');await cards.last().tap();
+  await tap('#fanStand');await cards.filter({hasText:'Полные трибуны'}).tap();
   assert.equal(await page.getAttribute('#homeView [data-stand]','data-stand'),'4');
   assert.equal(await page.locator('#homeView [data-terrace="1"]').count(),1);
   assert.ok(await page.evaluate(()=>{

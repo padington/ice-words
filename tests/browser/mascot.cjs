@@ -10,11 +10,15 @@ async function check(browser,width,height){
   await page.goto(pathToFileURL(require.resolve('../../index.html')).href+'#shop');
   await page.evaluate(()=>{club.stars=1000});
   await tap('[data-id="4"]');await page.press('[data-section=mascot]','Enter');
-  await page.locator('.displaySlot').nth(2).tap();assert.ok(!await page.isVisible('#buy'));
+  const card=id=>page.locator(`#collection .displaySlot[data-model="${id}"]`);
+  await card(2).tap();assert.ok(!await page.isVisible('#buy'));
+  assert.equal(await page.innerText('#checkout strong'),'Шарф');
   await tap('#checkout button');
+  assert.equal(await page.innerText('#checkout strong'),'Медведь');
   for(let i=0;i<6;i++){
-    if(i)await page.locator('.displaySlot').nth(i).tap();
+    if(i)await card(i).tap();
     await tap('#buy');
+    assert.equal(await page.evaluate(()=>club.wallet.owned.at(-1)),'mascot:'+i);
     assert.ok(await page.isVisible('#roomPlayer image'));
     const saved=()=>page.evaluate(()=>localStorage.getItem(saveKey));
     const old=await saved();

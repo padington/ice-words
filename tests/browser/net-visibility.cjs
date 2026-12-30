@@ -49,10 +49,25 @@ async function check(browser,width){
     current=step=total-1;
     draw(true);
     window.keeperOpacity=[];
+    window.peakGoalLights=0;
+    window.bothLightsVisible=false;
     const keeper=actors.goalie;
+    function visible(lamp){
+      const r=lamp.getBoundingClientRect();
+      return lamp.checkVisibility({opacityProperty:true,visibilityProperty:true})&&
+        +getComputedStyle(lamp).opacity===1&&r.width>0&&r.height>0&&
+        r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;
+    }
     function sample(){
       if(!keeper.isConnected)return;
       window.keeperOpacity.push(+getComputedStyle(keeper).opacity);
+      // The signal and the opponent fade use different clocks. Record both
+      // fully lit beacons in one goal frame, before the driver can miss it.
+      if($('banner').textContent==='ГОЛ!'){
+        const lit=$('ice').querySelectorAll('.iw-light[opacity="1"]');
+        window.peakGoalLights=Math.max(window.peakGoalLights,lit.length);
+        if(lit.length===2)window.bothLightsVisible||=[...lit].every(visible);
+      }
       requestAnimationFrame(sample);
     }
     sample();
@@ -60,10 +75,10 @@ async function check(browser,width){
   });
   await page.waitForFunction(()=>$('banner').textContent==='ГОЛ!');
   await page.waitForFunction(()=>+getComputedStyle(actors['red-0']).opacity<.2);
-  // The lights fade in after 100 ms; the opponent can fade first.
-  await page.waitForFunction(()=>document.querySelectorAll('.iw-light[opacity="1"]').length===2);
-  assert.equal(await page.locator('.iw-light[opacity="1"]').count(),2);
+  await page.waitForFunction(()=>window.peakGoalLights===2);
   await capture('huddle');
+  assert.equal(await page.evaluate(()=>window.peakGoalLights),2,'two simultaneous beacons during the goal');
+  assert(await page.evaluate(()=>window.bothLightsVisible),'both beacons visible together on the rink');
   assert.equal(await page.evaluate(()=>Math.min(...window.keeperOpacity)),1,'keeper through release, impact and huddle');
   assert.equal(await page.evaluate(()=>$('disk').parentNode.getAttribute('mask')),'url(#iw-screen)');
 

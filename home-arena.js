@@ -12,7 +12,7 @@ window.createHomeArena=function(host,onSection){
       <path d="M10 3H23L16 18H3ZM29 3H42L35 18H22ZM192 3H205L198 18H185ZM211 3H224L217 18H204Z" fill="#fff3d5"/>
       <text x="263" y="18" text-anchor="middle" fill="white" font-size="18" font-weight="900">ЛОКО</text></g>`:'';
     return rail+anchors.flatMap((points,i)=>placed.includes(i)?points.map(([x,y,width])=>
-      `<image data-terrace="${i}" x="${x}" y="${y}" width="${width}" height="${width*.625}" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(Collection.items.terrace[i].art)}"/>`):[]).join('');
+      `<image data-terrace="${i}" x="${x}" y="${y}" width="${width}" height="${width*.625}" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(Equipment.product('terrace',i).art)}"/>`):[]).join('');
   }
   const picture=document.createElement('div');
   picture.className='arenaDrawing';picture.setAttribute('aria-hidden','true');
@@ -37,7 +37,7 @@ window.createHomeArena=function(host,onSection){
   const bear=host.querySelector('[data-section=mascot] img');
   function dress(worn,decor=[]){
     placed=decor;
-    const art=worn?.includes(0)?Collection.mascot(worn):Collection.items.mascot[0].art;
+    const art=worn?.includes(0)?Collection.mascot(worn):Equipment.product('mascot',0).art;
     bear.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art);
   }
   let baseIce;

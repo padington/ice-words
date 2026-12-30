@@ -2,11 +2,32 @@
 const {chromium,webkit}=require('playwright');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
-async function check(browser,width,height){
+async function check(browser,width,height,minIceHeight){
   const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
   p.setDefaultTimeout(5000);
   const button=word=>p.getByRole('button',{name:word,exact:true,disabled:false});
   const answer=p.locator('#answer');
+  async function checkLayout(){
+    const frame=await p.evaluate(()=>{
+      const feedback=$('feedback'),box=feedback.getBoundingClientRect();
+      const range=document.createRange();range.selectNodeContents(feedback);
+      const text=range.getBoundingClientRect();
+      const inView=r=>r.width>0&&r.height>0&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;
+      // Transparent ancestors still leave layout boxes and pointer targets in place.
+      const visible=el=>el.checkVisibility({opacityProperty:true,visibilityProperty:true});
+      const controls=document.querySelectorAll('header button,#topic,#coachBack,#modes button,#help,#activities button');
+      const missed=[...controls].filter(el=>{
+        const r=el.getBoundingClientRect();
+        return !visible(el)||!inView(r)||!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }).map(el=>el.id||el.textContent);
+      return {bottom:box.bottom,textBottom:text.bottom,scroll:scrollY,missed,
+        visible:visible(feedback)&&inView(box)&&inView(text)&&text.top>=box.top&&text.bottom<=box.bottom,
+        iceHeight:$('ice').getBoundingClientRect().height};
+    });
+    assert(frame.visible&&frame.scroll===0,`${width}×${height} feedback: ${JSON.stringify(frame)}`);
+    assert(frame.iceHeight>=minIceHeight,'keep the rink size when fitting the exercise');
+    assert.deepEqual(frame.missed,[],'all controls in view and reachable by touch');
+  }
   await p.goto(pathToFileURL(require.resolve('../../index.html')).href+'?play');
   await p.evaluate(()=>{
     topic=topics.length-1;decks.lessonTurn=2;start(5,false,true);
@@ -15,7 +36,7 @@ async function check(browser,width,height){
   assert.equal(await p.textContent('#action'),'Собери целое предложение');
   assert.match(await p.textContent('#question'),/Где яблоко/);
   assert.equal(await answer.textContent(),'Используй все 6 слов');
-  assert(await p.evaluate(()=>$('feedback').getBoundingClientRect().bottom<=innerHeight));
+  await checkLayout();
   const before=await p.locator('#activities').boundingBox();
   if(width>height)assert(await p.evaluate(()=>{
     const back=$('coachBack').getBoundingClientRect(),modes=$('modes').getBoundingClientRect();
@@ -23,7 +44,8 @@ async function check(browser,width,height){
   }),'coach board shares the row without covering modes');
   await button('on').tap();
   assert.deepEqual(await p.locator('#activities').boundingBox(),before);
-  assert(await p.evaluate(()=>$('feedback').getBoundingClientRect().bottom<=innerHeight));
+  assert.equal(await p.textContent('#feedback'),'С какого слова начнётся ответ?');
+  await checkLayout();
   assert.equal(await answer.textContent(),'Используй все 6 слов');
   const articles=p.locator('#activities button').filter({hasText:/^the$/i});
   await articles.last().tap();
@@ -39,5 +61,8 @@ async function check(browser,width,height){
 }
 (async()=>{for(const engine of [chromium,webkit]){
   const b=await engine.launch();
-  try{await Promise.all([check(b,768,1024),check(b,1024,768)])}finally{await b.close()}
+  try{
+    // Viewport and original rink height in whole CSS pixels.
+    for(const size of [[768,1024,252],[1024,768,340],[390,844,120]])await check(b,...size);
+  }finally{await b.close()}
 }})();

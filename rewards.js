@@ -52,6 +52,20 @@
   }
 
   function gain(points) {
+    const burst=[];
+    try { flyStars(points,burst); }
+    catch (error) {
+      // animate() can fail after append, before play() registers cleanup.
+      // Discard just this effect, not the rest of the scene.
+      for (const {star,animation} of burst) {
+        star.remove();props.delete(star);
+        if (animation) { animation.cancel();running.delete(animation); }
+      }
+      throw error;
+    }
+  }
+
+  function flyStars(points,burst) {
     const counter=byId('points');
     if (!counter) return;
     const lane=counter.parentElement;
@@ -63,6 +77,8 @@
       star.className=i?'rw-gain rw-trail':'rw-gain';
       star.setAttribute('aria-hidden','true');
       star.textContent=i?'✦':`★ +${points}`;
+      const part={star};
+      burst.push(part);
       lane.append(star);
       const path=[0,.13,.32,.48,.63,.78,.91,1].map(t=>{
         const p=Math.max(0,(t-.2)/.8)**1.5;
@@ -72,9 +88,22 @@
         return {offset:t,opacity,
           transform:`translate(${(i?31:0)-100*p}%,${y}px) scale(${scale})`};
       });
-      play(star,path,duration,i*50,true);
+      part.animation=play(star,path,duration,i*50,true);
     }
     play(counter,{transform:['scale(1)','scale(1.13)','scale(.98)','scale(1)'],color:['#ffdb87','#fff','#99f4de','#ffdb87']},260,duration-45);
+  }
+
+  function showPrize(parent,prop,start) {
+    parent.append(prop);
+    try { start(); }
+    catch {
+      // The prop's animate() may fail after some children have already started.
+      // Remove this prize immediately, without resetting the rest of the scene.
+      prop.remove();props.delete(prop);
+      for (const a of running) {
+        if (prop.contains(a.effect?.target)) { a.cancel();running.delete(a); }
+      }
+    }
   }
 
   function celebrateKeeper(rink,keeper) {
@@ -83,24 +112,27 @@
     const puck=document.createElementNS(rink.namespaceURI,'use');
     puck.setAttribute('href','#matchPuck');
     puck.setAttribute('transform','translate(31 -15) scale(.82)');
-    mitt.append(puck);
-    play(puck,{opacity:[1,1]},1260,0,true);
-    play(byId('disk'),{opacity:[0,0]},1260);
+    showPrize(mitt,puck,()=>{
+      play(puck,{opacity:[1,1]},1260,0,true);
+      // Hide the original only if the copy in the glove started successfully.
+      play(byId('disk'),{opacity:[0,0]},1260);
+    });
     const stars=document.createElementNS(rink.namespaceURI,'g');
     stars.setAttribute('aria-hidden','true');
     stars.setAttribute('transform','translate(400 215)');
-    rink.append(stars);
-    for (let i=-2;i<=2;i++) {
-      const star=document.createElementNS(rink.namespaceURI,'path');
-      star.setAttribute('d','M0 -22L6 -7L22 -6L10 5L14 21L0 12L-14 21L-10 5L-22 -6L-6 -7Z');
-      star.setAttribute('fill','#ffda58');star.setAttribute('stroke','#79420b');
-      star.setAttribute('stroke-width',3);star.setAttribute('stroke-linejoin','round');
-      stars.append(star);
-      const pos=`translate(${i*52}px,${-3*i*i}px)`;
-      play(star,{transform:[`${pos} scale(0)`,`${pos} scale(1.18)`,`${pos} scale(1)`]},300,170+(i+2)*115);
-      star.style.transform=pos;
-    }
-    play(stars,[{opacity:1},{offset:.86,opacity:1},{opacity:0}],1430,0,true);
+    showPrize(rink,stars,()=>{
+      for (let i=-2;i<=2;i++) {
+        const star=document.createElementNS(rink.namespaceURI,'path');
+        star.setAttribute('d','M0 -22L6 -7L22 -6L10 5L14 21L0 12L-14 21L-10 5L-22 -6L-6 -7Z');
+        star.setAttribute('fill','#ffda58');star.setAttribute('stroke','#79420b');
+        star.setAttribute('stroke-width',3);star.setAttribute('stroke-linejoin','round');
+        stars.append(star);
+        const pos=`translate(${i*52}px,${-3*i*i}px)`;
+        play(star,{transform:[`${pos} scale(0)`,`${pos} scale(1.18)`,`${pos} scale(1)`]},300,170+(i+2)*115);
+        star.style.transform=pos;
+      }
+      play(stars,[{opacity:1},{offset:.86,opacity:1},{opacity:0}],1430,0,true);
+    });
   }
 
   function teamParty(queue) {
@@ -166,18 +198,19 @@
       <path d="M0 -16L3 -10L10 -9L5 -4L6 3L0 0L-6 3L-5 -4L-10 -9L-3 -10Z" fill="#ac5411"/>
       <path class="rw-glint" transform="translate(20 -19)" d="M0 -16L3 -3L16 0L3 3L0 16L-3 3L-16 0L-3 -3Z" fill="white"/>
     </g>`;
-    rink.append(trophy);
-    // Let the puck and the two beacons read first. Keep the existing deadline.
-    const cue=mode===5?0:850;
-    play(trophy,[
-      {offset:0,opacity:0,transform:'translateY(15px) scale(.2) rotate(-17deg)'},
-      {offset:.21,opacity:1,transform:'scale(1.09) rotate(4deg)'},
-      {offset:.32,opacity:1,transform:'scale(1) rotate(0deg)'},
-      {offset:.82,opacity:1,transform:'scale(1.02) rotate(0deg)'},
-      {offset:1,opacity:0,transform:'translateY(-10px) scale(.65) rotate(0deg)'}
-    ],(teamParty?2320:1440)-cue,cue,true);
-    play(trophy.querySelector('.rw-wings'),{transform:['scaleX(.1)','scaleX(1.07)','scaleX(1)']},cue?210:380,cue?cue+95:195);
-    play(trophy.querySelector('.rw-glint'),{opacity:[0,1,.1,1,0]},cue?320:720,cue?cue+190:305);
+    showPrize(rink,trophy,()=>{
+      // Let the puck and the two beacons read first. Keep the existing deadline.
+      const cue=mode===5?0:850;
+      play(trophy,[
+        {offset:0,opacity:0,transform:'translateY(15px) scale(.2) rotate(-17deg)'},
+        {offset:.21,opacity:1,transform:'scale(1.09) rotate(4deg)'},
+        {offset:.32,opacity:1,transform:'scale(1) rotate(0deg)'},
+        {offset:.82,opacity:1,transform:'scale(1.02) rotate(0deg)'},
+        {offset:1,opacity:0,transform:'translateY(-10px) scale(.65) rotate(0deg)'}
+      ],(teamParty?2320:1440)-cue,cue,true);
+      play(trophy.querySelector('.rw-wings'),{transform:['scaleX(.1)','scaleX(1.07)','scaleX(1)']},cue?210:380,cue?cue+95:195);
+      play(trophy.querySelector('.rw-glint'),{opacity:[0,1,.1,1,0]},cue?320:720,cue?cue+190:305);
+    });
     // Salute in a wave; visuals.js owns the initial jump, stick and save.
     const winners=mode===5?[actors.keeper]:Object.keys(actors).filter(k=>k==='solo'||k.startsWith('blue-')).map(k=>actors[k]);
     if (teamParty) huddle(actors,winners);

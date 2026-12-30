@@ -210,6 +210,8 @@ footer a {margin-left:auto}
   #activities button[data-key]::before {display:none}
   #challenge[data-exercise] #activities .audioPicture {padding:8px}
   #challenge[data-exercise] .activityPicture {font-size:54px}
+  /* Wrap the prompt beside the drawing, leaving room for both lines of feedback. */
+  #challenge[data-exercise="order"] #question:has(.drawing) {flex-wrap:nowrap}
 }
 @media(orientation:landscape) and (max-height:820px){
   main #challenge[data-exercise]:not([hidden]) {padding-block:8px 4px}
