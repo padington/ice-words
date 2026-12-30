@@ -1,86 +1,8 @@
 // A single coach and club ledger. A player who already started the old five-word
 // sequence finishes that theme (including the match and retries) on the same deck.
 function firstCareer(){
-  const themes=[
-    {name:'Знакомство и животные',sets:[
-      'привет:hello|друг:friend|имя:name|да:yes|нет:no',
-      'кот:cat|собака:dog|птица:bird|рыба:fish|волк:wolf',
-      'мама:mum|папа:dad|мальчик:boy|девочка:girl|команда:team',
-      'медведь:bear|лиса:fox|утка:duck|заяц:hare|лягушка:frog']},
-    {name:'Животные и их приметы',sets:[
-      'корова:cow|лошадь:horse|свинья:pig|овца:sheep|коза:goat',
-      'лев:lion|тигр:tiger|слон:elephant|обезьяна:monkey|зебра:zebra',
-      'маленький:small|большой:big|белый:white|чёрный:black|красный:red',
-      'хвост:tail|нос:nose|ухо:ear|глаз:eye|лапа:paw']},
-    {name:'Кто здесь есть?',lessons:[
-      {title:'Один или несколько?',tip:'Кот: a cat → There is a cat. Собаки: dogs → There are dogs. Один — is, несколько — are.',tasks:[
-        ['Здесь есть кот. There ___ a cat.','is',['is','are']],
-        ['Здесь есть собаки. There ___ dogs.','are',['is','are']],
-        ['Здесь есть утка.','There is a duck'],['Тигр','tiger'],['Здесь есть тигры.','There are tigers']
-      ]},
-      {title:'Кого здесь нет?',tip:"Кота нет: There isn't a cat. Собак нет: There aren't any dogs. Запомни aren't any вместе.",tasks:[
-        ['Кота нет. There ___ a cat.',"isn't",['is',"isn't"]],
-        ['Собак нет. There ___ any dogs.',"aren't",['are',"aren't"]],
-        ['Льва нет.',"There isn't a lion"],['Лягушка','frog'],['Лягушек нет.',"There aren't any frogs"]
-      ]},
-      {title:'Сколько животных?',tip:'1 — one · 2 — two · 3 — three. Один лев: There is one lion. Две утки: There are two ducks.',tasks:[
-        ['Один медведь. There is ___ bear.','one',['one','two','three']],
-        ['Две утки. There ___ two ducks.','are',['is','are']],
-        ['Здесь три козы.','There are three goats'],['Число 2 по-английски','two'],['Здесь один лев.','There is one lion']
-      ]}
-    ]},
-    {name:'Числа и жизнь волков',periodSize:7,lessons:[
-      {title:'Считаем до шести.',tip:'4 — four · 5 — five · 6 — six. Один волк — one wolf, два волка — two wolves.',tasks:[
-        ['Четыре волка. There are ___ wolves.','four',['three','four','five']],
-        ['Число 5 по-английски','five'],['Здесь шесть волков.','There are six wolves'],
-        ['Один волк. One ___.','wolf',['wolves','wolf']],['Число 4 по-английски','four']
-      ]},
-      {title:'Считаем до девяти.',tip:'7 — seven · 8 — eight · 9 — nine. Стая — a pack. Волки живут стаями — Wolves live in packs.',tasks:[
-        ['Число 7 по-английски','seven'],['Восемь волков. ___ wolves.','eight',['five','eight','nine']],
-        ['Здесь девять волков.','There are nine wolves'],['Стая волков. A ___ of wolves.','pack',['team','pack']],
-        ['Волки живут стаями.','Wolves live in packs']
-      ]},
-      {title:'Считаем до двенадцати.',tip:'10 — ten · 11 — eleven · 12 — twelve. Волчонок — a pup. Волчата — pups.',tasks:[
-        ['Число 10 по-английски','ten'],['Одиннадцать волков. ___ wolves.','eleven',['eleven','twelve','ten']],
-        ['Здесь двенадцать волков.','There are twelve wolves'],['Волчонок по-английски','pup'],
-        ['Здесь пять волчат.','There are five pups']
-      ]},
-      {title:'Читаем о стае.',tip:'Вспомни: one wolf, two wolves. Сосчитай взрослых волков и волчат вместе. Всего — in all.',tasks:[
-        ['There are four wolves and two pups. Сколько всего?','six',['two','six','four']],
-        ['There are seven wolves and one pup. Сколько всего?','eight',['nine','seven','eight']],
-        ['Три волка. Three ___.','wolves',['wolves','wolf']],
-        ['There are two pups. Сколько волчат? Напечатай число словом.','two'],
-        ['Здесь один волк.','There is one wolf']
-      ]}
-    ],prior:[[2,10]]},
-    {name:'Вопросы о животных',lessons:[
-      {title:'Есть ли здесь кот?',tip:'There is a cat. → Is there a cat? Для нескольких — Are there any dogs? Начни вопрос с Is или Are.',tasks:[
-        ['Здесь есть кот? ___ there a cat?','Is',['Is','Are']],
-        ['Здесь есть собаки? ___ there any dogs?','Are',['Are','Is']],
-        ['Здесь есть лев?','Is there a lion'],['Утка по-английски','duck'],
-        ['Здесь есть утки?','Are there any ducks']
-      ]},
-      {title:'Короткий ответ.',tip:"Is there a wolf? → Yes, there is. / No, there isn't. Are there any wolves? → Yes, there are. / No, there aren't.",tasks:[
-        ['Is there a wolf? Да. Yes, there ___.','is',['is','are']],
-        ['Are there any cats? Нет. No, there ___.',"aren't",["isn't","aren't"]],
-        ['Здесь есть волк?','Is there a wolf'],['Лев по-английски','lion'],
-        ['Is there a duck? Нет. No, there ___.',"isn't",["isn't","aren't"]]
-      ]},
-      {title:'Спроси, сколько их.',tip:'Сколько здесь волков? How many wolves are there? Сначала How many, а дальше животное во множественном числе.',tasks:[
-        ['Сколько здесь кошек? How ___ cats are there?','many',['many','any']],
-        ['Сколько здесь собак? How many dogs ___ there?','are',['is','are']],
-        ['Сколько здесь волков?','How many wolves are there'],
-        ['How many pups are there? There are three pups. Напечатай число словом.','three'],
-        ['Сколько здесь тигров?','How many tigers are there']
-      ]}
-    ]},
-    // Indices into the original, already trained decks. Never sample an unseen item.
-    {name:'Животные · кубок раздела',cup:true,periodSize:7,lessons:[],prior:[
-      [0,1],[0,7],[0,9],[0,16], [1,4],[1,6],[1,11],[1,15],
-      [2,0],[2,2],[2,6],[2,9],[2,12], [3,2],[3,5],[3,10],[3,15],
-      [4,2],[4,6],[4,10],[4,14]
-    ]}
-  ];
+  const animalsReady=typeof AnimalPlan!=='undefined';
+  const themes=animalsReady?[...AnimalPlan.themes]:[];
   const weekStart=themes.length;
   const weekReady=Array.isArray(window.WeekPlan)&&typeof weekDraw==='function';
   if(weekReady){
@@ -97,7 +19,7 @@ function firstCareer(){
     }
     return s;
   }
-  const series=s=>(themes[s.unit].lessons||themes[s.unit].sets).length;
+  const series=s=>themes[s.unit].lessons.length;
   const periodSize=s=>themes[s.unit].periodSize||5;
   const engine=learningSeason(FirstTopic);
   const usesPack=s=>s.unit===0&&(s.program===FirstTopic.id||
@@ -128,50 +50,22 @@ function firstCareer(){
   function locationMark(value){
     try{history.replaceState({...history.state,junior:value},'')}catch{}
   }
-  function plan(unit=state().unit){
-    const s={unit};
-    const lessons=themes[s.unit].lessons;
-    if(lessons)return lessons.flatMap(({tasks,tip},k)=>tasks.map(([prompt,en,choices],i)=>{
-      const kind=choices?1:en.includes(' ')?4:0;
-      const options=choices||en.split(' ');
-      return [prompt,en,kind?tip:'Ответ: '+en,{kind,taskId:`junior:${s.unit}:${k}:${i}`,...(kind?{options}:{})}];
-    }));
-    return themes[s.unit].sets.flatMap((set,k)=>set.split('|').map((pair,i)=>{
-      const [ru,en]=pair.split(':');
-      return [ru,en,'Ответ: '+en,{kind:0,taskId:`junior:${s.unit}:${k}:${i}`}];
-    }));
-  }
   function weekLessons(theme){return theme.cup?WeekPlan.flatMap(t=>t.lessons):theme.lessons}
   function deck(s){
     const theme=themes[s.unit];
     if(theme.week)return weekLessons(theme).flatMap(lesson=>lesson.cards);
-    const all=plan(s.unit);
-    // Four places in the cup come from the first topic. Keep their positions
-    // stable for saved draws, but never ask a new player for legacy-only words.
-    const studied={1:'welcome-l1-5',7:'welcome-l1-2',9:'spell-wolf',16:'camel-face'};
-    for(const [unit,index] of themes[s.unit].prior||[]){
-      all.push(unit===0&&s.program===FirstTopic.id?FirstTopic.cards[studied[index]]:plan(unit)[index]);
-    }
-    return all;
+    return AnimalPlan.deck(s.unit,s.program===FirstTopic.id?FirstTopic.cards:null);
   }
   function cards(){
     const s=state();
     if(usesPack(s))return learn(s,route=>LessonCards.prepare(engine.deal(route,s.step,Date.now(),shuffle),shuffle));
     const all=deck(s);
-
-    if(s.review&&!themes[s.unit].lessons)return s.review.map(i=>all[i]);
     const count=series(s);
     const size=s.step<count?5:periodSize(s);
     const offset=(s.step<count?s.step:s.step-count)*size;
     const list=s.review?s.review.map(i=>all[i]):s.step<count?all.slice(offset,offset+5):s.draw.slice(offset,offset+size).map(i=>all[i]);
-    if(themes[s.unit].lessons)return LessonCards.prepare(list,shuffle);
-    return list.map(([ru,en,hint,info],i)=>{
-      // Teach the spelling before asking for recall. No timeout on the prompt.
-      if(s.step<count&&i%2===0)return [`${ru} · ${en}`,en,hint,info];
-      if(i%2===0)return [ru,en,hint,info];
-      const options=shuffle([en,...list.filter(c=>c[1]!==en).slice(0,2).map(c=>c[1])]);
-      return [ru,en,hint,{...info,kind:1,options}];
-    });
+    if(!themes[s.unit].vocabulary)return LessonCards.prepare(list,shuffle);
+    return s.review?list:AnimalPlan.vocabularyCards(list,shuffle);
   }
   function free(){
     board.close();trainingKey='';runId=undefined;locationMark(false);
@@ -189,8 +83,6 @@ function firstCareer(){
       const el=document.createElement(tag);el.textContent=text;
       if(cls)el.className=cls;return el;
     };
-    const oldTitles=[['Знакомство','Домашние животные','Семья и команда','Лесные звери'],
-      ['На ферме','В зоопарке','Размер и цвет','Части тела']];
     function progressText(here,finished,n,done){
       if(finished)return 'Зачтено';
       if(here&&s.review)return 'Разбор';
@@ -205,7 +97,7 @@ function firstCareer(){
       const here=unit===s.unit,finished=unit<s.unit||(here&&(s.finished||s.practice));
       const first=!unit&&(s.program===FirstTopic.id||usesPack(s));
       const titles=first?FirstTopic.sections.slice(0,series({unit})).map(t=>t.name):
-        theme.lessons?.map(t=>t.title)??oldTitles[unit];
+        theme.lessons.map(t=>t.title);
       const n=titles.length,done=finished?n:here?Math.min(n,s.step):0;
       possible+=n;trained+=done;
       if(finished)passed++;
@@ -255,8 +147,8 @@ function firstCareer(){
     list.scrollTop=0;
   }
   function show(){
-    if(!weekReady&&club.junior?.unit>=weekStart){
-      $('coachTitle').textContent='Не загрузились задания недели';
+    if(!animalsReady||(!weekReady&&club.junior?.unit>=weekStart)){
+      $('coachTitle').textContent=animalsReady?'Не загрузились задания недели':'Не загрузились задания о животных';
       $('coachNote').textContent='Проверь интернет и попробуй ещё раз. Твой прогресс сохранён.';
       $('coachGo').textContent='Загрузить заново';
       $('coachGo').onclick=()=>location.reload();
@@ -288,11 +180,10 @@ function firstCareer(){
       words.textContent=s.review?'Начнём с трудных заданий. '+FirstTopic.cards[s.review[0]][2]:
         `${section.name} · ${section.size} заданий\n${section.objective}\n${section.intro}`;
     }else if(!words.hidden){
-      const list=deck(s);
-      const batch=s.review?s.review.map(i=>list[i]):list.slice(s.step*5,s.step*5+5);
-      const lesson=themes[s.unit].lessons?.[s.step];
-      words.textContent=s.practice?'Пять заданий для закрепления. Кубок останется у тебя.':lesson?lesson.title+' '+lesson.tip:themes[s.unit].lessons?
-        'Сначала вспомним трудные задания. Затем сыграем реванш.':batch.map(([ru,en])=>en+' — '+ru).join('   ·   ');
+      const lesson=theme.lessons[s.step];
+      words.textContent=s.practice?'Пять заданий для закрепления. Кубок останется у тебя.':
+        s.review?'Сначала вспомним трудные задания. Затем сыграем реванш.':
+        theme.vocabulary?lesson.tip:lesson.title+' '+lesson.tip;
     }
     if(s.finished&&s.cupResult?.hard.length){
       const list=deck(s);
@@ -350,7 +241,7 @@ function firstCareer(){
     show();
   }
   function play(){
-    if(storageProblem||(!weekReady&&club.junior?.unit>=weekStart)){show();return}
+    if(storageProblem||!animalsReady||(!weekReady&&club.junior?.unit>=weekStart)){show();return}
     const s=state();
     if(s.finished){
       const list=deck(s),hard=s.cupResult?.hard||[];
@@ -361,11 +252,14 @@ function firstCareer(){
     board.close();main.classList.add('junior');locationMark('play');
     const guided=usesPack(s);
     if(s.review||s.step<series(s)){
-      trainingKey=key();runId=club.matches[trainingKey]?.runId??ordinal();
+      trainingKey=key();
+      const saved=club.matches[trainingKey];
+      runId=saved?.runId??ordinal();
+      AnimalPlan.refresh(saved?.queue);
       start(s.review?2:guided?3:s.step%2===0?2:5);
       $('title').textContent=label();
       if(!defense)$('explain').textContent=s.review?'Повтори трудные задания перед реваншем.':guided?FirstTopic.sections[s.step].objective:
-        themes[s.unit].lessons?'Выбери слово или собери предложение по порядку.':'Собери слово по буквам или выбери перевод. После четырёх тренировок — матч.';
+        themes[s.unit].vocabulary?'Вспомни, как пишется слово, или выбери перевод.':'Выбери слово или собери предложение по порядку.';
       return;
     }
     trainingKey='';runId=undefined;
@@ -387,7 +281,8 @@ function firstCareer(){
     }else{
       const theme=themes[s.unit];
       s.draw??=theme.week?weekDraw(weekLessons(theme),theme.cup,shuffle):shuffle(deck(s).map((_,i)=>i));
-      s.period??={done:0,faults:[],cards:cards()};
+      if(s.period)AnimalPlan.refresh(s.period.cards);
+      else s.period={done:0,faults:[],cards:cards()};
     }
     const saved=s.period;
     $('cupExit').textContent='← К тренеру';
