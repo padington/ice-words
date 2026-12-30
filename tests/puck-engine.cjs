@@ -47,3 +47,13 @@ test('the leading rim can meet the post before the centre crosses the goal line'
     assert.equal(sample([700,162],[755,162],.5,kind).screen,false);
   }
 });
+
+test('a pending coach shot is neither a goal nor a save; a shin block stays loose',()=>{
+  const from=[284,136],to=[209,156];
+  for(const [kind,end] of [['attempt','shot'],['deflect','block'],['block','save'],['shot','goal']]){
+    assert.equal(sample(from,to,.5,kind).phase,'shot');
+    assert.equal(sample(from,to,1,kind).phase,end);
+  }
+  const touch=scope.PuckEngine.touch(from,to,.8,.25);
+  assert.deepEqual([touch.x,touch.y,touch.phase],[224,141,'carry']);
+});

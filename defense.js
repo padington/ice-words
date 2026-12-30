@@ -13,6 +13,12 @@ window.showDefenseDemo=function(scene,live){
   $('disk').style.transition='none';
   visuals.fullRink();
   const scale=.75;
+  const {anchor,sample}=PuckEngine;
+  // The play supplies the release/arrival times and the rig's exact tips.
+  // A held stick before release isn't an airborne shot.
+  function flight(a,b,u,kind='pass'){
+    return u<=0?anchor(a):sample(a,b,u,kind);
+  }
   const actors=['9','4','8','5','1','31'].map((number,i)=>{
     const g=document.createElementNS('http://www.w3.org/2000/svg','g');
     const home=i<2||i===4;
@@ -91,13 +97,14 @@ window.showDefenseDemo=function(scene,live){
     let disc;
     if(t<4 || (outcome!=='cut'&&t<4.6)){
       // Same pass speed up to the interception point on every replay.
-      disc=blend(tips[2],tips[3],ramp(t,3.4,4.6));
+      disc=flight(tips[2],tips[3],ramp(t,3.4,4.6));
     }else if(outcome==='chase'&&t<6.3){
       const loose=[192,174];
-      disc=t<5.75?blend(tips[3],loose,ramp(t,5.3,5.75)):blend(loose,tips[1],ramp(t,5.75,6.3));
+      disc=t<5.75?flight(tips[3],loose,ramp(t,5.3,5.75),'rebound'):flight(loose,tips[1],ramp(t,5.75,6.3));
     }else if(outcome==='save'&&t<6.6){
-      disc=t<5.9?blend(tips[3],tips[4],ramp(t,5.3,5.9)):blend(tips[4],tips[1],ramp(t,5.9,6.6));
-    }else disc=blend(tips[1],tips[0],ramp(t,7.6,8.5));
+      disc=t<=5.9?flight(tips[3],tips[4],ramp(t,5.3,5.9),'block')
+        :flight(tips[4],tips[1],ramp(t,5.9,6.6));
+    }else disc=flight(tips[1],tips[0],ramp(t,7.6,8.5));
     return {disc,label};
   }
   // DEF-06. Equipment targets are points on the moving rig, not fixed ice marks.
@@ -161,11 +168,11 @@ window.showDefenseDemo=function(scene,live){
     const slide=outcome==='slide',hold=outcome==='glove'?4.55:3.96;
     const shooter=slide?tips[3]:tips[2];
     let disc;
-    if(t<3.2)disc=slide?blend(tips[2],tips[3],ramp(t,2,2.95)):shooter;
-    else if(t<3.9)disc=blend(shooter,contact,ramp(t,3.2,3.9));
-    else if(t<hold)disc=contact;
-    else if(t<5.1)disc=blend(contact,tips[1],ramp(t,hold,5.1));
-    else disc=blend(tips[1],tips[0],ramp(t,6,7));
+    if(t<3.2)disc=slide?flight(tips[2],tips[3],ramp(t,2,2.95)):anchor(shooter);
+    else if(t<3.9)disc=flight(shooter,contact,ramp(t,3.2,3.9),'block');
+    else if(t<hold)disc=anchor(contact,'save');
+    else if(t<5.1)disc=flight(contact,tips[1],ramp(t,hold,5.1));
+    else disc=flight(tips[1],tips[0],ramp(t,6,7));
     const label=t<3.2?before:t<3.9?'Бросок!':t<5.1?after:t<6?'Подбор № 4':t<7?'Первый пас →':'Контратака →';
     return {disc,label};
   }
@@ -250,14 +257,14 @@ window.showDefenseDemo=function(scene,live){
     }
   }
   function duelPuck(t,tips){
-    if(t<=2.8)return tips[2];
+    if(t<=2.8)return anchor(tips[2]);
     // A short loose puck along the yellow line, or a diagonal poke into space.
     // Release at the 2.8 s tip, independent of the subsequent recoil.
     const start=boards?[278.61,244.21]:[300.57,155.37];
     const loose=boards?[246,246]:[350,194];
-    if(t<3.8)return blend(start,loose,1-(3.8-t)**2);
-    if(t<4.2)return blend(loose,tips[1],ramp(t,3.8,4.2));
-    return blend(tips[1],tips[0],ramp(t,5.5,6.5));
+    if(t<3.8)return flight(start,loose,1-(3.8-t)**2,'rebound');
+    if(t<4.2)return flight(loose,tips[1],ramp(t,3.8,4.2));
+    return flight(tips[1],tips[0],ramp(t,5.5,6.5));
   }
   const track=()=>{
     if(saves)return saveTrack;
@@ -312,14 +319,14 @@ window.showDefenseDemo=function(scene,live){
   function blockPuck(t,tips,pos){
     if(outcome!=='block'){
       const target=outcome==='goal'?[105,170]:tips[4];
-      return blend(tips[2],target,ramp(t,2.5,3.25));
+      return flight(tips[2],target,ramp(t,2.5,3.25),outcome==='goal'?'shot':'block');
     }
     const shin=visuals.contact(...pos[1],16,-5,scale);
-    if(t<2.9)return blend(tips[2],shin,ramp(t,2.5,2.9));
+    if(t<=2.9)return flight(tips[2],shin,ramp(t,2.5,2.9),'deflect');
     const bounce=[251,226];
-    if(t<4.1)return blend(shin,bounce,1-(1-ramp(t,2.9,4.1))**2);
-    if(t<4.7)return blend(bounce,tips[1],ramp(t,4.1,4.7));
-    return blend(tips[1],tips[0],ramp(t,6,7));
+    if(t<4.1)return sample(shin,bounce,1-(1-ramp(t,2.9,4.1))**2,'rebound');
+    if(t<4.7)return flight(bounce,tips[1],ramp(t,4.1,4.7));
+    return flight(tips[1],tips[0],ramp(t,6,7));
   }
   const homeGoal=$('homeGoal');
   // Turn cues belong to the play, not the sign of dx (backchecking is often
@@ -441,10 +448,10 @@ window.showDefenseDemo=function(scene,live){
     }else if(!block){
       const path=cross?(intercept?stealPasses:shotPasses):passes;
       const phases=cross?(intercept?stealPhases:shotPhases):originalPhases;
-      disc=tips[path[0][2]];
+      disc=anchor(tips[path[0][2]]);
       for(const [a,b,from,to] of path){
         if(t<a)break;
-        disc=blend(tips[from],tips[to],Math.min(1,(t-a)/(b-a)));
+        disc=flight(tips[from],tips[to],(t-a)/(b-a),to===4?'block':'pass');
       }
       label=phases.filter(([start])=>start<=t).at(-1)[1];
     }else{
@@ -455,9 +462,9 @@ window.showDefenseDemo=function(scene,live){
     }
     if(goal){
       const near=pos[4][1]<145;
-      disc=blend(disc,[104,near?171:109],goal);
+      disc=sample([disc.x,disc.y],[104,near?171:109],goal,'shot');
     }
-    visuals.defensePuck(disc,pos,scale);
+    PuckEngine.fullRink(disc,pos.slice(0,4),scale);
     if(goal===1)visuals.signalAt(homeGoal,650);
     if(live){if(goal===1)$('status').textContent='Гол соперника';else if(t>0)$('status').textContent=label;return}
     if($('status').textContent!==label)$('status').textContent=label;

@@ -47,16 +47,11 @@ function coachIce(initial,onArrival) {
     return visuals.unproject(hit.x,hit.y);
   }
 
-  // Keep the two-goal mask on its plane, including between a goal and the draw.
   const skaters = [];
-  function placePuck(point) {
-    const [x,y] = point;
-    if (x < 150 || x > 648) {
-      // Past the keeper. A save stays on the near side at the mitt.
-      const plane = disk.parentNode;
-      if (figures.previousElementSibling !== plane) figures.before(plane);
-      visuals.place(disk,x,y,scale);
-    } else visuals.defensePuck(point,skaters,scale);
+  // A pending shot is not a goal: the next answer decides save or goal.
+  const segments = {goal:'shot',shot:'attempt',save:'block',block:'deflect',outlet:'pass'};
+  function placePuck(pose) {
+    return PuckEngine.fullRink(pose,skaters,scale);
   }
 
   // Phase follows distance travelled. Both blades settle at the checkpoint,
@@ -118,8 +113,7 @@ function coachIce(initial,onArrival) {
   let current = initial, raf, cancelled = false;
   pose(initial,initial,1,1);
   ice.dataset.play=initial.kind;
-  let puck = contact(initial.puck);
-  placePuck(puck);
+  let puck = placePuck(PuckEngine.anchor(contact(initial.puck),initial.kind));
   const timings = {faceoff:600,draw:220,intercept:420,carry:510,pass:405,outlet:425,
     shot:205,block:245,rebound:240,pickup:295,goal:265,save:275,whistle:110};
   const holds = {goal:960,save:420,block:65,pickup:145,faceoff:140,whistle:300};
@@ -160,10 +154,14 @@ function coachIce(initial,onArrival) {
         const touch = carry && !short ? PuckMoves.long(t) : null;
         const progress = touch ? touch.stride : smooth(t);
         pose(from,to,t,progress);
-        if (t === 1 || (same && !touch)) puck = contact(to.puck);
-        else if (touch) puck = [mix(start[0],end[0],touch.slide),mix(start[1],end[1],progress)];
-        else puck = blend(start,end,['pickup','intercept','faceoff','draw'].includes(kind) ? progress : t);
-        placePuck(puck);
+        if (kind === 'whistle' || (same && !touch)) {
+          puck = placePuck(PuckEngine.anchor(contact(to.puck),kind === 'whistle' ? from.kind : kind));
+        } else if (touch) {
+          puck = placePuck(PuckEngine.touch(start,end,touch.slide,progress));
+        } else {
+          const u = ['pickup','intercept','faceoff','draw'].includes(kind) ? progress : t;
+          puck = placePuck(PuckEngine.sample(start,end,u,segments[kind] || kind));
+        }
         if (t === 1) {
           arrived = true; current = to; ice.dataset.play = kind;
           onArrival(to);

@@ -308,28 +308,17 @@
     signalFrame=requestAnimationFrame(draw);
   }
   const skins=new Map();
-  // Defence plays on a seekable timeline. Keep the masked puck plane outside
-  // #figures: the game replaces the entire roster between questions.
-  function defensePuck([x,y],positions,scale){
-    const figures=id('figures');
-    // A skater farther down the ice screens the pass, not the goalie catching it.
-    // Switch outside the silhouette; never hide the carrier's own blade contact.
-    const screened=positions.slice(0,4).some(([sx,sy])=>
-      sy-y>10 && sy-y<100 && Math.abs(x-sx)<65);
-    if(screened && figures.previousElementSibling!==puckPlane)figures.before(puckPlane);
-    if(!screened && figures.nextElementSibling!==puckPlane)figures.after(puckPlane);
-    place(id('disk'),x,y,scale);
-  }
   function singleRink(){
     if(!net?.id)return;
     id('homeGoal')?.remove();
-    id('figures').after(puckPlane);
-    netScreen();puckPlane.removeAttribute('mask');
+    PuckEngine.reset();
+    netScreen();
     net.removeAttribute('id');net.innerHTML=goalFrame();addBeacons(net);
   }
   // Move the two goal lines inwards, never the boards or viewBox.
   function fullRink() {
     if(id('homeGoal'))return;
+    PuckEngine.reset();
     const inset=58;
     rink(id('ice'),false,inset);
     netScreen(inset);
@@ -1200,5 +1189,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {soloTouch,releaseSolo,project,unproject,contact,place,rink,rinkPreview,fullRink,defensePuck,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {soloTouch,releaseSolo,project,unproject,contact,place,rink,rinkPreview,fullRink,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();
