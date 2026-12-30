@@ -48,6 +48,28 @@ async function check(engine,width){
         }
         rink.cancel();
       }
+      // Halfway from the right net to the dot, the puck crosses #5's helmet.
+      // Seek a single frame instead of hoping the browser paints it in 55 ms.
+      figures.replaceChildren();
+      const flow=coachFlow(),{state}=flow.open(1,undefined,{done:1,faults:[]});
+      const {frames}=flow.complete(state,{period:1,index:1,wrong:false,hint:false});
+      const rink=coachIce(frames[0],()=>{});
+      const raf=window.requestAnimationFrame,clock=performance.now;
+      let tick;
+      try{
+        window.requestAnimationFrame=fn=>{tick=fn;return 0};
+        performance.now=()=>0;
+        rink.play([frames[1]]);
+        tick(27.5);
+        const s=checkPose();
+        const helmet=[...figures.children].find(g=>g.querySelector('.iw-number').textContent==='5')
+          .querySelector('.iw-helmet').getBoundingClientRect();
+        const puck=$('dribble').querySelector('use').getBoundingClientRect();
+        if(s.phase!=='faceoff'||s.layer!=='field'||puck.left>=helmet.right||puck.right<=helmet.left||
+           puck.top>=helmet.bottom||puck.bottom<=helmet.top)throw Error('missed #5 on return to centre: '+JSON.stringify({s,helmet,puck}));
+      }finally{
+        window.requestAnimationFrame=raf;performance.now=clock;rink.cancel();
+      }
       start(4,false,true);
       return {events,exit:[!!PuckEngine.snapshot().full,plane.hasAttribute('mask'),document.querySelectorAll('.iw-threads').length]};
     });
