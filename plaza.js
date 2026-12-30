@@ -7,12 +7,8 @@ root.innerHTML=`<style>:host{display:block;position:relative;container-type:inli
 @container(max-width:540px){
   .floor[data-id="3"] span{white-space:normal;text-wrap:balance;max-width:100%;line-height:1.06;padding-block:.1em;border-radius:.8em;transform:translateY(.2em)}
 }
-select{position:absolute;bottom:6px;left:6px;max-width:26%;padding:5px;border:1px solid #b7d3ed;border-radius:14px;background:#0b2246ed;color:white;font:600 clamp(10px,1.4cqw,16px) system-ui}
-@media(prefers-reduced-motion:no-preference){
-  stop{transition:stop-color 1.8s,stop-opacity 1.8s}
-  #stars,#night,#orb circle{transition:opacity 1.8s,fill 1.8s}
-  #orb{transition:transform 1.8s}
-}
+select{position:absolute;bottom:6px;left:6px;max-width:30%;padding:5px;border:1px solid #b7d3ed;border-radius:14px;background:#0b2246ed;color:white;font:600 clamp(10px,1.4cqw,16px) system-ui}
+
 
 :host([arrival]) button[data-id="0"] span {
   background:linear-gradient(#ff5151,#b40e32);border:2px solid #fff0cd;color:#fff;
@@ -27,7 +23,11 @@ select{position:absolute;bottom:6px;left:6px;max-width:26%;padding:5px;border:1p
 }
 </style>
 <svg aria-hidden="true" pointer-events="none" viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%"><defs><linearGradient id="glazing" x2="0" y2="1"><stop stop-color="#3bd7fa"/><stop offset=".35" stop-color="#276fa4"/><stop offset=".66" stop-color="#193d6b"/><stop offset="1" stop-color="#ffb562"/></linearGradient>
-<linearGradient id="sky" x2="0" y2="1"><stop offset="0" stop-color="#03051c"/><stop offset="0.5" stop-color="#101947"/><stop offset="1" stop-color="#775795"/></linearGradient><linearGradient id="snow" x2="0" y2="1"><stop offset="0" stop-color="#465489"/><stop offset="0.5" stop-color="#243568"/><stop offset="1" stop-color="#080e2d"/></linearGradient><linearGradient id="gold" x2="0" y2="1"><stop offset="0" stop-color="#fffbc8"/><stop offset="0.5" stop-color="#ffaf42"/><stop offset="1" stop-color="#b35420"/></linearGradient><linearGradient id="roof" x2="0" y2="1"><stop offset="0" stop-color="#4988ac"/><stop offset="0.5" stop-color="#18345c"/><stop offset="1" stop-color="#0f254a"/></linearGradient><linearGradient id="glass" x2="0" y2="1"><stop offset="0" stop-color="#18284a"/><stop offset="0.5" stop-color="#286383"/><stop offset="1" stop-color="#96f2ef"/></linearGradient><linearGradient id="wood" x2="0" y2="1"><stop offset="0" stop-color="#763747"/><stop offset="1" stop-color="#341e38"/></linearGradient><linearGradient id="light" x2="0" y2="1"><stop offset="0" stop-color="#fffad1"/><stop offset="0.5" stop-color="#ffb238"/><stop offset="1" stop-color="#ed592b"/></linearGradient>
+<radialGradient id="sunlight">
+  <stop stop-color="#ffffcb"/><stop offset=".32" stop-color="#ffce64" stop-opacity=".68"/>
+  <stop offset="1" stop-color="#ff8834" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop offset="0" stop-color="#03051c"/><stop offset=".39" stop-color="#101947"/><stop offset="1" stop-color="#775795"/></linearGradient><linearGradient id="snow" x2="0" y2="1"><stop offset="0" stop-color="#465489"/><stop offset="0.5" stop-color="#243568"/><stop offset="1" stop-color="#080e2d"/></linearGradient><linearGradient id="gold" x2="0" y2="1"><stop offset="0" stop-color="#fffbc8"/><stop offset="0.5" stop-color="#ffaf42"/><stop offset="1" stop-color="#b35420"/></linearGradient><linearGradient id="roof" x2="0" y2="1"><stop offset="0" stop-color="#4988ac"/><stop offset="0.5" stop-color="#18345c"/><stop offset="1" stop-color="#0f254a"/></linearGradient><linearGradient id="glass" x2="0" y2="1"><stop offset="0" stop-color="#18284a"/><stop offset="0.5" stop-color="#286383"/><stop offset="1" stop-color="#96f2ef"/></linearGradient><linearGradient id="wood" x2="0" y2="1"><stop offset="0" stop-color="#763747"/><stop offset="1" stop-color="#341e38"/></linearGradient><linearGradient id="light" x2="0" y2="1"><stop offset="0" stop-color="#fffad1"/><stop offset="0.5" stop-color="#ffb238"/><stop offset="1" stop-color="#ed592b"/></linearGradient>
 <radialGradient id="halo"><stop stop-color="#ffe3a2" stop-opacity=".8"/><stop offset="1" stop-color="#fca543" stop-opacity="0"/></radialGradient>
 <linearGradient id="firPine" x2=".12" y2="1">
 <stop stop-color="#296777"/><stop offset=".58" stop-color="#104058"/><stop offset="1" stop-color="#081c39"/>
@@ -165,7 +165,7 @@ select{position:absolute;bottom:6px;left:6px;max-width:26%;padding:5px;border:1p
 <button class="place floor" style="left:14.5%;top:39.3421052631579%" data-id="2"><span>3 · Защита и визоры</span></button>
 <button class="place" style="left:86.16666666666667%;top:48.55263157894737%" data-id="4"><span>Фан-клуб</span></button>
 <button class="place" style="left:84.16666666666667%;top:84.86842105263159%" data-id="5"><span>Зал славы</span></button>
-<select aria-label="Время суток"><option value="auto">Авто · 8 с</option><option value="0">Утро</option><option value="1">День</option><option value="2">Вечер</option><option value="3">Ночь</option></select>`;
+<select aria-label="Время суток"><option value="auto">Авто · 60 с</option><option value="0">Утро</option><option value="1">День</option><option value="2">Вечер</option><option value="3">Ночь</option></select>`;
 root.querySelectorAll('button').forEach(button=>button.onclick=()=>enter(+button.dataset.id,button));
 const gate=root.querySelector('[data-id="0"]');
 function arrival(active,resume){
@@ -202,8 +202,18 @@ const skyline=`<g opacity=".79">${townhouse(15,114,.86,'#335175')}${townhouse(99
   ${townhouse(260,136,.71,'#315175')}${townhouse(931,139,.76,'#3a567c')}
   ${townhouse(1098,107,1,'#28466d')}${townhouse(1197,132,.8,'#385278')}</g>`;
 const sky=box(0,0,1200,320,'url(#sky)')+`<g id="stars">`+many(105,i=>dot(i*793%1200,(i*69+i*i)%195,.6+i%3*.45,'#ffffff'))+
-  `</g><g id="orb"><ellipse cx="1000" cy="78" rx="167" ry="152" opacity=".5" fill="url(#frostLight)"/><path d="M0 110 Q260 12 580 80 T1200 59" fill="none" stroke="#68ccff" stroke-width="60" opacity=".035"/>`+
-  dot(1000,78,75,'url(#halo)')+dot(1000,78,31,'#fff5d6')+`</g>`+
+  `</g>
+  <g id="sun">
+    <ellipse rx="202" ry="106" fill="url(#sunlight)" opacity=".68"/>
+    <circle r="64" fill="url(#sunlight)"/>
+    <circle r="27" fill="#fffbd4"/>
+  </g>
+  <g id="moon">
+    <circle r="103" fill="url(#frostLight)" opacity=".43"/>
+    <circle r="24" fill="#e7f6ff"/>
+    <path d="M-8-22A24 24 0 0 0 18 16A24 24 0 0 1-8-22" fill="#93b4de" opacity=".6"/>
+    <g fill="#b6cde6">${dot(8,-9,4,'#c5ddf4')}${dot(13,1,2,'#c5ddf4')}${dot(-4,10,3,'#c5ddf4')}</g>
+  </g>`+
   skyline+many(43,i=>icon('fir',i*29,242+i*7%45,.46+i*11%29/30))+
   `<path d="M0 259Q600 209 1200 259V760H0" fill="url(#snow)"/>`+
   many(22,i=>icon(i%3===1?'firWide':'firTall',i*59,285+i*27%52,.77+i*7%19/25));
@@ -594,43 +604,79 @@ function draw(t){
   santa.setAttribute('transform',`translate(${-200+time*132} ${58+Math.sin(time*1.55)*6}) scale(.94)`);
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let paused=reduced.matches,visible=false,elapsed=0,previous=0,frame;
-const daylight=[
-['91b6e2 ffc8ac fff3c3','fff3de c4cee9 859acc',.35,-790,31,'fff9bd dce9ff b2cdf8 8bb4df 9cb7da'],
-['318ee5 94dcff ebfdff','f5fcff dceafa 94beec',.09,-310,-29,'ffffff effaff c1e3ff 9bd6f7 adcdec'],
-['372c77 e16d88 ffc077','eec1c6 8f86bb 373869',.8,33,31,'ffdaca c3c4f1 969bd7 7b78ba b7b9ec'],
-['03051c 101947 775795','465489 243568 080e2d',1,0,0,'adc9fc 6e93cb 385082 193462 5875b0']];
+let paused=reduced.matches,visible=false,elapsed=0,previous=null,frame;
+// One minute of active time. The two discs travel opposite halves of the same
+// ellipse; they fade below the skyline, never moving in front of the roofs.
+const period=60;
 const selector=root.querySelector('select');
+const presets=[5,15,25,45];
+let seconds=presets[0];
+const sun=byId('sun'),moon=byId('moon'),stars=byId('stars'),night=byId('night');
 const lightStops=[...root.querySelectorAll('#spill stop,#halo stop,#aura stop')]
-  .map(stop=>[stop,Number(stop.getAttribute('stop-opacity')??1)]);
-function recolor(id,colors){
-  const values=colors.split(' ');
-  byId(id).querySelectorAll('stop').forEach((stop,j)=>stop.setAttribute('stop-color','#'+values[j]));
+  .map(stop=>[stop,Number(stop.getAttribute('stop-opacity')??1)]).filter(([,v])=>v);
+const stops=[...root.querySelectorAll('#sky stop,#snow stop,#window stop')];
+// Seconds, lamp power, stars, sky / snow / glazing / snowbanks and ice.
+const keys=[
+  [0,.78,.38,'524784 f18a92 ffd699  d2c5e1 8795c5 444e89  392843 ffb760 fff2af  ffdfcd c6cff9 879bcf 6678a4 aea5d1'],
+  [5,.39,0,'80a9dd ffc49e fff3c3  fff3de c4cee9 859acc  392843 f2b589 ffeacd  fff9bd dce9ff b2cdf8 8bb4df 9cb7da'],
+  [15,.09,0,'318ee5 94dcff ebfdff  f5fcff dceafa 94beec  23375c 82c6e5 cceeff  ffffff effaff c1e3ff 9bd6f7 adcdec'],
+  [25,.73,.12,'67458b f88980 ffd784  eec1c6 998bc0 454779  392843 ffb760 fff2af  ffdaca c3c4f1 969bd7 7b78ba b7b9ec'],
+  [31,.94,.62,'211e53 a04d80 ff9b72  9b8dbb 535692 262c58  392843 ffb760 fff2af  e0d5fc 9ca9dd 677bb7 454d88 878bc8'],
+  [45,1,1,'03051c 101947 775795  465489 243568 080e2d  392843 ffb760 fff2af  adc9fc 6e93cb 385082 193462 5875b0'],
+  [54,.97,.86,'16264c 4a5289 cc86a2  777eb0 414e86 1d2451  392843 ffb760 fff2af  bfcffa 869fd4 506699 334679 7284bd']
+].map(([at,power,spark,palette])=>({at,power,spark,colors:palette.split(/ +/).map(hex=>parseInt(hex,16))}));
+keys.push({...keys[0],at:period});
+const smooth=x=>x*x*(3-2*x);
+const fade=height=>smooth(Math.max(0,Math.min(1,(height+.14)/.48)));
+const lastColors=[];
+function paintSky(t){
+  const angle=t*Math.PI*2/period;
+  const dx=465*Math.cos(angle),height=Math.sin(angle),dy=96*height;
+  sun.setAttribute('transform',`translate(${600-dx} ${130-dy})`);
+  moon.setAttribute('transform',`translate(${600+dx} ${130+dy})`);
+  sun.style.opacity=fade(height);
+  moon.style.opacity=fade(-height);
+
+  const k=keys.findIndex(key=>key.at>t);
+  const a=keys[k-1],b=keys[k],u=smooth((t-a.at)/(b.at-a.at));
+  const power=a.power+(b.power-a.power)*u;
+  stars.style.opacity=a.spark+(b.spark-a.spark)*u;
+  night.style.opacity=power;
+  for(const [stop,v] of lightStops)stop.setAttribute('stop-opacity',v*power);
+  // Avoid invalidating the whole scene for unchanged inherited snow colours.
+  for(let i=0;i<a.colors.length;i++){
+    const from=a.colors[i],to=b.colors[i];
+    let value=0;
+    for(let shift=0;shift<=16;shift+=8){
+      const x=(from>>shift)&255,y=(to>>shift)&255;
+      value|=Math.round(x+(y-x)*u)<<shift;
+    }
+    if(lastColors[i]===value)continue;
+    lastColors[i]=value;
+    const color='#'+value.toString(16).padStart(6,'0');
+    if(i<stops.length)stops[i].setAttribute('stop-color',color);
+    else host.style.setProperty('--tone'+(i-stops.length),color);
+  }
 }
-let phase=3,nextChange=8;
-function setPhase(i){
-  phase=i;
-  nextChange=elapsed+8;
-  const [skyColors,snowColors,power,x,y,tones]=daylight[i];
-  recolor('sky',skyColors);
-  recolor('snow',snowColors);
-  recolor('window',i===1?'23375c 82c6e5 cceeff':i===0?'392843 f2b589 ffeacd':'392843 ffb760 fff2af');
-  tones.split(' ').forEach((color,j)=>host.style.setProperty('--tone'+j,'#'+color));
-  lightStops.forEach(([stop,v])=>stop.setAttribute('stop-opacity',v*power));
-  byId('night').style.opacity=power;
-  byId('stars').style.opacity=[0,0,.24,1][i];
-  byId('orb').style.transform='translate('+x+'px,'+y+'px)';
-  byId('orb').querySelector('circle:last-child').setAttribute('fill',['#fffbce','#fff','#ffcf84','#fff5d6'][i]);
-}
-selector.onchange=()=>setPhase(selector.value==='auto'?phase:Number(selector.value));
-setPhase(phase);
+selector.onchange=()=>{
+  if(selector.value!=='auto'){
+    seconds=presets[Number(selector.value)];
+    paintSky(seconds);
+  }
+};
+paintSky(seconds);
 function tick(now){
-  if(previous)elapsed+=Math.min(100,now-previous)/1000;
-  if(selector.value==='auto'&&elapsed>=nextChange)setPhase((phase+1)%4);
-  previous=now;draw(elapsed);frame=requestAnimationFrame(tick);
+  const dt=previous===null?0:Math.max(0,now-previous)/1000;
+  previous=now;
+  elapsed+=Math.min(.1,dt);
+  if(selector.value==='auto'){
+    seconds=(seconds+dt)%period;
+    paintSky(seconds);
+  }
+  draw(elapsed);frame=requestAnimationFrame(tick);
 }
 function sync(){
-  cancelAnimationFrame(frame);previous=0;
+  cancelAnimationFrame(frame);previous=null;
   pause.textContent=paused?'Оживить':'Пауза';pause.setAttribute('aria-pressed',String(paused));
   if(visible&&!document.hidden&&!paused)frame=requestAnimationFrame(tick);
 }
