@@ -6,7 +6,7 @@ const {pathToFileURL}=require('node:url');
 const {webkit}=require('playwright');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const flow=require(path.join(root,'hok-flow.js')).hokFlow();
-const site=pathToFileURL(path.join(root,'index.html')).href+'?play&hok';
+const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
 const phases=['fake','commit','deke','shot'];
 
 function find(wrong,shirt){

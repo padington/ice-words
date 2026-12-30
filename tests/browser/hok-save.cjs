@@ -9,7 +9,7 @@ async function check() {
     const page = await browser.newPage({reducedMotion:'no-preference'});
     const errors = [];
     page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(pathToFileURL(require.resolve('../../index.html')).href+'?play&hok');
+    await page.goto(pathToFileURL(require.resolve('../../index.html')).href+'?play&debug&hok');
     await page.click('#hokGo');
     await page.waitForSelector('#figures .iw-mitt');
     // Also works on the isolated module before index.html wires it in.

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium,webkit} = require('playwright');
 const site = new URL(process.argv[2] || require.resolve('../../index.html'),pathToFileURL(process.cwd()+'/'));
-site.search = '?play&hok';
+site.search = '?play&debug&hok';
 
 // Search the actual site's flow, without editing a checkpoint or feeding scenes to the rink.
 function find(dir) {

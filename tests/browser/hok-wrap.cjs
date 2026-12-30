@@ -6,7 +6,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {pathToFileURL}=require('node:url'),pw=require('playwright');
 const [raw,homeSeed='2',awaySeed=homeSeed]=process.argv.slice(2);
 const site=new URL(raw?(/^(file:|https?:)/.test(raw)?raw:pathToFileURL(path.resolve(raw)).href):pathToFileURL(path.join(__dirname,'../../index.html')).href);
-site.search='?play&hok';site.hash='';const key='iceWords.hok.pilot.v1';
+site.search='?play&debug&hok';site.hash='';const key='iceWords.hok.pilot.v1';
 const out=process.env.OUT,expected=process.env.SHA;
 if(out)fs.mkdirSync(out,{recursive:true});
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);

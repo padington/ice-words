@@ -7,7 +7,7 @@ async function check(engine) {
   const browser = await engine.launch();
   try {
     const page = await browser.newPage({viewport:{width:1024,height:768}});
-    await page.goto(url+'?play&hok');
+    await page.goto(url+'?play&debug&hok');
     await page.click('#hokGo');
     await page.waitForSelector('#figures .iw-skater');
     await page.addScriptTag({path:require.resolve('../../hok-slap.js')});
