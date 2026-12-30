@@ -85,7 +85,7 @@ async function check(browser,width,height){
   try{
     await p.goto(url);await p.tap('#plaza [data-id="0"]');await p.waitForSelector('#coach[open]');
     assert.equal(await p.locator('#coachSpeak,#freeSpeak,#saySheet').count(),0);
-    assert.match(await p.innerText('#coachWords'),/8 заданий/);
+    await p.tap('#coachTips');assert.match(await p.innerText('#coachWords'),/8 заданий/);await p.tap('#coachGuide .coach-return');
     await p.tap('#coachGo');await answer(0);await answer(1);await ready(2);
     assert.equal(await p.innerText('#action'),'Послушай и выбери ответ');
     const [question,key,hint,m]=await p.evaluate(()=>queue[current]);

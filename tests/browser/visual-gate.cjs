@@ -170,7 +170,14 @@ async function run(page, base, dir, report, row) {
     await capture('plaza');
     await tap('#plaza [data-id="0"]');
     await page.waitForSelector('#coach[open]');
-    await capture('coach');
+    const coach = await capture('coach');
+    for (const [button, state] of [['coachTips', 'coachGuide'], ['coachPlan', 'coachPlan']]) {
+      await tap('#' + button);
+      const sheet = await page.evaluate(inspect, {state, width, height});
+      coach.errors.push(...sheet.errors.map(e => state + ': ' + e));
+      await tap('#coach .coach-return:visible');
+      assert.equal(await page.evaluate(() => document.activeElement.id), button);
+    }
     await tap('#coachGo');
     await ready(0);
     await capture('training');

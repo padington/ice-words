@@ -78,9 +78,9 @@ function firstCareer(){
   // A view of the coach cursor, not an independent calendar save. The match
   // can be over while the English review and the rematch are still ahead.
   function schedule(s,resume){
-    const paper=$('coachSchedule'),list=$('coachList');
-    paper.hidden=!!storageProblem;
-    if(paper.hidden)return;
+    const list=$('coachList');
+    $('coachPlan').hidden=!!storageProblem;
+    if(storageProblem)return;
     list.replaceChildren();
     const node=(tag,text,cls)=>{
       const el=document.createElement(tag);el.textContent=text;
@@ -124,7 +124,7 @@ function firstCareer(){
         body.append(node('span',name),node('small',status));
         if(active){
           body.type='button';body.setAttribute('aria-current','step');
-          body.onclick=()=>{if(board.open&&!storageProblem)$('coachGo').click()};
+          body.onclick=()=>{if(board.open&&!storageProblem){turnPage();$('coachGo').click()}};
         }
         li.append(body);steps.append(li);
       };
@@ -157,9 +157,51 @@ function firstCareer(){
       if(!s.review&&s.step<series(s)&&!club.matches[key()])return 'Не загрузились задания на слух';
     }
   }
+  // Only the next action is visible. The two paper sheets are read-only views
+  // of this board; turning a page must never restart a lesson or change a save.
+  const front=$('coachFront');
+  const tabs=[$('coachTips'),$('coachPlan')];
+  function turnPage(active){
+    front.hidden=!!active;
+    for(const tab of tabs){
+      const paper=$(tab.getAttribute('aria-controls'));
+      tab.setAttribute('aria-expanded',String(active===tab));
+      paper.hidden=active!==tab;
+      if(!paper.hidden){
+        $(tab.id+'Back').focus({preventScroll:true});
+        if(tab===$('coachPlan'))$('coachList').scrollTop=0;
+      }
+    }
+    board.setAttribute('aria-labelledby',active?.id||'coachTitle');
+    board.scrollTop=0;
+  }
+  for(const tab of tabs){
+    const back=$(tab.id+'Back');
+    tab.onclick=()=>turnPage(tab);
+    back.onclick=()=>{turnPage();tab.focus({preventScroll:true})};
+  }
+  function drawTrack(count,done){
+    const track=$('coachTrack');
+    track.replaceChildren();
+    track.hidden=!count;
+    if(!count)return;
+    track.setAttribute('aria-label','Тренировки: '+done+'/'+count+'. Дальше — матч.');
+    for(let i=0;i<count;i++){
+      const puck=document.createElement('span');
+      puck.setAttribute('aria-hidden','true');
+      puck.className=i<done?'passed':i===done?'next':'';
+      puck.textContent=i<done?'✓':i+1;
+      track.append(puck);
+    }
+    const net=document.createElement('span');net.className='coach-net';
+    net.innerHTML='<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M6 40V12Q6 5 13 5H41Q48 5 48 12L57 34L47 40Z" fill="#d6fbff22" stroke="#def6fa" stroke-width="2"/><path d="M7 12H47M7 20H50M7 28H53M7 36H54M13 6V39M21 6V39M29 6V39M37 6V39M44 6V39" stroke="#c4e5e8" opacity=".68"/><path d="M6 40V12Q6 5 13 5H41Q48 5 48 12V40" fill="none" stroke="#ff7461" stroke-linecap="round" stroke-width="5"/></svg>Матч';
+    track.append(net);
+  }
   function show(){
+    turnPage();
     const problem=missingPlan();
     if(problem){
+      $('coachTrack').hidden=true;$('coachNote').hidden=false;
       $('coachTitle').textContent=problem;
       $('coachNote').textContent='Проверь интернет и попробуй ещё раз. Твой прогресс сохранён.';
       $('coachGo').textContent='Загрузить заново';
@@ -171,21 +213,20 @@ function firstCareer(){
     cup?.close();resetArena(0,true);Activities.clear();showClub();main.classList.add('junior');
     $('coachCup').hidden=!s.finished||!s.cupResult||!!storageProblem;
     const theme=themes[s.unit];
-    $('coachTitle').textContent=theme.week?`Раздел 2 · ${theme.name}`:`Тема ${s.unit+1} · ${theme.name}`;
-    $('coachTrack').textContent=`Подготовка ${Math.min(s.step,count)}/${count}  →  Матч · 3 периода`;
-    if(theme.cup&&!theme.week){
-      $('coachTitle').textContent=s.finished?'Раздел пройден!':'Кубок · Животные';
-      $('coachTrack').textContent=s.finished?'5 тем · 18 тренировок · 1 кубок':`Пройдено тем: 5 из 5 · 3 периода по 7`;
-    }
-    if(theme.week&&theme.cup){
-      $('coachTitle').textContent=s.finished?'Раздел 2 пройден!':theme.name;
-      $('coachTrack').textContent=s.finished?'4 темы · 16 тренировок · 1 кубок':'Все 4 темы пройдены · 3 периода по 7';
-    }
+    const trainingNow=s.step<count&&!s.practice&&!s.review;
+    const title=usesPack(s)&&trainingNow?FirstTopic.sections[s.step].name:theme.name;
+    $('coachTitle').textContent=s.finished?(theme.week?'Раздел 2 пройден!':'Раздел пройден!'):
+      s.review?'Разбор матча':s.practice?'Повторим слова':theme.cup?theme.name:
+      trainingNow?title:'Локо — Полярные волки';
     $('coachRepeat').hidden=!canContinue(s)||!!storageProblem;
-    $('coachTrack').style.setProperty('--done',count?Math.min(s.step,count)*100/count+'%':'100%');
-    const intro=s.unit?'Иди по списку: сначала тренировки, потом матч.':'Сыграй четыре короткие тренировки. В конце каждой — два задания в защите. Потом — матч с «Полярными волками» на знакомых заданиях.';
-    $('coachNote').textContent=storageProblem||s.note||intro;
     const resume=s.period||club.matches[key()];
+    drawTrack(s.practice?0:count,Math.min(s.step,count));
+    const note=$('coachNote');
+    // Existing saves keep the result as prose. Keep it verbatim on the back.
+    const reward=s.note?.match(/\+\d+ ★/)?.[0];
+    const score=s.note?.match(/Локомотив (\d+:\d+) Полярные волки/)?.[1];
+    note.textContent=storageProblem||[score&&'Локо '+score+' Волки',reward].filter(Boolean).join(' · ');
+    $('coachDetails').textContent=storageProblem?'':s.note||'';
     const words=$('coachWords');
     words.hidden=s.finished||(!s.review&&s.step>=series(s));
     if(!words.hidden&&usesPack(s)){
@@ -203,10 +244,13 @@ function firstCareer(){
       words.hidden=false;
       words.textContent='Повторим: '+list.filter(c=>s.cupResult.hard.includes(c[3].taskId)).map(c=>c[1]).join(' · ');
     }
+    $('coachTips').hidden=!!storageProblem||(words.hidden&&!s.note);
+    $('coachTipsLabel').textContent=words.hidden?'Итоги':'Слова';
     if(resume&&!storageProblem){
       const n=(resume.done??resume.current)+1;
-      $('coachNote').textContent=s.period?'Матч с «Полярными волками». Период '+(s.step-series(s)+1)+' из 3. Задание '+n+' из '+periodSize(s)+'.':`Ты остановился на задании ${n} из ${resume.queue.length}. Продолжай с этого места.`;
+      note.textContent='Задание '+n+' из '+(s.period?periodSize(s):resume.queue.length);
     }
+    note.hidden=!note.textContent;
     if(storageProblem&&s.finished)$('coachTitle').textContent='Не удалось сохранить результат';
     $('coachGo').textContent=storageProblem?'Обновить страницу':(resume?'Продолжить · ':'')+label()+' →';
     $('coachFree').hidden=false;
@@ -363,6 +407,10 @@ function firstCareer(){
     board.close();window.LokoLeague.open(show);
   };
   $('coachBack').onclick=show;
-  board.oncancel=e=>{e.preventDefault();free()};
+  board.oncancel=e=>{
+    e.preventDefault();
+    const active=tabs.find(tab=>tab.getAttribute('aria-expanded')==='true');
+    if(active){turnPage();active.focus()}else free();
+  };
   return {show,play,completed,cards,onSaved:()=>locationMark('board'),get training(){return trainingKey},get runId(){return runId}};
 }

@@ -81,7 +81,7 @@ async function atomic(browser){
       const b=[...$('activities').children].find(b=>b.textContent==='is');b.click();b.click();
       $('preview').click();location.reload();
     });
-    await p.waitForFunction(()=>$('coach').open&&$('coachTrack').textContent.includes('1/4'));
+    await p.waitForFunction(()=>$('coach').open&&$('coachTrack').getAttribute('aria-label')?.includes('1/4'));
     const after=await read(p);assert.equal(after.junior.step,1);assert.deepEqual(after.matches,{});
     assert.deepEqual(after.records,{'junior:0:0':1});assert(after.stars>0);
     assert(after.junior.history['welcome-l1-1'].weak);

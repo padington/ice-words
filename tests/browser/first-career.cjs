@@ -107,7 +107,7 @@ async function check(browser,width,height,rematch){
       assert.deepEqual(new Set(Object.keys(s.history)),new Set(learned));
       assert.equal(s.history['welcome-l1-4'].asReading,rematch);
       for(const id of heard){assert.equal(s.history[id].asReading,rematch);assert.equal(s.history[id].weak,false)}
-      assert((await p.innerText('#coachTrack')).includes(`${i+1}/4`));
+      assert((await p.getAttribute('#coachTrack','aria-label')).includes(`${i+1}/4`));
       if(i===1){
         const stars=await p.evaluate(()=>starBalance());assert(stars>0);
         await p.tap('#coachFree');await p.tap('#preview');await p.waitForSelector('#summary[open]');

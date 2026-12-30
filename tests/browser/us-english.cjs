@@ -102,7 +102,8 @@ async function check(browser,width,height){
   assert.deepEqual(await p.evaluate(()=>[queue[0][1],typed,[...misses]]),['mom','m',[0]]);
   await type('om');await ready(1);await p.tap('#cupExit');
   await p.tap('#coachBack');await p.waitForSelector('#coach[open]');
-  assert.match(await p.innerText('#coachWords'),/mom — мама/);
+  await p.tap('#coachTips');assert.match(await p.innerText('#coachWords'),/mom — мама/);
+  await p.tap('#coachGuide .coach-return');
   await p.tap('#coachGo');await ready(0);await type('mu');
   assert.equal(await p.evaluate(()=>typed),'m');assert.match(await p.innerText('#feedback'),/гласная o/);
   await type('om');await ready(1);await p.tap('#coachBack');
@@ -110,7 +111,8 @@ async function check(browser,width,height){
     const state=JSON.parse(localStorage.getItem(saveKey));state.junior={unit:9,step:4,program:'animals'};
     localStorage.setItem(saveKey,JSON.stringify(state));
   });
-  await p.reload();await p.waitForSelector('#coach[open]');assert.match(await p.innerText('#coachWords'),/Schedule — расписание/);
+  await p.reload();await p.waitForSelector('#coach[open]');await p.tap('#coachTips');assert.match(await p.innerText('#coachWords'),/Schedule — расписание/);
+  await p.tap('#coachGuide .coach-return');
   await p.tap('#coachGo');await ready(0);await type('friday');await ready(1);await pick('шахматы');
   await ready(2);await pick('on');await ready(3);
   // A GB voice or a remote US voice is not a substitute for a local US voice.

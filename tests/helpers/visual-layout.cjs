@@ -161,7 +161,15 @@ module.exports = function inspect({state, width, height, resumed = false}) {
       break;
     case 'coach':
       frame('#coach[open]');
-      see('#coachTitle', '#coachTrack', '#coachNote', '#coachWords', '#coachGo', '#coachFree', '#coachLeague');
+      see('#coachTitle', '#coachTrack', '#coachGo', '#coachFree', '#coachLeague', '#coachTips', '#coachPlan');
+      expect(!document.querySelector('#coachSchedule').getClientRects().length, 'calendar already open');
+      expect(!document.querySelector('#coachWords').getClientRects().length, 'words already open');
+      break;
+    case 'coachGuide':
+      see('#coachWords', '#coachGuide .coach-return');
+      break;
+    case 'coachPlan':
+      see('#coachSchedule .coach-return');
       reachable('#coachTotals', '#coachList [aria-current=step]');
       check('#coachList summary', {count: 'many', scroll: true});
       break;

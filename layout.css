@@ -378,17 +378,21 @@ main.sceneDemo #ice{max-height:68dvh}
 /* Clipboard on the boards. Leave the keyboard and the rink untouched. */
 #coachBack:not([hidden]){display:block;margin:0 auto 6px;padding:6px 16px;color:#b5f5e2}
 .junior :is(#modes,#restart,#preview,#topic),.inCup #coachBack:not([hidden]){display:none}
-#coach{width:min(470px,94vw);padding:32px 24px 20px;border:6px solid #9b683a;border-radius:19px;background:linear-gradient(115deg,#153e42,#102835);color:#f5fffb;text-align:center;box-shadow:0 20px 65px #001122aa}
+#coach{width:min(94vw,476px);max-height:94dvh;overscroll-behavior:contain;padding:18px;border:6px solid #9b683a;border-radius:19px;background:linear-gradient(115deg,#153e42,#102835);color:#f5fffb;text-align:center;box-shadow:0 20px 65px #001122aa}
 #coach::backdrop{background:#041321cf}
-#coach .clip{width:34%;height:18px;border-radius:0 0 10px 10px;margin:-32px auto 20px;background:linear-gradient(#7b94a4,#e5f3ff,#92a4b6)}
-#coach b{font-size:13px;letter-spacing:2px;color:#9af1db}
-#coach h2{font-size:clamp(21px,4vw,28px);margin:14px 0}
-#coachTrack{background:linear-gradient(90deg,#79eed0 var(--done),#446269 var(--done)) bottom / 100% 5px no-repeat;padding:8px 0 16px;font-weight:bold}
+#coach .clip{width:34%;height:10px;border-radius:6px;margin:-9px auto 19px;box-shadow:0 4px 0 #04171f88;background:linear-gradient(#7b94a4,#e5f3ff,#92a4b6)}
+#coachTrack:not([hidden]) {display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,30px);position:relative;margin:22px auto 30px;width:fit-content}
+#coachTrack::before {content:'';position:absolute;inset:50% 14px auto;border-top:2px dashed #83aaa7}
+#coachTrack > span[aria-hidden=true] {position:relative;display:grid;place-items:center;width:clamp(31px,9vw,42px);aspect-ratio:1.12;border-radius:50%;background:#112837;color:#c3d7e4;border:2px solid #64818e;box-shadow:0 5px #061824;font:bold 18px system-ui}
+#coachTrack > span.next[aria-hidden=true] {background:#ffda74;border-color:#ffebaa;color:#112839;box-shadow:0 5px #986725;transform:scale(1.12)}
+#coachTrack > span.passed[aria-hidden=true] {background:#85e9c9;color:#123d43;border-color:#baf9e7}
+.coach-net {margin-bottom:-16px;position:relative;width:48px;color:#ccede9;font:bold 13px system-ui}
+.coach-net svg {width:100%;display:block;background:#143339}
 #coachNote{font-size:18px;line-height:1.45;white-space:pre-line}
 #coach button{width:100%;min-height:48px;margin-top:8px;white-space:normal}
 #coachGo{color:#102835;background:#ffda74;font-size:19px}
 @media(prefers-reduced-motion:no-preference){#coach[open]{animation:board-in .22s ease-out}@keyframes board-in{from{transform:translateY(35px) rotate(-3deg);opacity:0}}}
-#coachWords{border-block:1px dashed #95b6af;padding:10px 0;color:#daf8ea;line-height:1.55;font-size:17px}
+#coachWords{border-block:1px dashed #95b6af;padding:10px 0;color:#daf8ea;line-height:1.45;font-size:17px}
 @media(max-height:600px){#coach{padding-block:16px}#coach .clip{display:none}#coach p{margin:5px 0;font-size:15px}}
 
 /* A read-only attack route below the ice, separate from the possession clock. */
@@ -415,17 +419,29 @@ main.sceneDemo #ice{max-height:68dvh}
   main:not(.junior,.inCup,.sceneDemo):has(#coachBack:not([hidden])) #modes {min-height:44px;align-items:stretch}
 }
 
-/* Two sheets clipped to the same board. The list can be explored independently
-   of the next exercise, which stays in reach even at the end of the season. */
-#coach {max-height:94dvh;overscroll-behavior:contain}
-#coach[open]:has(#coachSchedule:not([hidden])) {width:min(96vw,940px);display:grid;grid-template-columns:1.05fr 1fr;gap:20px;align-items:center;padding:18px}
-#coach .coach-now {min-width:0;padding:10px 6px 2px}
-#coach .coach-now .clip {margin:-10px auto 14px;border-radius:6px;box-shadow:0 4px 0 #04171f88;height:11px}
+/* One next step. Turn the board to read the vocabulary or the calendar. */
+#coach .coach-now {min-width:0;padding:0 4px}
+#coach .coach-now h2 {font-size:clamp(24px,5.7vw,32px);line-height:1.12;text-wrap:balance;margin:12px 0}
+#coach #coachGo {min-height:58px;font-size:clamp(18px,4vw,22px);font-weight:800;box-shadow:0 4px #a77029;margin-bottom:6px}
+#coach .coach-tools {display:flex;justify-content:space-around;gap:4px;margin-top:12px;border-top:1px dashed #749897}
+#coach .coach-tools button:not([hidden]) {display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;color:#d6f5f3;font-size:16px;border:0;min-width:0;padding:4px;flex:1}
+#coach .coach-tools svg {width:32px;flex-shrink:0}
+#coach :focus-visible {outline:3px solid #f4fdff;outline-offset:2px}
+#coach .coach-return {margin:0 auto 8px 0;width:auto;display:block;padding-inline:16px}
+#coachDetails:empty {display:none}
+#coachGuide {text-align:left;white-space:pre-line}
+#coachDetails {font-size:16px;line-height:1.4;color:#d4e4ed}
+#coach:has(#coachSchedule:not([hidden])) {padding:10px;width:min(94vw,520px)}
+#coachSchedule .coach-return {margin:8px 12px}
+#coachSchedule .coach-return:focus-visible {outline-color:#984500}
+@media(prefers-reduced-motion:no-preference){
+  #coach aside:not([hidden]) {transform-origin:top;animation:turn-sheet .18s ease-out}
+  @keyframes turn-sheet {from {transform:perspective(600px) rotateX(-8deg);opacity:.5}}
+}
 #coach .coach-exits {display:flex;align-items:stretch;gap:8px}
 #coach .coach-exits button {flex:1;min-width:0;padding:6px;font-size:15px}
 #coachLeague:not([hidden]) {display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #cda960;color:#ffe19b;background:#102838}
 #coachSchedule {min-width:0;color:#142d41;background:#fff9e9;border-radius:6px 6px 16px 6px;box-shadow:0 4px #cca971,0 7px 12px #06192277;text-align:left;overflow:hidden}
-#coachSchedule .schedule-heading {font-size:21px;font-weight:850;padding:14px 16px 2px}
 #coachTotals {font-size:14px;font-weight:650;color:#395569;padding:0 16px 12px}
 #coachList {position:relative;overflow:auto;height:clamp(290px,59dvh,528px);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a9b8b7 transparent}
 #coachList .schedule-section {background:#264861;color:white;padding:6px 15px;font-size:13px;letter-spacing:1px;font-weight:800;text-transform:uppercase}
@@ -452,7 +468,7 @@ main.sceneDemo #ice{max-height:68dvh}
  #coach .coach-now h2 {margin:8px 0}
  #coach .coach-now p {font-size:16px;line-height:1.4;margin:7px 0}
  #coach .coach-exits button {font-size:14px}
- #coachList {height:auto;max-height:none;overflow:visible}
+ #coachList {height:58dvh}
  #coachSchedule .schedule-hint {display:none}
 }
 #coachList li span {color:inherit;white-space:normal}

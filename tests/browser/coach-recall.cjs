@@ -30,7 +30,7 @@ async function check(browser,width,height){
     localStorage.setItem(saveKey,JSON.stringify(club));
   });
   await p.reload();await p.tap('#coachBack');await p.waitForSelector('#coach[open]');
-  assert.match(await p.innerText('#coachWords'),/elephant — слон/);
+  await p.tap('#coachTips');assert.match(await p.innerText('#coachWords'),/elephant — слон/);await p.tap('#coachGuide .coach-return');
   await p.tap('#coachGo');await ready(0);
   checkQueue(await p.evaluate(()=>queue),7,juniorIds(1,1));
   await ask('лев',4);await type('lion');

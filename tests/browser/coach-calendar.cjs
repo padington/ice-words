@@ -6,10 +6,27 @@ async function check(b,width,height){
   const p=await b.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(7000);
   const active='#coachList [aria-current=step]';
-  const board=()=>p.waitForSelector('#coach[open] #coachList details[open]');
+  const board=async()=>{
+    await p.waitForSelector('#coach[open] #coachGo');
+    assert.equal(await p.isVisible('#coachSchedule'),false);
+    assert.equal(await p.isVisible('#coachWords'),false);
+    await p.tap('#coachPlan');
+    await p.waitForSelector('#coach[open] #coachList details[open]');
+  };
   const saved=()=>p.evaluate(()=>localStorage.getItem(saveKey));
   const shot=async tag=>{if(process.argv.includes('--shots'))await p.screenshot({path:`/tmp/coach-${width}-${tag}.png`})};
-  await p.goto(url+'?play');await p.tap('#coachBack');await board();
+  await p.goto(url+'?play');await p.tap('#coachBack');
+  await shot('compact');
+  const draft=await saved();
+  assert.equal(await p.innerText('#coachTitle'),'Давай знакомиться!');
+  assert.equal(await p.locator('#coachTrack .next').innerText(),'1');
+  assert.equal(await p.isVisible('#coachNote'),false);
+  assert(await p.locator('#coach').evaluate(el=>el.scrollHeight<=el.clientHeight));
+  await p.tap('#coachTips');assert.match(await p.innerText('#coachWords'),/My name is/);
+  await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>document.activeElement.id),'coachTips');
+  await p.locator('#coachPlan').press('Enter');await p.tap('#coachSchedule .coach-return');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'coachPlan');
+  assert.equal(await saved(),draft);await board();
   assert.equal(await p.locator('#coachList details').count(),11);
   assert.equal(await p.locator('#coachList li').count(),45);
   assert.equal(await p.locator(active).count(),1);
@@ -38,7 +55,7 @@ async function check(b,width,height){
   await restore({unit:5,step:2,finished:true,cupResult:{clean:18,hard:[],score:{home:3,away:1}}});
   assert.match(await p.innerText(active),/К разделу/);
   await p.tap(active);await p.waitForFunction(()=>$('coachTitle').textContent.includes('Дни недели'));
-  assert.match(await p.innerText('#coachTotals'),/18\/34.*6\/11/);
+  await board();assert.match(await p.innerText('#coachTotals'),/18\/34.*6\/11/);
   await restore({unit:9,step:5,review:[0,1,2,3,4],scores:{8:{home:3,away:0}}});
   assert.match(await p.innerText(active),/Разбор/);
   assert.equal(await p.locator('#coachList details').first().getAttribute('data-unit'),'9');
