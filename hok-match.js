@@ -232,7 +232,14 @@ function openHokPilot(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   window.addEventListener('pagehide',()=>{pause();release?.()});
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-  window.addEventListener('storage',e=>{if(e.key===key&&e.newValue!==revision)fail('Сохранение изменилось в другой вкладке.')});
+  window.addEventListener('storage',e=>{
+    // A pagehide save from the outgoing document can arrive before the
+    // new lock callback or after a newer checkpoint. Compare live storage.
+    if(failed||revision===undefined||(e.key!==null&&e.key!==key))return;
+    try{
+      if(localStorage.getItem(key)!==revision)fail('Сохранение изменилось в другой вкладке.');
+    }catch{fail('Не удалось проверить сохранение матча.')}
+  });
   busy=true;
   if(!navigator.locks){load();return}
   navigator.locks.request(key,{ifAvailable:true},lock=>{
