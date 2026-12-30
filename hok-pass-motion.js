@@ -90,6 +90,15 @@ window.HokPassMotion = (() => {
       parts[joint]+=` rotate(${angle}deg)`;
     });
   }
+  // Attack k=5 strikes immediately. Keep part of the follow-through while
+  // the puck is still in flight, even across a goalkeeper card or reload.
+  function oneTouch(parts,t,settle=0){
+    wrist??=visuals.swingKeys(155,.85,true);
+    const ms=t<.26 ? 155*t/.26 : t<.5 ? 155+65*(t-.26)/.24 : 220+34*(t-.5)/.5;
+    sample(wrist,ms+136*settle,(joint,x,y,angle)=>{
+      parts[joint]+=` rotate(${angle}deg)`;
+    });
+  }
   function outlet(joints,t) {
     const u=Math.min(1,t/.26),release=u*u*(3-2*u);
     const v=Math.min(1,Math.max(0,(t-.26)/.48)),reach=release*(1-v*v*(3-2*v));
@@ -104,5 +113,5 @@ window.HokPassMotion = (() => {
       joints[joint].style.transform=x||y||r ? `translate(${x}px,${y}px) rotate(${r}deg)` : '';
     });
   }
-  return Object.freeze({pose,shot,outlet,attempt,contest});
+  return Object.freeze({pose,shot,outlet,attempt,contest,oneTouch});
 })();

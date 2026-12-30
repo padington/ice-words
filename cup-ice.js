@@ -155,6 +155,11 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     soloGrip=null;
     const finish=fullTeam&&from.solo?.index===2&&to.kind==='shot'&&!to.launch;
     const segment=finish?from.solo:to.solo;
+    // Open corner has exactly one of the two attacking forwards on the
+    // receiving wing. The same pose must be reconstructible without an owner.
+    const corner=fullTeam&&(to.oneTouch?to:from.oneTouch?from:null);
+    const shooter=corner&&(from.puck.owner??(corner.direction>0?[9,4]:[8,5]).find(id=>
+      Math.sign(corner.players[id][1]-140)===corner.slide));
     let soloParts;
     if(fullTeam&&!reduced.matches&&segment){
       const u=finish?1:to.launch?to.soloU:from===to?1:mix(from.preview||0,1,t);
@@ -249,7 +254,11 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         parts.core+=' rotate('+(9*load)+'deg)';
         parts.foot+=' rotate('+(-14*load)+'deg)';
       }
-      if(contest)HokPassMotion.contest(parts,contest,id,t);
+      if(id===shooter){
+        const firing=to.oneTouch&&!from.oneTouch;
+        if(!reduced.matches)HokPassMotion.oneTouch(parts,firing?t:1,to.oneTouch?0:smooth(t));
+        else if(to.oneTouch ? !firing||t>=.26 : t<1)HokPassMotion.oneTouch(parts,1);
+      }else if(contest)HokPassMotion.contest(parts,contest,id,t);
       else if(has && fromMitt(from,to))HokPassMotion.pose(parts,t,'receiver');
       else if(windup(from,to)&&(had||has)){
         if(to.slap)HokSlap.pose(parts,t,'sender');
@@ -322,7 +331,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const same = from.puck.owner != null && from.puck.owner === to.puck.owner;
     const dribble=fullTeam&&!short?HokDribble.plan(from,to,duration):null;
     const carry = same && kind === 'carry';
-    const showContact=contest?.pass || swing && (kind==='block'||(kind==='shot' && !to.oneTouch && !to.slap && !from.solo));
+    const showContact=contest?.pass || swing && (kind==='block'||(kind==='shot' && !to.slap && !from.solo));
     const started = performance.now();
     let arrived = false,released=false,received=false;
     function tick(now) {
