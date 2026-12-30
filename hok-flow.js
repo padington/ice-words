@@ -70,6 +70,22 @@ function hokFlow() {
     }
     return frames;
   }
+  // The two passes do not always reach shooting distance. Project the
+  // same formation and seed sequence used by complete, without consuming it.
+  const cycleEnds={cycle:1,keeperPlay:2,reboundPlay:3};
+  function approach(s,route){
+    let {ice,seed,build=0}=s;
+    let steps=0;
+    while(build<routes[route].length||ice.players[ice.puck.owner][0]<566){
+      if(s.done+steps>=limit)return Infinity;
+      const action=routes[route][build]||'carry';
+      seed=roll(seed);
+      const id=ice.puck.owner;
+      ice=frame(action,advanceLine(ice,seed,1,route),held(action==='pass'?partner[id]:id),1);
+      steps++;build++;
+    }
+    return steps;
+  }
   function choose(s) {
     if(s.route)return s.route;
     const {ice,seed,recent=[]}=s;
@@ -91,7 +107,8 @@ function hokFlow() {
     // Drill 14 has its own checked passing lanes and full link plan.
     const afterPass=ice.possession==='home'&&ice.kind==='pass'&&!ice.fromFourteen;
     const fits=available.filter(r=>ice.possession!=='home'||
-      (routes[r].length+1<=limit-s.done&&(!afterPass||routes[r][0]==='carry')));
+      ((!afterPass||routes[r][0]==='carry')&&
+       (r==='cycle'?approach(s,r):routes[r].length)+1<=limit-s.done));
     const preferred=fits.filter(r=>!recent.includes(r));
     const fresh=preferred.length?preferred:fits;
     const draw=mix(seed,0x97ad),entry=fresh[draw%fresh.length];
@@ -103,7 +120,8 @@ function hokFlow() {
       return 'shotOnly';
     }
     if(ice.possession==='home'&&entry==='cycle'&&s.done<=limit-6){
-      const available=['keeperPlay','reboundPlay'].filter(name=>!recent.includes(name));
+      const available=['keeperPlay','reboundPlay'].filter(name=>!recent.includes(name)&&
+        s.done+approach(s,name)+cycleEnds[name]<=limit);
       if(available.length)return available[Math.floor(draw/fresh.length)%available.length];
     }
     if(entry==='rush'&&ice.possession==='home'&&s.done<=limit-5&&!recent.includes('duel')&&!recent.includes('boardEntry')&&mix(roll(seed),0x46)%5===0){
@@ -235,6 +253,12 @@ function hokFlow() {
   function play(state) {
     const {ice,done} = state;
     const id = ice.puck.owner;
+    if(home(id)&&Object.hasOwn(cycleEnds,state.route)){
+      // The chosen ending is already encoded by the route. Never replace
+      // it with a new point/corner play after the extra skating step.
+      if(state.build<routes[state.route].length)return routes[state.route][state.build];
+      return ice.players[id][0]<566&&done+cycleEnds[state.route]<limit?'carry':'shoot';
+    }
     if(state.finishRoute){
       if(state.build===routes[state.route].length)return state.finishRoute;
       return routes[state.route][state.build];
