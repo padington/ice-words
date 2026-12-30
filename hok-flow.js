@@ -7,6 +7,15 @@ function hokFlow() {
   const partner = {9:4, 4:9, 8:5, 5:8};
   const team = typeof module !== 'undefined' ? require('./hok-lines.js') : HokLines;
   const home = team.isHome;
+  // Stable drill indices, the same append-only order used by free practice.
+  const episodes=(typeof module!=='undefined'?require('./training/drills.js'):IceDrills).list;
+  const attack={point:5,rush:6,flank:7,wrap:8,solo:9,triangle:23,corner:23};
+  function finishStep(s){
+    if(s.ice.kind==='pickup')return episodes[9].steps.at(-1);
+    if(s.route==='reboundPlay')return episodes[9].steps[0];
+    if(s.route==='keeperPlay')return episodes[10].steps[0];
+    return episodes[(attack[s.route]||23)-1].steps.at(-1);
+  }
   const triangle=typeof module!=='undefined'?require('./hok-triangle.js'):HokTriangle;
   const corner=typeof module!=='undefined'?require('./hok-open-corner.js'):HokOpenCorner;
   function combination(name,state){
@@ -24,10 +33,10 @@ function hokFlow() {
   // A support pass is a real possession, not an extra frame. The next
   // exercise plays the return pass; either side can break the combination.
   const wings = {7:4,3:9,2:9,12:5,6:5,14:8};
-  // Route, recipient and shot have independent draws. No mutable RNG in previews.
+  // Choose the sequence on entry, not another outcome at the shot.
   const routes = {
     flank:['carry','pass'], cross:['pass','carry'], rush:['carry','carry'],
-    cycle:['pass','pass'], wall:['support','return','carry'],
+    cycle:['pass','pass'], reboundPlay:['pass','pass'], keeperPlay:['pass','pass'], wall:['support','return','carry'],
     switch:['support','return','pass'], outlet:['carry','support','return']
   };
   function mix(seed,salt) {
@@ -42,7 +51,12 @@ function hokFlow() {
     const available=own?['outlet','flank','cross','rush','wall']:
       ice.zone==='middle'?['flank','cross','rush','cycle','wall','switch']:['cycle','cross','flank'];
     const fresh=available.filter(r=>!recent.includes(r));
-    return fresh[mix(seed,0x97ad)%fresh.length];
+    const draw=mix(seed,0x97ad),entry=fresh[draw%fresh.length];
+    if(ice.possession==='home'&&entry==='cycle'&&s.done<=limit-6){
+      const available=['keeperPlay','reboundPlay'].filter(name=>!recent.includes(name));
+      if(available.length)return available[Math.floor(draw/fresh.length)%available.length];
+    }
+    return entry;
   }
   function receiver(ice,seed,route) {
     const id=ice.puck.owner, [x,y]=ice.players[id];
@@ -160,6 +174,7 @@ function hokFlow() {
     if (ice.kind === 'faceoff') return 'draw';
     if (ice.kind === 'shot') return 'save';
     if (id === null) return 'pickup';
+    if (id===31&&ice.kind==='save')return 'forecheck';
     if (keeper(id)) return 'outlet';
     if (wings[id]) return 'return';
     if(state.route==='wrap')return state.build<4?'wrap':home(id)?'shoot':'threat';
@@ -196,7 +211,7 @@ function hokFlow() {
     }
     const steps=routes[choose(state)];
     const next=steps[state.build]||'carry';
-    if(home(id)&&ice.kind==='pass'&&state.route!=='cycle'&&['pass','support'].includes(next))return 'carry';
+    if(home(id)&&ice.kind==='pass'&&!['cycle','keeperPlay','reboundPlay'].includes(state.route)&&['pass','support'].includes(next))return 'carry';
     return next;
   }
   function challenge(ice,seed) {
@@ -213,6 +228,7 @@ function hokFlow() {
   function task(state) {
     if (state.done >= limit) return 'Сирена';
     const action = play(state);
+    if(action==='forecheck')return episodes[10].steps[1].task;
     if(action==='corner'||action==='triangle'){
       const hint=combination(action,state).move.hint;
       return action==='triangle'?'Треугольник · '+hint:hint;
@@ -222,6 +238,7 @@ function hokFlow() {
     if(action==='support'&&state.ice.kind==='intercept'&&state.ice.possession==='home')return 'Откати шайбу партнёру';
     if(action==='press')return press.task(state.route==='press'?state.build:0);
     if(action==='solo')return solo.step(state.plan||solo.open(team.expand(state.ice)),state.route==='solo'?state.build:0).hint;
+    if(action==='shoot'&&finishStep(state).frames[0].kind==='block')return finishStep(state).task;
     if(action==='shoot'&&slap(state))return 'Щелчок от синей';
     if(action==='threat'&&slap(state))return 'Блокируй щелчок от синей';
     if(action==='pair')return 'Два в одного · перекрой пас';
@@ -234,6 +251,7 @@ function hokFlow() {
       return ['pass','outlet','return','support'].includes(action) ? 'Перехвати пас' : 'Отбери шайбу';
     }
     if(state.ice.kind==='loose')return 'Подбери у борта';
+    if(state.ice.kind==='rebound'&&state.ice.direction<0)return episodes[9].steps[1].task;
     if(action==='pass')return 'Пас №'+partner[state.ice.puck.owner]+' в атаку';
     if(action==='support')return {switch:'Переведи на другой борт',wall:'Сыграй в стенку',outlet:'Пас на поддержку'}[choose(state)];
     if(action==='return')return state.route==='wall'?'Верни шайбу партнёру':'Верни в центр';
@@ -266,19 +284,23 @@ function hokFlow() {
       const dir = right ? 1 : -1, line = right ? 730 : 70, goalie = right ? 31 : 1;
       const shot=right?frames[0]:ice;
       const flank=shot.oneTouch?shot.slide:(seed & 0x10000 ? 1 : -1);
-      const chance = (seed >>> 8) % 100;
-      if ((right || !clean) && chance < 55) {
+      // A completed attack has an authored ending. Keep the live roster and
+      // stick contact; never draw a second outcome on top of that ending.
+      const ending=right?finishStep(state):null;
+      const result=ending?.frames[0].kind;
+      const chance = right ? null : (seed >>> 8) % 100;
+      if (right ? result==='goal' : !clean && chance < 55) {
         goal = right ? 'home' : 'away';
         score[goal]++;
         push('goal',loose(line+dir*24,140+flank*30),dir);
         if (!last) frames.push(faceoff());
         return;
       }
-      if (chance >= 90) {
+      if (!right && chance >= 90) {
         const post = chance < 95;
         push(post ? 'post' : 'miss',loose(post ? line : line+dir*28,140+flank*(post ? 48 : 76)),dir);
       } else {
-        const catchPuck = chance < 75;
+        const catchPuck = right ? result==='save' : chance < 75;
         const reach = {...players,[goalie]:[line-dir*24,151+flank*17]};
         if (catchPuck) {
           immune = !right; // The puck is protected in the mitt until the outlet.
@@ -287,7 +309,7 @@ function hokFlow() {
         }
         push('save',loose(line-dir*39,140+flank*16),-dir,reach);
       }
-      push('rebound',loose(line-dir*124,140+flank*66),-dir);
+      push('rebound',right?{...ending.frames.at(-1).puck}:loose(line-dir*124,140+flank*66),-dir);
     }
 
     const action = play(state);
@@ -318,6 +340,11 @@ function hokFlow() {
       immune = clean;
       const upper = ice.puck.y < 140;
       push('pickup',held(clean ? (upper ? 9 : 4) : (upper ? 8 : 5)),clean ? 1 : -1);
+    } else if(action==='forecheck'){
+      // The keeper's outlet is the last beat of drill 11. It is not a
+      // second shot or an automatic turnover back into the slot.
+      const pass=episodes[10].steps[1].frames[0];
+      push(pass.kind,{...pass.puck},-1,{...players,5:pass.players[5],4:pass.players[4],9:pass.players[9]});
     } else if (action === 'outlet') {
       immune = clean && !home(id);
       const upper = seed & 0x10000;

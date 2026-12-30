@@ -108,6 +108,8 @@ const IceDrills=(()=>{
   return {first,list,open};
 })();
 
+if(typeof module!=='undefined')module.exports=IceDrills;
+
 function mountDrillBoard(){
   const board=document.createElement('dialog');
   board.id='drillBoard';board.setAttribute('aria-labelledby','drillHeading');

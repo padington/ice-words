@@ -17,9 +17,9 @@ function find(away,intercept){
     let state=flow.open(1,undefined,seed);
     for(let index=0;index<(best?.start??14);index++){
       const {ice}=state,owner=ice.puck.owner;
-      if(intercept && ice.kind==='intercept' && owner===9 &&
+      if(intercept && !ice.rim && owner===9 && flow.steal(state) &&
          ice.players[owner][0]>=510 && ice.players[owner][0]<655){
-        best={seed,start:index,owner};break;
+        best={seed,start:index+1,owner};break;
       }
       const {next}=flow.complete(state,{period:1,index,wrong:away,hint:false,corrected:true});
       if(!intercept && ice.kind!=='intercept' && next.route==='point' && next.build===1 &&
@@ -88,6 +88,10 @@ async function check(browser,away,intercept,breakUp=false){
     // deadline can interrupt it; their return pass is cut by clean input.
     const wrong=away ? !(breakUp&&step>=2) : !intercept && step===2 && !breakUp;
     let prefix='';
+    if(intercept&&step===-1){
+      await page.clock.runFor(6400);game=await read();
+      assert.equal(game.losses,1);assert.equal(game.state.stolen,true);
+    }
     if(timed && step===2){
       assert.equal(game.state.route,'point');assert.equal(game.state.ice.possession,'home');
       assert.equal(game.losses,0);
@@ -123,7 +127,7 @@ async function check(browser,away,intercept,breakUp=false){
     const draft=await read();assert.equal(draft.draft.typed,word.slice(0,-1));
     assert.deepEqual(draft.state,game.state);
     await page.keyboard.press(word.at(-1));
-    const next=await read();assert.equal(next.answers.length,index+1);assert.equal(next.losses,timed?1:0);
+    const next=await read();assert.equal(next.answers.length,index+1);assert.equal(next.losses,timed||(intercept&&step>=-1)?1:0);
     assert.equal(next.answers[index].wrong,wrong?1:0);
     for(let k=0;k<40;k++){
       await page.clock.runFor(144);

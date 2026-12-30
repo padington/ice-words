@@ -4,7 +4,7 @@ const {webkit,chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const site=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 const url=new URL(site);url.search='?play&debug&hok';
-const scenarios=[['typo',1,1],['hint',20,1],['timer',20,1],['shot',20,3],['shot-typo',20,3],['shot-hint',20,3],['rebound',1,3],['timer-typo',20,1],['timer-hint',20,1],['support-typo',3,1],['return-hint',3,2]];
+const scenarios=[['typo',1,1],['hint',20,1],['timer',20,1],['shot',20,3],['shot-typo',20,3],['shot-hint',20,3],['rebound',108,3],['timer-typo',20,1],['timer-hint',20,1],['support-typo',3,1],['return-hint',3,2]];
 async function run(browser,[name,seed,index]){
   const p=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   p.setDefaultTimeout(20000);

@@ -69,10 +69,14 @@ test('HOK: each of the ten skaters can take a pass and play the next move, inclu
   for(let seed=1;seed<=100;seed++)for(const wrong of [false,true]){
     let s=open(1,undefined,seed);
     for(let i=0;i<20;i++){
+      const outlet=s.ice.puck.owner===31&&s.ice.kind==='save';
       const t=go(s,wrong);s=t.next;
       const id=s.ice.puck.owner;
+      if(outlet){assert.equal(id,5);assert.equal(t.frames[0].kind,'pass');continue}
       if(!id||[1,31].includes(id)||s.done===20)continue;
-      assert.ok(s.ice.players[id]);assert.equal(lines.isHome(id),!wrong);
+      assert.ok(s.ice.players[id]);
+      if(s.route==='press'){assert.ok(['chase','close'].includes(s.ice.kind));assert.equal(lines.isHome(id),false)}
+      else assert.equal(lines.isHome(id),!wrong);
       assert.equal(s.ice.puck.anchor,'blade');touched.add(id);
       if(lines.isSupport(id)){
         assert.equal(s.ice.kind,'pass');

@@ -22,6 +22,12 @@ test('no static pass loop on the slot; corrected does not break a defensive turn
   for(let seed=1;seed<=120;seed++)for(const missed of [true,false]){
     let s=f.open(1,undefined,seed);
     while(s.done<20){
+      const holder=s.ice.puck.owner;
+      if(!missed&&[4,9].includes(holder)&&s.ice.players[holder][0]>=510&&!s.ice.rim){
+        const lost=f.steal(s);
+        if(lost)s=turn(lost.next).next;
+        if(s.done===20)break;
+      }
       const {frames,next}=turn(s,missed),ice=s.ice,id=ice.puck.owner;
       if(!missed&&ice.kind==='intercept'&&[4,9].includes(id)&&ice.players[id][0]>=510&&ice.players[id][0]<655&&!ice.rim){
         assert.equal(frames[0].kind,'shot');shots++;
