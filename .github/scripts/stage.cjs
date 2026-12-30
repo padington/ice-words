@@ -10,7 +10,7 @@ const files=`
   views/coach.js views/shop.js views/locker.js
   puck-engine.js puck-lab.js supporters.js stadium-art.js league.js career.js slap-shot.js puck-moves.js
   skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js
-  turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js
+  turn.js attack.js defense.js solo-sampler.js solo.js goalie.js visuals.js scoring.js
   club-store.js play-sequence.js arena.js cup.js plaza.js
   catalogue.js wardrobe.js equipment-art.js equipment.js arena-art.js home-arena.js shop.js split-flap.js rewards.js
   hok-slide.js hok-triangle.js hok-open-corner.js hok-cycle.js hok-board-duel.js

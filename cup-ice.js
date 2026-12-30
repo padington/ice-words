@@ -44,9 +44,24 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     actors.set(id,{g,keeper,ring,joints,home,y:0});
   }
 
+  let soloGrip;
   function contact(puck) {
     if (puck.owner == null) return [puck.x,puck.y];
-    const joint = actors.get(puck.owner).joints[puck.anchor];
+    const actor=actors.get(puck.owner),joint=actor.joints[puck.anchor];
+    if(soloGrip?.owner===puck.owner && puck.anchor==='blade'){
+      // Measure the actual dressed, mirrored blade. The original fake
+      // changes which edge touches the rubber; never lift the puck with
+      // the wrists. The pad of the blade must still overlap its rim.
+      const {grip,fake,transfer,edge,wrist}=soloGrip;
+      const bill=actor.joints.body.parentNode.getCTM();
+      const tip=new DOMPoint(47,-1).matrixTransform(bill.inverse().multiply(joint.getCTM()));
+      const dx=mix(-11,7+12*transfer+4*wrist,grip);
+      const dy=mix(4,3+7*fake-edge-5*wrist,grip);
+      const reach=Math.max(1,Math.hypot(dx/13,dy/8));
+      const center=new DOMPoint(tip.x+dx/reach,tip.y+dy/reach)
+        .matrixTransform(ice.getCTM().inverse().multiply(bill));
+      return visuals.unproject(center.x,center.y);
+    }
     const point = puck.anchor === 'right-pad'?new DOMPoint(12,-5):puck.anchor === 'mitt' ? new DOMPoint(31,-15) : new DOMPoint(36,3);
     const hit = point.matrixTransform(ice.getCTM().inverse().multiply(joint.getCTM()));
     return visuals.unproject(hit.x,hit.y);
@@ -103,15 +118,36 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
   const depthOrder = [...actors.values()];
   function pose(from,to,t,progress,touch=null) {
     skaters.length = 0;
+    soloGrip=null;
+    const finish=fullTeam&&from.solo?.index===2&&to.kind==='shot'&&!to.launch;
+    const segment=finish?from.solo:to.solo;
+    let soloParts;
+    if(fullTeam&&!reduced.matches&&segment){
+      const u=finish?1:to.launch?to.soloU:from===to?1:mix(from.preview||0,1,t);
+      soloGrip=HokBreakaway.sample(segment,u);
+      soloGrip.owner=finish?from.puck.owner:to.puck.owner;
+      soloParts=visuals.soloPose(soloGrip);
+    }
     for (const [id,actor] of actors) {
       const {g,keeper,ring,joints,home} = actor;
       const a = from.players[id], b = to.players[id];
-      const [x,y] = (fullTeam&&!reduced.matches&&HokSlide.path(from,to,id,t))||travel(from,to,id,progress);
+      const [x,y] = soloGrip?.owner===id?soloGrip.feet:
+        (fullTeam&&!reduced.matches&&HokSlide.path(from,to,id,t))||travel(from,to,id,progress);
       actor.y = y;
       visuals.place(g,x,y,scale);
       const had = from.puck.owner === id, has = to.puck.owner === id;
       ring.setAttribute('opacity',had && has ? 1 : t === 1 && has ? 1 : 0);
       if (keeper) {
+        if(soloParts&&id===(segment.direction>0?31:1)){
+          joints.body.style.transform=soloParts.kbody;
+          joints.foot.style.transform=soloParts.kfoot;
+          joints.lead.style.transform=soloParts.klead;
+          continue;
+        }
+        if(from.solo){
+          joints.foot.style.transform='';
+          joints.lead.style.transform='';
+        }
         if(fullTeam&&!reduced.matches&&!to.launch&&from!==to&&to.kind==='save'&&id===(to.direction>0?1:31)){
           HokSave.pose(joints,t,has?'catch':'pad');
           continue;
@@ -154,6 +190,13 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         parts.lead += ` translateY(${-brace*12}px)`;
         parts.core += ` rotate(${brace*18}deg)`;
         parts.stick += ` translateY(${-brace*12}px)`;
+      }
+      if(soloGrip?.owner===id){
+        // No second wind-up. Keep the sampled release through contact;
+        // only the follow-through begins once the shot is in flight.
+        if(finish&&progress>0)soloParts.stick+=' rotate('+(-24*Math.sin(Math.PI*progress))+'deg)';
+        for(const key of ['body','core','head','foot','lead','stick'])joints[key].style.transform=soloParts[key];
+        continue;
       }
       if(fullTeam&&!reduced.matches&&had&&has&&!to.launch&&from!==to&&to.kind==='fake'){
         const load=Math.sin(Math.PI*t)**2;
@@ -246,10 +289,10 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         } else if(swing){
           // The stick winds up away from a stationary puck; the puck is never
           // lifted by that backswing. Give on reception follows the live blade.
-          if(t<release)puck=placePuck(PuckEngine.anchor(blend(start,launch,smooth(t/release))));
+          if(t<release)puck=placePuck(PuckEngine.anchor(soloGrip?contact(from.puck):blend(start,launch,smooth(t/release))));
           else if(t>=arrival&&kind==='pass')puck=placePuck(PuckEngine.anchor(contact(to.puck),'receive'));
           else puck=placePuck(PuckEngine.sample(launch,end,flight,segments[kind]||kind));
-        } else if(fullTeam&&kind==='fake'){
+        } else if(fullTeam&&kind==='fake'&&!to.solo){
           // Only the stick rises on a fake. The puck slides on the ice.
           puck=placePuck(PuckEngine.anchor(blend(start,end,progress),'carry'));
         } else if (tackle) {
@@ -297,7 +340,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const owner=origin.puck.owner;
     const checking=to.challenged || (origin.challenged && to.kind==='intercept') ||
       (['close','pin'].includes(origin.kind) && to.kind==='loose');
-    if(!checking && !to.oneTouch && !to.slap && owner && owner!==to.puck.owner && ![1,31].includes(owner)){
+    if(!origin.solo && !checking && !to.oneTouch && !to.slap && owner && owner!==to.puck.owner && ![1,31].includes(owner)){
       const [x,y]=target[owner];
       target[owner]=[x+((fullTeam?HokLines.isHome(owner):[4,9].includes(owner))?-12:12)*fraction,y+4*fraction];
     }
@@ -309,7 +352,11 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         for(const id of [8,9])players[id]=travel(origin,to,id,preview);
       }
       current={...origin,players,launch:origin.players,preview};
+      if(fullTeam&&to.solo){
+        current.solo=to.solo;current.soloU=preview;
+      }else if(origin.solo)current.soloU=1;
       pose(from,current,t,1);
+      if(soloGrip)players[owner]=soloGrip.feet;
       puck=placePuck(PuckEngine.anchor(contact(current.puck),current.kind));
       if(t<1)previewRaf=requestAnimationFrame(tick);
     }

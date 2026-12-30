@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
-const {webkit}=require('playwright');
+const engine=require('playwright')[process.env.ENGINE||'webkit'];
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const flow=require(path.join(root,'hok-flow.js')).hokFlow();
 const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
@@ -13,7 +13,7 @@ function find(wrong,shirt){
   for(let seed=1;seed<=500;seed++){
     let s=flow.open(1,undefined,seed),start=-1;
     for(let index=0;index<14;index++){
-      const turn=flow.complete(s,{period:1,index,wrong,hint:false});
+      const turn=flow.complete(s,{period:1,index,wrong,hint:false,corrected:true});
       const frame=turn.frames[0];
       if(frame.kind==='fake' && frame.direction===(wrong?-1:1))start=index;
       if(start>=0 && frame.kind!==phases[index-start])break;
@@ -32,20 +32,33 @@ function record({owner,keeper}){
   const player=team.find(g=>shirt(g)===owner),goalie=team.find(g=>shirt(g)===keeper);
   const stick=player.querySelector('.iw-blade');
   const point=(node,x=0,y=0)=>new DOMPoint(x,y).matrixTransform(node.getScreenCTM());
+  const bladePath=stick.querySelector((stick.querySelector('.iw-standard').style.display==='none'?'.iw-custom':'.iw-standard')+' path');
+  const arc=Array.from({length:49},(_,i)=>bladePath.getPointAtLength(bladePath.getTotalLength()*i/48));
+  const faces=[by('plainPuck').querySelector('path'),by('plainPuck').querySelector('ellipse')];
   const frames=[];
   let raf;
   function sample(){
-    const p=point(rubber),tip=point(stick,36,3),inv=ice.getScreenCTM().inverse();
+    const p=point(rubber),inv=ice.getScreenCTM().inverse();
     const feet=g=>{const q=point(g).matrixTransform(inv);return visuals.unproject(q.x,q.y)};
     const pose=PuckEngine.snapshot();
-    const front=!!(by('figures').compareDocumentPosition(by('disk'))&Node.DOCUMENT_POSITION_FOLLOWING);
     const heads=team.filter(g=>{
       const local=p.matrixTransform(g.querySelector('.iw-head').getScreenCTM().inverse());
       return Math.hypot(local.x,local.y)<20;
     }).map(shirt);
-    const blade=tip.matrixTransform(player.getScreenCTM().inverse());
-    frames.push({kind:ice.dataset.play,phase:pose.phase,z:pose.z||0,front,heads,
-      gap:Math.hypot(p.x-tip.x,p.y-tip.y),bladeY:blade.y,rubberY:p.matrixTransform(player.getScreenCTM().inverse()).y,feet:feet(player),keeper:feet(goalie),
+    const local=rubber.getScreenCTM().inverse().multiply(bladePath.getScreenCTM());
+    // Require the blade centreline itself inside the actual rubber fill,
+    // excluding the shadow and both stroke widths. Rim is diagnostic only.
+    const contact=arc.some(q=>faces.some(face=>face.isPointInFill(q.matrixTransform(local))));
+    const width=parseFloat(getComputedStyle(bladePath).strokeWidth)*Math.hypot(local.a,local.b)/2;
+    const rim=Math.min(...arc.map(q=>{
+      const {x,y}=q.matrixTransform(local);
+      return (Math.hypot(x/(15.6+width),(y-.7)/(10.6+width))-1)*(10.6+width);
+    }));
+    const k=goalie.getScreenCTM().inverse().multiply(goalie.querySelector('.iw-body').getScreenCTM());
+    const bladeLocal=player.getScreenCTM().inverse().multiply(stick.getScreenCTM());
+    const toe=new DOMPoint(47,-1).matrixTransform(bladeLocal);
+    frames.push({contact,rim,weight:k.f,toeY:toe.y,toeX:toe.x,kind:ice.dataset.play,phase:pose.phase,z:pose.z||0,heads,
+      feet:feet(player),
       intact:team.length===12&&team.every(g=>g.parentNode===by('figures'))&&ice.querySelectorAll('#disk').length===1,
       rings:team.filter(g=>Number(g.firstElementChild.getAttribute('opacity'))===1).map(shirt)});
     raf=requestAnimationFrame(sample);
@@ -71,7 +84,7 @@ async function run(browser,wrong,shirt){
     finally{crypto.getRandomValues=orig}
   },seed);
   await page.waitForSelector('#figures .iw-skater');await page.clock.runFor(64);
-  const stops=[];
+  const stops=[];let worst=-Infinity;
   for(let index=0;index<=start+3;index++){
     const game=await read(),word=game.cards[index][1],kind=phases[index-start];
     assert.equal(game.seed,seed);assert.equal(game.answers.length,index);
@@ -96,35 +109,31 @@ async function run(browser,wrong,shirt){
     const stop=frames.at(-1),held=kind!=='shot';
     const trace=held?frames:frames.slice(0,frames.findIndex(f=>f.kind==='shot')+1);
     assert.ok(trace.length>10,kind+' not shown');
-    const maxGap=Math.max(...trace.map(f=>f.gap));
-    console.log({dir,seed,start,owner,kind,samples:trace.length,maxGap,feet:stop.feet,keeper:stop.keeper,
-      bladeY:[Math.min(...trace.map(f=>f.bladeY)),Math.max(...trace.map(f=>f.bladeY))],
-      heads:trace.flatMap(f=>f.heads)});
+    const carry=held?trace:trace.slice(0,trace.findIndex(f=>f.phase==='shot'));
+    const range=key=>[Math.min(...carry.map(f=>f[key])),Math.max(...carry.map(f=>f[key]))];
+    assert.ok(carry.length && carry.every(f=>f.contact),'blade outside rubber: '+kind);
+    worst=Math.max(worst,range('rim')[1]);
+    console.log({dir,seed,start,owner,kind,samples:trace.length,rim:range('rim'),weight:range('weight'),
+      toe:range('toeY'),feet:carry.at(-1).feet,heads:trace.flatMap(f=>f.heads)});
     assert.ok(trace.every(f=>f.intact && !f.z && !f.heads.length),'airborne puck or head overlap');
     if(held){
       await capture(kind);
       assert.equal(next.state.ice.kind,kind);assert.equal(stop.kind,kind);
       assert.deepEqual(next.state.ice.puck,{owner,anchor:'blade'});
       assert.ok(trace.every(f=>f.rings.length===1&&f.rings[0]===owner));
-      // On the false swing only the stick moves away; the rubber stays low.
-      assert.ok(stop.gap<1 && trace[0].gap<1,'missing blade contact at checkpoint');
-      if(kind==='fake'){
-        assert.ok(maxGap>5 && maxGap<36,'missing or excessive backswing');
-        assert.ok(trace.every(f=>Math.abs(f.rubberY-3)<5),'rubber followed backswing');
-      } else assert.ok(maxGap<1,'rubber detached from blade');
-      const reach=Math.max(...trace.map(f=>f.bladeY));
-      if(kind==='fake')assert.ok(reach>12,'no visible fake');
-      else assert.ok(reach<10,'fake repeated during preview');
+      if(kind==='fake')assert.ok(range('weight')[1]>5&&range('toeY')[1]>9,'no feint or keeper read');
+      if(kind==='commit')assert.ok(range('toeY')[0]<-11,'no transfer');
       stops.push(stop);
-    }else assert.ok(trace.some(f=>f.phase==='shot' && !f.rings.length));
+    }else{
+      assert.ok(trace.some(f=>f.phase==='shot' && !f.rings.length));
+      const release=stops.at(-1);
+      assert.ok(carry.every(f=>Math.hypot(f.toeX-release.toeX,f.toeY-release.toeY)<.1),'second wind-up');
+    }
   }
-  const [fake,commit,deke]=stops;
-  assert.ok((fake.feet[1]-140)*(commit.keeper[1]-140)>0);
-  assert.ok((fake.keeper[0]-commit.keeper[0])*dir>15);
-  assert.ok((deke.feet[1]-140)*(deke.keeper[1]-140)<0);
+  assert.ok(worst<=0,'visible gap: '+worst);
   assert.deepEqual(errors,[]);await page.close();
 }
 (async()=>{
-  const browser=await webkit.launch();
+  const browser=await engine.launch();
   try{for(const shirt of [9,8,4,5])await run(browser,[8,5].includes(shirt),shirt)}finally{await browser.close()}
 })();

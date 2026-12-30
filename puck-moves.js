@@ -1,6 +1,6 @@
 // Ice coordinates, not SVG nodes. The player and puck may already be moving
 // when the next touch starts. Always interpolate from their visible positions.
-window.PuckMoves=(()=>{
+const puckMoveLibrary=(()=>{
   'use strict';
   const smooth=t=>{const u=Math.max(0,Math.min(1,t));return u*u*(3-2*u)};
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -57,3 +57,5 @@ window.PuckMoves=(()=>{
   }
   return {short,long,cross,clip,compose,sequence,choose};
 })();
+if(typeof window!=='undefined')window.PuckMoves=puckMoveLibrary;
+if(typeof module!=='undefined')module.exports=puckMoveLibrary;

@@ -907,6 +907,12 @@
     if(facing<0)RinkTurn.track(g,motionMs(ms+delay));
     g.dataset.touch=parts.map(p=>p.kind).join(' ');
   }
+  // Joint transforms only. The caller owns the roots, scale and playhead.
+  function soloPose({skate,tip,keeper}){
+    const pose=skatePose(skate);
+    pose.stick=gripTransform({tip,x:0,y:0},[{offset:0,...pose}],0);
+    return {...pose,kbody:keeper.body,kfoot:keeper.foot,klead:keeper.lead};
+  }
   // Interruptible solo clip: invert the visible, monotone X rather than
   // enqueueing letters. All joints and roots share the same sampled clock.
   function soloTouch(g,rival,end,ms,side,shot=false,bank=false){
@@ -940,28 +946,10 @@
     for(let i=ms?1:40;i<=40;i++){
       const t=i/40,bankFrame=pass?.sample(t);
       const p=bankFrame?.p??lo+(end-lo)*PuckMoves.long(t).stride;
-      const {x,y,px,py,weight,plant,lean,fake,transfer}=solo.frame(p);
-      // Push the puck out, let the wrists follow, then open the blade for
-      // the return. The blade never chases the free puck to the boards.
-      const {sweep=0,follow=0}=bankFrame||{};
-      const reach=sweep-follow;
-      const phase=t*beats%1,load=Math.sin(Math.PI*phase),drive=load**2;
-      const leg=Math.floor(t*beats)%2?-side:side;
-      const pose=skatePose({side:leg,contact:drive,lift:drive*phase,crouch:.62*load+.35*Math.abs(lean),
-        dip:6*load+3*Math.abs(lean),sway:leg*drive+lean,lean:load-fake+.6*reach,rise:.5,turn:lean-.6*reach});
-      const [ax,ay]=project(x,y),[dx,dy]=project(px,py+12*sweep);
-      // Lift for the dummy, hook behind the puck, then close the other edge.
-      // Keep the two hands on the shaft and solve its rotation in screen space.
-      const wrist=shot?Math.sin(Math.PI*t)**2:0;
-      const edge=solo.variant==='fake'?8*(PuckMoves.short((p-1.34)/.19).stride-PuckMoves.short((p-1.62)/.3).stride):0;
-      const tip={x:(dx-ax)/depth(y)-7-12*transfer-4*wrist-6*follow,
-        y:(dy-ay)/depth(y)-3-7*fake+edge+5*wrist-21*follow,blend:1};
-      pose.stick=gripTransform({tip,x:0,y:0},[{offset:0,...pose}],0);
-      pose.actor=projected(x,y);
-      pose.disk=bankFrame?.free?projected(bankFrame.px,bankFrame.py):projected(px,py+12*sweep);
-      pose.kbody=point(3*plant+5*weight,4*Math.abs(plant)+4*weight)+` rotate(${plant*8+weight*9}deg)`;
-      pose.kfoot=point(-8*Math.max(0,plant)-5*weight,-4*Math.abs(plant)-4*weight);
-      pose.klead=point(-8*Math.min(0,plant)-5*weight,-4*Math.abs(plant)-4*weight);
+      const sample=SoloSampler.sample(solo.variant,p,{t,beats,side,shot,bankFrame});
+      const pose=soloPose(sample);
+      pose.actor=projected(sample.x,sample.y);
+      pose.disk=projected(sample.px,sample.py);
       for(const {key,keys} of tracks){
         if(t<.16&&!['actor','disk','stick'].includes(key))continue;
         keys.push({offset:t,transform:pose[key]});
@@ -1252,5 +1240,6 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {rinkView,playerScale,soloTouch,syncSoloRelease,releaseSolo,project,unproject,contact,place,rink,rinkPreview,fullRink,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  if(typeof module!=='undefined')module.exports={depth,project,contact};
+  if(typeof window!=='undefined')window.visuals = {rinkView,playerScale,depth,soloPose,soloTouch,syncSoloRelease,releaseSolo,project,unproject,contact,place,rink,rinkPreview,fullRink,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

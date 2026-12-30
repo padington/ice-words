@@ -2,7 +2,9 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const scene={};scene.window=scene;
-vm.runInNewContext(require('node:fs').readFileSync(require.resolve('../solo.js'),'utf8'),scene);
+for(const file of ['puck-moves','visuals','solo-sampler','solo']){
+  vm.runInNewContext(require('node:fs').readFileSync(require.resolve(`../${file}.js`),'utf8'),scene);
+}
 test('shootout advances across the rink during answers, not after the last one',()=>{
   for(const total of [2,3,4]){
     let last=0;
@@ -16,9 +18,6 @@ test('shootout advances across the rink during answers, not after the last one',
   }
 });
 
-for(const file of ['puck-moves','visuals']){
-  vm.runInNewContext(require('node:fs').readFileSync(require.resolve(`../${file}.js`),'utf8'),scene);
-}
 const {solo}=scene;
 test('all routes are invertible and finish at the same stick length and release',()=>{
   for(const variant of ['arc','fake','pace','board']){

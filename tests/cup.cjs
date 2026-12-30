@@ -114,7 +114,7 @@ test('Penalty: resume either card, checkpoint each answer once and break only af
       getBoundingClientRect(){},replaceChildren(){},querySelector(){}};
     let defended=0,breaks=0,goals=0,saved={done:4,faults:[3]},score;
     const cards=Array.from({length:7},(_,taskId)=>['','ice',null,{taskId}]);
-    const ctx={module:{},$,document:{querySelector:$,getElementById:$},cup:null,storageProblem:'',
+    const ctx={module:{},SoloSampler:require('../solo-sampler.js'),$,document:{querySelector:$,getElementById:$},cup:null,storageProblem:'',
       queue:null,misses:null,current:0,rivalKit:null,actors:null,attack:null,mode:0,total:0,step:0,
       rush:null,order:null,typed:'',busy:false,flight:240,passes:{},oldOrders:{},Attack:{rink(){}},
       Collection:{items:{kits:[]}},Activities:{clear(){}},resetArena(){},showClub(){},
