@@ -9,24 +9,27 @@ const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
 const flow=require(path.join(root,'hok-flow.js')).hokFlow();
 const phases=['pass','carry','pass','carry','shot'];
 
-// Search ordinary answer sequences, allowing one change of possession on
-// the way into the episode. Never write a checkpoint into the browser.
+// Search natural entries with the same successful word completion as hok-match.
+// Select the recovered puck by position, not by the action under test.
 function find(away,intercept){
   let best;
-  for(let seed=1;seed<=120;seed++)for(let flip=-1;flip<8;flip++){
+  for(let seed=1;seed<=120;seed++){
     let state=flow.open(1,undefined,seed);
     for(let index=0;index<(best?.start??14);index++){
-      const wrong=away!==(index===flip);
-      const {next}=flow.complete(state,{period:1,index,wrong,hint:false});
-      if((!intercept||state.ice.puck.owner===(away?8:9))&&next.route==='point'&&next.build===1&&next.ice.direction===(away?-1:1)&&
-         (state.ice.kind==='intercept')===intercept && flip<index){
-        best={seed,flip,start:index,owner:state.ice.puck.owner,point:next.ice.puck.owner};
-        break;
+      const {ice}=state,owner=ice.puck.owner;
+      if(intercept && ice.kind==='intercept' && owner===9 &&
+         ice.players[owner][0]>=510 && ice.players[owner][0]<655){
+        best={seed,start:index,owner};break;
+      }
+      const {next}=flow.complete(state,{period:1,index,wrong:away,hint:false,corrected:true});
+      if(!intercept && ice.kind!=='intercept' && next.route==='point' && next.build===1 &&
+         next.ice.direction===(away?-1:1)){
+        best={seed,start:index,owner,point:next.ice.puck.owner};break;
       }
       state=next;
     }
   }
-  assert.ok(best,`missing natural point entry away=${away}, intercept=${intercept}`);
+  assert.ok(best,`missing natural entry away=${away}, intercept=${intercept}`);
   return best;
 }
 
@@ -59,7 +62,7 @@ function record(){
 }
 
 async function check(browser,away,intercept,breakUp=false){
-  const {seed,start,flip,owner,point}=find(away,intercept),dir=away?-1:1;
+  const {seed,start,owner,point}=find(away,intercept),dir=away?-1:1;
   const name=[away?'away':'home',intercept?'recovery':'attack',breakUp?'cut':'finish'].join('-');
   const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -77,11 +80,37 @@ async function check(browser,away,intercept,breakUp=false){
   },seed);
   await page.waitForSelector('#figures .iw-skater');await page.clock.runFor(64);
   const stops=[];let samples=0,minGap=Infinity,screened=0;
-  for(let index=0;index<=start+(breakUp?3:4);index++){
-    const game=await read(),word=game.cards[index][1],step=index-start;
-    const wrong=away!==(index===flip || (breakUp&&step>=2));
+  for(let index=0;index<=start+(intercept?0:breakUp?3:4);index++){
+    let game=await read();
+    const word=game.cards[index][1],step=index-start;
+    const timed=breakUp&&!away&&step>=2;
+    // An earlier typo must not break our point attack. Only an actual
+    // deadline can interrupt it; their return pass is cut by clean input.
+    const wrong=away ? !(breakUp&&step>=2) : !intercept && step===2 && !breakUp;
+    let prefix='';
+    if(timed && step===2){
+      assert.equal(game.state.route,'point');assert.equal(game.state.ice.possession,'home');
+      assert.equal(game.losses,0);
+      prefix=word.slice(0,Math.min(1,word.length-1));
+      await page.evaluate(record);
+      if(prefix)await page.keyboard.press(prefix);
+      await page.clock.runFor(6400);
+      const cut=await read(),frames=await page.evaluate(()=>stopPointTrace());
+      assert.equal(cut.losses,1);assert.equal(cut.answers.length,index);
+      assert.equal(cut.state.done,index);assert.equal(cut.cards[index][1],word);
+      assert.equal(cut.draft.typed,prefix);
+      assert.equal(cut.state.route,null);assert.equal(cut.state.plan,null);
+      assert.equal(cut.state.ice.kind,'intercept');assert.equal(cut.state.ice.possession,'away');
+      assert.ok(frames.every(f=>f.intact));
+      const last=frames.at(-1),winner=cut.state.ice.puck.owner;
+      assert.equal(last.kind,'intercept');assert.deepEqual(last.rings,[winner]);
+      assert.ok(last.gaps[winner]<1);
+      await capture('timed-steal');game=cut;
+    }
     const before=game.state.ice;
     assert.equal(game.seed,seed);assert.equal(game.answers.length,index);
+    assert.equal(await page.locator('#progress > i').count(),20);
+    assert.equal(await page.locator('#progress > i.hit').count(),index);
     if(step===0)assert.equal(before.kind==='intercept',intercept);
     const watch=step>=0 || (intercept&&step===-1);
     if(watch){
@@ -89,12 +118,13 @@ async function check(browser,away,intercept,breakUp=false){
       await page.evaluate(record);
     }
     if(wrong)await page.keyboard.press(word.startsWith('x')?'z':'x');
-    for(const c of word.slice(0,-1))await page.keyboard.press(c);
+    for(const c of word.slice(prefix.length,-1))await page.keyboard.press(c);
     await page.clock.runFor(176);
     const draft=await read();assert.equal(draft.draft.typed,word.slice(0,-1));
     assert.deepEqual(draft.state,game.state);
     await page.keyboard.press(word.at(-1));
-    const next=await read();assert.equal(next.answers.length,index+1);assert.equal(next.losses,0);
+    const next=await read();assert.equal(next.answers.length,index+1);assert.equal(next.losses,timed?1:0);
+    assert.equal(next.answers[index].wrong,wrong?1:0);
     for(let k=0;k<40;k++){
       await page.clock.runFor(144);
       if(watch && k===1)await capture(`${step}-moving`);
@@ -117,18 +147,32 @@ async function check(browser,away,intercept,breakUp=false){
       }
       assert.notEqual(next.state.route,'point');assert.equal(next.state.plan,null);
       if(step===2){
-        assert.equal(after.kind,'intercept');assert.notEqual(after.possession,before.possession);
-      }else assert.notEqual(after.kind,'intercept','stuck in turnover loop');
+        assert.equal(after.kind,'intercept');assert.equal(after.possession,'home');
+        assert.equal(before.possession,'away');
+        if(timed)assert.equal(after.puck.owner,point);
+      }else {
+        assert.notEqual(after.kind,'intercept','stuck in turnover loop');
+        if(timed)assert.ok(frames.some(f=>f.kind==='shot'),'shoot immediately after recovering at the blue line');
+      }
       continue;
     }
-    const trace=step===4?frames.slice(0,frames.findIndex(f=>f.kind==='shot')+1):frames;
+    const shooting=intercept||step===4;
+    const trace=shooting?frames.slice(0,frames.findIndex(f=>f.kind==='shot')+1):frames;
     assert.ok(trace.length>10,`${name} ${step}: missing motion`);
     samples+=trace.length;minGap=Math.min(minGap,...trace.map(f=>f.clearance));
     screened+=trace.filter(f=>f.heads.length).length;
     assert.ok(trace.every(f=>f.intact&&!f.z&&!(f.front&&f.heads.length)),`${name} ${step}: lost player or puck over head`);
     assert.ok(trace.every(f=>f.clearance>=53.99),`${name} ${step}: players too close ${minGap}`);
     assert.ok(trace[0].gaps[before.puck.owner]<1);
-    if(step===4){
+    if(shooting){
+      if(intercept){
+        assert.equal(before.possession,'home');
+        const x=before.players[owner][0];assert.ok(x>=510 && x<655);
+        assert.equal(flow.task(game.state),'Бросай по воротам');
+        assert.ok(trace.every(f=>f.kind==='intercept'||f.kind==='shot'),'unexpected setup before shot');
+        assert.notEqual(next.state.route,'point');
+        await capture('slot-shot');
+      }
       assert.ok(trace.some(f=>f.phase==='shot'&&!f.rings.length));
       assert.equal(next.state.plan,null);continue;
     }
@@ -147,16 +191,19 @@ async function check(browser,away,intercept,breakUp=false){
     }
     stops.push(last);
   }
-  assert.ok(Math.abs(stops[1].xy[0]-(away?229:571))<6);
-  assert.ok(dir*(stops[1].feet[owner][0]-stops[0].feet[owner][0])>15);
-  if(!breakUp)assert.ok(dir*(stops[3].feet[owner][0]-stops[2].feet[owner][0])>20);
+  if(!intercept){
+    assert.ok(Math.abs(stops[1].xy[0]-(away?229:571))<6);
+    assert.ok(dir*(stops[1].feet[owner][0]-stops[0].feet[owner][0])>15);
+    if(!breakUp)assert.ok(dir*(stops[3].feet[owner][0]-stops[2].feet[owner][0])>20);
+  }
   assert.deepEqual(errors,[]);
-  console.log(name,{seed,start,flip,owner,point,samples,minGap,screened,blue:stops[1].xy[0]});
+  console.log(name,{seed,start,owner,samples,minGap,screened,...(intercept?{}:{point,blue:stops[1].xy[0]})});
   await page.close();
 }
 (async()=>{
   const browser=await webkit.launch();
   try{for(const away of [false,true]){
-    await check(browser,away,false);await check(browser,away,true);await check(browser,away,false,true);
+    await check(browser,away,false);await check(browser,away,false,true);
+    if(!away)await check(browser,false,true);
   }}finally{await browser.close()}
 })();

@@ -40,7 +40,11 @@ function hokFlow() {
   function receiver(ice,seed,route) {
     const id=ice.puck.owner, [x,y]=ice.players[id];
     const positions=team.expand(ice).players;
-    const options=(home(id)?[7,3,2]:[14,12,6]).map(n=>{
+    const options=(home(id)?[7,3,2]:[14,12,6]).filter(n=>{
+      // The blade, not just the skates, must be clear of the keeper's mask.
+      const [u,v]=positions[n],tip=u+(home(id)?32:-32);
+      return [1,31].every(g=>Math.abs(tip-positions[g][0])>54||v>positions[g][1]+10||v<positions[g][1]-105);
+    }).map(n=>{
       const [u,v]=positions[n];
       const lateral=Math.abs(v-y);
       const distance=Math.hypot(u-x,v-y);
@@ -50,7 +54,7 @@ function hokFlow() {
       const opposite=options.filter(({n})=>(positions[n][1]<140)!==(y<140));
       if(opposite.length)return opposite.sort((a,b)=>a.cost-b.cost)[0].n;
     }
-    return options.sort((a,b)=>a.cost-b.cost)[0].n;
+    return options.sort((a,b)=>a.cost-b.cost)[0]?.n??partner[id];
   }
   function defender(id){return marker[id]??marker[wings[id]]}
 
@@ -161,19 +165,23 @@ function hokFlow() {
     const room=limit-done;
     if(home(id)&&!state.recent.includes('duel')&&room>=4&&
        ice.kind==='carry'&&!close&&mix(state.seed,0x46)%5===0&&duel.open(team.expand(ice)))return 'duel';
+    // A recovery in scoring position is an opportunity, not a new setup.
+    if(home(id)&&['intercept','pickup'].includes(ice.kind)&&x>=510&&x<655)return 'shoot';
     if (close) {
-      if(!state.stolen&&(home(id)||state.route==='flank'||state.route==='cross'||ice.kind==='intercept')&&!state.recent.includes('point')&&room>=(home(id)?5:6)&&
+      if(!(home(id)&&ice.kind==='pass')&&!state.stolen&&(home(id)||state.route==='flank'||state.route==='cross'||ice.kind==='intercept')&&!state.recent.includes('point')&&room>=(home(id)?5:6)&&
          (ice.kind==='intercept'||(state.route&&state.build>=2&&mix(state.seed,0xf3)%5===0))&&point.open(team.expand(ice)))return 'point';
       // A puck recovered high in the slot can also go back to support.
       if(state.build===0 && ice.kind==='intercept' && !ice.players[7] && !state.stolen && room>=3 && !state.recent.includes('wall'))return 'support';
-      if (state.build < 2 && ice.kind !== 'pickup') return 'pass';
+      if (state.build < 2 && ice.kind !== 'pickup' && !home(id)) return 'pass';
       if((ice.kind==='carry'||ice.kind==='pass') && ['rush','flank','cross'].includes(state.route) && !state.recent.includes('solo') &&
          done+(home(id)?4:5)<=limit && mix(state.seed,0x694)%4===0 && solo.open(team.expand(ice)))return 'solo';
       if (home(id)) return 'shoot';
       return done < limit-1 ? 'threat' : 'pass';
     }
     const steps=routes[choose(state)];
-    return steps[state.build] || 'carry';
+    const next=steps[state.build]||'carry';
+    if(home(id)&&ice.kind==='pass'&&state.route!=='cycle'&&['pass','support'].includes(next))return 'carry';
+    return next;
   }
   function challenge(ice,seed) {
     if(ice.kind==='intercept')return true;
@@ -206,6 +214,7 @@ function hokFlow() {
       return ['pass','outlet','return','support'].includes(action) ? 'Перехвати пас' : 'Отбери шайбу';
     }
     if(state.ice.kind==='loose')return 'Подбери у борта';
+    if(action==='pass')return 'Пас №'+partner[state.ice.puck.owner]+' в атаку';
     if(action==='support')return {switch:'Переведи на другой борт',wall:'Сыграй в стенку',outlet:'Пас на поддержку'}[choose(state)];
     if(action==='return')return state.route==='wall'?'Верни шайбу партнёру':'Верни в центр';
     if(action==='shoot' && state.ice.kind==='pickup')return 'Добивай шайбу';
@@ -219,7 +228,10 @@ function hokFlow() {
         state.done >= limit || typeof answer.wrong !== 'boolean' || typeof answer.hint !== 'boolean') return null;
     const {ice,period} = state;
     const done = state.done+1, last = done === limit;
-    const clean = !answer.wrong && !answer.hint;
+    // A wrong attempt and a successfully corrected keyboard answer differ.
+    // Never replay a past mistake as a steal when the word finally succeeds.
+    const clean = (!answer.wrong && !answer.hint) ||
+      (answer.corrected===true && (ice.possession==='home'||state.stolen===true));
     const seed = roll(state.seed), score = {...state.score};
     const id = ice.puck.owner, players = ice.players;
     const frames = [];

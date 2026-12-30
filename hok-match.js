@@ -70,7 +70,7 @@ function openHokPilot(){
       }
     }catch{fail('Не удалось прочитать пробный матч. Сохранение не перезаписано.');return}
     if(game){resume();return}
-    panel('Локомотив — Полярные волки','3 периода по 20 слов. Сначала — слова с тренировок, затем короткие слова. Атакуем вправо. Если 5 секунд не вводить новую букву, соперник отберёт шайбу. Закончи то же слово, чтобы вернуть её. Ошибка или подсказка дают сопернику преимущество. Без наград.','На вбрасывание',newMatch);
+    panel('Локомотив — Полярные волки','3 периода по 20 слов. Сначала — слова с тренировок, затем короткие слова. Атакуем вправо. Если 5 секунд не вводить новую букву, соперник отберёт шайбу. Закончи то же слово, чтобы вернуть её. При владении Локо исправленное слово и подсказка не отдают шайбу. После броска возможен сейв. Без наград.','На вбрасывание',newMatch);
   }
   function newMatch(){
     const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
@@ -95,7 +95,7 @@ function openHokPilot(){
     current=step=game.state.done;help.disabled=false;$('banner').textContent='';
     ask({typed:game.draft.typed});
     if(failed)return;
-    $('feedback').textContent=resume&&typed?'Продолжаем с места остановки!':'';
+    $('feedback').textContent=resume&&typed?'Продолжаем с места остановки!':game.state.stolen?'Время вышло. Закончи слово и верни шайбу.':game.lastPlay||'';
     if(typed)prepare();
     arm();
   }
@@ -132,7 +132,7 @@ function openHokPilot(){
   function prepare(){
     const draft=game.draft;
     // Preview only movement. A wrong key, a hint or a partial word cannot score.
-    const preview=flow.complete(game.state,{index:current,period:game.state.period,wrong:!!draft.wrong,hint:draft.hint});
+    const preview=flow.complete(game.state,{index:current,period:game.state.period,wrong:!!draft.wrong,hint:draft.hint,corrected:true});
     if(preview?.frames.length)rink.prepare(preview.frames[0],typed.length/queue[current][1].length);
   }
   function remaining(){return deadline?Math.max(0,Math.min(limit,deadline-performance.now())):game.draft.left}
@@ -162,21 +162,39 @@ function openHokPilot(){
     const change=flow.steal(game.state);
     if(!change||failed||paused)return;
     if(!commit({...game,state:change.next,losses:game.losses+1,draft:{...game.draft,left:limit}}))return;
-    busy=true;help.disabled=true;$('status').textContent='Потеря шайбы!';
+    busy=true;help.disabled=true;$('status').textContent='5 секунд — отбор!';
     rink.play(change.frames,()=>{
       if(failed||paused)return;
       prompt();busy=false;help.disabled=false;
-      $('feedback').textContent='Продолжай то же слово — верни шайбу!';
+      $('feedback').textContent='5 секунд без новой буквы. Закончи слово — верни шайбу!';
     });
+  }
+  function outcome(s,turn,d){
+    const frames=turn.frames,has=k=>frames.some(f=>f.kind===k);
+    if(turn.goal)return turn.goal==='home'?'Гол Локо!':'Волки забили.';
+    if(has('post'))return 'Штанга! Борись за отскок.';
+    if(has('miss'))return 'Мимо ворот. Шайба свободна.';
+    if(has('save')){
+      const goalie=frames.find(f=>f.kind==='save').direction<0?'Вратарь волков':'Наш вратарь';
+      return goalie+(has('rebound')?' отбил шайбу!':' поймал шайбу!');
+    }
+    if(has('intercept')&&turn.next.ice.possession==='home')return 'Шайба снова у нас!';
+    if(has('loose'))return 'Шайба свободна. Подбери её!';
+    if(has('block'))return 'Бросок заблокирован!';
+    if((d.wrong||d.hint)&&turn.next.ice.possession==='away')return (d.hint?'С подсказкой':'С ошибкой')+' — шайба у волков.';
+    if(s.ice.possession==='home'&&turn.next.ice.possession==='home'&&(d.wrong||d.hint))return 'Слово собрано. Продолжаем атаку!';
+    return '';
   }
   function complete(){
     stop();
     const {state:s,draft:d}=game;
     if(failed||paused||s.done!==current||s.done===20)return;
-    const turn=flow.complete(s,{period:s.period,index:s.done,wrong:!!d.wrong,hint:d.hint});
+    const turn=flow.complete(s,{period:s.period,index:s.done,wrong:!!d.wrong,hint:d.hint,corrected:true});
     if(!turn)return;
     const answer={wrong:d.wrong,hint:d.hint};
-    if(!commit({...game,state:turn.next,draft:fresh(),answers:game.answers.concat(answer)}))return;
+    const lastPlay=outcome(s,turn,d);
+    if(!commit({...game,state:turn.next,lastPlay,draft:fresh(),answers:game.answers.concat(answer)}))return;
+    if(lastPlay)$('feedback').textContent=lastPlay;
     help.disabled=true;$('progress').children[current]?.classList.add('hit');
     rink.play(turn.frames,()=>{
       if(failed||paused)return;
