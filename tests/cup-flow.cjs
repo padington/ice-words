@@ -28,7 +28,7 @@ test('two goals through neutral-zone recovery or a blocked counterattack',()=>{
   assert.equal(block.possession,null);
   assert.equal(rebound.possession,null);
   assert.equal(pickup.puck.owner,4);
-  assert.deepEqual(pickup.players[4],[rebound.puck.x-27,rebound.puck.y-3]);
+  assert.deepEqual(pickup.players[4],[rebound.puck.x-36,rebound.puck.y-3]);
   assert.deepEqual(outlet.players[4],pickup.players[4]);
   assert.equal(outlet.puck.owner,9);
   assert.deepEqual(carry.puck,outlet.puck);
@@ -93,9 +93,12 @@ test('all 32 periods: score parity, stable roster, restart only on goals, replay
       for(const [j,f] of frames.entries()){
         assert.deepEqual(Object.keys(f.players),['1','4','5','8','9','31']);
         assert.notDeepEqual(f,j ? frames[j-1] : state.ice);
+        assert.equal(f.players[1][0],94);
+        assert.equal(f.players[31][0],706);
+        if(f.kind==='goal') assert.equal(f.puck.x,f.direction>0?754:46);
         const feet=Object.values(f.players);
         for(const [k,[x,y]] of feet.entries()){
-          for(const [a,b] of feet.slice(k+1)) assert.ok(Math.hypot(x-a,y-b)>=55,JSON.stringify(f));
+          for(const [a,b] of feet.slice(k+1)) assert.ok(Math.hypot(x-a,y-b)>=72,JSON.stringify(f));
         }
         if(f.kind==='faceoff') assert.equal(frames[j-1].kind,'goal');
         if(f.puck.owner===null) assert.ok(Number.isFinite(f.puck.x+f.puck.y));

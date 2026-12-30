@@ -38,13 +38,14 @@ async function check(engine,k){
     assert.ok(await behind(),'puck behind the blade at the next prompt');
     const saved=await page.evaluate(()=>[attack.k,step,queue[current][1],attack.carriers[step]]);
     assert.equal(saved[0],k);assert.equal(saved[3],0);
+    // Save the same word as a typing card before reload. Choice cards start
+    // a moving touch in ask(), so their live dribble is not the resting grip.
+    await page.evaluate(()=>{queue[current]=queue[current].slice(0,3);ask()});
     await page.reload();
     assert.deepEqual(await page.evaluate(()=>[attack.k,step,queue[current][1],attack.carriers[step]]),saved);
     assert.ok(await behind(),'restored puck behind the blade');
     assert.deepEqual(await camera(),before,'same camera behind the net after reload');
     {
-      // Exercise the same word as a typing card (as in older saved decks).
-      await page.evaluate(()=>{queue[current]=queue[current].slice(0,3);ask()});
       await page.waitForFunction(()=>stolen);
       assert.equal(await page.locator('use[href="#iw-turn-hook"]').count(),0);
       assert.ok(await page.evaluate(()=>{

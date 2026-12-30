@@ -24,7 +24,7 @@ test('nine attacks preserve the route, active skater and lesson after reload',()
     a.turns.forEach((e,j)=>{
       assert.equal(e.from,a.carriers[j]);
       const [x,y]=a.rush[j][e.from];
-      assert.deepEqual([...a.puck(a.holds[j])],[x+27,y+3]);
+      assert.deepEqual([...a.puck(a.holds[j])],[x+36,y+4]);
       if(cards[j][3]?.kind===5){
         assert.notEqual(e.to,null);
         assert.equal(cards[j][3].names[e.to],cards[j][1]);
@@ -41,14 +41,14 @@ test('nine attacks preserve the route, active skater and lesson after reload',()
   }
   assert.equal(lengths.size,7);
 });
-test('both routes clear the back of the net and the narrowed boards',()=>{
+test('both routes clear the back of the net and the full-size boards',()=>{
   for(const k of [7,8]){
     const a=draw(k,31);
     let behind=false;
     for(let t=1.12;t<a.turns[1].a;t+=.01){
       const [x,y]=a.paths[0](t);
-      assert.ok(x+36<855);
-      if(y>96&&y<188){assert.ok(x>790);behind=true}
+      assert.ok(x+36+16<891);
+      if(y>96&&y<188){assert.ok(x-26>778);behind=true}
     }
     assert.ok(behind);
     assert.equal(a.turns[1].shot===true,k===7);

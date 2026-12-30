@@ -193,7 +193,7 @@ window.RinkTurn=(()=>{
   function atRest(actor,point,left){
     const custom=actor.querySelector('.iw-shaft .iw-custom rect');
     const offset=left?[-31,custom?-6.65:-4.65]:[36,custom?9.75:7.75];
-    return visuals.contact(...point,...offset,.75);
+    return visuals.contact(...point,...offset,visuals.playerScale);
   }
   function recover(actor,point){cover(1);return atRest(actor,point,true)}
   function sample(actor,route,t){
@@ -223,7 +223,7 @@ window.RinkTurn=(()=>{
       offset=stickPose(t,u,bank,edge,weight,joint,transfer);
     }
     cover(smooth((transfer-.34)/.58));
-    return visuals.contact(...point,...offset,.75);
+    return visuals.contact(...point,...offset,visuals.playerScale);
   }
   return {sample,release,reset,recover,track,settle,atRest,faceDefender};
 })();

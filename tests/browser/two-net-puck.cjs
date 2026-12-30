@@ -28,7 +28,7 @@ async function check(engine,width){
         const session=Defense.open(seed,0,()=>{});
         session.progress(.45,true);checkPose();session.result(false);checkPose();session.result(true);
         const goal=checkPose();
-        if(goal.phase!=='goal'||goal.layer!=='net'||goal.x!==104)throw Error('defence '+seed);
+        if(goal.phase!=='goal'||goal.layer!=='net'||goal.x!==46)throw Error('defence '+seed);
         session.cancel();
       }
       visuals.singleRink();
@@ -74,9 +74,9 @@ async function check(engine,width){
       return {events,exit:[!!PuckEngine.snapshot().full,plane.hasAttribute('mask'),document.querySelectorAll('.iw-threads').length]};
     });
     const has=(...args)=>results.events.some(row=>args.every((x,i)=>row[i]===x));
-    assert(has('goal','goal','net',695)&&has('goal','goal','net',105));
+    assert(has('goal','goal','net',754)&&has('goal','goal','net',46));
     assert(has('shot','shot')&&has('save','save','front')&&has('faceoff','faceoff'));
-    assert.deepEqual(results.exit,[false,false,1]);assert.deepEqual(errors,[]);
+    assert.deepEqual(results.exit,[false,false,2]);assert.deepEqual(errors,[]);
     console.log(engine.name(),width,'13 defence scenes, both goals, save, faceoff, exit OK');
   }finally{await b.close()}
 }

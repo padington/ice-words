@@ -11,18 +11,18 @@ const assert=require('node:assert/strict');
       page.on('pageerror',err=>errors.push(err.message));
       await page.goto(pathToFileURL(require.resolve('../../animations.html')).href+'?scene=goal&speed=1');
       await page.waitForFunction(()=>document.querySelector('.iw-light[opacity="1"]'),null,{timeout:7000});
-      for(const wide of [false,true]){
-        const frames=await page.evaluate(wide=>{
+      for(const end of ['awayGoal','homeGoal']){
+        const frames=await page.evaluate(end=>{
           const ice=document.getElementById('ice');
-          const lights=ice.querySelector('.iw-signals'),target=lights.parentNode;
-          visuals.reset();visuals.rink(ice,wide);
-          const lamp=lights.querySelector('.iw-light'),reflection=ice.querySelector('.iw-reflection');
+          const target=document.getElementById(end),lights=target.querySelector('.iw-signals');
+          visuals.reset();visuals.rink(ice);
+          const lamp=lights.querySelector('.iw-light'),reflection=ice.querySelectorAll('.iw-reflection')[end==='homeGoal'?1:0];
           return [0,260,850,1250,1550].map(ms=>{
             visuals.signalAt(target,ms);
             const opacity=node=>Number(node.getAttribute('opacity'));
             return [opacity(lamp),opacity(reflection)>0,opacity(lamp.children[0])>opacity(lamp.children[1])];
           });
-        },wide);
+        },end);
         assert.deepEqual(frames.map(f=>f.slice(0,2)),[[0,false],[1,true],[1,true],[1,false],[0,false]]);
         assert.equal(frames[1][2],true);assert.equal(frames[2][2],false);
       }

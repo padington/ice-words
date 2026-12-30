@@ -13,6 +13,32 @@ async function check(browser,width,reduce){
     await page.goto(url);
     // Only enable hit testing. Probe painted shapes, not a named layer or its implementation.
     await page.addStyleTag({content:'#ice #figures *, #ice #dribble * {pointer-events:visiblePainted!important}'});
+    for(let drill=0;drill<4;drill++){
+      const opening=await page.evaluate(m=>{
+        topic=1;
+        const [,,n,size]=modes[m];
+        const r=makeRush(n,size);
+        // Include a pre-two-net save that opened at the left post.
+        if(m===0){const shift=r[0][0][0]-64;for(const point of r[0])point[0]-=shift;}
+        club.matches[m+':1']={queue:Array.from({length:size},()=>['Буква','a','']),current:0,step:0,typed:'',
+          misses:[],score:Scoring.create().snapshot(),rush:r,markers:r.markers};
+        start(m);stopPressure();
+        const disk=$('dribble'),carrier=actors['blue-0'];
+        const local=carrier.getScreenCTM().inverse().multiply(disk.getScreenCTM());
+        const right=$('homeGoal').getBoundingClientRect().right;
+        // The skater group also contains invisible spray extending 72 units back.
+        const bodies=document.querySelectorAll("#figures .iw-body,#figures .iw-stride > ellipse");
+        return {mode,step,n:Object.keys(actors).length,expected:n*2+1,away:!!$('awayGoal'),
+          threads:document.querySelectorAll('#iw-screen .iw-threads').length,
+          gap:Math.min(...[...bodies,disk].map(el=>el.getBoundingClientRect().left-right)),
+          error:Math.hypot(local.e-44,local.f-11)};
+      },drill);
+      assert.equal(opening.mode,drill);
+      assert.equal(opening.step,0);
+      assert.equal(opening.n,opening.expected);
+      assert.ok(opening.away&&opening.threads===2);
+      assert.ok(opening.gap>0&&opening.error<.1,JSON.stringify(opening));
+    }
     const layout=await page.evaluate(()=>{
       topic=1;
       let seed=706;

@@ -67,7 +67,7 @@ test('live defence reaches the exact goal phase on the last frame, not one frame
       requestAnimationFrame(fn){frame=fn}};
     clock.window=clock;
     runInNewContext(readFileSync(require.resolve('../defense.js'),'utf8'),clock);
-    clock.showDefenseDemo=()=>({render(t,u){phases.push(sample([265,155],[104,109],u,'shot').phase)}});
+    clock.showDefenseDemo=()=>({render(t,u){phases.push(sample([265,155],[46,109],u,'shot').phase)}});
     const play=clock.Defense.open(0,0);
     play.finish(true,()=>finished++);
     if(!reduced){

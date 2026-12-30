@@ -52,7 +52,7 @@ const {pathToFileURL}=require('node:url');
       }
       const score=await page.textContent('#cupScore');
       assert.equal(score,k===8?'0:1':'1:0');
-      assert.equal(await page.getAttribute('#ice','viewBox'),'0 0 800 280');
+      assert.equal(await page.getAttribute('#ice','viewBox'),'-100 0 1000 280');
       await page.click('#cupExit');assert.equal(await club(),before);
       console.log({k,score});
     }

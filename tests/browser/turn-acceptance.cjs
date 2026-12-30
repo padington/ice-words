@@ -20,6 +20,17 @@ async function check(page,k,reduced){
     const phases=[route.catch,entry+.16,peak-.32,peak,peak+.16,peak+.32,peak+.48,hold];
     const times=reduced?[route.catch,entry+.16,...Array.from({length:73},(_,i)=>peak+(i-36)/60),hold]:phases;
     const jumps=[];
+    const surface=$('ice').querySelector('.iw-surface path:last-child');
+    const toIce=surface.getCTM().inverse();
+    const inside=(node,x,y)=>{
+      const pt=new DOMPoint(x,y).matrixTransform(toIce.multiply(node.getCTM()));
+      // Project the actual right-hand turn and its mirror through the same
+      // playing surface, including the rounded shoulders at both ends.
+      for(const u of [pt.x,800-pt.x]){
+        const p=new DOMPoint(u,pt.y);
+        if(!surface.isPointInFill(p)||surface.isPointInStroke(p))throw Error(`outside ice: ${u},${pt.y}`);
+      }
+    };
     const hook=()=>$('ice').querySelectorAll('use[href="#iw-turn-hook"]');
     // Measure each requested pose without the reduced CSS transition (10 ms).
     for(const node of [g,$('disk')])node.style.setProperty('transition','none','important');
@@ -30,9 +41,15 @@ async function check(page,k,reduced){
         if(!!joint(name).querySelector('.iw-custom').childElementCount!==custom)throw Error(`Wrong ${name}: ${model}`);
       }
       let last,rest,maxDx=0,maxStep=0;
-      for(const t of times){
-        visuals.place(g,...route.path(t),.75);
-        PuckEngine.place(...RinkTurn.sample(g,route,t),{phase:'carry'},.75);
+      const trace=Array.from({length:121},(_,i)=>route.catch+(hold-route.catch)*i/120);
+      for(const t of model===-1?[...new Set([...times,...trace])].sort((a,b)=>a-b):times){
+        visuals.place(g,...route.path(t),visuals.playerScale);
+        PuckEngine.place(...RinkTurn.sample(g,route,t),{phase:'carry'},visuals.playerScale);
+        if(model===-1){
+          for(const dx of [-26,26])inside(g,dx,0);
+          for(const [x,y] of [[-15,0],[15,0],[0,11],[0,-11]])inside($('dribble'),x,y);
+          if(!times.includes(t))continue;
+        }
         const fail=why=>{throw Error(`attack ${k}, stick ${model}, ${t}s: ${why}`)};
         // Compare visible SVG joints in one skater space. Never invert the
         // shaft matrix: its width legitimately goes through zero at the apex.

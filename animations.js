@@ -30,7 +30,7 @@
       ['shot','Бросок','Щелчок от синей линии: замах, перенос веса, удар и реакция вратаря.']
     ],
     'Вратарь':[
-      ['defend','Попытка сейва','Крупный план · вратарь садится на щитки и тянется за шайбой.'],
+      ['defend','Попытка сейва','Вратарь садится на щитки и тянется за шайбой.'],
       ['ready','Стойка','Подшагивание по направлению броска и движение ловушки.'],
       ['save','Сейв','Бросок, рывок к шайбе, вспышка, возврат и новая стрелка.'],
       ['fifth','Пятый сейв','Подъём пойманной шайбы, пять звёзд, кубок и затемнение соперников.']
@@ -82,11 +82,10 @@
     const [key,label,info]=current;
     const variant=solo.preview(new URLSearchParams(location.search).get('bullit'));
     solo.variant=key==='bullit'&&variant!=='A'?variant:null;
-    const closeUp=key==='defend';
+    const saveAttempt=key==='defend';
     const comparing=key==='touches';
     const combo=comparing&&$('touch').value==='combo';
     $('touch').hidden=!comparing;
-    $('ice').setAttribute('viewBox',combo?'26 45 492 172':comparing?'30 62 380 133':closeUp?'400 44 400 140':'0 0 800 280');
     const error=groups['Ошибки · выбери полевого или вратаря'].includes(current);
     $('role').hidden=!error;
     $('title').textContent=label;
@@ -128,7 +127,7 @@
     const beatAt=i=>300+i*1040+(i>=bankStep?bankExtra:0);
     const lastBeat=bullit?beatAt(total-1)+600:300;
     if(comparing){
-      player('solo',90,160,'blue','9');
+      player('solo',combo?210:320,160,'blue','9');
       visuals.compareTouches(actors.solo,$('touch').value);
       if(combo){
         $('info').textContent='Шесть шагов: два коротких касания, один длинный толчок и два перекладывания.';
@@ -185,7 +184,7 @@
         }else move(300,()=>act(first+1));
         if(key==='solo') for(let i=2;i<total;i++)move(300+500*(i-1),()=>act(i));
         if(keeper||finish)move(lastBeat+flight+(keeper?95:mode===4?420:155),()=>{
-          if(closeUp||key==='shot')return;
+          if(saveAttempt||key==='shot')return;
           $('banner').textContent=keeper?(finish?'5 ИЗ 5!':'СЕЙВ!'):'ГОЛ!';
           if(keeper)visuals.save();else visuals.goal();
           if(finish)Rewards.victory({mode,actors,teamParty:key==='huddle'});

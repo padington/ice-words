@@ -3,6 +3,8 @@
 // Coach only. No dependency on friendly scoring or animation timing.
 function coachFlow(size=5) {
   if (size!==5 && size!==7) throw new RangeError('Invalid period size');
+  const homeLine = 70, awayLine = 730;
+  const homeKeeper = homeLine+24, awayKeeper = awayLine-24;
   const home = id => [1, 4, 9].includes(id);
   const side = id => home(id) ? 'home' : 'away';
   const held = owner => ({owner, anchor: owner === 1 || owner === 31 ? 'mitt' : 'blade'});
@@ -15,8 +17,8 @@ function coachFlow(size=5) {
     return {kind, players, puck, zone, possession:puck.owner === null ? null : side(puck.owner), direction};
   }
   function faceoff() {
-    return frame('faceoff', {1:[150,140], 4:[275,88], 9:[368,140],
-      8:[432,140], 5:[525,211], 31:[648,140]}, loose(400,140), 0);
+    return frame('faceoff', {1:[homeKeeper,140], 4:[240,88], 9:[364,140],
+      8:[436,140], 5:[560,218], 31:[awayKeeper,140]}, loose(400,140), 0);
   }
   function draw(winner) {
     const start = faceoff();
@@ -43,20 +45,20 @@ function coachFlow(size=5) {
       case 'advance': {
         const receiver = at.puck.owner === 9 ? 4 : 9;
         const support = receiver === 4 ? 9 : 4;
-        push('pass', {[receiver]:[541,101], [support]:[439,209], 8:[370,135],
-          5:[557,191],31:[648,126]}, held(receiver), 1);
+        push('pass', {[receiver]:[565,101], [support]:[439,209], 8:[370,135],
+          5:[610,216],31:[awayKeeper,126]}, held(receiver), 1);
         break;
       }
       case 'loss':
         if (at.possession === 'home') {
-          push('intercept', {5:[590,153],31:[648,133]}, held(5), -1);
+          push('intercept', {5:[628,156],31:[awayKeeper,133]}, held(5), -1);
         } else {
           push('carry', {5:[432,183],8:[354,93],4:[321,186],9:[497,90]}, held(5), -1);
         }
         break;
       case 'recover':
         if (at.zone === 'rival') {
-          push('intercept', {9:[528,159],4:[427,98],5:[584,222]}, held(9), 1);
+          push('intercept', {9:[548,153],4:[437,98],5:[618,222]}, held(9), 1);
         } else {
           push('intercept', {4:[356,98],9:[409,210],8:[457,119],5:[519,195]}, held(4), 1);
         }
@@ -66,27 +68,27 @@ function coachFlow(size=5) {
           push('intercept', {8:[448,151],9:[412,228]}, held(8), -1);
         }
         push(at.puck.owner === 8 ? 'carry' : 'pass',
-          {8:[284,136],4:[220,153],5:[402,212],9:[370,85],1:[150,145]}, held(8), -1);
+          {8:[256,136],4:[174,153],5:[402,212],9:[370,85],1:[homeKeeper,145]}, held(8), -1);
         break;
       case 'block':
-        push('block', {}, loose(232,149), -1);
-        push('rebound', {}, loose(251,226), 1);
-        push('pickup', {4:[224,223]}, held(4), 1);
+        push('block', {}, loose(190,149), -1);
+        push('rebound', {}, loose(214,226), 1);
+        push('pickup', {4:[178,223]}, held(4), 1);
         push('outlet', {9:[371,100],8:[319,184],5:[472,217]}, held(9), 1);
-        push('carry', {9:[542,108],4:[403,211],8:[357,140],5:[567,201],31:[648,129]}, held(9), 1);
+        push('carry', {9:[566,108],4:[403,211],8:[357,140],5:[610,216],31:[awayKeeper,129]}, held(9), 1);
         break;
       case 'shot':
-        push('shot', {4:[236,211],1:[150,130]}, loose(209,156), -1);
+        push('shot', {4:[192,211],1:[homeKeeper,130]}, loose(164,156), -1);
         break;
       case 'save':
-        push('save', {1:[150,163]}, held(1), 1);
-        push('outlet', {4:[252,214],8:[306,136]}, held(4), 1);
-        push('carry', {4:[349,194],9:[461,84],8:[300,111],5:[501,197]}, held(4), 1);
+        push('save', {1:[homeKeeper,163]}, held(1), 1);
+        push('outlet', {4:[218,214],8:[306,136]}, held(4), 1);
+        push('carry', {4:[340,194],9:[461,84],8:[300,111],5:[515,197]}, held(4), 1);
         break;
       case 'home':
       case 'away': {
         const right = action === 'home';
-        push('goal', {}, loose(right ? 695 : 105,170), right ? 1 : -1);
+        push('goal', {}, loose(right ? awayLine+24 : homeLine-24,170), right ? 1 : -1);
         if (!last) frames.push(...draw(right ? 8 : 9));
         break;
       }

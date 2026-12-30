@@ -12,7 +12,11 @@ window.showDefenseDemo=function(scene,live){
   }
   $('disk').style.transition='none';
   visuals.fullRink();
-  const scale=.75;
+  const scale=visuals.playerScale??1;
+  const homeLine=70,awayLine=730,goalX=homeLine-24;
+  // Open the passing lanes in proportion to the longer sticks. Ease off
+  // in the far zone so the winger stays clear of the visiting keeper.
+  const lane=x=>x+(Math.min(x,520)-340)/3;
   const {anchor,sample}=PuckEngine;
   // The play supplies the release/arrival times and the rig's exact tips.
   // A held stick before release isn't an airborne shot.
@@ -80,7 +84,7 @@ window.showDefenseDemo=function(scene,live){
     [4,  372,246,206,127,319,93,307,221],
     [4.6,346,248,199,123,308,92,291,220]];
   const backcheck=[...through,
-    [5.3,279,246,197,123,297,91,249,216],
+    [5.3,278.6,246,197,123,297,91,249,216],
     [6.3,310,247,200,128,291,86,225,222],...exit];
   const rescue=[...through,
     [5.3,340,242,197,123,297,91,249,216],
@@ -101,7 +105,7 @@ window.showDefenseDemo=function(scene,live){
       // Same pass speed up to the interception point on every replay.
       disc=flight(tips[2],tips[3],ramp(t,3.4,4.6));
     }else if(outcome==='chase'&&t<6.3){
-      const loose=[192,174];
+      const loose=[lane(192),174];
       disc=t<5.75?flight(tips[3],loose,ramp(t,5.3,5.75),'rebound'):flight(loose,tips[1],ramp(t,5.75,6.3));
     }else if(outcome==='save'&&t<6.6){
       disc=t<=5.9?flight(tips[3],tips[4],ramp(t,5.3,5.9),'block')
@@ -133,20 +137,20 @@ window.showDefenseDemo=function(scene,live){
   function keeperPositions(t,pos){
     const attack=ramp(t,0,3.2),reset=ramp(t,3.9,5.4);
     const low=outcome==='blocker'||outcome==='butterfly';
-    let x=153,y=141;
+    let x=homeLine+25,y=141;
     if(outcome==='slide'){
       y=114+56*ramp(t,2.2,3.75);
       pos[1][1]-=108*ramp(t,0,2)*(1-ramp(t,3.95,5.1));
     }else if(outcome==='challenge'){
       x+=51*ramp(t,1.4,3.55);
-      pos[2]=blend(pos[2],[268,142],attack*(1-reset));
+      pos[2]=blend(pos[2],[lane(268),142],attack*(1-reset));
     }else{
       pos[2][1]+=low?62*attack*(1-reset):0;
       y+=low?17*attack:-17*attack;
     }
     // Leave the shooter and the returning winger in separate lanes.
     pos[0][0]+=48*attack*(1-reset);
-    pos.push(blend([x,y],[153,143],reset),[648,143+(pos[0][1]-140)*.18]);
+    pos.push(blend([x,y],[homeLine+25,143],reset),[awayLine-24,143+(pos[0][1]-140)*.18]);
   }
   function keeperPose(t,parts){
     const reach=ramp(t,3.2,3.84)*(1-ramp(t,4.2,5.05));
@@ -222,7 +226,7 @@ window.showDefenseDemo=function(scene,live){
     [0, 424,101,303,138,473,171,382,74],
     [1.5,386,95,270,173,361,213,319,76],
     [2.4,369,94,254,212,321,238,293,82],
-    [2.8,365,95,251,229,306,242,283,85],
+    [2.8,365,95,251,225,306,242,283,85],
     [3.3,370,101,239,229,295,241,281,87],
     [4.2,403,110,216,238,310,208,306,91],
     [5.5,456,121,324,238,365,168,353,78],
@@ -262,8 +266,8 @@ window.showDefenseDemo=function(scene,live){
     if(t<=2.8)return anchor(tips[2]);
     // A short loose puck along the yellow line, or a diagonal poke into space.
     // Release at the 2.8 s tip, independent of the subsequent recoil.
-    const start=boards?[278.61,244.21]:[300.57,155.37];
-    const loose=boards?[246,246]:[350,194];
+    const start=boards?[258.19,244.95]:[287.46,156.15];
+    const loose=boards?[lane(246),246]:[lane(350),194];
     if(t<3.8)return flight(start,loose,1-(3.8-t)**2,'rebound');
     if(t<4.2)return flight(loose,tips[1],ramp(t,3.8,4.2));
     return flight(tips[1],tips[0],ramp(t,5.5,6.5));
@@ -281,34 +285,34 @@ window.showDefenseDemo=function(scene,live){
     const keys=track();
     let j=1;
     while(j<keys.length-1&&keys[j][0]<t)j++;
-    const a=keys[j-1],b=keys[j],frame=blend(a,b,(t-a[0])/(b[0]-a[0]));
-    const pos=[1,3,5,7].map(i=>frame.slice(i,i+2));
+    const a=keys[j-1],b=keys[j],u=(t-a[0])/(b[0]-a[0]);
+    const pos=[1,3,5,7].map(i=>blend([lane(a[i]),a[i+1]],[lane(b[i]),b[i+1]],u));
     if(saves){keeperPositions(t,pos);return pos}
     if(twoOnOne){
       const slide=ramp(t,3.4,outcome==='cut'?4.4:5.4);
       const y=121+slide*(outcome==='cut'?22:48)-23*ramp(t,6,8);
-      pos.push([153,y],[648,141+(pos[0][1]-140)*.15]);
+      pos.push([homeLine+25,y],[awayLine-24,141+(pos[0][1]-140)*.15]);
       return pos;
     }
     if(duel){
       const watch=blend(pos[2],pos[1],ramp(t,2.8,4.2));
-      pos.push([154,144+(watch[1]-140)*.21],[648,144+(pos[0][1]-140)*.19]);
+      pos.push([homeLine+26,144+(watch[1]-140)*.21],[awayLine-24,144+(pos[0][1]-140)*.19]);
       return pos;
     }
     if(block){
       const slide=ramp(t,2.5,3.2);
       const y=outcome==='goal'?128-9*slide:136+24*slide-14*ramp(t,5,8);
-      pos.push([150,y],[648,145+(pos[0][1]-140)*.17]);
+      pos.push([homeLine+22,y],[awayLine-24,145+(pos[0][1]-140)*.17]);
       return pos;
     }
     if(cross){
       const slide=Math.min(1,Math.max(0,(t-2.5)/(intercept?1:1.8)));
-      pos.push([153+slide*5,123+slide*(intercept?22:46)],[648,145+(pos[0][1]-140)*.15]);
+      pos.push([homeLine+25+slide*5,123+slide*(intercept?22:46)],[awayLine-24,145+(pos[0][1]-140)*.15]);
       return pos;
     }
     // Remain in the crease. The home goalie tracks the pass, then sets for the shot.
-    pos.push([150+8*Math.min(1,Math.max(0,(t-3)/3)),t<5?145+(pos[2][1]-140)*.12:141+25*Math.min(1,(t-5)/2.4,Math.max(0,(11-t)/2))]);
-    pos.push([647+6*Math.min(1,Math.max(0,t-3)),146+(pos[0][1]-140)*.23]);
+    pos.push([homeLine+22+8*Math.min(1,Math.max(0,(t-3)/3)),t<5?145+(pos[2][1]-140)*.12:141+25*Math.min(1,(t-5)/2.4,Math.max(0,(11-t)/2))]);
+    pos.push([awayLine-25+6*Math.min(1,Math.max(0,t-3)),146+(pos[0][1]-140)*.23]);
     return pos;
   }
   let end=track().at(-1)[0];
@@ -320,12 +324,12 @@ window.showDefenseDemo=function(scene,live){
   const shotPhases=[...lead,[3.7,'Пас прошёл'],[4.5,'Бросок!'],[5.1,'Сейв!']];
   function blockPuck(t,tips,pos){
     if(outcome!=='block'){
-      const target=outcome==='goal'?[105,170]:tips[4];
+      const target=outcome==='goal'?[goalX,170]:tips[4];
       return flight(tips[2],target,ramp(t,2.5,3.25),outcome==='goal'?'shot':'block');
     }
     const shin=visuals.contact(...pos[1],16,-5,scale);
     if(t<=2.9)return flight(tips[2],shin,ramp(t,2.5,2.9),'deflect');
-    const bounce=[251,226];
+    const bounce=[lane(251),226];
     if(t<4.1)return sample(shin,bounce,1-(1-ramp(t,2.9,4.1))**2,'rebound');
     if(t<4.7)return flight(bounce,tips[1],ramp(t,4.1,4.7));
     return flight(tips[1],tips[0],ramp(t,6,7));
@@ -354,7 +358,7 @@ window.showDefenseDemo=function(scene,live){
     let d=0;
     for(let j=1;j<keys.length;j++){
       const a=keys[j-1],b=keys[j];
-      d+=Math.hypot(b[x]-a[x],b[y]-a[y])*ramp(t,a[0],b[0]);
+      d+=Math.hypot(lane(b[x])-lane(a[x]),b[y]-a[y])*ramp(t,a[0],b[0]);
       if(t<=b[0])break;
     }
     return d;
@@ -377,7 +381,7 @@ window.showDefenseDemo=function(scene,live){
     const dx=keys.reduce((v,b,j)=>{
       if(!j)return v;
       const a=keys[j-1];
-      return v+(b[x]-a[x])*(ramp(t+.1,a[0],b[0])-ramp(t-.1,a[0],b[0]));
+      return v+(lane(b[x])-lane(a[x]))*(ramp(t+.1,a[0],b[0])-ramp(t-.1,a[0],b[0]));
     },0);
     const forward=Math.max(-1,Math.min(1,dx/7));
     for(const [name,k] of [['foot',1],['lead',-1]]){
@@ -417,7 +421,7 @@ window.showDefenseDemo=function(scene,live){
       if(twoOnOne&&outcome==='chase'&&i===0){
         const reach=ramp(t,4.7,5.3)*(1-ramp(t,5.3,5.85));
         pose.core+=` rotate(${reach*16}deg)`;
-        pose.stick+=` translate(${reach*3.6}px,${reach}px) rotate(${-reach*34}deg) scaleX(${1+reach*.85})`;
+        pose.stick+=` translate(${reach*3.6}px,${reach*11}px) rotate(${-reach*34}deg) scaleX(${1+reach*.85})`;
       }
       if(duel)duelPose(pose,t,i);
       if(drop){
@@ -464,7 +468,7 @@ window.showDefenseDemo=function(scene,live){
     }
     if(goal){
       const near=pos[4][1]<145;
-      disc=sample([disc.x,disc.y],[104,near?171:109],goal,'shot');
+      disc=sample([disc.x,disc.y],[goalX,near?171:109],goal,'shot');
     }
     PuckEngine.fullRink(disc,pos.slice(0,4),scale);
     if(goal===1)visuals.signalAt(homeGoal,650);

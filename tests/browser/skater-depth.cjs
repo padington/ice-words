@@ -10,7 +10,7 @@ async function check(engine){
     const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     // #90: blue-0 wears #4, #2 or #3. Replay the same phases, not wall-clock screenshots.
-    for(const ticket of [[1744335785,2,2,5.86],[40540440,5,2,5.77],[178424099,2,3,6.39]]){
+    for(const ticket of [[1744335785,2,2,5.86],[40540440,5,2,5.77,false],[2924356913,0,0,5.44],[178424099,2,3,6.39]]){
       await page.goto(url);
       const result=await page.evaluate(([seed,previous,finisher,target])=>{
         const generate=Attack.generate;
@@ -31,7 +31,8 @@ async function check(engine){
         const near=actors['blue-0'],far=actors['red-0'];
         return [near.getCTM().f>far.getCTM().f,!!(far.compareDocumentPosition(near)&Node.DOCUMENT_POSITION_FOLLOWING)];
       },ticket);
-      assert.deepEqual(result,[true,true],`${engine.name()} #90 ${ticket[0]}`);
+      const front=ticket[4]??true;
+      assert.deepEqual(result,[front,front],`${engine.name()} #90 ${ticket[0]}`);
     }
     await page.goto(url);
     const live=await page.evaluate(async()=>{

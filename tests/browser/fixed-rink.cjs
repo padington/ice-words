@@ -18,7 +18,7 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
         const m=ice.getScreenCTM().inverse().multiply(light.getScreenCTM());
         const {x,y,width,height}=light.getBBox();
         const corners=[x,x+width].flatMap(a=>[y,y+height].map(b=>new DOMPoint(a,b).matrixTransform(m)));
-        return corners.every(pt=>pt.x>0&&pt.x<ice.viewBox.baseVal.width&&pt.y>0&&pt.y<280&&
+        return corners.every(pt=>pt.x>ice.viewBox.baseVal.x&&pt.x<ice.viewBox.baseVal.x+ice.viewBox.baseVal.width&&pt.y>0&&pt.y<280&&
           !surface.isPointInFill(pt)&&!surface.isPointInStroke(pt));
       });
     });
@@ -37,11 +37,23 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
         if(left<ice.left||top<ice.top||right>ice.right||bottom>ice.bottom)throw Error('Outside rink: '+el.id);
         return [left,top,right,bottom]};
       if(ice.bottom>innerHeight||document.documentElement.scrollWidth>innerWidth)throw Error('Clipping');
-      for(const keeper of document.querySelectorAll('#figures>g:not(.iw-skater)'))box(keeper);
+      const inverse=$('ice').getCTM().inverse();
+      for(const player of $('figures').children){
+        const m=inverse.multiply(player.getCTM());
+        const [x,y]=visuals.unproject(m.e,m.f);
+        const unit=visuals.project(x+1,y)[0]-visuals.project(x,y)[0];
+        if(Math.abs(Math.abs(m.a)-unit)>.001)throw Error('Wrong player scale');
+        if(player.querySelector('.iw-mitt')){
+          box(player);
+          const home=player.querySelector('.iw-number').textContent==='1';
+          if(home?x<70||x>147:x<700||x>730)throw Error('Keeper outside crease or challenge: '+x);
+        }
+      }
       box($('disk'));
       return [box($('homeGoal')),box($('awayGoal')),ice.width,ice.height,$('ice').getAttribute('viewBox')];
     });
     const fixed=await geometry();
+    assert.equal(fixed.at(-1),'-100 0 1000 280');
     assert.equal(await p.locator('#figures .iw-mitt').count(),2);
     assert.equal(await p.locator('.iw-net').count(),2);
     await checkSignals(4);
@@ -99,6 +111,7 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
     const lit=()=>p.locator('.iw-light[opacity="1"]').count();
     await p.tap('[data-outcome=goal]');
     const goal=await positions(3.25,4,'Гол соперника · 0:1');
+    assert.equal(await p.evaluate(()=>PuckEngine.snapshot().x),46);
     assert.equal(await lit(),2);
     assert.equal(await p.locator('#homeGoal .iw-light[opacity="1"]').count(),2);
     await checkSignals(4);
@@ -203,9 +216,9 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
    await p.emulateMedia({reducedMotion:'no-preference'});
    for(let n=0;n<9;n++){
     await p.goto(url+'?test='+n+'#attack-demo='+n);
-    assert.equal(await p.locator('.iw-net').count(),1);
+    assert.equal(await p.locator('.iw-net').count(),2);
     assert.equal(await p.evaluate(()=>attack.k),n);
-    await checkSignals(2);
+    await checkSignals(4);
    }
    for(const id of ['glove','blocker','butterfly','slide','challenge']){
     await p.goto(url+'?save='+id+'#keeper-saves');
@@ -215,7 +228,7 @@ const url=pathToFileURL(require.resolve('../../index.html')).href;
    await p.goto(url+'?play');
    await p.locator('#modes button',{hasText:'Вратарь'}).tap();
    assert.equal(await p.evaluate(()=>mode),5);
-   assert.equal(await p.locator('.iw-net').count(),1);
+   assert.equal(await p.locator('.iw-net').count(),2);
    assert.deepEqual(errors,[]);
   }finally{await b.close()}
  }

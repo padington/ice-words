@@ -54,7 +54,7 @@ async function check(engine,width){
     });
     for(const skin of [-1,4])for(const rate of [1,.5]){
       const href=await p.evaluate(([skin,rate])=>{
-        setup(140,skin,rate);prepareTurn(0);
+        setup(3032456620,skin,rate);prepareTurn(0);
         return $('puckSkin').getAttribute('href');
       },[skin,rate]);
       assert.equal(href,skin<0?'#plainPuck':'#rinkPuck4');

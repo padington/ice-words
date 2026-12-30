@@ -37,7 +37,7 @@ async function check(browser,width,height,rematch){
     for(const [i,[,key,,meta]] of cards.entries()){
       await ready(i);
       const full=fixture||size===7&&i>=size-2;
-      assert.equal(await p.locator('.iw-net').count(),full?2:1);
+      assert.equal(await p.locator('.iw-net').count(),2);
       if(full)assert.equal(await p.locator('#figures .iw-mitt').count(),2);
       if(fixture)assert(await p.evaluate(()=>cup.continuous));
       if(size===7)learned.push(meta.taskId);

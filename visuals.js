@@ -1,4 +1,4 @@
-// IceWords · all coordinates are in the rink's 800 × 280 viewBox.
+// IceWords · all coordinates are in the rink's original 800 × 280 space with two extended ends.
 (() => {
   'use strict';
   const id = key => document.getElementById(key);
@@ -42,14 +42,15 @@
   }
   function place(node,x,y,scale=1,height=0){node.style.transform=projected(x,y,scale,height)}
   const pt=(...p)=>project(...p).map(n=>+n.toFixed(2)).join(' ');
-  function rink(ice,wide=false,inset=0,preview=false) {
-    const extra=wide?62:0;
-    // In the wide frame only the boards and their signal move, not the net.
-    if(!preview)net?.querySelector('.iw-signals')?.setAttribute('transform',`translate(${extra} 0)`);
+  // Extend both ends without moving the goal lines, camera centre or near rail.
+  const rinkView='-100 0 1000 280';
+  const playerScale=1;
+  function rink(ice,preview=false) {
+    ice.setAttribute('viewBox',rinkView);
     ice.querySelector('.iw-surface')?.remove();
-    const edge=(h=0)=>`M${pt(9,69,h)}Q${pt(9,12,h)} ${pt(73,12,h)}L${pt(727+extra,12,h)}Q${pt(791+extra,12,h)} ${pt(791+extra,69,h)}`;
+    const edge=(h=0)=>`M${pt(-91,69,h)}Q${pt(-91,12,h)} ${pt(-27,12,h)}L${pt(827,12,h)}Q${pt(891,12,h)} ${pt(891,69,h)}`;
     const rearTop=edge(22);
-    const outline=h=>`${edge(h)}L${pt(791+extra,211,h)}Q${pt(791+extra,268,h)} ${pt(727+extra,268,h)}L${pt(73,268,h)}Q${pt(9,268,h)} ${pt(9,211,h)}Z`;
+    const outline=h=>`${edge(h)}L${pt(891,211,h)}Q${pt(891,268,h)} ${pt(827,268,h)}L${pt(-27,268,h)}Q${pt(-91,268,h)} ${pt(-91,211,h)}Z`;
     const surface=group();surface.setAttribute('class','iw-surface');
     surface.innerHTML=`<path d="${outline(-6)}" fill="#386894" stroke="#3e6995" stroke-width="7"/>
       <path d="${outline(0)}" fill="url(#snow)" stroke="#f2faff" stroke-width="8"/>`;
@@ -67,37 +68,38 @@
     };
     const spot=(x,y,r,color)=>`<path d="${ring(x,y,r)}" stroke="${color}" fill="none" stroke-width="3"/>
       <path d="${ring(x,y,5)}" fill="${color}"/>`;
-    const marks=[70+inset,229,400,571,730-inset].map(x=>`<path d="M${pt(x,13)}L${pt(x,267)}" stroke="${x===229||x===571?'#3285c2':'#de4e64'}" stroke-width="${x===70||x===730?3:5}"/>`);
-    for(const x of [146+inset*.5,654-inset*.5])for(const y of [80,200])marks.push(spot(x,y,39,'#e77282'));
+    const marks=[70,229,400,571,730].map(x=>`<path d="M${pt(x,13)}L${pt(x,267)}" stroke="${x===229||x===571?'#3285c2':'#de4e64'}" stroke-width="${x===70||x===730?3:5}"/>`);
+    for(const x of [146,654])for(const y of [80,200])marks.push(spot(x,y,39,'#e77282'));
     dots.innerHTML=`${id('scratches')?`<path d="${outline(0)}" fill="url(#scratches)"/>`:''}
       <g opacity=".56">${marks.join('')}${spot(400,140,59,'#3186c5')}
-        <path id="iw-crease" d="${ring(730-inset,140,52,true)}" fill="#66c7fb" stroke="#cc4057" stroke-width="3"/>
-        ${inset?'<use href="#iw-crease" transform="translate(800 0) scale(-1 1)"/>':''}
+        <path id="iw-crease" d="${ring(730,140,52,true)}" fill="#66c7fb" stroke="#cc4057" stroke-width="3"/>
+        <use href="#iw-crease" transform="translate(800 0) scale(-1 1)"/>
       </g>
-      <path d="${rearTop}L${pt(791+extra,69)}Q${pt(791+extra,12)} ${pt(727+extra,12)}L${pt(73,12)}Q${pt(9,12)} ${pt(9,69)}Z" fill="url(#iw-boards)"/>
+      <path d="${rearTop}L${pt(891,69)}Q${pt(891,12)} ${pt(827,12)}L${pt(-27,12)}Q${pt(-91,12)} ${pt(-91,69)}Z" fill="url(#iw-boards)"/>
       <path d="${rearTop}" fill="none" stroke="#4584b5" stroke-width="4"/>
       <path d="${edge()}" fill="none" stroke="#f9bc46" stroke-width="3"/>
       <radialGradient id="iw-quiet"><stop offset=".74" stop-color="black"/><stop offset="1" stop-color="white"/></radialGradient>
-      <mask id="iw-puck-window" maskUnits="userSpaceOnUse" x="0" y="0" width="862" height="280">
-        <rect width="862" height="280" fill="white"/>
+      <mask id="iw-puck-window" maskUnits="userSpaceOnUse" x="-100" y="0" width="1000" height="280">
+        <rect x="-100" width="1000" height="280" fill="white"/>
         <circle id="iw-quiet-zone" r="46" fill="url(#iw-quiet)"/>
       </mask>
       <clipPath id="iw-ice-only"><path d="${outline(0)}"/></clipPath>
       <g mask="url(#iw-puck-window)" clip-path="url(#iw-ice-only)" pointer-events="none">
-        ${reflection(extra,false)}${inset?reflection(0,true):''}
+        ${reflection(false)}${reflection(true)}
       </g>`;
   }
   // Reuse the match projection, markings and two goals without touching live actors.
   function rinkPreview(){
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('viewBox','-12 0 824 280');
     const defs=document.createElementNS(svg.namespaceURI,'defs');
     for(const key of ['snow','mesh','scratches','iw-boards','iw-metal','iw-glow0','iw-glow1','iw-dome']){
       defs.append(id(key).cloneNode(true));
     }
     const dots=group();dots.id='dots';svg.append(defs,dots);
-    rink(svg,false,58,true);
-    const goal=group();goal.innerHTML=goalFrame(58);addBeacons(goal);
+    rink(svg,true);
+    // The shop uses a fixed architectural opening, not the game camera.
+    svg.setAttribute('preserveAspectRatio','none');
+    const goal=group();goal.innerHTML=goalFrame();addBeacons(goal);
     const home=goal.cloneNode(true);home.setAttribute('transform','translate(800 0) scale(-1 1)');
     svg.append(home,goal);
     // The preview and the match coexist in one document; isolate SVG paint servers.
@@ -110,8 +112,8 @@
     }
     return svg;
   }
-  function goalPaths(inset) {
-    const pt=(x,y,z)=>project(x-inset,y,z).map(n=>+n.toFixed(2)).join(' ');
+  function goalPaths() {
+    const pt=(x,y,z)=>project(x,y,z).map(n=>+n.toFixed(2)).join(' ');
     // Share anchors between the steel and mesh. Only the fabric moves on impact.
     const h=29,far=pt(730,92),near=pt(730,188),top=pt(730,92,h),bottom=pt(730,188,h);
     const frame=`M${far}L${top}L${bottom}L${near}`;
@@ -120,8 +122,8 @@
     const wall=`M${pt(764,107,h)}L${pt(778,107)}L${pt(778,173)}Q${pt(778,188)} ${pt(763,188)}L${near}L${bottom}L${pt(749,188,h)}Q${pt(764,188,h)} ${pt(764,173,h)}Z`;
     return {base,roof,wall,frame,nearRail:`M${pt(763,188)}L${near}`,brace:`M${pt(749,188,h)}L${pt(763,188)}`};
   }
-  function goalFrame(inset=0) {
-    const {base,roof,wall,frame,brace}=goalPaths(inset);
+  function goalFrame() {
+    const {base,roof,wall,frame,brace}=goalPaths();
     return `<path d="${base}Z" fill="#25558538"/>
       <g class="iw-net" style="transform-origin:695px 139px">
         <path d="${wall}" fill="#aecfe3"/>
@@ -140,8 +142,8 @@
   // A stationary luminance mask clips only the flying puck and its wake.
   // The opaque net backing, beacons and players stay in their original order.
   let puckPlane;
-  function netScreen(inset=0){
-    const {nearRail,roof,wall,frame,brace}=goalPaths(inset);
+  function netScreen(){
+    const {nearRail,roof,wall,frame,brace}=goalPaths();
     const screen=`<g class="iw-threads" style="transform-origin:695px 139px">
         <path d="${wall} ${roof}Z" fill="#ccc"/>
         <path d="${wall} ${roof}Z" fill="url(#iw-thread-pattern)"/>
@@ -152,7 +154,7 @@
         <path d="${frame}" stroke-width="7"/>
       </g>`;
     id('iw-screen').innerHTML=`<rect x="-100" y="-100" width="1000" height="480" fill="white"/>
-      ${screen}${inset?`<g transform="translate(800 0) scale(-1 1)">${screen}</g>`:''}`;
+      ${screen}<g transform="translate(800 0) scale(-1 1)">${screen}</g>`;
   }
   function init() {
     const ice = id('ice');
@@ -185,7 +187,12 @@
     net = group();
     net.innerHTML = goalFrame();
     id('layer').before(net);
+    net.id='awayGoal';
     addBeacons(net);
+    const home=net.cloneNode(true);
+    home.id='homeGoal';
+    home.setAttribute('transform','translate(800 0) scale(-1 1)');
+    net.after(home);
     fx = group(); fx.setAttribute('pointer-events','none'); ice.append(fx);
     const style = document.createElement('style');
     style.textContent = `@media(prefers-reduced-motion:no-preference){
@@ -214,7 +221,7 @@
     const signals=group();
     signals.setAttribute('class','iw-signals');
     signals.setAttribute('pointer-events','none');
-    signals.innerHTML=[[777,90,.92],[787,168,.8]].map(([x,y,s])=>`
+    signals.innerHTML=[[875,90,.92],[886,168,.8]].map(([x,y,s])=>`
       <g transform="translate(${x} ${y}) scale(${s})">
         <ellipse cy="24" rx="15" ry="4" fill="#071326" opacity=".65"/>
         <g stroke="#13243b" stroke-width="1.5" fill="url(#iw-metal)">
@@ -237,9 +244,9 @@
       </g>`).join('');
     target.append(signals);
   }
-  function reflection(extra,home){
+  function reflection(home){
     // Scratches are stationary. A short specular highlight slides along them.
-    return `<g class="iw-reflection" opacity="0" transform="${home?'translate(800 0) scale(-1 1)':`translate(${extra} 0)`}">
+    return `<g class="iw-reflection" opacity="0" transform="${home?'translate(700 0) scale(-1 1)':'translate(100 0)'}">
       ${[96,178].map((y,i)=>`<g transform="translate(${i?762:742} ${y})">
         ${hues.map((color,k)=>`<g fill="url(#iw-glow${k})">
           <ellipse rx="51" ry="25"/><ellipse cx="-50" rx="100" ry="19"/>
@@ -308,28 +315,14 @@
     signalFrame=requestAnimationFrame(draw);
   }
   const skins=new Map();
+  // Only puck ownership changes. The two cages and their mask never remount.
   function singleRink(){
-    if(!net?.id)return;
-    id('homeGoal')?.remove();
+    signalAt(id('homeGoal'),-1);
     PuckEngine.reset();
-    netScreen();
-    net.removeAttribute('id');net.innerHTML=goalFrame();addBeacons(net);
   }
-  // Move the two goal lines inwards, never the boards or viewBox.
-  function fullRink() {
-    if(id('homeGoal'))return;
+  function fullRink(){
     PuckEngine.reset();
-    const inset=58;
-    rink(id('ice'),false,inset);
-    netScreen(inset);
     puckPlane.setAttribute('mask','url(#iw-screen)');
-    net.innerHTML=goalFrame(inset);
-    net.id='awayGoal';
-    addBeacons(net);
-    const home=net.cloneNode(true);
-    home.id='homeGoal';
-    home.setAttribute('transform','translate(800 0) scale(-1 1)');
-    net.before(home);
   }
   // Skins own only the artwork. Joint names, hierarchy and pivots belong to the rig.
   function setSkin(kind,paint) {
@@ -1011,8 +1004,10 @@
     }
   }
   function compareTouches(g,style){
-    const parts=PuckMoves.compose(PuckMoves.sequence(style));
-    if(reduced()){id('disk').style.transform=projected(145,164);return}
+    const parts=PuckMoves.compose(PuckMoves.sequence(style),position(g));
+    const {px,py}=parts[0].frames[0];
+    PuckEngine.place(px,py,{phase:'carry'});
+    if(reduced())return;
     playTouches(g,parts,{ms:410*parts.reduce((n,p)=>n+p.steps,0),delay:300,preview:true});
   }
   function takeTouch(g,{kind,to,ms,side,progress,local=false,finish=false}){
@@ -1238,5 +1233,5 @@
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {soloTouch,syncSoloRelease,releaseSolo,project,unproject,contact,place,rink,rinkPreview,fullRink,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {rinkView,playerScale,soloTouch,syncSoloRelease,releaseSolo,project,unproject,contact,place,rink,rinkPreview,fullRink,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

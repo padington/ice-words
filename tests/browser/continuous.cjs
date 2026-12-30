@@ -22,6 +22,18 @@ async function play(engine,width,height){
     await ready(0);
     assert.equal(await p.locator('#figures .iw-mitt').count(),2);
     assert.equal(await p.locator('.iw-net').count(),2);
+    assert.equal(await p.locator('#homeGoal,#awayGoal').count(),2);
+    assert.equal(await p.evaluate(()=>{
+      const {state}=coachFlow().open(1);
+      return Array.from($('figures').children).every(g=>{
+        const id=g.querySelector('.iw-number').textContent;
+        const [x,y]=state.ice.players[id];
+        const [px,py]=visuals.project(x,y);
+        const depth=py-visuals.project(x,y,1)[1];
+        const actual=new DOMMatrix(g.style.transform);
+        return Math.abs(depth-actual.a)<.00001&&Math.hypot(px-actual.e,py-actual.f)<.01;
+      });
+    }),true);
     const before=await ice();assert.equal(before.length,7);
     await p.waitForTimeout(500);assert.deepEqual(await ice(),before);
     if(process.env.ICE_SHOTS)await p.screenshot({path:`/tmp/iw-face-${width}.jpg`});
@@ -45,7 +57,7 @@ async function play(engine,width,height){
     await answer(true);await p.reload();await ready(3);
     assert.equal(await p.innerText('#cupScore'),'2:1');
     await p.tap('#cupExit');await p.tap('#coachFree');await p.waitForSelector('#modes');
-    assert.equal(await p.locator('.iw-net').count(),1);
+    assert.equal(await p.locator('.iw-net').count(),2);
     // A match begun before the rule change must not be rescored on reload.
     await p.evaluate(()=>{
       club.junior={unit:0,step:5,score:{home:1,away:1},draw:Array.from({length:20},(_,i)=>i)};

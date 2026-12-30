@@ -18,10 +18,10 @@ async function check(b,width,height){
   await p.reload();assert.deepEqual(await snapshot(),partial);
   await p.keyboard.type(answer.slice(1));await p.waitForFunction(()=>busy);
   await select('Вратарь');
-  assert.equal(await p.locator('.iw-threads').count(),1);
+  assert.equal(await p.locator('.iw-threads').count(),2);
   assert.equal(await p.evaluate(()=>$('disk').parentNode.hasAttribute('mask')),false);
   await p.waitForTimeout(2350);
-  assert.deepEqual(await p.evaluate(()=>[mode,current,!!defense,document.querySelectorAll('.iw-net').length]),[5,0,false,1]);
+  assert.deepEqual(await p.evaluate(()=>[mode,current,!!defense,document.querySelectorAll('.iw-net').length]),[5,0,false,2]);
   await select('Защита');assert.equal((await snapshot())[0],1);
   await p.emulateMedia({reducedMotion:'reduce'});
   for(let i=1;i<5;i++){
@@ -38,7 +38,7 @@ async function check(b,width,height){
   const earned=await p.evaluate(()=>[starBalance(),playedGames()]);
   assert.ok(earned[0]>0);assert.equal(earned[1],1);
   await p.reload();assert.deepEqual(await p.evaluate(()=>[starBalance(),playedGames()]),earned);
-  await select('Атака');assert.equal(await p.locator('.iw-net').count(),1);
+  await select('Атака');assert.equal(await p.locator('.iw-net').count(),2);
   assert.deepEqual(errors,[]);console.log(b.browserType().name(),width,height,'defence OK');await p.close();
 }
 (async()=>{for(const engine of [webkit,chromium]){

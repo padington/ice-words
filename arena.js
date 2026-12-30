@@ -115,8 +115,8 @@ $('profile').addEventListener('close',()=>{
   wordStart+=now-Math.max(wordStart,clubOpenedAt);
   if(!busy&&!stolen)watchPossession();
 });
-function place(node,x,y){visuals.place(node,x,y,attack ? .75 : 1)}
-function puck(x,y,request){PuckEngine.place(x,y,request,attack ? .75 : 1)}
+function place(node,x,y){visuals.place(node,x,y,visuals.playerScale)}
+function puck(x,y,request){PuckEngine.place(x,y,request,visuals.playerScale)}
 function player(id,x,y,kind='blue',label=''){
   if(!actors[id]){
     const g=document.createElementNS('http://www.w3.org/2000/svg','g');
@@ -309,7 +309,7 @@ function escapeLane(x,y,marker){
     const end=[Math.min(limit,x+dx),Math.max(80,Math.min(238,y+shift))];
     let gap=1;
     for(let i=1;i<=6;i++){
-      const t=i/6,px=x+66+(end[0]-x-66)*t,py=y+(end[1]-y)*t;
+      const t=i/6,px=x+88+(end[0]-x-88)*t,py=y+(end[1]-y)*t;
       const [a,b]=visuals.project(px,py),[u,v]=visuals.project(...Attack.contact([px,py],-1));
       for(const [cx,cy] of bodies){
         gap=Math.min(gap,Math.hypot((cx-a)/42,(cy-b)/55),Math.hypot((cx-u)/32,(cy-22-v)/36));
@@ -327,7 +327,7 @@ function guard(id,phase='guard'){
   const side=left?-1:1;
   // After the turn, skate away along the lower boards, not through the net.
   let point=home;
-  if(phase==='contact')point=[x+66*side,y];
+  if(phase==='contact')point=[x+(left?75:88)*side,y];
   if(phase==='carry')point=left?[x-110,Math.min(238,y+10)]:escapeLane(x,y,marker);
   const defender=player('red-'+marker,...point,'red',String(marker+5));
   followDefender(defender);
@@ -422,7 +422,7 @@ function defenseProgress(instant=false){
 function prepareDefense(finished=false){
   defense?.cancel();
   if(!defense){
-    visuals.reset();Attack.rink(false);
+    visuals.reset();Attack.rink();
   }
   $('figures').replaceChildren();$('layer').replaceChildren();
   const index=cup?Math.min(current,4)-3:current;
@@ -468,7 +468,7 @@ function resetArena(m,preview){
   $('summary').close();$('showResults').hidden=true;$('resultLevel').hidden=true;
   $('challenge').hidden=false;$('breakdown').replaceChildren();
   playSequence.cancel();actors={};$('figures').replaceChildren();
-  attack=null; Attack.rink(false); passes.carriers={...oldOrders};
+  attack=null; Attack.rink(); passes.carriers={...oldOrders};
   solo.variant=null;
   if(bullitLink)visuals.setRate(preview&&m===4?1:.5);
   mode=m;demo=preview;busy=demo;current=step=0;typed='';misses.clear();
@@ -490,7 +490,7 @@ function start(m=mode,preview=false,fresh=false){
     : undefined;
   const [,title,,oldSize]=modes[m];
   attack=!career?.training&&!course&&m<4&&(!saved||saved.attack)?Attack.generate(-1,saved?.attack):null;
-  Attack.rink(attack?.k>=7);
+  Attack.rink();
   passes.carriers={...oldOrders};
   const size=m===4?(saved?.queue.length??(2+Math.floor(Math.random()*3))):(attack?.turns.length??oldSize);
   if(attack)passes.carriers[size]=attack.carriers;
@@ -823,7 +823,7 @@ function playScene(id){
   rivalKit=Collection.opponent(0,0);
   total=attack.turns.length;
   passes.carriers[total]=attack.carriers;
-  Attack.rink(attack.k>=7);
+  Attack.rink();
   $('title').textContent=attack.title;
   draw(true);
   function nextTurn(){

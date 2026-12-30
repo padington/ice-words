@@ -11,9 +11,8 @@ async function check(p,width){
     const foot=top.nextElementSibling;
     const y=(line)=>line.getPointAtLength(line.getTotalLength()/2).y;
     const width=ice.viewBox.baseVal.width;
-    // Check both outer corners as well as the flat centre. Only the right
-    // end should move with the extra 62 units behind the goal.
-    const corners=[top,foot].every((line,i)=>[9,width-9].every((x,j)=>{
+    // Check both outer corners as well as the flat centre. Both ends have the same clearance.
+    const corners=[top,foot].every((line,i)=>[-91,891].every((x,j)=>{
       const p=line.getPointAtLength(j*line.getTotalLength());
       const [a,b]=visuals.project(x,69,i?0:22);
       return Math.hypot(p.x-a,p.y-b)<.02;
@@ -60,13 +59,13 @@ async function battle(p){
           return page;
         };
         const p=await open();
-        await check(p,862);
+        await check(p,1000);
         await p.tap('#cupEnter');await check(p);
         await p.tap('#cupExit');
-        await p.getByRole('button',{name:'Вратарь',exact:true}).tap();await check(p,800);
+        await p.getByRole('button',{name:'Вратарь',exact:true}).tap();await check(p,1000);
         // A friendly is not the championship. Pin a fresh tournament draw
         // in each orientation without mutating an existing match ticket.
-        for(const [seed,expected] of [[2,800],[9,862]]){
+        for(const [seed,expected] of [[2,1000],[9,1000]]){
           const league=await open();
           await league.tap('#coachBack');await league.tap('#coachLeague');
           await league.evaluate(seed=>{
@@ -80,7 +79,7 @@ async function battle(p){
         }
         for(const scene of ['attack-demo=0','attack-demo=7','attack-demo=8','defense-demo','board-battle']){
           await p.goto('about:blank');await p.goto(base+'#'+scene);
-          await check(p,scene.startsWith('attack-demo')?862:800);
+          await check(p,1000);
           if(scene==='board-battle')await battle(p);
         }
         await p.close();console.log(engine.name(),width,'OK');

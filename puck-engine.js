@@ -31,7 +31,7 @@ window.PuckEngine=(()=>{
     const {x,y,phase}=pose;
     // The goal lines are inset on this rink. A catch belongs in front of
     // the mitt even when the keeper reaches past the usual crease boundary.
-    const pastKeeper=x<150||x>648;
+    const pastKeeper=x<94||x>706;
     const net=phase==='goal'||(pastKeeper&&['shot','faceoff'].includes(phase));
     const screened=skaters.some(([sx,sy])=>sy-y>10&&sy-y<100&&Math.abs(x-sx)<65);
     const layer=phase==='save'?'front':net?'net':screened?'field':'front';

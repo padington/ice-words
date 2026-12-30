@@ -54,7 +54,7 @@ function measure() {
   const el = id => document.getElementById(id);
   const ice = el('ice'), figures = el('figures'), plane = el('disk').parentNode;
   const puck = el('dribble'), m = puck.getScreenCTM(), view = ice.getScreenCTM();
-  const {x, y, z, phase, layer} = PuckEngine.snapshot();
+  const {x, y, z, phase, layer, full} = PuckEngine.snapshot();
   const projected = visuals.project(x, y, z), drawn = view.inverse().multiply(m);
   const behind = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
   const keepers = [...figures.children].filter(g => g.querySelector('.iw-mitt'));
@@ -66,7 +66,7 @@ function measure() {
   const lights = [...ice.querySelectorAll('.iw-light')].filter(g => opacity(g) > 0);
   const result = {x, y, z, phase, layer, behind: behind(plane, figures), mask: plane.getAttribute('mask'),
     px: drawn.e, py: drawn.f, drift: Math.hypot(drawn.e - projected[0], drawn.f - projected[1]),
-    skin: el('puckSkin').getAttribute('href'), keepers: keepers.map(opacity), full: !!el('homeGoal'),
+    skin: el('puckSkin').getAttribute('href'), keepers: keepers.map(opacity), full: !!full,
     lights: lights.length, homeLights: lights.filter(g => g.closest('#homeGoal') && opacity(g) === 1).length,
     score: el('cupScore')?.textContent, banner: el('banner').textContent, time: performance.now()};
   if (typeof attack !== 'undefined' && attack?.ticket.seed === 19844) {
@@ -163,6 +163,12 @@ async function run(browser, width, rate, skin) {
     const route = await page.evaluate(() => attack.carriers.map(i => attack.numbers[i]));
     assert.deepEqual(route, [1, 3, 2, 4, 2, 1, 4]);
     for (let i = 1; i <= 7; i++) {
+      // Align practice input with an actual frame. Otherwise the 1× shot can
+      // straddle the target by half a frame (13 units on this longer pass).
+      if (!workshop) {
+        const now = await page.evaluate(() => performance.now());
+        await tick((16 - now % 16) % 16);
+      }
       const at = await timeline();
       if (!workshop) await answer();
       const [turn, duration, flightMs] = await page.evaluate(() => [step, visuals.motionMs(animationMs), flight]);
@@ -172,9 +178,23 @@ async function run(browser, width, rate, skin) {
         const time = u => (95 + flightMs * u) / rate;
         await at(time(.22), Math.round);
         const early = await frame(label + '-before', centre);
+        // The larger silhouettes and shifted lanes change the crossing time.
+        // Find the painted overlap on the actual pass rather than assuming 65%.
+        const crossings=[];
+        if(i===6)for(const u of [.28,.34,.4,.46,.52,.58]){
+          await at(time(u), Math.round);
+          crossings.push((await frame(label+'-'+u)).crossing);
+        }
         await at(time(.65), Math.round);
         const mid = await frame(label + '-cross', centre);
-        if (i === 6) assert.equal(mid.crossing, 'behind', 'painted #2 covers the puck on the pass to #4');
+        if(i===6){
+          crossings.push(mid.crossing);
+          for(const u of [.71,.77,.83,.89]){
+            await at(time(u), Math.round);
+            crossings.push((await frame(label+'-'+u)).crossing);
+          }
+          assert(!crossings.includes('above')&&crossings.includes('behind'), 'painted #2 covers the puck on the pass to #4');
+        }
         await at(time(1) - 16, Math.ceil);
         const last = await frame(label + '-incoming');
         await at(time(1), Math.ceil);
@@ -226,7 +246,7 @@ async function run(browser, width, rate, skin) {
     await tick(940 / rate);
     save(await frame('catalogue-save', right));
 
-    // DEF-03 is seekable and, unlike the single-net scenes, has no rate selector.
+    // DEF-03 is seekable and, unlike free play, has no rate selector.
     await go('index.html#block-shot');
     for (const outcome of ['goal', 'save']) {
       await page.evaluate(outcome => document.querySelector(`[data-outcome=${outcome}]`).click(), outcome);
@@ -235,8 +255,8 @@ async function run(browser, width, rate, skin) {
         return frame('catalogue-left-' + label, left);
       };
       if (outcome === 'goal') {
-        assert.ok((await seek(2.95, 'before')).x > 140);
-        assert.ok(Math.abs((await seek(3.12, 'line')).x - 128) < 3);
+        assert.ok((await seek(2.95, 'before')).x > 94);
+        assert.ok(Math.abs((await seek(3.14, 'line')).x - 70) < 3);
         const hit = await seek(3.6, 'goal');
         goal(hit);
         assert.equal(hit.homeLights, 2);
@@ -277,11 +297,11 @@ async function run(browser, width, rate, skin) {
     if (blocked) {
       await defend(810);
       const before = await frame('left-before', left);
-      assert.ok(before.x > 150);
+      assert.ok(before.x > 94);
       assert.deepEqual([before.phase, before.layer, before.lights], ['shot', 'field', 0]);
-      await defend(950, Math.round);
+      await defend(960, Math.round);
       const line = await frame('left-line', left);
-      assert.ok(Math.abs(line.x - 128) < 4);
+      assert.ok(Math.abs(line.x - 70) < 4, String(line.x));
       assert.deepEqual([line.phase, line.layer, line.lights], ['shot', 'net', 0]);
       await defend(1100);
       const hit = await frame('left-goal', left);

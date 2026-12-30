@@ -5,7 +5,7 @@ function soloPosition(step,total){
   if(step>=total-1)return [shotX-44+44*(step-total+1),155];
   const p=step/Math.max(1,total-1);
   const u=Math.max(0,(p-.6)/.4);
-  return [90+490*p-(624-shotX)*u*u*(3-2*u),168-13*p-49*Math.sin(3*Math.PI*p)];
+  return [solo.startX+(580-solo.startX)*p-(624-shotX)*u*u*(3-2*u),168-13*p-49*Math.sin(3*Math.PI*p)];
 }
 
 window.solo = function ({ step, total, flight, power=0, blocked=false, restoring=false, player, puck, move, layer }) {
@@ -57,6 +57,7 @@ solo.carry=function(actor,step,total,fraction,ms,rival){
   PuckEngine.place(x+55,y+4,{phase:'carry'});
 };
 
+solo.startX=126;
 solo.shotX=574;
 solo.keeperX=718;
 solo.keeperY=161;
@@ -79,15 +80,15 @@ solo.phase=(step,total)=>{
   if(step>=total-1)return 1+step-(total-1);
   const fraction=step/(total-1);
   if(solo.variant!=='board')return fraction;
-  const reserved=272/(solo.shotX-44-90);
+  const reserved=272/(solo.shotX-44-solo.startX);
   return fraction*(1-reserved)+(step>=solo.bankStep(total)?reserved:0);
 };
 solo.route=function(p){
   const smooth=(a,b)=>PuckMoves.short((p-a)/(b-a)).stride;
   const wave=(a,b,c)=>smooth(a,b)-smooth(b,c);
   const u=Math.min(p,1),v=p-u;
-  const distance=solo.shotX-44-90;
-  let x=90+distance*u+44*v,y,lane,lean,fake=0,transfer=0;
+  const distance=solo.shotX-44-solo.startX;
+  let x=solo.startX+distance*u+44*v,y,lane,lean,fake=0,transfer=0;
   switch(solo.variant){
     case 'arc':
       y=193+50*smooth(0,.42)-88*smooth(.45,1)-21*wave(1,1.39,2);
@@ -102,7 +103,7 @@ solo.route=function(p){
       lean=-wave(.88,1.19,1.4)+wave(1.32,1.56,2);
       break;
     case 'pace':
-      x=90+distance*(.52*u+.48*smooth(0,.62))+44*(.35*v+.65*smooth(1.33,1.85));
+      x=solo.startX+distance*(.52*u+.48*smooth(0,.62))+44*(.35*v+.65*smooth(1.33,1.85));
       y=123+32*smooth(.24,1)+30*wave(1,1.26,1.61)-10*wave(1.53,1.72,2);
       lean=-1.25*wave(.92,1.24,1.45)+wave(1.31,1.57,2);
       lane=-12*lean;

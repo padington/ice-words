@@ -17,7 +17,7 @@ const tickets=[ // seed, last, previous, finisher, force, hold, carrier jersey, 
 ];
 function billboard(point){
   const [x,y]=visuals.project(...point);
-  return {x,y,scale:.75*(y-visuals.project(...point,1)[1])};
+  return {x,y,scale:y-visuals.project(...point,1)[1]};
 }
 // Target skin envelope versus the two skates in skaterKit, in projected units.
 function clear(disk,foot){
@@ -64,3 +64,20 @@ for(const [seed,last,previous,finisher,force,h,owner,other] of tickets){
     }
   });
 }
+
+test('full-size attacks keep projected faces apart at prompts and clear the home crease',()=>{
+  for(const i of [...Array.from({length:90},(_,i)=>i),544,714,716]){
+    const g=Attack.generate(-1,{force:i%9,seed:1342671*i,version:2,last:-1,previous:0,finisher:0});
+    for(const t of g.holds){
+      const heads=[];
+      for(const path of [...g.paths,...g.defense]){
+        const [x,y]=path(t);
+        assert.ok(x>145,'home goal clearance');
+        const left=heads.length>=g.paths.length||(g.wrap&&heads.length===0&&t>=g.wrap.peak);
+        const [u,v]=visuals.project(x+(left?-6:6),y,55);
+        for(const [a,b] of heads)assert.ok(Math.hypot(u-a,v-b)>40,`faces: ${i} at ${t}`);
+        heads.push([u,v]);
+      }
+    }
+  }
+});

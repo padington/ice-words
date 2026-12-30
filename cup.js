@@ -228,7 +228,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
     $('figures').replaceChildren();
     mode = modeAt(index);
     attack=mode===0 ? Attack.generate(-1,ticket) : null;
-    Attack.rink(attack?.k>=7);
+    Attack.rink();
     if(attack){
       ticket=attack.ticket;
       phases=cupPhases(attack);

@@ -49,3 +49,6 @@
   top:calc(50% + 6px);transform:translate(-50%,-50%);
   font-size:clamp(15px,4.4vw,32px);line-height:1.15;
 }
+@media(max-width:480px){
+  .arena #banner.keeper-finish{top:calc(50% + 8px);font-size:clamp(14px,4vw,18px);line-height:1}
+}

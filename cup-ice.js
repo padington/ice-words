@@ -5,7 +5,7 @@ function coachIce(initial,onArrival) {
   const $ = id => document.getElementById(id);
   const ice = $('ice'), figures = $('figures'), disk = $('disk');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const scale = .75, transition = disk.style.transition;
+  const scale = visuals.playerScale ?? 1, transition = disk.style.transition;
   const mix = (a,b,t) => a + (b-a)*t;
   const blend = (a,b,t) => [mix(a[0],b[0],t),mix(a[1],b[1],t)];
   const smooth = t => t*t*(3-2*t);

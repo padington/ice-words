@@ -47,14 +47,15 @@ function spaceLanes([high,low,point,slot]){
  if(slot){
    // Taper extra clearance for the closest point/slot approaches.
    const gap=gapX(slot,point),pad=Math.min(10,Math.max(0,25-gap));
-   point.x-=Math.max(0,34+pad-gap,34-gapX(high,point));
+   point.x-=Math.max(0,58+pad-gap,58-gapX(high,point));
  }
  // The stand camera compresses vertical gaps. Keep the near helmet below
- // the far number (0.75 scale), or leave enough x for perspective drift.
- const across=42,vertical=48;
+ // the far number at full scale, or leave enough x for perspective drift.
+ const across=58,vertical=62;
  high.x+=Math.max(0,across-gapX(high,point));
  if(!slot)return;
  if(gapX(high,slot)<across)slot.y=Math.max(slot.y,high.y+vertical);
+ if(gapX(low,slot)<across)low.y=Math.max(low.y,slot.y+vertical);
  for(const wing of [high,low]){
    if(gapX(wing,slot)>=across)continue;
    const sign=Math.sign(wing.cut),wave=13*swing(wing,slot);
@@ -74,7 +75,7 @@ function generate(force=-1,saved=null){
  const shape=[ [573,91],[602,226],[396,159],[503,154] ];
  if(count===2)shape[0][0]=rand(490,573);
  if(k===3)shape[2][0]=rand(405,455);
- if(k===5||k===6){shape[1]=[628,210];shape[0]=[550,96]}
+ if(k===5||k===6){shape[1]=[570,226];shape[0]=[550,90]}
  if(k===1)shape[2][0]=rand(423,477);
  if(k===2){shape[0][0]=rand(473,540);shape[1][0]=rand(552,614)}
  if(k===4)shape[3][0]=rand(490,536);
@@ -86,13 +87,13 @@ function generate(force=-1,saved=null){
  order.unshift(pick(allowed))}
  if(k>=7)order.splice(0,order.length,...(k===7?[1,0]:[2,0,1]));
  const rebound=k===6,quick=k===5||k===2||random()<.23;
- const start=k===0?rand(270,355):k===4?rand(25,95):Math.min(rand(140,330),n*95+65);
+ let start=k===0?rand(270,355):k===4?rand(25,95):Math.min(rand(140,330),n*95+65);
  const duration=k===7?4.4:k===8?4.65:n*1.12+(quick?.22:.69),end=duration+(rebound?1.26:.44),goal=[rand(740,756),pick([rand(92,111),rand(151,174)])];
  const lanes=shape.slice(0,count).map(([x,y],j)=>{
    const phase=rand(0,6.28),dx=rand(-18,18),dy=rand(-9,9);
-   return {phase,x:x+dx,y:y+dy,cut:j===0?19:j===1?-19:0};
+   return {phase,x:Math.min(570,x)+dx,y:y+dy,cut:j===0?19:j===1?-19:0};
  });
- if(ticket.version===2&&k>=2&&k<=4)spaceLanes(lanes);
+ if(k<7&&count>=3)spaceLanes(lanes);
  const paths=lanes.map(({phase,x,y,cut,follow})=>{
    return t=>{const u=clamp(t/duration),angle=u*(2.5+n*.83),v=phase+angle;
      const advance=start*(1-u)*(1-.14*u);
@@ -102,8 +103,8 @@ function generate(force=-1,saved=null){
  let wrap;
  if(k>=7){
    // Route outside the posts. The release lane passes below the mesh, never through it.
-   const route=k===7?[[425,97],[560,80],[687,76],[788,78],[814,144],[805,215],[727,230],[651,214]]:
-     [[420,103],[562,78],[695,75],[793,80],[814,133],[812,185],[785,222]];
+   const route=k===7?[[425,97],[560,80],[687,76],[802,78],[833,144],[818,215],[727,230],[651,214]]:
+     [[420,103],[562,78],[695,75],[801,80],[831,133],[830,185],[785,222]];
    const travel=k===7?4.26:3.55;
    paths[0]=t=>{
      const f=clamp(t/travel)*(route.length-1),i=Math.min(route.length-2,Math.floor(f)),u=f-i;
@@ -115,17 +116,17 @@ function generate(force=-1,saved=null){
    if(k===8)paths[2]=t=>lerp([236,131],[435,117],smooth(clamp(t/duration)));
  }
  // #90: only the point carrying behind the slot needs the extra lane.
- // At .75 scale: reach + puck radius + rear skate, with 2 units for depth.
+ // Full reach + puck radius + rear skate, with 2 units for depth.
  const passes=order.slice(1).map((to,i)=>{
    const b=k===8&&i===1?4.15:(i+1)*1.12;
    return {a:k===8&&i===1?3.75:b-rand(.42,.58),b,from:order[i],to};
  });
- if(ticket.version===2&&count===4&&order.includes(2)){
+ if(count===4&&order.includes(2)){
    let shift=0;
    function reserve(t,reach){
      const [x,y]=paths[2](t),[sx,sy]=paths[3](t);
-     if(sy-y < -24||sy-y > 35)return;
-     shift=Math.max(shift,.75*(reach+15.1+26)+2-(sx-x));
+     if(sy-y < -32||sy-y > 48)return;
+     shift=Math.max(shift,reach+15.1+26+2-(sx-x));
    }
    order.forEach((role,i)=>{
      if(role!==2)return;
@@ -140,7 +141,7 @@ function generate(force=-1,saved=null){
  }
  // #90: reserve the rear skate only when it lies in the current carrier's
  // projected puck lane. Leave the shot route and both board margins intact.
- if(ticket.version===2&&k>=1&&k<=4){
+ if(k>=1&&k<=4){
    const dx=paths.map(()=>0),depth=y=>1/(1-(y-140)*.00072);
    function reserve(i,t,reach){
      const [x,y]=paths[i](t),z=depth(y);
@@ -150,12 +151,12 @@ function generate(force=-1,saved=null){
        if(gap<0||j===scorer)continue;
        // In local units, the two cross cuts end at -10 / +18. At
        // reception the puck instead sits at +11. Round off the rim.
-       const h=.94*((v-140)*r-(y-140))/.75;
+       const h=.94*((v-140)*r-(y-140));
        const d=Math.max(0,h-25*r-(reach===44?11:18),(reach===44?11:-10)-h-6*r)/10.4;
        if(d>=1)continue;
-       const need=.75*(reach+15.1*Math.sqrt(1-d*d)+26*r)-gap;
+       const need=reach+15.1*Math.sqrt(1-d*d)+26*r-gap;
        if(need<=0)continue;
-       if(lanes[j].x+dx[j]+(need+1)/r+18<=645)dx[j]+=(need+1)/r;
+       if(lanes[j].x+dx[j]+(need+1)/r+18<=608)dx[j]+=(need+1)/r;
      }
    }
    order.forEach((i,h)=>{
@@ -165,7 +166,9 @@ function generate(force=-1,saved=null){
    });
    paths.forEach((path,i)=>{if(dx[i])paths[i]=t=>{const [x,y]=path(t);return [x+dx[i],y]}});
  }
- const blade=(j,t)=>{const [x,y]=paths[j](t);return [x+27,y+3]};
+ // Limit the shared run-up, not individual strides, to clear the home crease.
+ if(!wrap)start=Math.min(start,...paths.map(path=>path(0)[0]+start-184));
+ const blade=(j,t)=>{const [x,y]=paths[j](t);return [x+36,y+4]};
  const events=passes.map(({a,b,from,to})=>({a,b,from,to,p:blade(from,a),q:blade(to,b),label:'Пас на № '+numbers[to]}));
 
  const shot=(a,b,from,q,label)=>({a,b,from,to:null,p:blade(from,a),q,label,shot:true});
@@ -174,8 +177,10 @@ function generate(force=-1,saved=null){
  function puck(t){let j=order[0];for(const e of events){if(t<e.a)return blade(j,t);if(t<=e.b)return lerp(e.p,e.q,(t-e.a)/(e.b-e.a));j=e.to}return goal}
  // Each defender picks one continuous lane for the entire play. Evaluate clearance
  // over time, not by pushing overlapping sprites apart during individual frames.
+ const turns=events.filter(e=>e.from!==null);
+ const holds=turns.map((e,i)=>Math.max(i?turns[i-1].b:0,e.a-.20));
  const defense=[];
- const sample=Array.from({length:25},(_,i)=>i*duration/24);
+ const sample=holds.concat(Array.from({length:25},(_,i)=>i*duration/24));
  const occupied=sample.map(t=>paths.map(fn=>fn(t)).concat([[688,155]]));
  for(let r=0;r<reds;r++){
    const preferred=[100,219,164,162][r],phase=rand(0,6.28);
@@ -184,16 +189,28 @@ function generate(force=-1,saved=null){
      const path=t=>{
        const u=clamp(t/duration),s=phase+u*(2+n*.65);
        const progress=u+.12*u*(1-u);
-       const x=x0-Math.min(start,x0-71)*(1-progress)+10*Math.sin(s);
+       const x=x0-Math.min(start,x0-164)*(1-progress)+10*Math.sin(s);
        return [x,flip(lane+8*Math.cos(s))];
      };
      let cost=0;
      for(let j=0;j<sample.length;j++){
        const [x,y]=path(sample[j]),[ax,ay]=occupied[j][r];
        cost+=.09*Math.abs(y-flip(preferred))+.12*Math.abs(x-ax-55)+.04*Math.abs(y-ay);
-       for(const [qx,qy] of occupied[j]){
-         const dist=Math.hypot(x-qx,(y-qy)*1.08);
-         if(dist<68)cost+=(68-dist)**2;
+       for(let h=0;h<occupied[j].length;h++){
+         const [qx,qy]=occupied[j][h];
+         const dist=Math.hypot((x-qx)*1.22,y-qy);
+         if(dist<80)cost+=(80-dist)**2;
+         // Opposite-facing helmets are 12 units closer than the skate anchors.
+         if(h<count){
+           const heads=Math.hypot(x-qx-12,y-qy);
+           if(heads<52)cost+=16*(52-heads)**2;
+         }
+       }
+       // At a prompt keep the defender's face away from the resting puck.
+       if(j<holds.length){
+         const [cx,cy]=occupied[j][turns[j].from];
+         const gap=Math.hypot(x-6-cx-44,y-58-cy-11);
+         if(gap<48)cost+=8*(48-gap)**2;
        }
        if(cost>=lowest)break;
      }
@@ -201,23 +218,15 @@ function generate(force=-1,saved=null){
    }
    defense.push(best);sample.forEach((t,j)=>occupied[j].push(best(t)));
  }
- const turns=events.filter(e=>e.from!==null);
- const holds=turns.map((e,i)=>Math.max(i?turns[i-1].b:0,e.a-.20));
  const rush=holds.map(t=>paths.map(path=>path(t)));
  const carriers=turns.map(e=>e.from);
  if(wrap)Object.assign(wrap,{catch:turns[0].b,step:k===7?.54:.35});
  return {ticket,k,n,wrap,title:plays[k][0],paths,defense,numbers,turns,holds,rush,carriers,puck,duration,end,goal,rebound:events.find(e=>e.from===null)};
 }
-// Widen only the ice and boards. Net, face-off markings and player coordinates stay fixed.
-function rink(wide){
+// The arena owns the fixed rink. End the previous route before starting a new one.
+function rink(){
  cancelAnimationFrame(frame);
  window.RinkTurn?.reset();
- const ice=document.getElementById('ice');
- // Free attacks share the wraparound frame. Reset, saves without a generated
- // play and cup periods keep the caller's original framing.
- const expanded=wide||(typeof attack!=='undefined'&&attack!==null&&!cup);
- ice.setAttribute('viewBox',expanded?'0 0 862 280':'0 0 800 280');
- visuals.rink(ice,expanded);
 }
 function challenge(g,step){
  const [x,y]=g.rush[step][g.carriers[step]],t=g.holds[step];
@@ -227,7 +236,7 @@ function challenge(g,step){
 }
 // Resting blade in skater space. The near edge of the blade touches the
 // back rim of the puck; neither the carrier nor the logical play is shifted.
-function contact(point,side=1){return visuals.contact(...point,44*side,11,.75)}
+function contact(point,side=1){return visuals.contact(...point,44*side,11,visuals.playerScale??1)}
 function animate(g,step,flight,restoring,player,puck,power,blocked=false){
  cancelAnimationFrame(frame);
  const final=step===g.turns.length;

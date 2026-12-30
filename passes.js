@@ -1,9 +1,12 @@
+// Leave room for the left-facing marker's blade in front of the home net.
+const practiceStartX = 170;
+
 // Sample the entire play once. Each frame is ordered left to right, so
 // interpolating two frames preserves the safe horizontal gap between skaters.
 function makeRush(n,total) {
   const random = (lo,hi) => lo+Math.random()*(hi-lo);
   const flip = Math.random()<.5 ? -1 : 1;
-  const start = random(64,100), finish = random(574,609);
+  const start = random(practiceStartX,practiceStartX+16), finish = random(574,609);
   const waves = Array.from({length:n},(_,i)=>({
     side:flip*(i%2?1:-1), phase:random(0,Math.PI*2), speed:random(1,2),
     amplitude:random(20,38), lane:random(29,44)
@@ -36,6 +39,15 @@ function markForward(rush, turn, id, player, phase = 'guard') {
 }
 
 window.passes = function ({ step, total, flight, power=0, blocked=false, restoring, n, rush, player, puck, move }) {
+  // Legacy saves started at X64–100. Move each line together, tapering to
+  // zero at the shot. Recovery reads these same coordinates from rush.
+  if (restoring && rush[0][0][0] < practiceStartX) {
+    const shift = practiceStartX - rush[0][0][0];
+    rush.forEach((line,t) => {
+      const dx = Math.round(shift * (1 - t/(rush.length-1)));
+      for (const point of line) point[0] += dx;
+    });
+  }
   const order = passes.carriers[total];
   const shot = step === total;
   const turn = Math.min(step, total - 1);
@@ -75,6 +87,5 @@ window.passes = function ({ step, total, flight, power=0, blocked=false, restori
   }
 };
 
-// Practice players use the full-size billboard, unlike Attack at .75.
-window.passes.contact = ([x,y],side=1) => visuals.contact(x,y,44*side,11,1);
+window.passes.contact = ([x,y],side=1) => visuals.contact(x,y,44*side,11,visuals.playerScale ?? 1);
 window.passes.carriers = {3:[0,1,0],4:[0,1,2,1],5:[0,1,2,3,2],7:[0,1,2,0,3,1,3]};

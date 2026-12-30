@@ -1,5 +1,5 @@
 body {background:radial-gradient(ellipse at 50% 10%,#173b54,transparent 72%),#071624}
-main {max-width:1280px;padding:14px 20px}
+main {max-width:1580px;padding:14px 20px}
 header {margin-bottom:10px;flex-wrap:wrap}
 header strong {letter-spacing:.06em;margin-right:auto}
 header button,header #topic,header #club,header [data-shop] {min-height:36px;padding:6px 12px;font-size:14px}

@@ -31,7 +31,7 @@ async function check(browser,width,height){
     await p.selectOption('#topic',String(k+1));
     assert.equal(await p.evaluate(()=>attack.k),k);
     const frame=await geometry();
-    assert.equal(await p.getAttribute('#ice','viewBox'),'0 0 862 280');
+    assert.equal(await p.getAttribute('#ice','viewBox'),'-100 0 1000 280');
     reference??=frame;
     assert.deepEqual(frame,reference,`camera on play ${k}`);
     if((k===0||k===7)&&await p.evaluate(()=>current===0)){
@@ -53,7 +53,7 @@ async function check(browser,width,height){
   assert.deepEqual(await geometry(),reference);
   for(const name of ['Буллит','Вратарь']){
     await p.getByRole('button',{name,exact:true}).tap();
-    assert.equal(await p.getAttribute('#ice','viewBox'),'0 0 800 280');
+    assert.equal(await p.getAttribute('#ice','viewBox'),'-100 0 1000 280');
   }
   assert.deepEqual(errors,[]);
   console.log(browser.browserType().name(),width,reference);
