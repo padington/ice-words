@@ -8,7 +8,7 @@ test('play the authored attack ending, including after a checkpoint, without a s
     let s=flow.open(1,undefined,seed);
     while(s.done<20){
       const t=go(s);
-      if(t.frames[0].kind==='shot'){
+      if(t.frames[0].kind==='shot'&&t.frames[0].direction===1){
         routes.add(s.route);
         const restored=JSON.parse(JSON.stringify(s));
         assert.deepEqual(go(restored),t);

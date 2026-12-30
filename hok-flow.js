@@ -7,6 +7,8 @@ function hokFlow() {
   const partner = {9:4, 4:9, 8:5, 5:8};
   const team = typeof module !== 'undefined' ? require('./hok-lines.js') : HokLines;
   const home = team.isHome;
+  const defence=typeof module!=='undefined'?require('./hok-defence-turn.js'):HokDefenceTurn;
+  const stops=typeof module!=='undefined'?require('./hok-stops-turn.js'):HokStopsTurn;
   // Stable drill indices, the same append-only order used by free practice.
   const episodes=(typeof module!=='undefined'?require('./training/drills.js'):IceDrills).list;
   const attack={point:5,rush:6,flank:7,wrap:8,solo:9,triangle:23,corner:23};
@@ -228,8 +230,22 @@ function hokFlow() {
     return !!s.route && s.route!=='wrap' && ['carry','pass'].includes(ice.kind) && (x===566||x===234) &&
       !s.recent.includes('pair') && mix(s.seed,0x421)%3===0;
   }
+  // A lost rebound, intercepted pass or keeper outlet can start a defensive
+  // play. A timed loss still belongs to the current exercise, not a new play.
+  function defend(s){
+    if(s.route==='defend')return s.plan;
+    if(s.route||s.stolen||s.recent.includes('defend')||s.ice.possession!=='away'||s.done>limit-2)return null;
+    if(!s.ice.turnover){
+      if(s.ice.kind!=='draw'||s.done===1||['wrap','triangle','press'].includes(play(s)))return null;
+    }
+    const ice=team.expand(s.ice);
+    const choices=[...defence.options(ice),...stops.options(ice)].filter(p=>p.frames.length<=limit-s.done);
+    return choices.length?choices[mix(s.seed,153)%choices.length]:null;
+  }
   function task(state) {
     if (state.done >= limit) return 'Сирена';
+    const defending=defend(state);
+    if(defending)return defending.frames[state.route==='defend'?state.build:0].hint;
     const action = play(state);
     if(action==='forecheck')return episodes[10].steps[1].task;
     if(action==='corner'||action==='triangle'){
@@ -315,7 +331,11 @@ function hokFlow() {
       push('rebound',right?{...ending.frames.at(-1).puck}:loose(line-dir*124,140+flank*66),-dir);
     }
 
-    const action = play(state);
+    const defending=clean&&defend(state);
+    // Losing a defensive step ends only this plan. Continue from the live
+    // puck and current formation, without using its step as an attack index.
+    if(!clean&&state.route==='defend')state={...state,route:null,plan:null,build:0};
+    const action = defending?'defend':play(state);
     let route=null, plan=null, back=null, recent=state.recent||[];
     // After a timed steal the former passing route no longer exists. A
     // recovered winger can return the puck, not start a route mid-sequence.
@@ -324,7 +344,15 @@ function hokFlow() {
       route=action==='support'&&ice.kind==='intercept'?'wall':state.route||choose(state);
       if(!state.route)recent=[route,...recent].slice(0,2);
     }
-    if (action === 'draw') {
+    if(action==='defend'){
+      const index=state.route==='defend'?state.build:0;
+      if(!index)recent=['defend',...recent].slice(0,2);
+      const {attempt,...move}=defending.frames[index];
+      if(attempt)frames.push({...attempt});
+      frames.push(move);
+      immune=move.possession==='home';
+      if(index+1<defending.frames.length){route='defend';plan=defending;build=index+1}
+    } else if (action === 'draw') {
       push('draw',held(clean ? 9 : 8),clean ? 1 : -1);
     } else if(action==='press'||action==='duel'){
       const script=action==='press'?press:duel;
@@ -428,6 +456,10 @@ function hokFlow() {
       const center = Math.max(200,Math.min(600,x+step*dir));
       push(action === 'return' ? 'pass' : action,held(action === 'return' ? state.back||wings[id] : action === 'pass' ? partner[id] : id),dir,lines(center,(seed>>>24)%25-12));
     }
+    const lostAttack=ice.possession==='home'&&!['draw','intercept','pickup'].includes(ice.kind);
+    if(frames[0].possession==='away'&&(action==='forecheck'||ice.kind==='rebound'||lostAttack)){
+      frames[0].turnover=true;
+    }
     if(frames[0].kind==='pass')frames[0].slide=slide.pass(ice,frames[0]);
     if(frames[0].kind==='shot'&&ice.kind==='pass')frames[0].slide=ice.slide||0;
     if(frames[0].kind==='shot'&&!frames[0].oneTouch&&slap(state))frames[0].slap=true;
@@ -438,8 +470,15 @@ function hokFlow() {
     return {next:{period,done,score,ice:frames.at(-1),seed,build,route,plan,back,recent,immune:immune && !last},frames,goal};
   }
   function validRoute(s){
-    const known=r=>r==='triangle'||r==='corner'||r==='point'||r==='duel'||r==='solo'||r==='press'||r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
-    if(['triangle','corner','point','solo','press','duel'].includes(s.route)){
+    const known=r=>r==='defend'||r==='triangle'||r==='corner'||r==='point'||r==='duel'||r==='solo'||r==='press'||r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
+    if(s.route==='defend'){
+      const p=s.plan;
+      if(![12,14,20,21].includes(p?.episode)||!Array.isArray(p.frames)||p.frames.length!==episodes[p.episode-1].steps.length||
+         !Number.isInteger(s.build)||s.build<1||s.build>=p.frames.length||s.done+p.frames.length-s.build>limit)return false;
+      const valid=f=>f?.puck&&team.ids.every(id=>f.players?.[id]?.length===2&&f.players[id].every(Number.isFinite));
+      if(!p.frames.every((f,i)=>valid(f)&&f.kind===episodes[p.episode-1].steps[i].frames[0].kind&&
+          team.ids.includes(f.puck.owner)&&(f.kind!=='save'||(valid(f.attempt)&&f.attempt.kind==='shot'))))return false;
+    }else if(['triangle','corner','point','solo','press','duel'].includes(s.route)){
       if(s.route==='corner'&&s.build>2)return false;
       if(s.route==='triangle'&&s.plan?.shot?.kind!=='shot')return false;
       const count=s.route==='point'?4:3;

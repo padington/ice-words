@@ -75,7 +75,10 @@ test('HOK: each of the ten skaters can take a pass and play the next move, inclu
       if(outlet){assert.equal(id,5);assert.equal(t.frames[0].kind,'pass');continue}
       if(!id||[1,31].includes(id)||s.done===20)continue;
       assert.ok(s.ice.players[id]);
-      if(s.route==='press'){assert.ok(['chase','close'].includes(s.ice.kind));assert.equal(lines.isHome(id),false)}
+      if(s.route==='defend'){
+        assert.equal(id,s.plan.frames[s.build-1].puck.owner);
+        assert.ok([12,14,20,21].includes(s.plan.episode));
+      }else if(s.route==='press'){assert.ok(['chase','close'].includes(s.ice.kind));assert.equal(lines.isHome(id),false)}
       else assert.equal(lines.isHome(id),!wrong);
       assert.equal(s.ice.puck.anchor,'blade');touched.add(id);
       if(lines.isSupport(id)){
