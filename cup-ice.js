@@ -84,6 +84,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
 
   // A partial word and its completion sample one arc, never a chord across the net.
   function travel(from,to,id,t){
+    if(fullTeam&&to.triangle&&!to.launch&&from!==to)return HokTriangle.path(from,to,id,t);
     const a=from.players[id],b=to.players[id],rim=to.rim;
     if(to.launch || !fullTeam || !rim || !rim.k || to.kind!=='carry' || (id!==8&&id!==9))return blend(a,b,t);
     const offset=from.preview||0;
@@ -202,7 +203,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const wrapping=fullTeam&&kind==='carry'&&to.rim;
     const swing=windup(from,to);
     const catching=fullTeam&&!short&&kind==='save'&&to.puck.anchor==='mitt';
-    const duration = short ? 55 : fullTeam&&kind==='save'?490 : fullTeam&&kind==='fake'?600 : swing ? (to.slap?840:kind==='shot'?435:655) : tackle ? 720 : wrapping ? 740 : timings[kind] || 360;
+    const duration = short ? 55 : fullTeam&&kind==='save'?490 : fullTeam&&kind==='fake'?600 : swing ? (to.oneTouch?275:to.slap?840:kind==='shot'?435:655) : tackle ? 720 : wrapping ? 740 : timings[kind] || 360;
     const pad=fullTeam&&!short&&kind==='save'&&to.puck.owner===null;
     const impact=pad?{owner:to.direction>0?1:31,anchor:'right-pad'}:to.puck;
     const hold = pad ? 0 : holds[kind] ?? (job.index === job.frames.length ? 160 : 0);
@@ -296,7 +297,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const owner=origin.puck.owner;
     const checking=to.challenged || (origin.challenged && to.kind==='intercept') ||
       (['close','pin'].includes(origin.kind) && to.kind==='loose');
-    if(!checking && !to.slap && owner && owner!==to.puck.owner && ![1,31].includes(owner)){
+    if(!checking && !to.oneTouch && !to.slap && owner && owner!==to.puck.owner && ![1,31].includes(owner)){
       const [x,y]=target[owner];
       target[owner]=[x+((fullTeam?HokLines.isHome(owner):[4,9].includes(owner))?-12:12)*fraction,y+4*fraction];
     }

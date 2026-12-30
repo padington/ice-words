@@ -1,5 +1,5 @@
 // Keep the draw version in the ticket: replaying a pre-v2 seed must not change its lesson.
-window.Attack=(()=>{
+const attackLibrary=(()=>{
 'use strict';
 const clamp=t=>Math.max(0,Math.min(1,t)),mix=(a,b,t)=>a+(b-a)*t,lerp=(p,q,t)=>p.map((v,j)=>mix(v,q[j],t)),smooth=t=>t*t*(3-2*t);
 const plays=[['Контратака',1,2],['Треугольник',2,4],['Смена фланга',2,5],['От синей линии',3,6],['Позиционная атака',4,7],['На пустой угол',1,3],['Добивание',2,5]];
@@ -356,5 +356,11 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false){
  frame=requestAnimationFrame(tick);
  return Math.ceil(ms);
 }
-return {plays,drawPlay,generate,rink,animate,challenge,contact};
+function triangle(ticket){
+ const old=[last,previous,finisher];
+ try{return generate(1,{...ticket,force:1})}finally{[last,previous,finisher]=old}
+}
+return {triangle,plays,drawPlay,generate,rink,animate,challenge,contact};
 })();
+if(typeof window!=='undefined')window.Attack=attackLibrary;
+if(typeof module!=='undefined')module.exports=attackLibrary;

@@ -16,10 +16,10 @@ async function check(engine) {
     await page.clock.pauseAt(new Date(+now+60000));
     await page.goto(url+'?play&debug&hok');
     await page.waitForSelector('#hokBoard[open]');
-    // Seed 3 enters the press naturally after a lost faceoff. No state writes.
+    // Seed 11 enters the press naturally after a lost faceoff. No state writes.
     await page.evaluate(()=>{
       const random=crypto.getRandomValues;
-      crypto.getRandomValues=a=>{a[0]=3;return a};
+      crypto.getRandomValues=a=>{a[0]=11;return a};
       try { $('hokGo').click(); } finally { crypto.getRandomValues=random; }
     });
     await page.waitForSelector('#figures .iw-blade');

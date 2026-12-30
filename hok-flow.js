@@ -7,6 +7,13 @@ function hokFlow() {
   const partner = {9:4, 4:9, 8:5, 5:8};
   const team = typeof module !== 'undefined' ? require('./hok-lines.js') : HokLines;
   const home = team.isHome;
+  const triangle=typeof module!=='undefined'?require('./hok-triangle.js'):HokTriangle;
+  const corner=typeof module!=='undefined'?require('./hok-open-corner.js'):HokOpenCorner;
+  function combination(name,state){
+    const script=name==='triangle'?triangle:corner;
+    const plan=state.plan||script.open(team.expand(state.ice),state.seed);
+    return {plan,move:script.step(plan,state.route===name?state.build:0)};
+  }
   const duel=typeof module!=='undefined'?require('./hok-board-duel.js'):HokBoardDuel;
   const point=typeof module!=='undefined'?require('./hok-cycle.js'):HokCycle;
   const slide=typeof module!=='undefined'?require('./hok-slide.js'):HokSlide;
@@ -103,7 +110,11 @@ function hokFlow() {
           if(left<10||left>680)continue;
           const meet={...players,[owner]:[left,lane],[rival]:[left+64,lane]};
           // The centre can clear the lane by rotating towards the high boards.
-          if(lane>=128 && lane<=164){
+          if(ice.triangle&&lane<=90){
+            const [u,v]=players[9];meet[9]=[u,Math.max(147,v)];
+          }else if(ice.triangle&&lane>=210){
+            const [u,v]=players[4];meet[4]=[u,Math.min(167,v)];
+          }else if(lane>=128 && lane<=164){
             for(const id of [9,8,4,5])if(id!==rival){
               const [u,v]=players[id];
               meet[id]=[u, v<=140?72:240];
@@ -142,6 +153,7 @@ function hokFlow() {
   function play(state) {
     const {ice,done} = state;
     const id = ice.puck.owner;
+    if(state.route==='triangle'||state.route==='corner')return state.route;
     if(state.route==='point')return state.build<4?'point':home(id)?'shoot':'threat';
     if(state.route==='press'||state.route==='duel')return state.route;
     if(state.route==='solo')return state.build<3?'solo':home(id)?'shoot':'threat';
@@ -153,6 +165,8 @@ function hokFlow() {
     if(state.route==='wrap')return state.build<4?'wrap':home(id)?'shoot':'threat';
     if(ice.kind==='draw' && !state.recent.includes('wrap') && done+(home(id)?6:7)<=limit && mix(state.seed,53)%3===0)return 'wrap';
     if(ice.rim?.k)return 'escape';
+    if(ice.kind==='draw'&&!state.recent.includes('triangle')&&done+(home(id)?4:5)<=limit&&
+       mix(state.seed,0x149)%4===0&&triangle.open(team.expand(ice),state.seed))return 'triangle';
     if(ice.possession==='away' && ice.kind==='carry' && state.build>0 && !state.stolen && done<=limit-3 && !state.recent.includes('pair') &&
       mix(state.seed,0x298)%2===0 && pair.open(team.expand(ice)))return 'pair';
     if(ice.possession==='away' && !state.stolen && ['draw','pass','carry'].includes(ice.kind) &&
@@ -175,6 +189,8 @@ function hokFlow() {
       if (state.build < 2 && ice.kind !== 'pickup' && !home(id)) return 'pass';
       if((ice.kind==='carry'||ice.kind==='pass') && ['rush','flank','cross'].includes(state.route) && !state.recent.includes('solo') &&
          done+(home(id)?4:5)<=limit && mix(state.seed,0x694)%4===0 && solo.open(team.expand(ice)))return 'solo';
+      if(ice.kind==='carry'&&state.build>=2&&!state.recent.includes('corner')&&room>=(home(id)?3:4)&&
+         mix(state.seed,0x519)%3===0&&corner.open(team.expand(ice)))return 'corner';
       if (home(id)) return 'shoot';
       return done < limit-1 ? 'threat' : 'pass';
     }
@@ -197,6 +213,10 @@ function hokFlow() {
   function task(state) {
     if (state.done >= limit) return 'Сирена';
     const action = play(state);
+    if(action==='corner'||action==='triangle'){
+      const hint=combination(action,state).move.hint;
+      return action==='triangle'?'Треугольник · '+hint:hint;
+    }
     if(action==='duel')return duel.task(state.route==='duel'?state.build:0);
     if(action==='point')return point.step(state.plan||point.open(team.expand(state.ice)),state.route==='point'?state.build:0).hint;
     if(action==='support'&&state.ice.kind==='intercept'&&state.ice.possession==='home')return 'Откати шайбу партнёру';
@@ -244,7 +264,8 @@ function hokFlow() {
     // resolves immediately; theirs waits at x=146 for a goalkeeper card.
     function finish(right) {
       const dir = right ? 1 : -1, line = right ? 730 : 70, goalie = right ? 31 : 1;
-      const flank = seed & 0x10000 ? 1 : -1;
+      const shot=right?frames[0]:ice;
+      const flank=shot.oneTouch?shot.slide:(seed & 0x10000 ? 1 : -1);
       const chance = (seed >>> 8) % 100;
       if ((right || !clean) && chance < 55) {
         goal = right ? 'home' : 'away';
@@ -328,6 +349,15 @@ function hokFlow() {
         const center=Math.max(200,Math.min(600,players[9][0]+34+dir*48));
         push('intercept',held(defender(id)),dir,chase?lines(center,0):players);
       }
+    } else if(action==='triangle'||action==='corner'){
+      const part=combination(action,state);
+      frames.push({...part.move});
+      if(part.move.kind==='shot'){
+        if(home(id))finish(true);
+      }else{
+        plan=part.plan;route=action;build=state.route===action?state.build+1:1;
+        if(build===1)recent=[action,...recent].slice(0,2);
+      }
     } else if(action==='solo'||action==='point'){
       const script=action==='solo'?solo:point;
       const index=state.route===action?state.build:0;
@@ -367,7 +397,7 @@ function hokFlow() {
     }
     if(frames[0].kind==='pass')frames[0].slide=slide.pass(ice,frames[0]);
     if(frames[0].kind==='shot'&&ice.kind==='pass')frames[0].slide=ice.slide||0;
-    if(frames[0].kind==='shot'&&slap(state))frames[0].slap=true;
+    if(frames[0].kind==='shot'&&!frames[0].oneTouch&&slap(state))frames[0].slap=true;
     if (last) {
       const end = frames.at(-1);
       push('whistle',end.puck,0,end.players);
@@ -375,8 +405,10 @@ function hokFlow() {
     return {next:{period,done,score,ice:frames.at(-1),seed,build,route,plan,back,recent,immune:immune && !last},frames,goal};
   }
   function validRoute(s){
-    const known=r=>r==='point'||r==='duel'||r==='solo'||r==='press'||r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
-    if(['point','solo','press','duel'].includes(s.route)){
+    const known=r=>r==='triangle'||r==='corner'||r==='point'||r==='duel'||r==='solo'||r==='press'||r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
+    if(['triangle','corner','point','solo','press','duel'].includes(s.route)){
+      if(s.route==='corner'&&s.build>2)return false;
+      if(s.route==='triangle'&&s.plan?.shot?.kind!=='shot')return false;
       const count=s.route==='point'?4:3;
       if(!s.plan||s.build<1||s.build>count)return false;
       const phases=s.route==='duel'?[s.plan.shield,s.plan.pin,s.plan.pickup]:s.route==='press'?[s.plan.chase,s.plan.close,s.plan.pickup]:s.plan.frames?.map(f=>f.players);

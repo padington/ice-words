@@ -13,7 +13,7 @@ const files=`
   turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js
   club-store.js play-sequence.js arena.js cup.js plaza.js
   catalogue.js wardrobe.js equipment-art.js equipment.js arena-art.js home-arena.js shop.js split-flap.js rewards.js
-  hok-slide.js hok-cycle.js hok-board-duel.js
+  hok-slide.js hok-triangle.js hok-open-corner.js hok-cycle.js hok-board-duel.js
   hok-save.js hok-press.js hok-breakaway.js
   hok-dribble.js hok-slap.js hok-pass-motion.js hok-wrap.js hok-two-on-one.js hok-flow.js hok-lines.js hok-deck.js hok-match.js hok-match.css
   cup-flow.js cup-ice.js coach-period.js tools/season-engine.js training/lesson.js
