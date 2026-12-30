@@ -1,24 +1,28 @@
 'use strict';
 
 // A period has one rink and one playhead. Frames describe destinations only.
-function coachIce(initial,onArrival) {
+function coachIce(initial,onArrival,{fullTeam=false}={}) {
+  const expand = frame => fullTeam ? HokLines.expand(frame) : frame;
+  initial = expand(initial);
   const $ = id => document.getElementById(id);
   const ice = $('ice'), figures = $('figures'), disk = $('disk');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const scale = visuals.playerScale ?? 1, transition = disk.style.transition;
+  const scale = (visuals.playerScale ?? 1)*(fullTeam ? .88 : 1), transition = disk.style.transition;
   const mix = (a,b,t) => a + (b-a)*t;
   const blend = (a,b,t) => [mix(a[0],b[0],t),mix(a[1],b[1],t)];
   const smooth = t => t*t*(3-2*t);
   visuals.fullRink();
   disk.style.transition = 'none';
   const actors = new Map();
-  for (const id of [1,31,4,5,9,8]) {
-    const home = [1,4,9].includes(id), keeper = id === 1 || id === 31;
+  for (const id of fullTeam ? HokLines.ids : [1,31,4,5,9,8]) {
+    const home = fullTeam ? HokLines.isHome(id) : [1,4,9].includes(id);
+    const keeper = id === 1 || id === 31;
     const g = document.createElementNS(ice.namespaceURI,'g');
     visuals.player(g,keeper ? 'keeper' : home ? 'blue' : 'red',String(id),home);
     if (home) {
       g.classList.add('club-skater');
-      g.dataset.player = keeper ? 'keeper' : String(id);
+      // Shirt 1 is already on the goalie; 7 wears the first skater’s kit.
+      g.dataset.player = keeper ? 'keeper' : id===7 ? '1' : String(id);
       Equipment.dress(g,club.wallet,g.dataset.player,false);
     } else if (!keeper) visuals.fitUniform(g,rivalKit.field);
     RinkTurn.faceDefender(g,home);
@@ -36,7 +40,7 @@ function coachIce(initial,onArrival) {
       joints.foot.style.transformOrigin = '-14px 1px';
       joints.lead.style.transformOrigin = '15px 4px';
     }
-    actors.set(id,{g,keeper,ring,joints});
+    actors.set(id,{g,keeper,ring,joints,home,y:0});
   }
 
   function contact(puck) {
@@ -56,7 +60,7 @@ function coachIce(initial,onArrival) {
 
   // Phase follows distance travelled. Both blades settle at the checkpoint,
   // including after a reload, without a trailing step during the question.
-  function stride(a,b,progress,id) {
+  function stride(a,b,progress,id,home) {
     const distance = Math.hypot(b[0]-a[0],b[1]-a[1]);
     const count = Math.max(1,Math.round(distance/82));
     const phase = progress*count, u = phase%1;
@@ -69,7 +73,7 @@ function coachIce(initial,onArrival) {
     const dip = 5*load, hips = 2.5*side*weight;
     const parts = visuals.skatePose({side,contact:0,lift:0,crouch:0,dip,
       sway:hips/2,lean:.55*load+.25*push,rise:.5,turn:0});
-    const forward = Math.sign(b[0]-a[0])*(id===4||id===9?1:-1);
+    const forward = Math.sign(b[0]-a[0])*(home?1:-1);
     for (const [name,leg] of [['foot',1],['lead',-1]]) {
       const drive = side===leg ? push : 0, up = side===leg ? lift : 0;
       parts[name] = `translate(${-hips-forward*13*drive}px,${-dip-9*up}px) rotate(${forward*(12*drive+16*up)}deg) skewX(${-7*load}deg)`;
@@ -77,11 +81,14 @@ function coachIce(initial,onArrival) {
     return parts;
   }
 
+  const depthOrder = [...actors.values()];
   function pose(from,to,t,progress) {
     skaters.length = 0;
-    for (const [id,{g,keeper,ring,joints}] of actors) {
+    for (const [id,actor] of actors) {
+      const {g,keeper,ring,joints,home} = actor;
       const a = from.players[id], b = to.players[id];
       const [x,y] = blend(a,b,progress);
+      actor.y = y;
       visuals.place(g,x,y,scale);
       const had = from.puck.owner === id, has = to.puck.owner === id;
       ring.setAttribute('opacity',had && has ? 1 : t === 1 && has ? 1 : 0);
@@ -94,8 +101,9 @@ function coachIce(initial,onArrival) {
         joints.mitt.style.transform = `translate(${catchAmount*7}px,${-catchAmount*11}px) rotate(${-catchAmount*35}deg)`;
         continue;
       }
-      skaters.push([x,y]);
-      const parts = stride(a,b,progress,id);
+      // All ten skaters screen a moving puck. At rest keep the final contact readable.
+      if (!fullTeam || (t>0 && t<1)) skaters.push([x,y]);
+      const parts = stride(a,b,progress,id,home);
       const blocks = frame => ['block','rebound'].includes(frame.kind) && id === 4;
       const brace = mix(+blocks(from),+blocks(to),smooth(t));
       if (brace) {
@@ -107,6 +115,13 @@ function coachIce(initial,onArrival) {
       }
       if (had && !has && !reduced.matches) parts.stick += ` rotate(${-12*Math.sin(Math.PI*t)}deg)`;
       for (const key in parts) joints[key].style.transform = parts[key];
+    }
+    if (fullTeam) {
+      depthOrder.sort((a,b)=>a.y-b.y);
+      for (let i=1;i<depthOrder.length;i++) {
+        const previous = depthOrder[i-1].g, next = depthOrder[i].g;
+        if (previous.nextSibling!==next) previous.after(next);
+      }
     }
   }
 
@@ -130,7 +145,8 @@ function coachIce(initial,onArrival) {
       advance();
       return;
     }
-    const from = current, to = job.frames[job.index++], kind = to.kind;
+    const from = current, source = job.frames[job.index++];
+    const to = expand(source), kind = to.kind;
     const short = reduced.matches;
     const duration = short ? 55 : timings[kind] || 360;
     const hold = holds[kind] ?? (job.index === job.frames.length ? 160 : 0);
@@ -163,8 +179,10 @@ function coachIce(initial,onArrival) {
           puck = placePuck(PuckEngine.sample(start,end,u,segments[kind] || kind));
         }
         if (t === 1) {
-          arrived = true; current = to; ice.dataset.play = kind;
-          onArrival(to);
+          arrived = true; current = to;
+          if (fullTeam) origin = to;
+          ice.dataset.play = kind;
+          onArrival(source);
         }
       }
       if (lamp && arrived) visuals.signalAt(lamp,(elapsed-duration)*1550/pause);
@@ -181,13 +199,14 @@ function coachIce(initial,onArrival) {
   function prepare(to,fraction){
     if(cancelled||busy||reduced.matches)return;
     cancelAnimationFrame(previewRaf);
+    to=expand(to);
     const from=current, start=performance.now(), target={};
     for(const id of actors.keys())target[id]=blend(origin.players[id],to.players[id],fraction*.48);
     // For a pass or shot the carrier loads the stick, but retains possession.
     const owner=origin.puck.owner;
     if(owner && owner!==to.puck.owner && ![1,31].includes(owner)){
       const [x,y]=target[owner];
-      target[owner]=[x+([4,9].includes(owner)?-12:12)*fraction,y+4*fraction];
+      target[owner]=[x+((fullTeam?HokLines.isHome(owner):[4,9].includes(owner))?-12:12)*fraction,y+4*fraction];
     }
     function tick(now){
       const t=Math.min(1,Math.max(0,(now-start)/140)),players={};
@@ -201,7 +220,7 @@ function coachIce(initial,onArrival) {
   }
   function play(frames,done) {
     cancelAnimationFrame(previewRaf);
-    origin=frames.at(-1);
+    if (!fullTeam) origin=frames.at(-1);
     if (cancelled) return;
     queue.push({frames,index:0,done});
     if (!busy) advance();

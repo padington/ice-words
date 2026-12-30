@@ -758,7 +758,7 @@ function finish(){
   if(!demo)Rewards.tally($('breakdown'),scoring.summary());
 }
 function type(c){
-  if(busy||Activities.interactive())return;
+  if(busy||Activities.interactive()||cup?.beforeKey?.()===false)return;
   const a=queue[current][1].toLowerCase();
   if(c==='⌫'){
     typed=typed.slice(0,-1);
@@ -862,7 +862,9 @@ if(!course){
 }
 if(!arriving){
   document.querySelector('main').hidden=false;
-  if(!course&&['#defense-demo','#cross-pass','#block-shot','#poke-check','#board-battle','#two-on-one','#keeper-saves'].includes(location.hash)){
+  if(!course&&new URLSearchParams(location.search).has('hok')){
+    busy=true;document.addEventListener('DOMContentLoaded',openHokPilot,{once:true});
+  }else if(!course&&['#defense-demo','#cross-pass','#block-shot','#poke-check','#board-battle','#two-on-one','#keeper-saves'].includes(location.hash)){
     resetArena(0,true);
     window.showDefenseDemo(location.hash);
   }else if(bullitLink){
@@ -874,5 +876,8 @@ if(!arriving){
   else if(career&&history.state?.junior){
     document.addEventListener('DOMContentLoaded',()=>history.state.junior==='play'?career.play():career.show(),{once:true});
   }
-  else start();
+  else {
+    start();
+    if(!course&&new URLSearchParams(location.search).has('episodes'))$('drillEntry').click();
+  }
 }

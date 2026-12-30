@@ -13,6 +13,7 @@ const files=`
   turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js
   club-store.js play-sequence.js arena.js cup.js plaza.js
   catalogue.js wardrobe.js equipment-art.js equipment.js arena-art.js home-arena.js shop.js split-flap.js rewards.js
+  hok-flow.js hok-lines.js hok-deck.js hok-match.js hok-match.css
   cup-flow.js cup-ice.js coach-period.js tools/season-engine.js training/lesson.js
   training/lesson.css training/first-topic.js training/animals.js training/week.js training/game.js training/tasks.js
   training/drills.js training/drills.css

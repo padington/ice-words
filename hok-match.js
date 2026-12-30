@@ -1,0 +1,224 @@
+'use strict';
+// A friendly pilot has its own journal. It never updates the coach, the club or the league.
+function openHokPilot(){
+  const key='iceWords.hok.pilot.v1', flow=hokFlow(), limit=5000;
+  const main=document.querySelector('main'), help=$('help');
+  const dialog=document.createElement('dialog');
+  dialog.id='hokBoard';dialog.setAttribute('aria-labelledby','hokTitle');
+  dialog.innerHTML=`<b>ЛОКО · ПРОБНЫЙ МАТЧ</b><h2 id="hokTitle"></h2><p id="hokInfo"></p>
+    <div id="hokReview"></div><button id="hokGo"></button><a href="?play&episodes">← К эпизодам</a>`;
+  document.body.append(dialog);
+  dialog.oncancel=e=>e.preventDefault();dialog.onkeydown=e=>e.stopPropagation();
+  main.classList.add('inCup','hokPilot');
+  $('cupBar').hidden=false;$('cupReplay').hidden=true;
+  $('cupExit').textContent='Ⅱ Пауза';$('cupExit').onclick=pause;
+  $('cupStars').textContent='5 на 5';$('cupSave').textContent='';
+  help.textContent='Подсказка';help.setAttribute('aria-label','Подсказка — ответ не будет самостоятельным');
+  let game,revision,rink,raf,deadline=0,failed=false,release,paused=false;
+  const fresh=()=>({typed:'',high:0,wrong:0,hint:false,left:limit});
+  const controller={continuous:true,prompt,advance:complete,fault,save,beforeKey,close};
+  const scoreText=()=>`${game.state.score.home}:${game.state.score.away}`;
+  function panel(title,info,action,fn){
+    busy=true;help.disabled=true;
+    $('hokTitle').textContent=title;$('hokInfo').textContent=info;
+    $('hokReview').replaceChildren();
+    const go=$('hokGo');go.hidden=!fn;go.textContent=action;
+    go.onclick=()=>{go.disabled=true;dialog.close();fn();go.disabled=false};
+    if(!dialog.open)dialog.showModal();
+    dialog.scrollTop=0;
+  }
+  function fail(message){
+    failed=true;stop();rink?.cancel();
+    panel('Матч остановлен',message,'Загрузить заново',()=>location.reload());
+  }
+  // The last confirmed snapshot includes the active word and the entire resolved play.
+  function commit(next){
+    if(failed)return false;
+    try{
+      if(localStorage.getItem(key)!==revision){fail('Матч изменился в другой вкладке.');return false}
+      const data=JSON.stringify(next);
+      if(data!==revision)localStorage.setItem(key,data);
+      revision=data;game=next;return true;
+    }catch{fail('Не удалось сохранить ход. Проверь свободное место и доступ к хранилищу.');return false}
+  }
+  function valid(snapshot){
+    const {state:s,cards,answers,draft}=snapshot;
+    const between=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
+    const answer=a=>between(a?.wrong,Number.MAX_SAFE_INTEGER)&&typeof a.hint==='boolean';
+    if(snapshot.version!==1||!between(snapshot.seed,0xffffffff)||!between(snapshot.losses,60)||
+      !Array.isArray(cards)||cards.length!==60||!cards.every(c=>Array.isArray(c)&&c.length===2&&typeof c[0]==='string'&&typeof c[1]==='string'&&/^[a-z]+$/.test(c[1]))||
+      !between(s?.period,3)||!s.period||!between(s.done,20)||!between(s.seed,0xffffffff)||!flow.validRoute(s)||
+      !Array.isArray(answers)||answers.length!==(s.period-1)*20+s.done||!answers.every(answer)||
+      !between(s.score?.home,answers.length)||!between(s.score?.away,answers.length)||
+      !answer(draft)||!Number.isFinite(draft.left)||draft.left<0||draft.left>limit||typeof draft.typed!=='string')return false;
+    const {puck,players}=s.ice;
+    const ids=HokLines.isSupport(puck.owner)||players[7]?HokLines.ids:[1,31,4,5,8,9];
+    if(!ids.every(id=>Array.isArray(players[id])&&players[id].length===2&&players[id].every(Number.isFinite)))return false;
+    if(puck.owner===null?!(Number.isFinite(puck.x)&&Number.isFinite(puck.y)):
+      !ids.includes(puck.owner)||puck.anchor!==([1,31].includes(puck.owner)?'mitt':'blade'))return false;
+    if(s.done===20)return draft.typed==='';
+    const target=cards[answers.length][1];
+    return between(draft.high,target.length-1)&&draft.high>=draft.typed.length&&target.startsWith(draft.typed);
+  }
+  function load(){
+    try{
+      revision=localStorage.getItem(key);
+      if(revision!==null){
+        game=JSON.parse(revision);
+        if(!valid(game))throw Error('invalid');
+        if(game.state.done===20){report();return}
+      }
+    }catch{fail('Не удалось прочитать пробный матч. Сохранение не перезаписано.');return}
+    if(game){resume();return}
+    panel('Локомотив — Полярные волки','3 периода по 20 слов. Сначала — слова с тренировок, затем короткие слова. Атакуем вправо. Если 5 секунд не вводить новую букву, соперник отберёт шайбу. Закончи то же слово, чтобы вернуть её. Ошибка или подсказка дают сопернику преимущество. Без наград.','На вбрасывание',newMatch);
+  }
+  function newMatch(){
+    const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
+    const cards=hokDeck(topics,club.practicedWords||[],seed);
+    if(cards.length!==60){fail('Не загрузился словарь матча.');return}
+    if(commit({version:1,seed,cards,answers:[],draft:fresh(),losses:0,state:flow.open(1,{home:0,away:0},seed)}))resume();
+  }
+  function resume(){
+    if(failed)return;
+    paused=false;
+    const s=game.state,offset=(s.period-1)*20;
+    resetArena(0,false);cup=controller;
+    rivalKit=Collection.items.kits[5];queue=game.cards.slice(offset,offset+20);total=20;busy=true;
+    misses=new Set(game.answers.slice(offset).flatMap((a,i)=>a.wrong||a.hint?[i]:[]));
+    if(game.draft.wrong||game.draft.hint)misses.add(s.done);
+    $('banner').textContent='';$('keys').hidden=false;$('challenge').hidden=false;
+    rink=coachIce(s.ice,arrive,{fullTeam:true});
+    question(true);
+  }
+  function question(resume=false){
+    if(failed||paused||cup!==controller)return;
+    current=step=game.state.done;help.disabled=false;$('banner').textContent='';
+    ask({typed:game.draft.typed});
+    if(failed)return;
+    $('feedback').textContent=resume&&typed?'Продолжаем с места остановки!':'';
+    if(typed)prepare();
+    arm();
+  }
+  function prompt(){
+    const {state:s}=game, ours=s.ice.possession==='home';
+    $('cupScore').textContent=scoreText();$('count').textContent=`Период ${s.period}/3`;
+    $('title').textContent=ours?'Шайба у Локо':s.ice.possession==='away'?'Шайба у волков':'Шайба свободна';
+    $('status').textContent=flow.task(s);
+    $('railLabel').textContent=ours?'Атака':s.ice.possession==='away'?'Оборона':'Борьба';
+    $('number').textContent=`${s.done+1} / 20`;
+    $('progress').innerHTML=queue.map((_,i)=>`<i class="${i<s.done?'hit':i===s.done?'current':''}"></i>`).join('');
+    $('explain').textContent=s.immune?'Шайба под защитой до конца этого хода.':ours?'Новая буква даёт ещё 5 секунд.':'Закончи слово. Таймер отбора не идёт.';
+  }
+  function arrive(frame){
+    if(failed||paused)return;
+    if(frame.kind==='goal'){
+      $('cupScore').textContent=scoreText();$('banner').textContent=frame.direction>0?'ГОЛ ЛОКО!':'ГОЛ ВОЛКОВ!';
+    }else if(frame.kind==='faceoff')$('banner').textContent='';
+    const labels={rebound:'Шайба свободна',pickup:'Подбор',save:'Сейв!',post:'Штанга!',miss:'Мимо!',intercept:'Перехват',whistle:'Сирена'};
+    if(labels[frame.kind])$('status').textContent=labels[frame.kind];
+  }
+  function fault(reason){
+    if(reason==='hint')game.draft.hint=true;
+    else game.draft.wrong++;
+  }
+  function save(){
+    if(busy||failed||!game||game.state.done!==current)return;
+    const d=game.draft,advanced=typed.length>d.high;
+    if(advanced&&deadline)deadline=performance.now()+limit;
+    const draft={...d,typed,high:Math.max(d.high,typed.length),left:remaining()};
+    if(!commit({...game,draft}))return;
+    if(typed!==d.typed)prepare();
+  }
+  function prepare(){
+    const draft=game.draft;
+    // Preview only movement. A wrong key, a hint or a partial word cannot score.
+    const preview=flow.complete(game.state,{index:current,period:game.state.period,wrong:!!draft.wrong,hint:draft.hint});
+    if(preview?.frames.length)rink.prepare(preview.frames[0],typed.length/queue[current][1].length);
+  }
+  function remaining(){return deadline?Math.max(0,Math.min(limit,deadline-performance.now())):game.draft.left}
+  function stop(){cancelAnimationFrame(raf);deadline=0;meter.hidden=true}
+  function arm(){
+    stop();
+    const s=game.state;
+    if(s.ice.possession!=='home'||s.immune||document.hidden)return;
+    deadline=performance.now()+game.draft.left;
+    meter.hidden=false;meter.firstElementChild.textContent='До отбора';
+    function tick(){
+      if(!deadline||busy||failed||paused)return;
+      const left=remaining();
+      if(left<=0){turnover();return}
+      meter.dataset.phase=left<1000?'charge':left<2500?'warning':'guard';
+      meter.lastElementChild.style.setProperty('--fill',left/limit);
+      raf=requestAnimationFrame(tick);
+    }
+    tick();
+  }
+  function beforeKey(){
+    if(deadline&&performance.now()>deadline){turnover();return false}
+    return !failed&&!paused;
+  }
+  function turnover(){
+    stop();
+    const change=flow.steal(game.state);
+    if(!change||failed||paused)return;
+    if(!commit({...game,state:change.next,losses:game.losses+1,draft:{...game.draft,left:limit}}))return;
+    busy=true;help.disabled=true;$('status').textContent='Потеря шайбы!';
+    rink.play(change.frames,()=>{
+      if(failed||paused)return;
+      prompt();busy=false;help.disabled=false;
+      $('feedback').textContent='Продолжай то же слово — верни шайбу!';
+    });
+  }
+  function complete(){
+    stop();
+    const {state:s,draft:d}=game;
+    if(failed||paused||s.done!==current||s.done===20)return;
+    const turn=flow.complete(s,{period:s.period,index:s.done,wrong:!!d.wrong,hint:d.hint});
+    if(!turn)return;
+    const answer={wrong:d.wrong,hint:d.hint};
+    if(!commit({...game,state:turn.next,draft:fresh(),answers:game.answers.concat(answer)}))return;
+    help.disabled=true;$('progress').children[current]?.classList.add('hit');
+    rink.play(turn.frames,()=>{
+      if(failed||paused)return;
+      if(game.state.done===20)report();else question();
+    });
+  }
+  function report(){
+    stop();busy=true;
+    const {state:s,answers}=game,final=s.period===3;
+    const rows=final?answers:answers.slice(-20),clean=rows.filter(a=>!a.wrong&&!a.hint).length;
+    const outcome=s.score.home===s.score.away?'Ничья':s.score.home>s.score.away?'Победа Локо!':'Победа волков';
+    $('cupScore').textContent=scoreText();$('count').textContent=`Период ${s.period}/3`;
+    panel(`${final?outcome:'Перерыв после '+s.period+'-го периода'} · ${scoreText()}`,
+      `Самостоятельно: ${clean} из ${rows.length}. Подсказки: ${rows.filter(a=>a.hint).length}. Потери по таймеру за матч: ${game.losses}.`,
+      final?'Реванш':`Начать ${s.period+1}-й период`,()=>{
+        close();
+        if(final){newMatch();return}
+        const state=flow.open(s.period+1,s.score,(game.seed+s.period)>>>0);
+        state.recent=s.recent;
+        if(commit({...game,state,draft:fresh()}))resume();
+      });
+    const words=new Set();
+    rows.forEach((a,i)=>{if(a.wrong||a.hint)words.add(game.cards[answers.length-rows.length+i][1])});
+    $('hokReview').textContent=words.size?'Повтори: '+[...words].join(', '):'Все ответы без ошибок и подсказок!';
+  }
+  function close(){stop();rink?.cancel();rink=null;if(cup===controller)cup=null;busy=true}
+  function pause(){
+    if(!game||failed||paused||dialog.open)return;
+    if(!busy)save();
+    if(failed)return;
+    paused=true;close();
+    if(game.state.done===20){report();return}
+    panel(`Пауза · ${scoreText()}`,`Период ${game.state.period}. Завершено ${game.state.done} из 20. Ввод сохранён.`, 'Продолжить',resume);
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+  window.addEventListener('pagehide',()=>{pause();release?.()});
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+  window.addEventListener('storage',e=>{if(e.key===key&&e.newValue!==revision)fail('Сохранение изменилось в другой вкладке.')});
+  busy=true;
+  if(!navigator.locks){load();return}
+  navigator.locks.request(key,{ifAvailable:true},lock=>{
+    if(!lock){fail('Пробный матч уже открыт. Закрой другую вкладку и обнови страницу.');return}
+    return new Promise(resolve=>{release=resolve;load()});
+  }).catch(()=>fail('Не удалось открыть пробный матч.'));
+}

@@ -1,0 +1,13 @@
+#hokTicket{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;margin:10px 0;border-radius:8px;border:2px dashed #fbcb66;color:#ffe298;background:#132031;text-decoration:none;font-weight:750}
+#hokTicket svg{width:54px;flex:none}
+#hokTicket:hover,#hokTicket:focus-visible{background:#24405b}
+#hokBoard{max-width:min(94vw,500px);padding:24px;color:#edfbff;text-align:center;background:#0d273c;border:2px solid #537890;border-radius:18px;max-height:90dvh}
+#hokBoard::backdrop{background:#03111de3}
+#hokBoard>b{color:#ffcf69;font-size:13px;letter-spacing:.08em}
+#hokBoard p,#hokReview{line-height:1.5;margin:14px 0}
+#hokBoard a{display:block;padding:14px;color:#b8defb}
+#hokGo{background:var(--mint,#79edc8);color:#092035;padding:13px 24px;font-size:17px}
+.hokPilot #progress{gap:3px}.hokPilot #print{visibility:hidden}
+.hokPilot #pressure{max-width:140px}
+@media(max-width:740px){.hokPilot #pressure:not([hidden]){max-width:55px;min-width:30px}.hokPilot #pressure span{display:none}.hokPilot #count{white-space:nowrap;font-size:12px}.hokPilot #status{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){#hokTicket:active svg{transform:translateX(8px)}#hokTicket svg{transition:transform .15s}}

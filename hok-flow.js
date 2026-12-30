@@ -1,0 +1,227 @@
+'use strict';
+
+// A checkpoint is the last destination, never an animation in progress.
+function hokFlow() {
+  const limit = 20;
+  const marker = {9:8, 8:9, 4:5, 5:4};
+  const partner = {9:4, 4:9, 8:5, 5:8};
+  const team = typeof module !== 'undefined' ? require('./hok-lines.js') : HokLines;
+  const home = team.isHome;
+  // A support pass is a real possession, not an extra frame. The next
+  // exercise plays the return pass; either side can break the combination.
+  const wings = {7:4,3:9,2:9,12:5,6:5,14:8};
+  // Route, recipient and shot have independent draws. No mutable RNG in previews.
+  const routes = {
+    flank:['carry','pass'], cross:['pass','carry'], rush:['carry','carry'],
+    cycle:['pass','pass'], wall:['support','return','carry'],
+    switch:['support','return','pass'], outlet:['carry','support','return']
+  };
+  function mix(seed,salt) {
+    let x=Math.imul(seed^salt,0x85ebca6b);
+    x=Math.imul(x^(x>>>16),0xc2b2ae35);
+    return (x^(x>>>13))>>>0;
+  }
+  function choose(s) {
+    if(s.route)return s.route;
+    const {ice,seed,recent=[]}=s;
+    const own=ice.zone===(ice.possession==='home'?'own':'rival');
+    const available=own?['outlet','flank','cross','rush','wall']:
+      ice.zone==='middle'?['flank','cross','rush','cycle','wall','switch']:['cycle','cross','flank'];
+    const fresh=available.filter(r=>!recent.includes(r));
+    return fresh[mix(seed,0x97ad)%fresh.length];
+  }
+  function receiver(ice,seed,route) {
+    const id=ice.puck.owner, [x,y]=ice.players[id];
+    const positions=team.expand(ice).players;
+    const options=(home(id)?[7,3,2]:[14,12,6]).map(n=>{
+      const [u,v]=positions[n];
+      const lateral=Math.abs(v-y);
+      const distance=Math.hypot(u-x,v-y);
+      return {n,cost:distance+(route==='switch'?-2:1)*lateral+mix(seed,n+0x5041)%140};
+    });
+    if(route==='switch') {
+      const opposite=options.filter(({n})=>(positions[n][1]<140)!==(y<140));
+      if(opposite.length)return opposite.sort((a,b)=>a.cost-b.cost)[0].n;
+    }
+    return options.sort((a,b)=>a.cost-b.cost)[0].n;
+  }
+  function defender(id){return marker[id]??marker[wings[id]]}
+
+  const keeper = id => id === 1 || id === 31;
+  const held = owner => ({owner, anchor:keeper(owner) ? 'mitt' : 'blade'});
+  const loose = (x,y) => ({owner:null,x,y});
+  const roll = seed => (Math.imul(seed,1664525) + 1013904223) >>> 0;
+
+  function frame(kind, players, puck, direction) {
+    const id = puck.owner;
+    const x = id === null ? puck.x : players[id][0];
+    const zone = x < 300 ? 'own' : x > 500 ? 'rival' : 'middle';
+    const possession = id === null ? null : home(id) ? 'home' : 'away';
+    return {kind, players, puck, zone, possession, direction};
+  }
+
+  // Two staggered pairs shadow one another. Even immediately after a pass
+  // the defender can attack the blade without crossing the whole rink.
+  function lines(x, offset) {
+    return {1:[94,140], 31:[706,140],
+      9:[x-34,107+offset], 8:[x+34,83+offset],
+      4:[x-34,185+offset], 5:[x+34,209+offset]};
+  }
+  function faceoff() {
+    return frame('faceoff',{...lines(400,0),9:[366,140],8:[434,140],4:[366,225],5:[434,225]},loose(400,140),0);
+  }
+  function open(period, prior={home:0,away:0}, seed=1) {
+    if (!Number.isInteger(period) || period < 1 || period > 3 ||
+        ![prior?.home,prior?.away].every(n => Number.isSafeInteger(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER-limit) ||
+        !Number.isSafeInteger(seed)) throw new RangeError('Invalid hockey checkpoint');
+    return {period,done:0,score:{home:prior.home,away:prior.away},ice:faceoff(),build:0,recent:[],seed:seed>>>0,immune:false};
+  }
+
+  function steal(state) {
+    if (!state || state.done >= limit || state.immune || state.ice.possession !== 'home') return null;
+    const {players,puck} = state.ice;
+    const ice = frame('intercept',players,held(defender(puck.owner)),-1);
+    return {next:{...state,ice,build:0,route:null,back:null,stolen:true},frames:[ice],goal:null};
+  }
+
+  // Preview and execution use the same roll; reading a prompt consumes nothing.
+  function play(state) {
+    const {ice,done} = state;
+    const id = ice.puck.owner;
+    if (ice.kind === 'faceoff') return 'draw';
+    if (ice.kind === 'shot') return 'save';
+    if (id === null) return 'pickup';
+    if (keeper(id)) return 'outlet';
+    if (wings[id]) return 'return';
+    const x = ice.players[id][0];
+    // Even when recovering in the slot, create space before the shot.
+    // A loose rebound is an opportunity for a direct follow-up.
+    const close = home(id) ? x >= 566 : x <= 234;
+    if (close) {
+      if (state.build < 2 && ice.kind !== 'pickup') return 'pass';
+      if (home(id)) return 'shoot';
+      return done < limit-1 ? 'threat' : 'pass';
+    }
+    const steps=routes[choose(state)];
+    return steps[state.build] || 'carry';
+  }
+  function task(state) {
+    if (state.done >= limit) return 'Сирена';
+    const action = play(state);
+    if (state.ice.possession === 'away') {
+      if (state.stolen) return 'Верни шайбу';
+      if (action === 'threat') return 'Заблокируй бросок';
+      return ['pass','outlet','return','support'].includes(action) ? 'Перехвати пас' : 'Отбери шайбу';
+    }
+    if(action==='support')return {switch:'Переведи на другой борт',wall:'Сыграй в стенку',outlet:'Пас на поддержку'}[choose(state)];
+    if(action==='return')return state.route==='wall'?'Верни шайбу партнёру':'Верни в центр';
+    if(action==='shoot' && state.ice.kind==='pickup')return 'Добивай шайбу';
+    return {draw:'Выиграй вбрасывание',save:'Отрази бросок',pickup:'Подбери шайбу',
+      outlet:'Начни атаку',shoot:'Бросай по воротам',pass:'Отдай пас',
+      carry:state.ice.zone === 'own' ? 'Выйди из зоны' : 'Прорвись к воротам'}[action];
+  }
+
+  function complete(state, answer) {
+    if (!state || !answer || answer.period !== state.period || answer.index !== state.done ||
+        state.done >= limit || typeof answer.wrong !== 'boolean' || typeof answer.hint !== 'boolean') return null;
+    const {ice,period} = state;
+    const done = state.done+1, last = done === limit;
+    const clean = !answer.wrong && !answer.hint;
+    const seed = roll(state.seed), score = {...state.score};
+    const id = ice.puck.owner, players = ice.players;
+    const frames = [];
+    let goal = null, immune = false, build = 0;
+    function push(kind,puck,direction,positions=players) {
+      frames.push(frame(kind,positions,puck,direction));
+    }
+
+    // Only a shot already on its way can reach the goal line. Our shot
+    // resolves immediately; theirs waits at x=146 for a goalkeeper card.
+    function finish(right) {
+      const dir = right ? 1 : -1, line = right ? 730 : 70, goalie = right ? 31 : 1;
+      const flank = seed & 0x10000 ? 1 : -1;
+      const chance = (seed >>> 8) % 100;
+      if ((right || !clean) && chance < 55) {
+        goal = right ? 'home' : 'away';
+        score[goal]++;
+        push('goal',loose(line+dir*24,140+flank*30),dir);
+        if (!last) frames.push(faceoff());
+        return;
+      }
+      if (chance >= 90) {
+        const post = chance < 95;
+        push(post ? 'post' : 'miss',loose(post ? line : line+dir*28,140+flank*(post ? 48 : 76)),dir);
+      } else {
+        const catchPuck = chance < 75;
+        const reach = {...players,[goalie]:[line-dir*24,151+flank*17]};
+        if (catchPuck) {
+          immune = !right; // The puck is protected in the mitt until the outlet.
+          push('save',held(goalie),-dir,reach);
+          return;
+        }
+        push('save',loose(line-dir*39,140+flank*16),-dir,reach);
+      }
+      push('rebound',loose(line-dir*124,140+flank*66),-dir);
+    }
+
+    const action = play(state);
+    let route=null, back=null, recent=state.recent||[];
+    if (['support','return','pass','carry'].includes(action) && home(id)===clean) {
+      route=state.route||choose(state);
+      if(!state.route)recent=[route,...recent].slice(0,2);
+    }
+    if (action === 'draw') {
+      push('draw',held(clean ? 9 : 8),clean ? 1 : -1);
+    } else if (action === 'save') {
+      finish(false);
+    } else if (action === 'pickup') {
+      immune = clean;
+      const upper = ice.puck.y < 140;
+      push('pickup',held(clean ? (upper ? 9 : 4) : (upper ? 8 : 5)),clean ? 1 : -1);
+    } else if (action === 'outlet') {
+      immune = clean && !home(id);
+      const upper = seed & 0x10000;
+      push(clean === home(id) ? 'outlet' : 'intercept',held(clean ? (upper ? 9 : 4) : (upper ? 8 : 5)),clean ? 1 : -1);
+    } else if (home(id) !== clean) {
+      if (action === 'threat' && !state.stolen) {
+        const [x,y] = players[marker[id]];
+        push('block',loose(x+30,y+3),-1);
+        push('rebound',loose(x+68,y<140?160:120),1);
+      } else {
+        immune = clean;
+        push('intercept',held(defender(id)),clean ? 1 : -1);
+      }
+    } else if (action === 'support') {
+      build = state.build+1;
+      const next = receiver(ice,seed,route);
+      back = route==='wall'?id:partner[id];
+      const formation = team.expand(ice).players;
+      push('pass',held(next),clean ? 1 : -1,formation);
+    } else if (action === 'shoot') {
+      push('shot',loose(654,140+(id === 9 ? -15 : 15)),1);
+      finish(true);
+    } else if (action === 'threat') {
+      push('shot',loose(146,140+(id === 8 ? -15 : 15)),-1);
+    } else {
+      build = state.build+1;
+      const dir = clean ? 1 : -1;
+      const x = players[9][0]+34;
+      const step = route==='outlet' ? 145 : seed & 0x20000 ? 100 : 120;
+      const center = Math.max(200,Math.min(600,x+step*dir));
+      push(action === 'return' ? 'pass' : action,held(action === 'return' ? state.back||wings[id] : action === 'pass' ? partner[id] : id),dir,lines(center,(seed>>>24)%25-12));
+    }
+    if (last) {
+      const end = frames.at(-1);
+      push('whistle',end.puck,0,end.players);
+    }
+    return {next:{period,done,score,ice:frames.at(-1),seed,build,route,back,recent,immune:immune && !last},frames,goal};
+  }
+  function validRoute(s){
+    const known=r=>Object.prototype.hasOwnProperty.call(routes,r);
+    return Number.isInteger(s.build)&&s.build>=0&&s.build<=20&&(!s.route||known(s.route))&&
+      Array.isArray(s.recent)&&s.recent.length<=2&&s.recent.every(known)&&
+      (!s.back||[4,5,8,9].includes(s.back)&&home(s.back)===home(s.ice.puck.owner));
+  }
+  return {open,complete,steal,task,validRoute};
+}
+if (typeof module !== 'undefined') module.exports = {hokFlow};
