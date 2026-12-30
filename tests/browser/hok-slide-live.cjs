@@ -1,7 +1,7 @@
 // node tests/browser/hok-slide-live.cjs [file:///path/to/index.html]
 const {webkit} = require('playwright');
 const assert = require('node:assert/strict');
-const url = (process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href)+'?play&hok';
+const url = (process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href)+'?play&debug&hok';
 
 // Keeper, seed, number of completed answers including the save, pass direction, contact.
 const cases = [

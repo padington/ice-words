@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium,webkit} = require('playwright');
 const site = new URL(process.argv[2] || require.resolve('../../index.html'),pathToFileURL(process.cwd()+'/'));
-site.search = '?play&hok';
+site.search = '?play&debug&hok';
 
 // Look up a short keyboard path using the site's own flow. No injected state.
 function find({dir,kind}) {

@@ -14,7 +14,7 @@ async function run(browser,seed,timed) {
     const now=new Date('2025-01-01T00:00:00Z');
     await page.clock.install({time:now});
     await page.clock.pauseAt(new Date(+now+60000));
-    await page.goto(url+'?play&hok');
+    await page.goto(url+'?play&debug&hok');
     await page.waitForSelector('#hokBoard[open]');
     // Only the initial seed is controlled; play through the actual keyboard.
     await page.evaluate(seed=>{
