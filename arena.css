@@ -52,3 +52,16 @@
 @media(max-width:480px){
   .arena #banner.keeper-finish{top:calc(50% + 8px);font-size:clamp(14px,4vw,18px);line-height:1}
 }
+
+/* Shared, paint-only ice upgrades. Never restyle geometry, goal masks or puck layers. */
+svg[data-rink~="0"] .iw-club-print{display:inline}
+/* Keep the rail solid behind decorations instead of printing partial words. */
+#ice:has(#clubTerrace image) .iw-club-print text,
+#ice:has(#clubMascot[href]) .iw-under-bear{display:none}
+svg[data-rink~="1"] .iw-fabric{fill:#648eac}
+svg[data-rink~="1"] .iw-post{stroke:#ff1837}
+svg[data-rink~="1"] .iw-post-shine{stroke:#fff2d6;stroke-width:2.3}
+svg[data-rink~="2"] .iw-markings{opacity:.88}
+svg[data-rink~="2"] .iw-inner-ring{display:inline}
+svg[data-rink~="3"] .iw-surface>path:last-child{stroke:#43efff;stroke-width:7}
+svg[data-rink~="3"] .iw-reflex{display:inline}

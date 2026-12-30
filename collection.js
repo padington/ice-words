@@ -24,7 +24,7 @@ window.Collection=(()=>{
     goals:'54f4cb ffd049 4baaff ff6370 b585ff ff932f',
     badges:'93befc d99f6e f89723 22ced6 ffc52a fc5341',
     fans:'68b8ff 44eccb ff5964 ffc442',
-    rink:'1aacde f94457 195ff3 33ffcf',
+    rink:'b61638 ff1837 21669d 43efff',
     arena:'5fbafa 35fcb6 ffe675 ffb63f',
     legends:'ffc936 ad81ff'
   };
@@ -679,6 +679,10 @@ window.Collection=(()=>{
   const badges=['Волки','Медведи','Тигры','Акулы','Орлы','Драконы'].map(name=>({name,label:'Эмблемы соперников'}));
   for(const [kind,palette] of Object.entries(groups)){
     const colors=palette.split(' ');
+    if(kind==='rink'){
+      items.rink=illustrate(kind,id=>({art:draw(kind,id,'#'+colors[id])}));
+      continue;
+    }
     const cards=kind==='badges'?badges:Catalogue.previews[kind];
     items[kind]=cards.map((card,i)=>({...card,art:draw(kind,i,'#'+colors[i])}));
   }
@@ -699,7 +703,23 @@ window.Collection=(()=>{
         case 'badges':return path('M20 14L60 6 100 14V47Q100 72 60 94Q20 72 20 47Z')+path([
           'M34 22L54 35H66L86 22 80 52 60 77 40 52Z','M40 42C20 25 43 18 49 33H71C77 18 100 25 80 42L83 60 60 74 37 60Z','M33 29L50 38 46 26 57 38 60 23 64 38 74 26 70 38 87 29 77 61 60 72 43 61Z','M30 62Q46 46 51 22Q75 32 73 50L91 62H66L55 56 60 65Z','M30 30L60 44 90 30 77 54 64 57 60 73 56 57 43 54Z','M34 24L57 35 83 21 73 40 87 56 68 59 54 50 61 72 34 57 45 44Z'][i],ink)+line('M48 45L55 48M72 45L65 48',white,3);
         case 'fans':return [...Array([2,6,6,12][i])].map((_,n)=>{const x=60+(n%4-(i===0?.5:1.5))*25,y=62-Math.floor(n/4)*23;return dot(x,y,9,'#ffcb96')+path(`M${x-12} ${y+24}v-6q12-17 24 0v6Z`,n%2?c:white)}).join('')+(i===2?path('M16 8H104V32H93V24H27V32H16Z')+line('M36 11V21M84 11V21'):'');
-        case 'rink':return path('M10 36Q10 20 29 20H91Q110 20 110 36V68Q110 84 91 84H29Q10 84 10 68Z','#def6ff',i===3?c:ink,5)+[line('M15 39Q15 25 30 25H90Q105 25 105 39',c,10),line('M32 67V35H88V67M32 67H88',c,6)+line('M44 40V62M60 40V62M76 40V62M36 51H84','#789db2',2),line('M60 23V81M32 23V81M88 23V81',c)+dot(60,52,14,c)+dot(60,52,11,white),spark(20,24)+spark(99,76)][i];
+        case 'rink':{
+          // At bench scale keep the main silhouette rather than shrinking a panorama.
+          if(i===1){
+            const frame='M16 70V34Q16 23 27 24L76 30Q85 31 85 42V80';
+            return path('M16 70L36 19 87 24Q98 24 100 37L110 68 85 80Z','#a9cde4')+
+              line('M37 22L30 65 85 77M47 25L42 65M57 27L54 68M67 28L65 69M77 29L77 72M32 39L97 47M29 51L100 59M27 62L103 69',white,2)+
+              line(frame,'#951938',10)+line(frame,c,6)+line('M14 63V35Q14 21 27 22L72 28','#fff2d6',2);
+          }
+          if(i===2)return path('M20 18H100L114 82H6Z','#dbf6ff')+
+            line('M30 20L20 80M90 20L100 80',c,4)+line('M60 20V80','#d72342',4)+
+            `<g fill="none" stroke="${c}"><ellipse cx="60" cy="50" rx="30" ry="23" stroke-width="4"/><ellipse cx="60" cy="50" rx="24" ry="17" stroke-width="2"/></g>`+dot(60,50,6);
+          const lit=i===3;
+          return path('M9 18H111V71H9Z','#87bad4')+line('M14 32L24 22M47 32L57 22M79 32L89 22',white,3)+
+            line('M40 19V34M80 19V34',ink,3)+path('M9 35H111V70H9Z',lit?'#173653':c)+
+            (lit?path('M9 72H111L118 89H2Z','#8eeaff','none')+line('M29 38V63M60 38V63M91 38V63','#96b7cd',4)+line('M9 69H111',c,8)+line('M9 69H111',white,3):
+              text('ЛОКО',60,20)+line('M13 57L20 43M100 61L107 47',white,4)+line('M9 71H111','#f9bc46',5));
+        }
         case 'arena':return path('M12 48L60 19 108 48V82H12Z','#27517b')+line('M10 48L60 19 110 48',c,8)+path('M44 82V58H76V82',ink)+[line('M10 44Q60-16 110 44',c,9),path('M23 26H97V67H23Z',ink,c)+text('2 : 1',54),spark(19,27)+spark(101,27)+line('M20 37L41 65M100 37L79 65',c),crown+spark(26,54)+spark(94,54)][i];
         case 'legends':return !i?path('M30 51Q18 33 28 30L40 45V24Q47 15 54 25Q63 14 69 25Q84 18 87 36V69L95 88L36 93L39 69Z')+line('M54 26V44M69 25V44M39 69L87 65',ink)+crown+spark(16,33)+spark(104,33):path('M14 62L109 7 76 43 112 32 57 79Z')+path('M12 60Q40 40 68 60V78Q40 98 12 78Z',ink,c)+line('M15 63Q40 78 65 63',c)+spark(42,54)+spark(90,70);
       }

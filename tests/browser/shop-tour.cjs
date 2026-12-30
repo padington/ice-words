@@ -35,7 +35,7 @@ const assert=require('node:assert/strict');
     assert.ok(await page.isDisabled('#buy'));
     await page.evaluate(()=>{
       const state=JSON.parse(localStorage.getItem(saveKey));state.wallet=Equipment.empty();
-      state.stars=69850;state.records={};localStorage.setItem(saveKey,JSON.stringify(state));
+      state.stars=74250;state.records={};localStorage.setItem(saveKey,JSON.stringify(state));
     });
     await page.reload();
     const shops=[['rink','arena','lamps'],['sticks','pucks'],['helmets','visors','goalie'],['skates','gloves','practice'],['fans','terrace','mascot'],['goals','legends']];
@@ -46,7 +46,7 @@ const assert=require('node:assert/strict');
         await tap(kind==='terrace'?'#fanStand':id===1?`[data-kind=${kind}]`:`[data-section=${kind}]`);
         const cards=page.locator(id===1?'.slot':'.displaySlot');
         const n=await cards.count();assert.ok(n>0);
-        if(kind!=='mascot'&&kind!=='terrace'&&![1,2,3].includes(id)){
+        if(kind!=='rink'&&kind!=='mascot'&&kind!=='terrace'&&![1,2,3].includes(id)){
           assert.equal(await page.locator(id===5?'article.displaySlot':'button.displaySlot').count(),n);
           assert.ok(!await page.isVisible('#checkout'));previews+=n;continue;
         }
@@ -68,23 +68,23 @@ const assert=require('node:assert/strict');
           assert.ok(await page.isEnabled('#buy'));
           await tap('#buy');total++;spent+=item.price;
           assert.equal(await page.evaluate(()=>club.wallet.owned.at(-1)),kind+':'+item.id);
-          assert.equal(await page.evaluate(()=>starBalance()),69850-spent);
+          assert.equal(await page.evaluate(()=>starBalance()),74250-spent);
           assert.equal(await page.evaluate(()=>Equipment.levelFor(playedGames())),1);
           assert.equal(await page.evaluate(()=>Equipment.inventory(club.wallet).length),total);
           assert.equal(await page.locator('#roomSamples button,#roomGear button').count(),index+1);
           assert.equal(await page.locator('.delivered').count(),1);
           await tap('.delivered');assert.ok(await page.isVisible('#wear'));
           await tap('#wear');
-          assert.equal(await page.evaluate(()=>starBalance()),69850-spent);
+          assert.equal(await page.evaluate(()=>starBalance()),74250-spent);
           await tap('#roomBack');
         }
         console.log(kind,n);
       }
       await tap(id===1?'#plazaBack':'#shopBack');
     }
-    assert.equal(spent,69850);assert.equal(total,78);assert.equal(previews,23);
+    assert.equal(spent,74250);assert.equal(total,82);assert.equal(previews,19);
     await page.reload();assert.equal(await page.evaluate(()=>Equipment.inventory(club.wallet).length),total);
-    assert.equal(await page.evaluate(()=>starBalance()),69850-spent);
+    assert.equal(await page.evaluate(()=>starBalance()),74250-spent);
     assert.deepEqual(errors,[]);console.log({total,spent,previews});
   }finally{await browser.close()}
 })();

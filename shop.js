@@ -107,7 +107,7 @@
       // A direct #locker visit also needs the facade badge, but must not show the square.
       ensurePlaza();
       grid.replaceChildren();
-      home.dress(club.wallet.mascot,club.wallet.terrace);
+      home.dress(club.wallet.mascot,club.wallet.terrace,club.wallet.rink);
       home.reset(starBalance());
     }else displayCase(i);
     if(i===1){
@@ -296,14 +296,14 @@
     if(terrace)magnify('Чемпионская фан-зона','data:image/svg+xml;charset=utf-8,'+encodeURIComponent(Equipment.product('terrace',5).art));
     if(id==='mascot')magnify('Талисман «Локо»',panorama.querySelector('img').src);
     // Show the current choice, or a representative close-up before choosing.
-    const focus=sketch?models.findLastIndex((_,i)=>home.selected(id,i)):-1;
+    const focus=sketch?models.findLastIndex((item,i)=>home.selected(id,item.id??i)):-1;
     const featured=focus>=0?focus:({fans:3,arena:2,rink:1,lamps:1})[id];
     const enabled=!!Equipment.product(id,0);
     checkout.hidden=true;
     $('shopNote').textContent=id==='mascot'?(club.wallet.owned.includes('mascot:0')?'Шарф и медаль носят по очереди.':'Сначала пригласите медведя «Локо», затем выберите аксессуары.'):id==='practice'?'Форма звена только для тренировок. В матче — красный «Локо».':
       enabled?'Осмотрите вещь. Примерка — в раздевалке после покупки.':'Коллекция для просмотра';
     if(id==='helmets')$('shopNote').textContent='Выберите шлем и откройте «Визоры», чтобы бесплатно примерить стекло.';
-    if(sketch)$('shopNote').textContent=id==='lamps'?'Сравните свет маяков у ворот и отражения на льду. Только просмотр.':'Эскиз не сохраняется. '+(id==='rink'?'Совмещайте улучшения льда.':'Выберите вариант.')+' Нажмите ещё раз, чтобы снять.';
+    if(sketch)$('shopNote').textContent=id==='lamps'?'Сравните свет маяков у ворот и отражения на льду. Только просмотр.':'Эскиз не сохраняется. '+(id==='rink'?'Совмещайте улучшения без ограничения уровня.':'Выберите вариант.')+' Нажмите ещё раз, чтобы снять.';
     if(id==='fans'||terrace){
       const note=$('shopNote'),link=document.createElement('button');
       link.id='fanStand';link.type='button';
@@ -314,11 +314,12 @@
       note.replaceChildren(link,terrace?'Украшения для домашней арены.':'Зрители · бесплатный эскиз');
     }
     const inspectVisor=id==='visors'?visorBench(helmet):null;
-    setCounter(rack,enabled&&!sketch&&!inspectVisor);
+    setCounter(rack,enabled&&!inspectVisor);
     rack.replaceChildren(...models.map((item,index)=>{
       const slot=document.createElement(!enabled&&!sketch?'article':'button');
       slot.className='displaySlot';
-      const art='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sketch?ArenaArt[id](index,starBalance()):item.art);
+      const key=item.id??index;
+      const art='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sketch?ArenaArt[id](key,starBalance()):item.art);
       const img=()=>{const image=new Image();image.alt='';image.src=art;return image};
       const product=document.createElement('div');
       product.className='product';
@@ -332,26 +333,29 @@
       const label=document.createElement('strong');
       label.textContent=item.name;
       tag.append(label);
-      if(!sketch){
+      if(!sketch||enabled){
         const price=document.createElement('small');
         if(!enabled)price.textContent='Скоро';
         else Equipment.priceTag(slot,price,item,club.wallet.owned.includes(id+':'+item.id),starBalance());
         tag.append(price);
       }
       slot.append(product,tag);
+      if(enabled){slot.dataset.kind=id;slot.dataset.model=item.id}
       if(sketch){
         if(index===featured)magnify(item.name,art);
         slot.type='button';
-        slot.setAttribute('aria-pressed',String(home.selected(id,index)));
+        slot.setAttribute('aria-pressed',String(home.selected(id,key)));
         slot.onclick=()=>{
-          home.toggle(id,index,starBalance());
+          home.toggle(id,key,starBalance());
+          if(enabled){
+            if(home.selected(id,key)||club.wallet.owned.includes(id+':'+key))offer(id,key);
+            else checkout.hidden=true;
+          }
           magnify(item.name,art);
-          [...rack.children].forEach((card,i)=>card.setAttribute('aria-pressed',String(home.selected(id,i))));
+          [...rack.children].forEach((card,i)=>card.setAttribute('aria-pressed',String(home.selected(id,models[i].id??i))));
         };
       }else if(enabled){
         slot.type='button';
-        slot.dataset.kind=id;
-        slot.dataset.model=item.id;
         slot.onclick=()=>{
           for(const card of rack.children)card.setAttribute('aria-pressed',String(card===slot));
           if(terrace)magnify(item.name,art);
@@ -395,7 +399,7 @@
     // Back restores the original bay; a delivery opens the bay of the chosen item.
     enter(building,null,section,(kind=section)=>openRoom(back,kind));
   }
-  const sections={terrace:'Фан-зона',mascot:'Талисман',helmets:'Шлемы',visors:'Визоры',gloves:'Перчатки',skates:'Коньки',sticks:'Клюшки',pucks:'Шайба команды',goalie:'Вратарь'};
+  const sections={rink:'Лёд',terrace:'Фан-зона',mascot:'Талисман',helmets:'Шлемы',visors:'Визоры',gloves:'Перчатки',skates:'Коньки',sticks:'Клюшки',pucks:'Шайба команды',goalie:'Вратарь'};
 
   $('practiceHook').onclick=()=>{
     selectRack('practice');
@@ -424,10 +428,13 @@
     }
   }
   let preview=null;
+  function isSelected(item){
+    return ['practice','pucks','mascot','terrace','rink'].includes(item.kind)?item.equipped:item.player===recipient;
+  }
   function tryItem(item){
     const {kind,index,name,slot,player}=item;
     const wallet=club.wallet;
-    const takingOff=kind==='practice'||kind==='pucks'||kind==='mascot'||kind==='terrace'?item.equipped:player===recipient;
+    const takingOff=isSelected(item);
     const next=kind==='sticks'?Equipment.issue(wallet,takingOff?-1:slot,recipient):Equipment.wear(wallet,kind,index,recipient);
     if(!next)return;
     preview=next;
@@ -435,7 +442,7 @@
     const status=$('roomStatus');
     status.textContent='Примерка · '+name+' ';
     const accept=document.createElement('button');accept.id='wear';
-    accept.textContent=kind==='terrace'?(takingOff?'Снять с трибуны':'На трибуну'):kind==='mascot'&&!index?(takingOff?'Убрать с трибуны':'На трибуну'):takingOff?'Снять':player?'Передать от '+Equipment.playerName(player):kind==='pucks'?'Выбрать для команды':'Надеть';
+    accept.textContent=kind==='rink'?(takingOff?'Снять со льда':'Установить'):kind==='terrace'?(takingOff?'Снять с трибуны':'На трибуну'):kind==='mascot'&&!index?(takingOff?'Убрать с трибуны':'На трибуну'):takingOff?'Снять':player?'Передать от '+Equipment.playerName(player):kind==='pucks'?'Выбрать для команды':'Надеть';
     const cancel=document.createElement('button');cancel.textContent='Отмена';
     const restore=()=>{
       preview=null;drawRoom();
@@ -457,9 +464,12 @@
       const {kind,index,name,player}=item;
       const model=Equipment.product(kind,index);
       const b=document.createElement('button');b.dataset.model=index;
-      b.setAttribute('aria-pressed',String(kind==='practice'||kind==='mascot'||kind==='terrace'?item.equipped:player===recipient));
+      b.setAttribute('aria-pressed',String(isSelected(item)));
       const img=new Image();img.alt='';img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(model.art);
-      const label=document.createElement('span');label.textContent=name+(player&&player!==recipient?' · '+Equipment.playerName(player):'');
+      const label=document.createElement('span');
+      const goal=kind==='rink'&&index===1;
+      if(goal)b.setAttribute('aria-label',name);
+      label.textContent=(goal?'Ворота':name)+(player&&player!==recipient?' · '+Equipment.playerName(player):'');
       b.append(img,label);
       b.onclick=()=>tryItem(item);
       list.append(b);
@@ -560,10 +570,18 @@
         'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(Equipment.product(kind,model.index).art);
       if(img.getAttribute('src')!==source)img.src=source;
     }
-    const bear=rack==='mascot',terrace=rack==='terrace';
-    $('roomSquad').hidden=bear||terrace;
-    $('roomStage').classList.toggle('bearRoom',bear||terrace);
-    $('roomStage').querySelector('svg').setAttribute('aria-label',terrace?'Украшения трибуны':bear?'Талисман':'Игрок в раздевалке');
+    const bear=rack==='mascot',terrace=rack==='terrace',rink=rack==='rink';
+    const teamBay=bear||terrace||rink;
+    $('roomSquad').hidden=teamBay;
+    $('roomStage').classList.toggle('bearRoom',teamBay);
+    $('roomStage').querySelector('svg').setAttribute('aria-label',rink?'Примерка на льду':terrace?'Украшения трибуны':bear?'Талисман':'Игрок в раздевалке');
+    if(rink){
+      const model=visuals.rinkPreview('locker-');
+      model.setAttribute('data-rink',(shown.rink||[]).join(' '));
+      model.setAttribute('x',-94);model.setAttribute('y',-76);
+      model.setAttribute('width',200);model.setAttribute('height',68);
+      actor.append(model);
+    }
     if(terrace){
       for(const i of shown.terrace||[]){
         const item=document.createElementNS('http://www.w3.org/2000/svg','image');
@@ -580,11 +598,11 @@
     }
     for(const part of $('roomStage').querySelectorAll('[data-part]')){
       const kind=keeper&&!Equipment.stock[part.dataset.part]?'goalie':part.dataset.part;
-      part.hidden=bear||terrace||!bought.some(x=>x.kind===kind);
+      part.hidden=teamBay||!bought.some(x=>x.kind===kind);
       part.setAttribute('aria-label','Выбрать: '+sections[kind]);
       part.onclick=()=>selectRack(kind);
     }
-    if(!bear&&!terrace){
+    if(!teamBay){
       visuals.player(actor,keeper?'keeper':'blue',keeper?'1':recipient);
       dressPlayer(actor,shown,recipient,true);
       // The stock shell stays on the rack between fittings, never off on the ice.
@@ -603,8 +621,8 @@
     $('practiceHook').hidden=!bought.some(x=>x.kind==='practice');
     $('lockerPuck').setAttribute('href',Equipment.puckHref(shown,$('ice')));
     const personal=Equipment.product('sticks',Equipment.stickFor(shown,recipient))?.name;
-    $('roomKit').textContent=terrace?'Фан-зона · На трибуне: '+(shown.terrace?.length||0):bear?(shown.mascot?.includes(0)?'Медведь · На трибуне':'Медведь · В раздевалке'):Equipment.playerName(recipient)+' · '+(personal||'Базовая клюшка');
-    if(!bear&&!terrace)showSquad(wallet);
+    $('roomKit').textContent=rink?(preview?'Лёд · В эскизе: ':'Лёд · Установлено: ')+(shown.rink?.length||0):terrace?'Фан-зона · На трибуне: '+(shown.terrace?.length||0):bear?(shown.mascot?.includes(0)?'Медведь · На трибуне':'Медведь · В раздевалке'):Equipment.playerName(recipient)+' · '+(personal||'Базовая клюшка');
+    if(!teamBay)showSquad(wallet);
     const list=$('roomGear'),status=$('roomStatus');
     list.replaceChildren();
     const kind=rack;
@@ -618,7 +636,7 @@
     status.textContent='Пока нет покупок в этом разделе.';
     if(!items.length)return;
     if(!Equipment.stock[kind]){
-      status.textContent=terrace?'Выберите украшение для трибуны.':bear?'Выберите медведя или его аксессуар.':kind==='visors'?'Нажмите на визор для примерки. На надетый — чтобы снять.':'Выберите вещь для примерки.';
+      status.textContent=rink?'Выберите улучшение, чтобы установить или снять.':terrace?'Выберите украшение для трибуны.':bear?'Выберите медведя или его аксессуар.':kind==='visors'?'Нажмите на визор для примерки. На надетый — чтобы снять.':'Выберите вещь для примерки.';
       showPurchased(items);return;
     }
     if(kind==='sticks'){

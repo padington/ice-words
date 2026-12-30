@@ -389,3 +389,8 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #roomBench:has([data-bay=terrace]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:820px){#shopShelf.homeArena #collection[data-kind=terrace]{--columns:3;--height:clamp(55px,8dvh,82px)}}
 @media(max-width:620px){#profile #fanStand{font-size:12px;white-space:nowrap;padding:1px 5px}#fanStand img{width:43px}#profile #shopNote:has(#fanStand){font-size:11px;gap:6px}}
+
+#shopShelf.homeArena:has([data-kind=rink]) .homeFrame{width:min(100%,max(340px,76dvh))}
+#roomBench:has([data-bay=rink]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+#shop #roomPlayer svg[data-rink]{width:200px;height:68px}
+#profile #collection[data-kind=rink] .shelfTag :is(strong,small){width:98%}

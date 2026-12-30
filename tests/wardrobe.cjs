@@ -7,8 +7,8 @@ const counts=groups=>Object.fromEntries(Object.entries(groups).map(([kind,rows])
 const entry=(wallet,kind,id)=>W.inventory(wallet).find(item=>item.kind===kind&&item.index===id);
 const reload=w=>JSON.parse(JSON.stringify(w));
 
-test('one of each model: 78 separate purchases, 69 850 stars, no automatic fitting',()=>{
-  assert.deepEqual(counts(shelves),{sticks:10,pucks:10,helmets:8,visors:6,goalie:8,skates:6,gloves:6,practice:12,mascot:6,terrace:6});
+test('one of each model: 82 separate purchases, 74 250 stars, no automatic fitting',()=>{
+  assert.deepEqual(counts(shelves),{sticks:10,pucks:10,helmets:8,visors:6,goalie:8,skates:6,gloves:6,practice:12,mascot:6,terrace:6,rink:4});
   let wallet={...W.empty(),coins:90000},spent=0;
   // Visit by permanent ID so the bear is bought before accessories even after a shelf swap.
   for(const [kind,models] of Object.entries(byId))for(const model of models){
@@ -31,14 +31,14 @@ test('one of each model: 78 separate purchases, 69 850 stars, no automatic fitti
     assert.ok(W.valid(wallet),key);
     assert.equal(entry(wallet,kind,id).equipped,false,key);
   }
-  assert.equal(spent,69850);
-  assert.equal(new Set(wallet.owned).size,78);
-  assert.equal(W.inventory(wallet).length,78);
+  assert.equal(spent,74250);
+  assert.equal(new Set(wallet.owned).size,82);
+  assert.equal(W.inventory(wallet).length,82);
   assert.ok(W.inventory(wallet).every(x=>!x.equipped));
 });
 
-test('23 previews, including all three home lights, have no purchase or inventory key',()=>{
-  assert.deepEqual(counts(previews),{fans:4,arena:4,rink:4,lamps:3,goals:6,legends:2});
+test('19 previews, including all three home lights, have no purchase or inventory key',()=>{
+  assert.deepEqual(counts(previews),{fans:4,arena:4,lamps:3,goals:6,legends:2});
   assert.deepEqual(previews.lamps.map(x=>x.name),['Мягкий свет','Перекличка','Шоу']);
   const w=W.empty();
   for(const [kind,rows] of Object.entries(previews))for(const [i,row] of rows.entries()){
@@ -52,12 +52,12 @@ test('23 previews, including all three home lights, have no purchase or inventor
   assert.deepEqual(W.inventory(w),[]);
 });
 
-test('each of 78 legacy unlocks can be tried, discarded or saved without a charge or mutation',()=>{
+test('each of 82 legacy unlocks can be tried, discarded or saved without a charge or mutation',()=>{
   const owned=Object.entries(shelves).flatMap(([kind,rows])=>rows.map(({id})=>kind+':'+id));
   const old=Object.freeze({coins:123,owned:Object.freeze(owned),sticks:-1,pucks:-1});
   assert.ok(W.valid(old));
   const inventory=W.inventory(old);
-  assert.equal(inventory.length,78);
+  assert.equal(inventory.length,82);
   for(const {kind,index:id,slot} of inventory){
     const player=kind==='goalie'?'keeper':'9',key=kind+':'+id;
     const fit=kind==='sticks'?W.issue(old,slot,player):W.wear(old,kind,id,player);
@@ -139,4 +139,10 @@ test('checkout and fittings reject bad IDs, invalid balances, missing ownership 
     assert.equal(W.purchase(broken,25,'pucks',0),null);
     assert.equal(W.wear(broken,'helmets',0,'1'),null);
   }
+});
+
+test('rink placements require distinct purchased ids',()=>{
+  const w=W.purchase(W.empty(),500,'rink',0);
+  for(const rink of [null,0,{},[1],['0'],[0,0],[4],[-1]])assert.equal(W.valid({...w,rink}),false);
+  assert.ok(W.valid({...w,rink:[0]}));
 });

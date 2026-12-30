@@ -104,6 +104,8 @@ window.Equipment = (()=>{
   }
   function apply(w,ice,training=false){
     dressTerrace(w,ice);
+    // Only confirmed selections reach the live rink. Rebuilding goals cannot lose the skin.
+    ice.setAttribute('data-rink',(w.rink||[]).join(' '));
     const mascot=ice.querySelector('#clubMascot');
     if(mascot){
       if(w.mascot?.includes(0))mascot.setAttribute('href','data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.Collection.mascot(w.mascot)));

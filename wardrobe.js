@@ -14,7 +14,7 @@ const Wardrobe=(()=>{
   }
   const valid=w=>!!w&&Number.isSafeInteger(w.coins)&&w.coins>=0&&Array.isArray(w.owned)&&
     Number.isSafeInteger(w.spentStars??0)&&(w.spentStars??0)>=0&&
-    w.owned.every(knownKey)&&validKit(w)&&validMascot(w)&&validTerrace(w)&&
+    w.owned.every(knownKey)&&validKit(w)&&validMascot(w)&&validSet(w,'terrace')&&validSet(w,'rink')&&
     (w.practice===undefined||w.practice===-1||Number.isInteger(w.practice)&&w.owned.includes('practice:'+w.practice))&&
     ['sticks','pucks'].every(k=>w[k]===-1||Number.isInteger(w[k])&&w.owned.includes(k+':'+w[k]))&&validRack(w);
   // The attack shuffles positions every play. Bind equipment to shirt numbers.
@@ -43,10 +43,10 @@ const Wardrobe=(()=>{
     return stickFor(w,'1')===w.sticks&&byId.sticks.every(({id})=>
       !w.owned.includes('sticks:'+id)||w.stickRack.some(s=>s.model===id));
   }
-  function validTerrace(w){
-    const placed=w.terrace===undefined?[]:w.terrace;
+  function validSet(w,kind){
+    const placed=w[kind]===undefined?[]:w[kind];
     return Array.isArray(placed)&&new Set(placed).size===placed.length&&
-      placed.every(i=>Number.isInteger(i)&&w.owned.includes('terrace:'+i));
+      placed.every(i=>Number.isInteger(i)&&w.owned.includes(kind+':'+i));
   }
   function validMascot(w){
     const worn=w.mascot??[];
@@ -68,9 +68,9 @@ const Wardrobe=(()=>{
       ?[{kind:'practice',index,name,equipped:w.practice===index}]:[]);
     const mascot=byId.mascot.flatMap(({name,id:index})=>w.owned.includes('mascot:'+index)
       ?[{kind:'mascot',name,index,equipped:!!w.mascot?.includes(index)}]:[]);
-    const terrace=byId.terrace.flatMap(({name,id:index})=>w.owned.includes('terrace:'+index)
-      ?[{kind:'terrace',name,index,equipped:!!w.terrace?.includes(index)}]:[]);
-    return [...sticks,...pucks,...gear,...shirts,...mascot,...terrace];
+    const upgrades=['terrace','rink'].flatMap(kind=>byId[kind].flatMap(({name,id:index})=>w.owned.includes(kind+':'+index)
+      ?[{kind,name,index,equipped:!!w[kind]?.includes(index)}]:[]));
+    return [...sticks,...pucks,...gear,...shirts,...mascot,...upgrades];
   }
   // A locker action identifies a particular slot. It can never charge the club.
   function issue(w,slot,player){
@@ -122,10 +122,10 @@ const Wardrobe=(()=>{
   function wear(w,kind,index,id){
     const item=product(kind,index);
     if(!valid(w)||!roster.includes(id)||!item||!w.owned.includes(kind+':'+index))return null;
-    if(kind==='terrace'){
-      const placed=new Set(w.terrace);
+    if(kind==='terrace'||kind==='rink'){
+      const placed=new Set(w[kind]);
       if(!placed.delete(index))placed.add(index);
-      return {...w,terrace:[...placed]};
+      return {...w,[kind]:[...placed]};
     }
     if(kind==='mascot'){
       const worn=new Set(w.mascot);

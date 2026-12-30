@@ -32,7 +32,7 @@ test('star checkout requires only the price for every wearable and adds exactly 
     }
   }
   assert.equal(tested,66);assert.equal(E.inventory(w).length,0);
-  for(const k of ['arena','rink','fans','badges','goals','legends','kits','unknown'])assert.equal(E.purchase(w,9999,k,0),null);
+  for(const k of ['arena','fans','badges','goals','legends','kits','unknown'])assert.equal(E.purchase(w,9999,k,0),null);
 });
 test('a personal item moves between players; only owned items may be worn',()=>{
   const w=E.purchase(E.empty(),200,'helmets',0);

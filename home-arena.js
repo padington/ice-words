@@ -1,7 +1,8 @@
 // A visit to the stands is a local sketch, never a change to the club or match.
 window.createHomeArena=function(host,onSection){
   const names={fans:'Трибуны',arena:'Табло и свет',rink:'Лёд',mascot:'Талисман',lamps:'Маяки'};
-  const fresh=()=>({fans:-1,arena:-1,lamps:-1,rink:new Set()});
+  let installed=[];
+  const fresh=()=>({fans:-1,arena:-1,lamps:-1,rink:new Set(installed)});
   let look=fresh(),placed=[];
   function decorations(){
     // Keep all six accessories clear of the scoreboard, mascot and crest.
@@ -35,7 +36,8 @@ window.createHomeArena=function(host,onSection){
   ];
   const lampCards=Catalogue.previews.lamps;
   const bear=host.querySelector('[data-section=mascot] img');
-  function dress(worn,decor=[]){
+  function dress(worn,decor=[],rink=[]){
+    installed=rink;
     placed=decor;
     const art=worn?.includes(0)?Collection.mascot(worn):Equipment.product('mascot',0).art;
     bear.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art);
@@ -47,24 +49,7 @@ window.createHomeArena=function(host,onSection){
     ice.setAttribute('x','0');ice.setAttribute('y','171');ice.setAttribute('width','900');ice.setAttribute('height','306');
     const {rink,lamps:index}=look;
     const dots=ice.querySelector('#ha-dots');
-    if(rink.has(0))ice.querySelector('#ha-iw-boards').innerHTML='<rect width="56" height="20" fill="#bc193c"/><path d="M0 0V20" stroke="white"/><text x="28" y="14" text-anchor="middle" font-size="11" font-weight="900" fill="white">ЛОКО</text>';
-    if(rink.has(1))for(const net of ice.querySelectorAll('.iw-net')){
-      net.firstElementChild.setAttribute('fill','#668ca1');
-      const steel=net.nextElementSibling;
-      steel.firstElementChild.setAttribute('stroke-width','5');
-      steel.lastElementChild.setAttribute('stroke','#ffe4cf');
-      steel.lastElementChild.setAttribute('stroke-width','2.6');
-      net.nextElementSibling.querySelector('[stroke="#ee3547"]').setAttribute('stroke','#ff152f');
-      net.nextElementSibling.querySelector('[stroke="#8e2839"]').setAttribute('stroke-width','10');
-    }
-    if(rink.has(2)){
-      dots.querySelector('g').setAttribute('opacity','1');
-      dots.insertAdjacentHTML('beforeend','<ellipse cx="400" cy="139" rx="66" ry="51" fill="none" stroke="#21669d" stroke-width="2"/>');
-    }
-    if(rink.has(3)){
-      const edge=ice.querySelector('.iw-surface').lastElementChild;
-      edge.setAttribute('stroke','#43efff');edge.setAttribute('stroke-width','13');
-    }
+    ice.setAttribute('data-rink',[...rink].join(' '));
     dots.insertAdjacentHTML('beforeend',`<g data-club="loko" transform="translate(400 139) scale(1 .77)">${crest}</g>`);
     if(index>=0){
       const {reach,angle,gain}=lamps[index];

@@ -5,7 +5,7 @@ const path=require('node:path');
 (async()=>{
   const browser=await chromium.launch();
   try{
-    const page=await browser.newPage({viewport:{width:1400,height:1800}});
+    const page=await browser.newPage({viewport:{width:1400,height:2200}});
     await page.goto(pathToFileURL(require.resolve('../index.html')).href+'#shop');
     const rows=await page.evaluate(async()=>{
       const host=document.createElement('main');
@@ -19,7 +19,7 @@ const path=require('node:path');
       </style><article></article>`;
       document.body.replaceChildren(host);
       const rows=[];
-      for(const [kind,label] of Object.entries({sticks:'Клюшки',pucks:'Шайбы',helmets:'Шлемы',visors:'Визоры',goalie:'Вратарь',skates:'Коньки',gloves:'Перчатки',practice:'Тренировочная форма',mascot:'Талисман',terrace:'Фан-зона'})){
+      for(const [kind,label] of Object.entries({sticks:'Клюшки',pucks:'Шайбы',helmets:'Шлемы',visors:'Визоры',goalie:'Вратарь',skates:'Коньки',gloves:'Перчатки',practice:'Тренировочная форма',mascot:'Талисман',rink:'Ледовая площадка',terrace:'Фан-зона'})){
         const row=document.createElement('section'),title=document.createElement('b');
         const prices=[];
         for(let i=0;;i++){

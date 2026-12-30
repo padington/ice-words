@@ -50,6 +50,14 @@
     ice.querySelector('.iw-surface')?.remove();
     const edge=(h=0)=>`M${pt(-91,69,h)}Q${pt(-91,12,h)} ${pt(-27,12,h)}L${pt(827,12,h)}Q${pt(891,12,h)} ${pt(891,69,h)}`;
     const rearTop=edge(22);
+    // Stripes can wrap around the corners; the wordmark stays on the straight.
+    const [left,top]=project(-27,12,22),[right,bottom]=project(827,12);
+    const panels=13;
+    const wordmarks=Array.from({length:panels},(_,i)=>{
+      const x=left+(right-left)*(i+.5)/panels;
+      const nearBear=x>288&&x<380?' class="iw-under-bear"':'';
+      return `<text${nearBear} x="${x}" y="${(top+bottom)/2+3.5}">ЛОКО</text>`;
+    }).join('');
     const outline=h=>`${edge(h)}L${pt(891,211,h)}Q${pt(891,268,h)} ${pt(827,268,h)}L${pt(-27,268,h)}Q${pt(-91,268,h)} ${pt(-91,211,h)}Z`;
     const surface=group();surface.setAttribute('class','iw-surface');
     surface.innerHTML=`<path d="${outline(-6)}" fill="#386894" stroke="#3e6995" stroke-width="7"/>
@@ -71,13 +79,23 @@
     const marks=[70,229,400,571,730].map(x=>`<path d="M${pt(x,13)}L${pt(x,267)}" stroke="${x===229||x===571?'#3285c2':'#de4e64'}" stroke-width="${x===70||x===730?3:5}"/>`);
     for(const x of [146,654])for(const y of [80,200])marks.push(spot(x,y,39,'#e77282'));
     dots.innerHTML=`${id('scratches')?`<path d="${outline(0)}" fill="url(#scratches)"/>`:''}
-      <g opacity=".56">${marks.join('')}${spot(400,140,59,'#3186c5')}
+      <g class="iw-reflex" display="none" fill="none" stroke="#48eaff" pointer-events="none">
+        <path d="${outline(0)}" stroke-width="23" opacity=".09"/>
+        <path d="${outline(0)}" stroke-width="15" opacity=".18"/>
+        <path d="${outline(0)}" stroke-width="3" stroke="#e3ffff"/>
+      </g>
+      <g class="iw-markings" opacity=".56">${marks.join('')}${spot(400,140,59,'#3186c5')}
+        <path class="iw-inner-ring" display="none" d="${ring(400,140,50)}" stroke="#21669d" fill="none" stroke-width="2"/>
         <path id="iw-crease" d="${ring(730,140,52,true)}" fill="#66c7fb" stroke="#cc4057" stroke-width="3"/>
         <use href="#iw-crease" transform="translate(800 0) scale(-1 1)"/>
       </g>
       <path d="${rearTop}L${pt(891,69)}Q${pt(891,12)} ${pt(827,12)}L${pt(-27,12)}Q${pt(-91,12)} ${pt(-91,69)}Z" fill="url(#iw-boards)"/>
       <path d="${rearTop}" fill="none" stroke="#4584b5" stroke-width="4"/>
       <path d="${edge()}" fill="none" stroke="#f9bc46" stroke-width="3"/>
+      <g class="iw-club-print" display="none" fill="white" text-anchor="middle" font-size="10" font-weight="900" pointer-events="none">
+        <rect x="${left}" y="${top+2}" width="${right-left}" height="${bottom-top-3.5}" fill="#b61638"/>
+        ${wordmarks}
+      </g>
       <radialGradient id="iw-quiet"><stop offset=".74" stop-color="black"/><stop offset="1" stop-color="white"/></radialGradient>
       <mask id="iw-puck-window" maskUnits="userSpaceOnUse" x="-100" y="0" width="1000" height="280">
         <rect x="-100" width="1000" height="280" fill="white"/>
@@ -89,7 +107,7 @@
       </g>`;
   }
   // Reuse the match projection, markings and two goals without touching live actors.
-  function rinkPreview(){
+  function rinkPreview(prefix='ha-'){
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     const defs=document.createElementNS(svg.namespaceURI,'defs');
     for(const key of ['snow','mesh','scratches','iw-boards','iw-metal','iw-glow0','iw-glow1','iw-dome']){
@@ -103,11 +121,11 @@
     const home=goal.cloneNode(true);home.setAttribute('transform','translate(800 0) scale(-1 1)');
     svg.append(home,goal);
     // The preview and the match coexist in one document; isolate SVG paint servers.
-    for(const node of svg.querySelectorAll('[id]'))node.id='ha-'+node.id;
+    for(const node of svg.querySelectorAll('[id]'))node.id=prefix+node.id;
     for(const node of svg.querySelectorAll('[fill],[stroke],[mask],[clip-path],[href]')){
       for(const key of ['fill','stroke','mask','clip-path','href']){
         const value=node.getAttribute(key);
-        if(value?.startsWith('url(#')||key==='href'&&value?.startsWith('#'))node.setAttribute(key,value.replace('#','#ha-'));
+        if(value?.startsWith('url(#')||key==='href'&&value?.startsWith('#'))node.setAttribute(key,value.replace('#','#'+prefix));
       }
     }
     return svg;
@@ -126,7 +144,7 @@
     const {base,roof,wall,frame,brace}=goalPaths();
     return `<path d="${base}Z" fill="#25558538"/>
       <g class="iw-net" style="transform-origin:695px 139px">
-        <path d="${wall}" fill="#aecfe3"/>
+        <path class="iw-fabric" d="${wall}" fill="#aecfe3"/>
         ${hues.map((_,k)=>`<path class="iw-net-glint" d="${wall}" opacity="0" fill="url(#iw-glow${k})"/>`).join('')}
         <path d="${wall}" fill="url(#mesh)"/>
         <path d="${roof}Z" fill="#ffffffcd"/><path d="${roof}Z" fill="url(#mesh)"/>
@@ -135,8 +153,8 @@
         <path d="${base}" stroke="#ad3945" stroke-width="3"/>
         <path d="${roof}${brace}" stroke="white" stroke-width="2.5"/>
         <path d="${frame}" stroke="#8e2839" stroke-width="7"/>
-        <path d="${frame}" stroke="#ee3547" stroke-width="5"/>
-        <path d="${frame}" transform="translate(-1 -1)" stroke="#ff9492" stroke-width="1.5"/>
+        <path class="iw-post" d="${frame}" stroke="#ee3547" stroke-width="5"/>
+        <path class="iw-post-shine" d="${frame}" transform="translate(-1 -1)" stroke="#ff9492" stroke-width="1.5"/>
       </g>`;
   }
   // A stationary luminance mask clips only the flying puck and its wake.
@@ -168,7 +186,8 @@
       gradient('skin','ce7144 ffb977 ffd69e e88950'),
       gradient('glass','12376a 38cbed b6ffff 247cb4 0f365a'),
       `<radialGradient id="iw-shadow"><stop stop-color="#144265" stop-opacity=".56"/><stop offset="1" stop-color="#174666" stop-opacity="0"/></radialGradient>`,
-      `<pattern id="iw-boards" width="56" height="20" patternUnits="userSpaceOnUse"><rect width="56" height="20" fill="#d5ebff"/><path d="M0 0V20M3 0V20" stroke="#76a1c4"/><path d="M16 0L6 20H20L30 0" fill="white" opacity=".7"/></pattern>`
+      `<pattern id="iw-boards" width="56" height="20" patternUnits="userSpaceOnUse"><rect width="56" height="20" fill="#d5ebff"/><path d="M0 0V20M3 0V20" stroke="#76a1c4"/><path d="M16 0L6 20H20L30 0" fill="white" opacity=".7"/>
+        <g class="iw-club-print" display="none"><rect width="56" height="20" fill="#b61638"/><path d="M-8 20L4 0M6 20L18 0M20 20L32 0M34 20L46 0M48 20L60 0" stroke="#fff" stroke-width="4"/></g></pattern>`
     ].join(''));
     const disk=id('disk');
     if(disk){

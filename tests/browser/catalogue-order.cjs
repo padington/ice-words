@@ -24,9 +24,9 @@ async function checkGallery(page,shot){
   }));
   const prices=captions.map(text=>text.match(/ · (\d+) ★$/)).filter(Boolean);
   assert.equal(captions.length,98);
-  assert.equal(prices.length,78);
-  assert.equal(prices.reduce((sum,m)=>sum+Number(m[1]),0),69850);
-  assert.equal(captions.filter(text=>/^(Болельщики|Празднования|Ледовая площадка|Арена|Легендарная коллекция) · Только просмотр$/.test(text)).length,20);
+  assert.equal(prices.length,82);
+  assert.equal(prices.reduce((sum,m)=>sum+Number(m[1]),0),74250);
+  assert.equal(captions.filter(text=>/^(Болельщики|Празднования|Ледовая площадка|Арена|Легендарная коллекция) · Только просмотр$/.test(text)).length,16);
 }
 async function check(engine){
   const browser=await engine.launch();
@@ -130,7 +130,7 @@ async function check(engine){
     console.log(engine.name(),'stock artwork, jersey, bear prerequisite, scarf in locker, stands and training; 4625 stars');
     await checkGallery(page,shot);
     assert.deepEqual(errors,[]);
-    console.log(engine.name(),'gallery: 78 prices at 69850 stars, 20 previews without prices');
+    console.log(engine.name(),'gallery: 82 prices at 74250 stars, 16 previews without prices');
   }finally{await browser.close()}
 }
 (async()=>{for(const engine of [webkit,chromium])await check(engine)})();
