@@ -8,7 +8,7 @@ const pages=['index.html','animations.html','skating.html','puck-lab.html','seas
 const files=`
   arena.css layout.css shop.css shop-interiors.css
   views/coach.js views/shop.js views/locker.js
-  puck-engine.js puck-lab.js supporters.js league.js career.js slap-shot.js puck-moves.js
+  puck-engine.js puck-lab.js supporters.js stadium-art.js league.js career.js slap-shot.js puck-moves.js
   skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js
   turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js
   club-store.js play-sequence.js arena.js cup.js plaza.js

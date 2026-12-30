@@ -102,7 +102,7 @@ for(const engine of [webkit,chromium])test(engine.name(),async t=>{
       const run=(name,...args)=>t.test(`${width} ${motion}: ${name}`,()=>visit(browser,{width,height},motion,...args));
       await run('skates and gloves via visors','shop',['skates','gloves','visors'],otherFloor);
       await run('back vs owned stick','locker',['sticks','pucks'],equipment);
-      for(const kind of ['mascot','terrace','rink'])await run('direct locker: '+kind,'locker',[kind],directLocker(kind));
+      for(const kind of ['mascot','terrace','rink','arena'])await run('direct locker: '+kind,'locker',[kind],directLocker(kind));
       await run('arena locker inside another visit','shop',['skates','mascot'],nestedArena);
     }
   }finally{await browser.close()}

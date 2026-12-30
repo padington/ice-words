@@ -151,6 +151,9 @@ main.inCup :is(header,nav,footer a){display:none}
 #cupBar:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;font-weight:700}
 #cupBar button {min-height:42px}
 #cupScore {display:inline-block;background:#08111f;color:#ffcf69;padding:5px 12px;border-radius:9px;font:800 24px monospace}
+#cupScore[data-stadium]{box-sizing:border-box;min-width:72px;padding:0 8px;text-align:center;vertical-align:middle;background-size:100% 100%;background-repeat:no-repeat;background-color:transparent;color:#fff;font:900 18px/30px monospace}
+#cupScore[data-stadium="3"]{color:#ffe48b}
+@media(max-width:740px){#cupScore[data-stadium]{min-width:60px;padding:0 7px;font-size:15px;line-height:25px}}
 #cupSave:empty {display:none}
 #cupSave {color:#ffcf69}
 #cupReplay {background:var(--mint);color:#08111f}

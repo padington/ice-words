@@ -38,6 +38,8 @@ const legacy=[
   ['practice:9','Киберхоккей',1100],['practice:10','Северное сияние',1400],['practice:11','Чемпионы',1800],
   ['mascot:0','Медведь',250],['mascot:1','Шапка',100],['mascot:2','Шарф',100],
   ['mascot:3','Медаль',150],['mascot:4','Флаг',150],['mascot:5','Лапа № 1',250],
+  ['arena:0','Крытый каток',1500],['arena:1','Большое электронное табло',2500],
+  ['arena:2','Система прожекторов',3500],['arena:3','Арена чемпионов',5000],
   ['rink:0','Клубные борта',500],['rink:1','Профессиональные ворота',900],
   ['rink:2','Фирменная разметка льда',1200],['rink:3','Подсветка бортов',1800],
   ['terrace:0','Клубные шарфы',2000],['terrace:1','Большие флаги',3000],['terrace:2','Барабаны',4000],
@@ -82,7 +84,7 @@ function checkKeys(E,shelves,product=E.product){
     if(kind==='mascot'&&id)Object.assign(base,{owned:['mascot:0'],spentStars:250,mascot:[0]});
     const old={...base,owned:[...base.owned,key],spentStars:(base.spentStars||0)+price};
     const player=kind==='goalie'?'keeper':'1';
-    if(['sticks','pucks','practice'].includes(kind))old[kind]=id;
+    if(['sticks','pucks','practice','arena'].includes(kind))old[kind]=id;
     else if(kind==='mascot'||kind==='terrace'||kind==='rink')old[kind]=[...(base[kind]||[]),id];
     else old.kit={[player]:{[slot||kind]:id}};
     const before=JSON.stringify(old);
@@ -98,15 +100,15 @@ function checkKeys(E,shelves,product=E.product){
     if(kind==='sticks')old.stickRack=[{model:id,player}];
     assert.deepEqual(JSON.parse(JSON.stringify(issued)),old,key);
   }
-  assert.equal(total,74250);
+  assert.equal(total,86750);
 }
 
-test('standalone catalogue and wardrobe honour all 82 keys, names, prices and assignments',()=>{
+test('standalone catalogue and wardrobe honour all 86 keys, names, prices and assignments',()=>{
   const data=require('../catalogue.js');
   checkKeys(require('../wardrobe.js'),data.shelves,data.product);
 });
 
-test('all 82 wallets, prices, slots and assignments survive reversed shelves',()=>{
+test('all 86 wallets, prices, slots and assignments survive reversed shelves',()=>{
   const window=load(),{Equipment:E,Collection:C}=window;
   for(const rows of [...Object.values(C.items),C.practice,C.jerseys,E.stock.sticks.models,E.stock.pucks.models])rows.reverse();
   checkKeys(E,shelves(window));
@@ -114,7 +116,7 @@ test('all 82 wallets, prices, slots and assignments survive reversed shelves',()
   const moved=E.issue(old,1,'keeper');
   assert.equal(E.stickFor(moved,'keeper'),9);
   assert.equal(E.stickFor(moved,'1'),-1);
-  for(const kind of ['kits','goals','fans','badges','arena','legends','unknown'])assert.equal(E.product(kind,0),null);
+  for(const kind of ['kits','goals','fans','badges','legends','unknown'])assert.equal(E.product(kind,0),null);
   for(const key of ['visors:6','visors:00','practice:12','sticks:10','terrace:6','mascot:6']){
     assert.equal(E.valid({...old,owned:[...old.owned,key]}),false,key);
   }
@@ -132,7 +134,7 @@ test('moving source rows changes display order, not prices, drawings, slots or t
   const pairs={sticks:['Красная молния','Золотая'],pucks:['Апельсин','Галактика'],visors:['Ледник','Закат'],
     helmets:['Красный','Золотой капитан'],goalie:['Красная стена','Робот'],skates:['Красные шнурки','Огненные'],
     gloves:['Красный старт','Космос'],practice:['Красная команда','Чемпионы'],mascot:['Медведь','Лапа № 1'],
-    rink:['Клубные борта','Подсветка бортов'],terrace:['Клубные шарфы','Чемпионская фан-зона']};
+    arena:['Крытый каток','Арена чемпионов'],rink:['Клубные борта','Подсветка бортов'],terrace:['Клубные шарфы','Чемпионская фан-зона']};
   for(const [a,b] of Object.values(pairs))source=swap(source,a,b);
   const changed=load(source),original=load();
   function swapped(before,after,a,b){

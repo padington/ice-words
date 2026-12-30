@@ -15,7 +15,7 @@ const Wardrobe=(()=>{
   const valid=w=>!!w&&Number.isSafeInteger(w.coins)&&w.coins>=0&&Array.isArray(w.owned)&&
     Number.isSafeInteger(w.spentStars??0)&&(w.spentStars??0)>=0&&
     w.owned.every(knownKey)&&validKit(w)&&validMascot(w)&&validSet(w,'terrace')&&validSet(w,'rink')&&
-    (w.practice===undefined||w.practice===-1||Number.isInteger(w.practice)&&w.owned.includes('practice:'+w.practice))&&
+    ['practice','arena'].every(k=>w[k]===undefined||w[k]===-1||Number.isInteger(w[k])&&w.owned.includes(k+':'+w[k]))&&
     ['sticks','pucks'].every(k=>w[k]===-1||Number.isInteger(w[k])&&w.owned.includes(k+':'+w[k]))&&validRack(w);
   // The attack shuffles positions every play. Bind equipment to shirt numbers.
   const roster=Object.freeze(['1','2','3','4','9','keeper']);
@@ -64,13 +64,13 @@ const Wardrobe=(()=>{
       const player=holder(w,kind,index);
       return [{kind,index,name,player,equipped:!!player}];
     }));
-    const shirts=byId.practice.flatMap(({name,id:index})=>w.owned.includes('practice:'+index)
-      ?[{kind:'practice',index,name,equipped:w.practice===index}]:[]);
+    const choices=['practice','arena'].flatMap(kind=>byId[kind].flatMap(({name,id:index})=>w.owned.includes(kind+':'+index)
+      ?[{kind,index,name,equipped:w[kind]===index}]:[]));
     const mascot=byId.mascot.flatMap(({name,id:index})=>w.owned.includes('mascot:'+index)
       ?[{kind:'mascot',name,index,equipped:!!w.mascot?.includes(index)}]:[]);
     const upgrades=['terrace','rink'].flatMap(kind=>byId[kind].flatMap(({name,id:index})=>w.owned.includes(kind+':'+index)
       ?[{kind,name,index,equipped:!!w[kind]?.includes(index)}]:[]));
-    return [...sticks,...pucks,...gear,...shirts,...mascot,...upgrades];
+    return [...sticks,...pucks,...gear,...choices,...mascot,...upgrades];
   }
   // A locker action identifies a particular slot. It can never charge the club.
   function issue(w,slot,player){
@@ -136,8 +136,7 @@ const Wardrobe=(()=>{
       }
       return {...w,mascot:[...worn]};
     }
-    if(kind==='practice')return {...w,practice:w.practice===index?-1:index};
-    if(kind==='pucks')return {...w,pucks:w.pucks===index?-1:index};
+    if(['practice','pucks','arena'].includes(kind))return {...w,[kind]:w[kind]===index?-1:index};
     if(!wearable.includes(kind)||(kind==='goalie')!==(id==='keeper'))return null;
     const slot=item.slot||kind,owner=holder(w,kind,index);
     const kit={...w.kit};

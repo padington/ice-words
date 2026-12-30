@@ -104,6 +104,17 @@ window.Equipment = (()=>{
   }
   function apply(w,ice,training=false){
     dressTerrace(w,ice);
+    // All match controllers own the same live text. Only paint its frame.
+    const score=ice.ownerDocument?.getElementById('cupScore');
+    if(score){
+      if(w.arena>=0&&w.owned?.includes('arena:'+w.arena)){
+        score.dataset.stadium=w.arena;
+        score.style.backgroundImage='url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(StadiumArt.match(w.arena))+'")';
+      }else{
+        delete score.dataset.stadium;
+        score.style.removeProperty('background-image');
+      }
+    }
     // Only confirmed selections reach the live rink. Rebuilding goals cannot lose the skin.
     ice.setAttribute('data-rink',(w.rink||[]).join(' '));
     const mascot=ice.querySelector('#clubMascot');

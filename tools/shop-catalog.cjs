@@ -19,7 +19,7 @@ const path=require('node:path');
       </style><article></article>`;
       document.body.replaceChildren(host);
       const rows=[];
-      for(const [kind,label] of Object.entries({sticks:'Клюшки',pucks:'Шайбы',helmets:'Шлемы',visors:'Визоры',goalie:'Вратарь',skates:'Коньки',gloves:'Перчатки',practice:'Тренировочная форма',mascot:'Талисман',rink:'Ледовая площадка',terrace:'Фан-зона'})){
+      for(const [kind,label] of Object.entries({sticks:'Клюшки',pucks:'Шайбы',helmets:'Шлемы',visors:'Визоры',goalie:'Вратарь',skates:'Коньки',gloves:'Перчатки',practice:'Тренировочная форма',mascot:'Талисман',rink:'Ледовая площадка',arena:'Табло и свет',terrace:'Фан-зона'})){
         const row=document.createElement('section'),title=document.createElement('b');
         const prices=[];
         for(let i=0;;i++){

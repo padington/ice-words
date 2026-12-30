@@ -12,31 +12,6 @@ window.ArenaArt=(()=>{
 <radialGradient id="shine"><stop stop-color="#fffce9"/><stop offset="1" stop-color="#feecaf" stop-opacity="0"/></radialGradient>
 </defs>
     <rect width="720" height="320" fill="url(#sky)"/>${body}</svg>`}
-  const rig=`<path d="M-50 9L-92 222H95L50 9Z" fill="#c8f6ff" opacity=".12"/>
-    <rect x="-59" y="-19" width="118" height="38" rx="9" fill="#162c49" stroke="#6490af" stroke-width="4"/>
-    <ellipse rx="110" ry="48" fill="url(#shine)" opacity=".65"/>
-    <rect x="-53" y="-10" width="16" height="20" rx="3" fill="#fff7c4"/>
-    <rect x="-30" y="-10" width="16" height="20" rx="3" fill="#fff7c4"/>
-    <rect x="-7" y="-10" width="16" height="20" rx="3" fill="#fff7c4"/>
-    <rect x="16" y="-10" width="16" height="20" rx="3" fill="#fff7c4"/>
-    <rect x="39" y="-10" width="16" height="20" rx="3" fill="#fff7c4"/>`;
-  function board(stage,balance){
-    const screen=`<path d="M232 0V103M487 0V103" stroke="url(#silver)" stroke-width="16"/>
-<path d="M186 88L131 141V233L188 270H530L590 233V141L530 88Z" fill="#254360" stroke="#06142c" stroke-width="10"/>
-<path d="M130 150L182 110M540 110L590 150M130 215L188 254H530L590 215" fill="none" stroke="#ee3752" stroke-width="6"/>
-<rect x="176" y="81" width="368" height="191" rx="17" fill="#13283e" stroke="#ffca66" stroke-width="6"/>
-    <rect x="190" y="96" width="340" height="156" rx="6" fill="url(#led)"/>
-<path d="M196 139H524" stroke="#66cde8" stroke-width="2"/><text x="360" y="126" fill="#f8fcff" text-anchor="middle" font-family="Arial" font-weight="900" letter-spacing="8" font-size="22">ЛОКО</text>
-<path d="M247 155L259 181 288 184 266 203 272 231 247 218 222 231 228 203 206 184 235 181Z" fill="#ffcc58" stroke="#ffefae" stroke-width="3"/><text x="401" y="225" fill="#ffcf60" text-anchor="middle" font-family="monospace" font-weight="900" font-size="${Math.min(83,375/String(balance).length)}">${balance}</text>`;
-    const beams=stage>=2?`<g transform="translate(76 87) rotate(-19)">${rig}</g><g transform="translate(644 87) rotate(19)">${rig}</g>`:'';
-    const banner=stage===3?`<path d="M316 0H404V93L360 70 316 93Z" stroke="#ffc966" fill="#bb1638" stroke-width="4"/>
-    <path d="M332 23L349 34 360 12 371 34 388 23 380 53H340Z" fill="#ffda65"/>`:'';
-    const roof=stage===0?`<path d="M-20 247Q360 -138 740 247" fill="none" stroke="#8bb6cd" stroke-width="35"/>
-    <path d="M-20 247Q360 -138 740 247" fill="none" stroke="#2f506b" stroke-width="22" stroke-dasharray="24 8"/>${[120,360,600].map(x=>`<g transform="translate(${x} 198)">${rig}</g>`).join('')}`:screen;
-    return scene(`<rect width="720" height="320" fill="url(#sky)"/>
-    <path d="M0 51H720M0 0L56 51 112 0 168 51 224 0 280 51 336 0 392 51 448 0 504 51 560 0 616 51 672 0 728 51" stroke="#496687" stroke-width="8" fill="none"/>
-${roof}${beams}${banner}`);
-  }
   function lights(stage){
     const gain=[.22,.42,.68][stage];
     const lens=(color,reach)=>`<ellipse cy="59" rx="115" ry="15" fill="#1b426d" opacity=".3"/>
@@ -127,5 +102,5 @@ ${roof}${beams}${banner}`);
       trim+`<text x="360" y="195" font-size="88" fill="white" font-weight="900" text-anchor="middle" font-family="system-ui" letter-spacing="6">ЛОКО</text>`}
     <path d="M0 255L94 249M150 288L326 266M191 278L334 257M471 282L696 257M442 305L668 276" stroke="white" opacity=".72" stroke-width="3"/>`);
   }
-  return {fans:Supporters.card,arena:board,rink,lamps:lights};
+  return {fans:Supporters.card,arena:StadiumArt.card,rink,lamps:lights};
 })();

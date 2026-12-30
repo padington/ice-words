@@ -1,8 +1,8 @@
 // A visit to the stands is a local sketch, never a change to the club or match.
 window.createHomeArena=function(host,onSection){
   const names={fans:'Трибуны',arena:'Табло и свет',rink:'Лёд',mascot:'Талисман',lamps:'Маяки'};
-  let installed=[];
-  const fresh=()=>({fans:-1,arena:-1,lamps:-1,rink:new Set(installed)});
+  let installed=[],stadium=-1;
+  const fresh=()=>({fans:-1,arena:stadium,lamps:-1,rink:new Set(installed)});
   let look=fresh(),placed=[];
   function decorations(){
     // Keep all six accessories clear of the scoreboard, mascot and crest.
@@ -36,7 +36,8 @@ window.createHomeArena=function(host,onSection){
   ];
   const lampCards=Catalogue.previews.lamps;
   const bear=host.querySelector('[data-section=mascot] img');
-  function dress(worn,decor=[],rink=[]){
+  function dress(worn,decor=[],rink=[],arena=-1){
+    stadium=arena;
     installed=rink;
     placed=decor;
     const art=worn?.includes(0)?Collection.mascot(worn):Equipment.product('mascot',0).art;
@@ -72,39 +73,29 @@ window.createHomeArena=function(host,onSection){
     const badge=document.getElementById('plaza').shadowRoot.getElementById('locoBadge').cloneNode(true);
     badge.removeAttribute('id');
     const crest=badge.outerHTML;
-    const full=arena===3,lights=arena>=2;
-    const rim=full?'#ffce70':'#72a4be';
+    const rim=arena===3?'#ffce70':'#72a4be';
+    const {back,front}=arena>=0?StadiumArt.panorama(arena,balance,{cups:placed.includes(5)}):{
+      back:repeat(40,i=>`<circle cx="${(53*i)%900}" cy="${(i*i)%70}" r="1.5" fill="#b6daed"/>`),
+      front:`<g transform="translate(450 64) scale(.86)">
+        <path d="M-74-72V-36M74-72V-36" stroke="#7796ad" stroke-width="8"/>
+        <rect x="-100" y="-38" width="200" height="76" rx="9" fill="#071625" stroke="#72a4be" stroke-width="5"/>
+        <text fill="#ffda78" font-family="system-ui" font-weight="900" text-anchor="middle" y="13" font-size="${balance>99999?26:36}">★ ${balance}</text>
+      </g>`
+    };
     picture.innerHTML=`<svg viewBox="0 0 900 480" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="haSky" x2="0" y2="1"><stop stop-color="#071329"/><stop offset="1" stop-color="#377690"/></linearGradient>
-          <pattern id="haTruss" width="100" height="48" patternUnits="userSpaceOnUse"><path d="M0 0L50 46 100 0M0 46H100" fill="none" stroke="${rim}" stroke-width="4"/></pattern>
-        <pattern id="haLed" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#193754"/></pattern>
-        <radialGradient id="haHalo"><stop stop-color="#fffbe0"/><stop offset="1" stop-color="#fff3c2" stop-opacity="0"/></radialGradient>
-      </defs>
+    </defs>
       <rect width="900" height="480" fill="url(#haSky)"/>
-      ${arena>=0?'<rect width="900" height="48" fill="url(#haTruss)"/>':repeat(40,i=>`<circle cx="${(53*i)%900}" cy="${(i*i)%70}" r="1.5" fill="#b6daed"/>`)}
+      ${back}
       <path d="M0 67H900V181H0Z" fill="#0b1a31"/>
       <image data-stand="${fans+1}" y="44" width="900" height="136" preserveAspectRatio="none" href="${Supporters.panorama(fans+1,placed.includes(1))}"/>
-      ${repeat(2,i=>`<g transform="translate(${i?900:0} 0) scale(${i?-1:1} 1)">
-        ${lights?'<path d="M70 35L190 230H430L150 35Z" fill="#fff9bc" opacity=".19"/>':''}
-        <g transform="rotate(${lights?-8:0} 137 37)">
+      ${arena<0?repeat(2,i=>`<g transform="translate(${i?900:0} 0) scale(${i?-1:1} 1)">
         <rect x="48" y="24" width="178" height="27" rx="6" fill="#0a1b34" stroke="#6490af" stroke-width="3"/>
-        ${lights?'<ellipse cx="137" cy="37" rx="122" ry="41" fill="url(#haHalo)" opacity=".65"/>':''}
-        ${repeat(8,k=>`<rect x="${55+21*k}" y="31" width="16" height="12" rx="3" fill="${lights?'#fffbbb':'#9dd1e8'}"/>`)}
-        </g>
-        ${full&&!i&&!placed.includes(5)?'<path d="M251 0H307V97L279 78 251 97Z" fill="#bf253c" stroke="#ffc751" stroke-width="3"/><path d="M258 31L271 40 279 21 288 40 300 31 295 55H263Z" fill="#ffd375"/>':''}</g>`)}
+        ${repeat(8,k=>`<rect x="${55+21*k}" y="31" width="16" height="12" rx="3" fill="#9dd1e8"/>`)}
+      </g>`):''}
       ${decorations()}
-      <g transform="translate(450 64) scale(${arena>=1?1.04: .86})">
-        <path d="M-74-72V-36M74-72V-36" stroke="#7796ad" stroke-width="8"/>
-        ${arena>=1?`<path d="M-102-46L-130-23V29L-102 46H102L130 29V-23L102-46Z" fill="#285274" stroke="#06142c" stroke-width="6"/>
-        <path d="M-129-17L-100-38M129-17L100-38M-129 20L-100 37M129 20L100 37" stroke="#f23756" stroke-width="5"/>
-        <rect x="-102" y="-49" width="204" height="98" rx="9" fill="#091b30" stroke="#ffca66" stroke-width="4"/>
-        <rect x="-98" y="-45" width="196" height="90" rx="7" fill="url(#haLed)"/>
-        <path d="M-92-14H92" stroke="#70bfe2" stroke-width="2"/>
-        <text y="-21" text-anchor="middle" font-size="22" font-weight="900" fill="white" letter-spacing="6">ЛОКО</text>`:
-        '<rect x="-100" y="-38" width="200" height="76" rx="9" fill="#071625" stroke="#72a4be" stroke-width="5"/>'}
-        <text fill="#ffda78" font-family="system-ui" font-weight="900" text-anchor="middle" y="${arena>=1?30:13}" font-size="${balance>99999?26:36}">★ ${balance}</text>
-      </g>
+      <g data-stadium="${arena}">${front}</g>
       <g transform="translate(808 94)"><path d="M-53-66H53V46L0 76-53 46Z" fill="#981f38" stroke="${rim}" stroke-width="5"/><g data-club="loko">${crest}</g></g>
       <path d="M0 177H900V480H0Z" fill="#174363"/>
     </svg>`;

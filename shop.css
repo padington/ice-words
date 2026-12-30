@@ -353,6 +353,9 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #homeView button span{background:#081c34ed;border:1px solid #d5eeff;border-radius:6px;color:white;padding:4px 10px;font:750 clamp(12px,1.8vw,17px)/1.2 system-ui;box-shadow:0 2px 4px #001b34aa;white-space:nowrap}
 #homeView [aria-pressed=true] span{background:#ffd674;border-color:#fff3c3;color:#301b0d}
 #profile #homeView button:focus-visible{outline:3px solid #ffbd38;outline-offset:-3px}
+/* Frame the label, not the adjacent terrace trophies. The entire board stays tappable. */
+#profile #homeView button[data-section=arena]:focus-visible{outline:none}
+#profile #homeView button[data-section=arena]:focus-visible span{outline:3px solid #ffbd38;outline-offset:1px}
 #profile .homeArena #shopNote{margin:0;font-size:13px}
 #shopShelf.homeArena #collection{--columns:4;--height:clamp(55px,10dvh,115px)}
 #profile .homeArena .shelfTag strong{font-size:clamp(12px,1.45vw,15px);padding:3px;overflow-wrap:anywhere}
@@ -390,7 +393,7 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 @media(max-width:820px){#shopShelf.homeArena #collection[data-kind=terrace]{--columns:3;--height:clamp(55px,8dvh,82px)}}
 @media(max-width:620px){#profile #fanStand{font-size:12px;white-space:nowrap;padding:1px 5px}#fanStand img{width:43px}#profile #shopNote:has(#fanStand){font-size:11px;gap:6px}}
 
-#shopShelf.homeArena:has([data-kind=rink]) .homeFrame{width:min(100%,max(340px,76dvh))}
-#roomBench:has([data-bay=rink]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+#shopShelf.homeArena:has(#collection:is([data-kind=rink],[data-kind=arena])) .homeFrame{width:min(100%,max(340px,76dvh))}
+#roomBench:has(:is([data-bay=rink],[data-bay=arena]):not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
 #shop #roomPlayer svg[data-rink]{width:200px;height:68px}
-#profile #collection[data-kind=rink] .shelfTag :is(strong,small){width:98%}
+#profile #collection:is([data-kind=rink],[data-kind=arena]) .shelfTag :is(strong,small){width:98%}

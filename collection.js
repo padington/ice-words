@@ -679,8 +679,8 @@ window.Collection=(()=>{
   const badges=['Волки','Медведи','Тигры','Акулы','Орлы','Драконы'].map(name=>({name,label:'Эмблемы соперников'}));
   for(const [kind,palette] of Object.entries(groups)){
     const colors=palette.split(' ');
-    if(kind==='rink'){
-      items.rink=illustrate(kind,id=>({art:draw(kind,id,'#'+colors[id])}));
+    if(kind==='rink'||kind==='arena'){
+      items[kind]=illustrate(kind,id=>({art:draw(kind,id,'#'+colors[id])}));
       continue;
     }
     const cards=kind==='badges'?badges:Catalogue.previews[kind];
@@ -720,7 +720,16 @@ window.Collection=(()=>{
             (lit?path('M9 72H111L118 89H2Z','#8eeaff','none')+line('M29 38V63M60 38V63M91 38V63','#96b7cd',4)+line('M9 69H111',c,8)+line('M9 69H111',white,3):
               text('ЛОКО',60,20)+line('M13 57L20 43M100 61L107 47',white,4)+line('M9 71H111','#f9bc46',5));
         }
-        case 'arena':return path('M12 48L60 19 108 48V82H12Z','#27517b')+line('M10 48L60 19 110 48',c,8)+path('M44 82V58H76V82',ink)+[line('M10 44Q60-16 110 44',c,9),path('M23 26H97V67H23Z',ink,c)+text('2 : 1',54),spark(19,27)+spark(101,27)+line('M20 37L41 65M100 37L79 65',c),crown+spark(26,54)+spark(94,54)][i];
+        case 'arena':{
+          // A compact silhouette on the bench, never a made-up match score.
+          if(i===0)return path('M7 72V47Q60-12 113 47V72Z','#27517b')+
+            line('M7 47Q60-12 113 47','#bdeafa',6)+line('M13 71H107',white,5)+
+            [29,60,91].map(x=>line(`M${x-8} 46h16`,white,5)).join('');
+          const rim=i===3?gold:i===2?'#56ecff':'#92b9d6';
+          const frame=path('M14 42L23 32H97L106 42V69L97 79H23L14 69Z',ink,rim,4);
+          const lights=i>=2?line('M5 25L25 16M95 16L115 25',ink,13)+line('M5 25L25 16M95 16L115 25',white,7):'';
+          return frame+text('ЛОКО',63,20)+lights+(i===3?crown:line('M34 32V18M86 32V18',rim,4));
+        }
         case 'legends':return !i?path('M30 51Q18 33 28 30L40 45V24Q47 15 54 25Q63 14 69 25Q84 18 87 36V69L95 88L36 93L39 69Z')+line('M54 26V44M69 25V44M39 69L87 65',ink)+crown+spark(16,33)+spark(104,33):path('M14 62L109 7 76 43 112 32 57 79Z')+path('M12 60Q40 40 68 60V78Q40 98 12 78Z',ink,c)+line('M15 63Q40 78 65 63',c)+spark(42,54)+spark(90,70);
       }
     }

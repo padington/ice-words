@@ -5,7 +5,7 @@ const Catalogue=require('../catalogue.js');
 require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../collection.js'),'utf8'),{window,Catalogue});
 const {items}=window.Collection;
 test('Season preview: issues 3–12, price bands and unique artwork',()=>{
-  const expected={visors:[6,10,0],gloves:[6,2,4],skates:[6,3,3],helmets:[8,4,3],goalie:[8,5,3],goals:[6,6,0],fans:[4,10,0],arena:[4,15,0],legends:[2,20,0]};
+  const expected={visors:[6,10,0],gloves:[6,2,4],skates:[6,3,3],helmets:[8,4,3],goalie:[8,5,3],goals:[6,6,0],fans:[4,10,0],legends:[2,20,0]};
   const art=new Set();
   for(const [kind,[count,start,early]] of Object.entries(expected)){
     const rows=items[kind];
@@ -19,8 +19,8 @@ test('Season preview: issues 3–12, price bands and unique artwork',()=>{
       art.add(svg);
     }
   }
-  for(const row of items.rink){
-    assert.equal(row.price,Catalogue.product('rink',row.id).price);
+  for(const kind of ['rink','arena'])for(const row of items[kind]){
+    assert.equal(row.price,Catalogue.product(kind,row.id).price);
     assert.doesNotMatch(row.art,/undefined|NaN/);
     art.add(row.art);
   }
@@ -95,7 +95,7 @@ test('Practice art stays separate from priced jerseys and opponent rotation',()=
   }
 });
 
-test('the gallery illustrates 16 preview cards; the three lamps stay in the home arena',()=>{
+test('the gallery illustrates 12 preview cards; the three lamps stay in the home arena',()=>{
   let count=0;
   for(const [kind,rows] of Object.entries(Catalogue.previews)){
     if(kind==='lamps'){
@@ -110,5 +110,5 @@ test('the gallery illustrates 16 preview cards; the three lamps stay in the home
     assert.deepEqual(shown,rows);
     count+=shown.length;
   }
-  assert.equal(count,16);
+  assert.equal(count,12);
 });
