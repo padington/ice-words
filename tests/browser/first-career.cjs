@@ -14,7 +14,7 @@ async function check(browser,width,height,rematch){
       return write.call(this,k,v);
     };
     // Playback protocol only. A real voice still needs testing on the device.
-    Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>voice?[{lang:'en-GB',localService:true}]:[],
+    Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>voice?[{lang:'en-US',localService:true}]:[],
       speak:msg=>msg.onend(),cancel(){}}});
     window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
     const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/50,...args);

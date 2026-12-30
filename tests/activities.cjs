@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {runInNewContext}=require('node:vm');
 const fs=require('node:fs');
 function game(){
-  const g={Audio:class {},performance:{now:()=>0},decks:{},demo:false,shuffle:a=>a,
+  const g={performance:{now:()=>0},decks:{},demo:false,shuffle:a=>a,
     modes:[[0,0,2],[0,0,3],[0,0,4],[0,0,4],[0,0,1],[0,0,1]],
     deal:n=>g.topics[g.topic].items.slice(0,n)};
   g.window=g;
@@ -21,7 +21,11 @@ test('mixed cards follow the actual pass route and survive saving without SVG in
       if(mode===3)assert.equal(new Set(cards.map(t=>t[3]?.kind)).size,7);
       cards.forEach(([,answer,,m],i)=>{
         if(m?.kind===5){assert(mode<4&&i<size-1);assert.equal(m.names[g.passes.carriers[size][i+1]],answer)}
-        if(m?.kind===3){const c=g.IceLessons.rounds[m.lesson][3];assert(c[4].includes(c[2]));assert(fs.statSync(require.resolve(`../training/${m.lesson+1}.mp3`)).size>0)}
+        if(m?.kind===3){
+          const c=g.IceLessons.rounds[m.lesson][3];
+          assert(c[4].includes(c[2]));assert.equal(c[5],answer+'.');
+          assert.deepEqual([...m.order].sort(),Array.from(c[4].keys()));
+        }
       });
     }
   }

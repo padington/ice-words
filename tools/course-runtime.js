@@ -141,7 +141,45 @@ window.courseRun=(()=>{
     const items=season?season.deal(state,topic,Date.now(),shuffle):section.items;
     return LessonCards.prepare(items,shuffle);
   }
+  // Only the bundled Academy Stars material changed dialect in revision 1.
+  // Use the current authored text by task ID but leave the child's draw in place.
+  function restoreEnglish(){
+    if(pack.revision!==1||!['academy-stars-2-general','academy-stars-2-general-season','academy-stars-2-unit-1'].includes(pack.id))return;
+    const hands=Object.values(club.matches).filter(saved=>Array.isArray(saved?.queue));
+    if(!hands.length)return;
+    const byId=pack.cards??Object.fromEntries(sections.flatMap(s=>s.items.map(c=>[c[3].taskId,c])));
+    const replacements=new Map(Object.entries({football:'soccer',flat:'apartment',shop:'store',jumper:'sweater',
+      lorry:'truck',motorbike:'motorcycle',pavement:'sidewalk',autumn:'fall',holiday:'vacation',
+      hall:'entryway',ill:'sick',favourite:'favorite',grey:'gray','£3':'$3','£4':'$4','£5':'$5'}));
+    const token=word=>replacements.get(word)??word;
+    for(const saved of hands){
+      saved.queue.forEach((card,i)=>{
+        const meta=card?.[3],source=byId[meta?.taskId];
+        if(!Array.isArray(source)||source[3].target!==meta.target||source[3].kind!==meta.kind)return;
+        const [prompt,answer,hint,model]=source;
+        // Old local HTML can still embed the original answer keys. Change tiles
+        // only when their translations belong to this very version of the task.
+        if(Array.isArray(meta.options)&&model.options){
+          const options=meta.options.map(token);
+          if(!options.every(word=>model.options.includes(word)))return;
+          meta.options=options;
+        }
+        if(i===saved.current&&card[1]!==answer){
+          // Keep completed tiles or the longest correct prefix, without a fault.
+          const input=typeof saved.typed==='string'?saved.typed:'';
+          const prefix=meta.kind===4?input.split(' ').map(token).join(' '):input;
+          let n=0;
+          while(n<prefix.length&&n<answer.length-1&&prefix[n].toLowerCase()===answer[n].toLowerCase())n++;
+          saved.typed=prefix.slice(0,n);
+          if(saved.score?.round)saved.score.round.letters=answer.replaceAll(' ','').length;
+        }
+        card[0]=prompt;card[1]=answer;card[2]=hint;
+        if(model.spoken)meta.spoken=model.spoken;
+      });
+    }
+  }
   function setup(){
+    restoreEnglish();
     $('restart').textContent='↻ Сначала';
     $('modes').style.display='none';
     $('topic').setAttribute('aria-label','Серия курса');

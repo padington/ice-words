@@ -5,8 +5,6 @@ window.Activities=(()=>{
   const {rounds,formats}=IceLessons;
   const meta=()=>queue[current]?.[3];
   const interactive=()=>!!meta()?.kind;
-  const audio=new Audio();
-  let generation=0, heard=false;
 
   // Keep the prompt and key identical across typing and recognition.
   const subjects=['I','you','he','she','it','we','they'];
@@ -57,6 +55,33 @@ window.Activities=(()=>{
     for(const card of items)if(/^[a-z]+$/.test(card[1]))vocabulary.set(card[1],{index,card});
   });
   function wordTheme(index){return index>=1&&index<topics.length-1&&index!==4&&index!==5}
+  // A saved prefix is not a new attempt. Keep the matching m, never fill in the o.
+  function restoreWordStart(saved,answer){
+    if(answer==='mom'&&saved.typed==='mu')saved.typed='m';
+  }
+  function restoreVocabulary(club){
+    // Only the public vocabulary uses answers as keys. Keep prompt, picture,
+    // shuffled options, scheduled reviews and friendly priority on the same word.
+    function update(words){
+      if(Array.isArray(words))words.forEach((word,i)=>{if(word==='mum')words[i]='mom'});
+    }
+    function hand(saved,cards,index){
+      if(!Array.isArray(cards))return;
+      for(const card of cards){
+        if(card?.[1]==='mum'){
+          const [prompt,answer,hint]=vocabulary.get('mom').card;
+          card[0]=prompt;card[1]=answer;card[2]=hint;
+        }
+        update(card?.[3]?.options);
+      }
+      restoreWordStart(saved,cards[index]?.[1]);
+    }
+    update(club.practicedWords);
+    if(Array.isArray(club.wordReview))for(const item of club.wordReview)if(item?.word==='mum')item.word='mom';
+    for(const saved of Object.values(club.matches))hand(saved,saved?.queue,saved?.current);
+    const period=club.junior?.period;
+    if(period)hand(period,period.cards,period.done);
+  }
   // A clean vocabulary answer is evidence of practice, not mastery or a course credit.
   function practicedWords(words,[prompt,word],assisted){
     const entry=vocabulary.get(word);
@@ -127,7 +152,6 @@ window.Activities=(()=>{
     });
   }
   function release(){
-    generation++;audio.pause();audio.onerror=null;
     $('ice').querySelector('#passTargets')?.remove();
     document.querySelector('.wordGhost')?.remove();
   }
@@ -140,7 +164,7 @@ window.Activities=(()=>{
     event.preventDefault();option.click();
   }
   function clear(){
-    release();heard=false;
+    release();
     $('space').classList.remove('expected');
     $('answer').replaceChildren();
     $('answer').removeAttribute('role');$('answer').removeAttribute('aria-label');
@@ -212,13 +236,8 @@ window.Activities=(()=>{
       $('challenge').dataset.exercise=kind===4?'order':'choice';
       $('rail').append($('help'));
     }
-    $('feedback').textContent=demo?'Показ без очков.':kind===4?'Нажимай на слова по порядку или перетаскивай их в рамку.':kind===3?'Звук можно повторить бесплатно.':kind===5?'Нажми на имя игрока на льду.':'';
+    $('feedback').textContent=demo?'Показ без очков.':kind===4?'Нажимай на слова по порядку или перетаскивай их в рамку.':kind===5?'Нажми на имя игрока на льду.':'';
     if(kind===5){drawTargets(m.names);box.hidden=true;return}
-    if(kind===3){
-      audio.src=`training/${m.lesson+1}.mp3`;
-      const listen=document.createElement('button');listen.className='listen';listen.textContent='▶ Послушать';
-      listen.onclick=play;$('question').append(listen);
-    }
     const options=m.options||m.order.map(i=>source[4][i]);
     for(const value of options){
       const b=document.createElement('button');
@@ -230,6 +249,11 @@ window.Activities=(()=>{
       }
       b.onclick=()=>check(value,b);box.append(b);
       if(kind===4)dragTile(b,value);
+    }
+    if(kind===3){
+      // Old mixed hands store only a lesson number and the order of the pictures.
+      if(demo)$('question').textContent=source[5];
+      else LessonCards.showSound(m,true,source[5]);
     }
     if(kind===4){$('answer').classList.add('dropZone');updateWords()}
   }
@@ -274,18 +298,6 @@ window.Activities=(()=>{
     });
     $('ice').append(layer);
   }
-  function play(){
-    if(busy&&!demo)return;
-    const token=generation;
-    function enable(){
-      if(token!==generation)return;
-      heard=true;$('question').querySelector('button').textContent='▶ Ещё раз';
-      for(const b of $('activities').children)b.disabled=false;
-    }
-    function fail(){if(token===generation){enable();$('feedback').textContent='Нет звука. Прочитай: '+queue[current][1]}}
-    audio.onerror=fail;audio.currentTime=0;
-    audio.play().then(enable).catch(e=>{if(e.name!=='AbortError')fail()});
-  }
   function updateWords(selected){
     const used=typed.trim().toLowerCase().split(' ');
     const card=queue[current],goal=orderGoal(card),count=card[1].split(' ').length;
@@ -308,14 +320,13 @@ window.Activities=(()=>{
   function check(value,b,automatic=false){
     if((busy&&!automatic)||!b.isConnected||b.disabled&&!automatic||$('profile').open)return;
     const kind=meta().kind, target=queue[current][1];
-    if(kind===3&&!heard&&!automatic)return;
     const expected=kind===3?rounds[meta().lesson][3][2]:kind===4?target.slice(typed.length).split(' ')[0]:target;
     const ok=value.toLowerCase()===expected.toLowerCase();
     if(!demo)scoring.key(ok);
     if(!ok){
       markMiss('wrong');
       const gapHint=$('question').querySelector('.gapMark')&&queue[current][2];
-      $('feedback').textContent=kind===3?'Послушай ещё раз.':kind===4?(typed?'Какое слово идёт дальше?':'С какого слова начнётся ответ?'):gapHint||'Попробуй ещё раз.';
+      $('feedback').textContent=kind===3?(meta().asReading?'Прочитай ещё раз.':'Послушай ещё раз.'):kind===4?(typed?'Какое слово идёт дальше?':'С какого слова начнётся ответ?'):gapHint||'Попробуй ещё раз.';
       b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),350);return;
     }
     if(kind===4){
@@ -334,13 +345,13 @@ window.Activities=(()=>{
   }
   function auto(){
     const m=meta();
-    if(m.kind===3&&!heard){play();heard=true;move(1800,auto);return}
     const target=queue[current][1];
     const value=m.kind===3?rounds[m.lesson][3][2]:m.kind===4?target.slice(typed.length).split(' ')[0]:target;
     const buttons=m.kind===5?$('passTargets').children:$('activities').children;
     const b=m.kind===3 ? buttons[m.order.indexOf(rounds[m.lesson][3][4].indexOf(value))]
       : [...buttons].find(b=>!b.disabled&&b.textContent.toLowerCase()===value.toLowerCase());
-    check(value,b,true);
+    if(m.kind===3)LessonCards.speak(rounds[m.lesson][3][5],failed=>move(failed?1800:450,()=>check(value,b,true)));
+    else check(value,b,true);
   }
 function dragTile(b,word){
   const answer=$('answer');
@@ -369,5 +380,5 @@ function dragTile(b,word){
     if(e.type==='pointerup'&&inside(e))check(word,b);
   };
 }
-  return {practicedWords,updateReview,orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
+  return {practicedWords,updateReview,restoreVocabulary,restoreWordStart,orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
 })();

@@ -204,7 +204,7 @@
     },
     {
       "id": "lex.football.general",
-      "en": "football",
+      "en": "soccer",
       "ru": "футбол"
     },
     {
@@ -299,8 +299,8 @@
     },
     {
       "id": "lex.flat.home",
-      "en": "flat",
-      "ru": "квартира (брит.)"
+      "en": "apartment",
+      "ru": "квартира"
     },
     {
       "id": "lex.garden.general",
@@ -324,8 +324,8 @@
     },
     {
       "id": "lex.shop.general",
-      "en": "shop",
-      "ru": "магазин (брит.)"
+      "en": "store",
+      "ru": "магазин"
     },
     {
       "id": "lex.street.general",
@@ -414,8 +414,8 @@
     },
     {
       "id": "lex.jumper.general",
-      "en": "jumper",
-      "ru": "джемпер (брит.)"
+      "en": "sweater",
+      "ru": "свитер"
     },
     {
       "id": "lex.skate.verb",
@@ -449,12 +449,12 @@
     },
     {
       "id": "lex.lorry.general",
-      "en": "lorry",
-      "ru": "грузовик (брит.)"
+      "en": "truck",
+      "ru": "грузовик"
     },
     {
       "id": "lex.motorbike.general",
-      "en": "motorbike",
+      "en": "motorcycle",
       "ru": "мотоцикл"
     },
     {
@@ -489,8 +489,8 @@
     },
     {
       "id": "lex.pavement.general",
-      "en": "pavement",
-      "ru": "тротуар (брит.)"
+      "en": "sidewalk",
+      "ru": "тротуар"
     },
     {
       "id": "lex.seat-belt.general",
@@ -534,8 +534,8 @@
     },
     {
       "id": "lex.autumn.general",
-      "en": "autumn",
-      "ru": "осень (брит.)"
+      "en": "fall",
+      "ru": "осень"
     },
     {
       "id": "lex.winter.general",
@@ -584,8 +584,8 @@
     },
     {
       "id": "lex.holiday.general",
-      "en": "holiday",
-      "ru": "каникулы (брит.)"
+      "en": "vacation",
+      "ru": "каникулы"
     },
     {
       "id": "lex.leaf.general",
@@ -712,7 +712,7 @@
     },
     {
       "id": "lex.hall.home",
-      "en": "hall",
+      "en": "entryway",
       "ru": "прихожая"
     },
     {
@@ -867,7 +867,7 @@
     },
     {
       "id": "lex.ill.general",
-      "en": "ill",
+      "en": "sick",
       "ru": "больной"
     },
     {
@@ -1780,7 +1780,7 @@
           "id": "habitat",
           "title": "7 · Где живёт медведь?",
           "objective": "Узнать слова forest и tongue и понять ответ о любимом животном.",
-          "intro": "Forest — лес. Tongue — язык во рту. Favourite — любимый. Читаем примеры; устно расскажи взрослому о своём любимом животном.",
+          "intro": "Forest — лес. Tongue — язык во рту. Favorite — любимый. Читаем примеры; устно расскажи взрослому о своём любимом животном.",
           "requires": [
             "questions"
           ],
@@ -1816,7 +1816,7 @@
               "id": "favourite",
               "kind": "choose",
               "target": "lex.panda.animal",
-              "prompt": "Sam: My favourite animal is a panda. Какое животное любит Сэм?",
+              "prompt": "Sam: My favorite animal is a panda. Какое животное любит Сэм?",
               "options": [
                 "camel",
                 "panda",
@@ -1943,7 +1943,7 @@
                 "bear"
               ],
               "answer": "camel",
-              "spoken": "My favourite animal is a camel."
+              "spoken": "My favorite animal is a camel."
             },
             {
               "id": "u01-sound-3",
@@ -2189,7 +2189,7 @@
         {
           "id": "u02-words4",
           "title": "Слова · 4",
-          "intro": "drama — театральный кружок · football — футбол · karate — карате · tennis — теннис",
+          "intro": "drama — театральный кружок · soccer — футбол · karate — карате · tennis — теннис",
           "objective": "Узнать новые слова и выражения.",
           "requires": [
             "u02-words3"
@@ -2209,7 +2209,7 @@
               "options": [
                 "drama",
                 "karate",
-                "football"
+                "soccer"
               ]
             },
             {
@@ -2218,7 +2218,7 @@
               "target": "lex.football.general",
               "prompt": "⚽ Выбери слово",
               "options": [
-                "football",
+                "soccer",
                 "tennis",
                 "karate"
               ]
@@ -2241,7 +2241,7 @@
               "prompt": "🎾 Выбери слово",
               "options": [
                 "tennis",
-                "football",
+                "soccer",
                 "drama"
               ]
             }
@@ -3386,7 +3386,7 @@
               "options": [
                 "blue",
                 "red",
-                "grey"
+                "gray"
               ],
               "answer": "blue",
               "spoken": "I have a new watch. It is blue."
@@ -3669,7 +3669,7 @@
         {
           "id": "u04-words1",
           "title": "Слова · 1",
-          "intro": "building — здание · flat — квартира (брит.) · garden — сад · house — жилой дом · park — парк",
+          "intro": "building — здание · apartment — квартира · garden — сад · house — жилой дом · park — парк",
           "objective": "Узнать новые слова и выражения.",
           "requires": [
             "reading1-story"
@@ -3697,9 +3697,9 @@
               "id": "u04-words1-2",
               "kind": "choose",
               "target": "lex.flat.home",
-              "prompt": "квартира (брит.)",
+              "prompt": "квартира",
               "options": [
-                "flat",
+                "apartment",
                 "house",
                 "building"
               ]
@@ -3712,7 +3712,7 @@
               "options": [
                 "garden",
                 "park",
-                "flat"
+                "apartment"
               ]
             },
             {
@@ -3733,7 +3733,7 @@
               "prompt": "парк",
               "options": [
                 "park",
-                "flat",
+                "apartment",
                 "house"
               ]
             }
@@ -3742,7 +3742,7 @@
         {
           "id": "u04-words2",
           "title": "Слова · 2",
-          "intro": "restaurant — ресторан · shop — магазин (брит.) · street — улица · firefighter — пожарный · key — ключ",
+          "intro": "restaurant — ресторан · store — магазин · street — улица · firefighter — пожарный · key — ключ",
           "objective": "Узнать новые слова и выражения.",
           "requires": [
             "u04-words1"
@@ -3770,9 +3770,9 @@
               "id": "u04-words2-2",
               "kind": "choose",
               "target": "lex.shop.general",
-              "prompt": "магазин (брит.)",
+              "prompt": "магазин",
               "options": [
-                "shop",
+                "store",
                 "firefighter",
                 "restaurant"
               ]
@@ -3785,7 +3785,7 @@
               "options": [
                 "street",
                 "key",
-                "shop"
+                "store"
               ]
             },
             {
@@ -3806,7 +3806,7 @@
               "prompt": "🔑 Выбери слово",
               "options": [
                 "key",
-                "shop",
+                "store",
                 "firefighter"
               ]
             }
@@ -3889,7 +3889,7 @@
               "id": "u04-l2-1",
               "kind": "gap",
               "target": "gram.present.singular",
-              "prompt": "She ___ in a flat.",
+              "prompt": "She ___ in an apartment.",
               "hint": "Если действие выполняет один человек, проверь окончание.",
               "answer": "lives",
               "options": [
@@ -3955,7 +3955,7 @@
               "id": "u04-l3-2",
               "kind": "gap",
               "target": "gram.does-not",
-              "prompt": "She doesn’t ___ to the shop.",
+              "prompt": "She doesn’t ___ to the store.",
               "hint": "После отрицания нужен глагол без окончания.",
               "answer": "go",
               "options": [
@@ -3989,7 +3989,7 @@
               "id": "u04-l4-1",
               "kind": "choose",
               "target": "skill.read",
-              "prompt": "Kim is outside her flat. She has no key. Что случилось?",
+              "prompt": "Kim is outside her apartment. She has no key. Что случилось?",
               "options": [
                 "не может войти",
                 "хочет есть",
@@ -4026,7 +4026,7 @@
         {
           "id": "u04-l5",
           "title": "5 · Буквы и алфавит",
-          "intro": "Начала слов: blue, flat, play. В словаре сначала сравни первую букву.",
+          "intro": "Начала слов: blue, fly, play. В словаре сначала сравни первую букву.",
           "objective": "Буквы и алфавит",
           "requires": [
             "u04-l4"
@@ -4053,7 +4053,7 @@
               "id": "u04-l5-2",
               "kind": "choose",
               "target": "skill.letters",
-              "prompt": "Квартира: __at",
+              "prompt": "Летать: __y",
               "hint": "Начало звучит так же, как в слове flower.",
               "options": [
                 "fl",
@@ -4081,11 +4081,11 @@
               "target": "skill.sort",
               "prompt": "Какое слово в словаре идёт первым?",
               "options": [
-                "flat",
+                "apartment",
                 "street",
                 "park"
               ],
-              "answer": "flat"
+              "answer": "apartment"
             }
           ]
         },
@@ -4165,7 +4165,7 @@
                 "2"
               ],
               "answer": "12",
-              "spoken": "I live at number twelve, Park Street."
+              "spoken": "I live at twelve Park Street."
             },
             {
               "id": "u04-sound-2",
@@ -4186,12 +4186,12 @@
               "target": "skill.listen",
               "prompt": "Что рядом с парком?",
               "options": [
-                "shop",
+                "store",
                 "school",
-                "flat"
+                "apartment"
               ],
-              "answer": "shop",
-              "spoken": "The shop is next to the park."
+              "answer": "store",
+              "spoken": "The store is next to the park."
             }
           ]
         },
@@ -4271,7 +4271,7 @@
               "id": "u04-recall1-2",
               "kind": "type",
               "target": "lex.flat.home",
-              "prompt": "квартира (брит.)"
+              "prompt": "квартира"
             },
             {
               "id": "u04-recall1-3",
@@ -4319,7 +4319,7 @@
               "id": "u04-recall2-2",
               "kind": "type",
               "target": "lex.shop.general",
-              "prompt": "магазин (брит.)"
+              "prompt": "магазин"
             },
             {
               "id": "u04-recall2-3",
@@ -4623,7 +4623,7 @@
         {
           "id": "u05-words3",
           "title": "Слова · 3",
-          "intro": "jumper — джемпер (брит.) · skate — кататься на коньках · smile — улыбаться · scarf — шарф · warm — тёплый",
+          "intro": "sweater — свитер · skate — кататься на коньках · smile — улыбаться · scarf — шарф · warm — тёплый",
           "objective": "Узнать новые слова и выражения.",
           "requires": [
             "u05-words2"
@@ -4640,9 +4640,9 @@
               "id": "u05-words3-1",
               "kind": "choose",
               "target": "lex.jumper.general",
-              "prompt": "джемпер (брит.)",
+              "prompt": "свитер",
               "options": [
-                "jumper",
+                "sweater",
                 "smile",
                 "warm"
               ]
@@ -4655,7 +4655,7 @@
               "options": [
                 "skate",
                 "scarf",
-                "jumper"
+                "sweater"
               ]
             },
             {
@@ -4676,7 +4676,7 @@
               "prompt": "🧣 Выбери слово",
               "options": [
                 "scarf",
-                "jumper",
+                "sweater",
                 "smile"
               ]
             },
@@ -5188,7 +5188,7 @@
               "id": "u05-recall3-1",
               "kind": "type",
               "target": "lex.jumper.general",
-              "prompt": "джемпер (брит.)"
+              "prompt": "свитер"
             },
             {
               "id": "u05-recall3-2",
@@ -5302,7 +5302,7 @@
         {
           "id": "u06-words1",
           "title": "Слова · 1",
-          "intro": "bus — автобус · helicopter — вертолёт · lorry — грузовик (брит.) · motorbike — мотоцикл",
+          "intro": "bus — автобус · helicopter — вертолёт · truck — грузовик · motorcycle — мотоцикл",
           "objective": "Узнать новые слова и выражения.",
           "requires": [
             "reading2-story"
@@ -5321,7 +5321,7 @@
               "prompt": "🚌 Выбери слово",
               "options": [
                 "bus",
-                "lorry",
+                "truck",
                 "helicopter"
               ]
             },
@@ -5332,8 +5332,8 @@
               "prompt": "🚁 Выбери слово",
               "options": [
                 "helicopter",
-                "motorbike",
-                "lorry"
+                "motorcycle",
+                "truck"
               ]
             },
             {
@@ -5342,9 +5342,9 @@
               "target": "lex.lorry.general",
               "prompt": "🚚 Выбери слово",
               "options": [
-                "lorry",
+                "truck",
                 "bus",
-                "motorbike"
+                "motorcycle"
               ]
             },
             {
@@ -5353,7 +5353,7 @@
               "target": "lex.motorbike.general",
               "prompt": "🏍️ Выбери слово",
               "options": [
-                "motorbike",
+                "motorcycle",
                 "helicopter",
                 "bus"
               ]
@@ -5424,7 +5424,7 @@
         {
           "id": "u06-words3",
           "title": "Слова · 3",
-          "intro": "right — направо · helmet — защитный шлем · pavement — тротуар (брит.) · seat belt — ремень безопасности",
+          "intro": "right — направо · helmet — защитный шлем · sidewalk — тротуар · seat belt — ремень безопасности",
           "objective": "Узнать новые слова и выражения.",
           "requires": [
             "u06-words2"
@@ -5443,7 +5443,7 @@
               "prompt": "➡️ Выбери слово",
               "options": [
                 "right",
-                "pavement",
+                "sidewalk",
                 "helmet"
               ]
             },
@@ -5455,16 +5455,16 @@
               "options": [
                 "helmet",
                 "seat belt",
-                "pavement"
+                "sidewalk"
               ]
             },
             {
               "id": "u06-words3-3",
               "kind": "choose",
               "target": "lex.pavement.general",
-              "prompt": "тротуар (брит.)",
+              "prompt": "тротуар",
               "options": [
-                "pavement",
+                "sidewalk",
                 "right",
                 "seat belt"
               ]
@@ -5941,7 +5941,7 @@
               "id": "u06-recall1-3",
               "kind": "type",
               "target": "lex.lorry.general",
-              "prompt": "🚚 грузовик (брит.)"
+              "prompt": "🚚 грузовик"
             },
             {
               "id": "u06-recall1-4",
@@ -6024,7 +6024,7 @@
               "id": "u06-recall3-1",
               "kind": "type",
               "target": "lex.pavement.general",
-              "prompt": "тротуар (брит.)"
+              "prompt": "тротуар"
             },
             {
               "id": "u06-recall3-2",
@@ -6174,7 +6174,7 @@
         {
           "id": "u07-words1",
           "title": "Слова · 1",
-          "intro": "spring — весна · summer — лето · autumn — осень (брит.) · winter — зима",
+          "intro": "spring — весна · summer — лето · fall — осень · winter — зима",
           "objective": "Узнать новые слова и выражения.",
           "requires": [
             "review3-check"
@@ -6193,7 +6193,7 @@
               "prompt": "весна",
               "options": [
                 "spring",
-                "autumn",
+                "fall",
                 "summer"
               ]
             },
@@ -6205,16 +6205,16 @@
               "options": [
                 "summer",
                 "winter",
-                "autumn"
+                "fall"
               ]
             },
             {
               "id": "u07-words1-3",
               "kind": "choose",
               "target": "lex.autumn.general",
-              "prompt": "осень (брит.)",
+              "prompt": "осень",
               "options": [
-                "autumn",
+                "fall",
                 "spring",
                 "winter"
               ]
@@ -6357,7 +6357,7 @@
         {
           "id": "u07-words4",
           "title": "Слова · 4",
-          "intro": "holiday — каникулы (брит.) · leaf — лист дерева · sunglasses — солнечные очки · lamb — ягнёнок · sheep — овца",
+          "intro": "vacation — каникулы · leaf — лист дерева · sunglasses — солнечные очки · lamb — ягнёнок · sheep — овца",
           "objective": "Узнать новые слова и выражения.",
           "requires": [
             "u07-words3"
@@ -6374,9 +6374,9 @@
               "id": "u07-words4-1",
               "kind": "choose",
               "target": "lex.holiday.general",
-              "prompt": "каникулы (брит.)",
+              "prompt": "каникулы",
               "options": [
-                "holiday",
+                "vacation",
                 "sunglasses",
                 "sheep"
               ]
@@ -6389,7 +6389,7 @@
               "options": [
                 "leaf",
                 "lamb",
-                "holiday"
+                "vacation"
               ]
             },
             {
@@ -6410,7 +6410,7 @@
               "prompt": "ягнёнок",
               "options": [
                 "lamb",
-                "holiday",
+                "vacation",
                 "sunglasses"
               ]
             },
@@ -6542,12 +6542,12 @@
               "id": "u07-l4-1",
               "kind": "choose",
               "target": "skill.read",
-              "prompt": "The leaves turn yellow and fall. Then we collect them. Когда это обычно бывает?",
+              "prompt": "The leaves turn red and yellow. We collect them under the trees. Когда это обычно бывает?",
               "options": [
-                "autumn",
+                "fall",
                 "spring"
               ],
-              "answer": "autumn"
+              "answer": "fall"
             },
             {
               "id": "u07-l4-2",
@@ -6567,7 +6567,7 @@
               "prompt": "The snow is gone. New flowers are growing. Какое время года наступило?",
               "options": [
                 "spring",
-                "autumn"
+                "fall"
               ],
               "answer": "spring"
             }
@@ -6824,7 +6824,7 @@
               "id": "u07-recall1-3",
               "kind": "type",
               "target": "lex.autumn.general",
-              "prompt": "осень (брит.)"
+              "prompt": "осень"
             },
             {
               "id": "u07-recall1-4",
@@ -6919,7 +6919,7 @@
               "id": "u07-recall3-3",
               "kind": "type",
               "target": "lex.holiday.general",
-              "prompt": "каникулы (брит.)"
+              "prompt": "каникулы"
             },
             {
               "id": "u07-recall3-4",
@@ -7613,12 +7613,12 @@
               "target": "skill.listen",
               "prompt": "Цена винограда?",
               "options": [
-                "£4",
-                "£5",
-                "£3"
+                "$4",
+                "$5",
+                "$3"
               ],
-              "answer": "£4",
-              "spoken": "The grapes are four pounds."
+              "answer": "$4",
+              "spoken": "The grapes cost four dollars."
             }
           ]
         },
@@ -7942,7 +7942,7 @@
         {
           "id": "u09-words1",
           "title": "Слова · 1",
-          "intro": "bathroom — ванная комната · dining room — столовая в доме · hall — прихожая · kitchen — кухня · living room — гостиная",
+          "intro": "bathroom — ванная комната · dining room — столовая в доме · entryway — прихожая · kitchen — кухня · living room — гостиная",
           "objective": "Узнать новые слова и выражения.",
           "requires": [
             "review4-check"
@@ -7962,7 +7962,7 @@
               "prompt": "ванная комната",
               "options": [
                 "bathroom",
-                "hall",
+                "entryway",
                 "living room"
               ]
             },
@@ -7983,7 +7983,7 @@
               "target": "lex.hall.home",
               "prompt": "прихожая",
               "options": [
-                "hall",
+                "entryway",
                 "living room",
                 "dining room"
               ]
@@ -7996,7 +7996,7 @@
               "options": [
                 "kitchen",
                 "bathroom",
-                "hall"
+                "entryway"
               ]
             },
             {
@@ -8234,7 +8234,7 @@
               "id": "u09-l3-2",
               "kind": "gap",
               "target": "gram.past.be",
-              "prompt": "We ___ in the hall yesterday. Нас там не было.",
+              "prompt": "We ___ in the entryway yesterday. Нас там не было.",
               "hint": "Событие уже было. О ком идёт речь?",
               "answer": "weren’t",
               "options": [
@@ -8302,9 +8302,9 @@
         },
         {
           "id": "u09-l5",
-          "title": "5 · Гласные в nose и tube",
-          "intro": "Сравни home и dog, cube и cup. В конце некоторых слов e не произносится.",
-          "objective": "Гласные в nose и tube",
+          "title": "5 · Гласные в nose и cute",
+          "intro": "Сравни home и dog, cute и cup. В конце некоторых слов e не произносится.",
+          "objective": "Гласные в nose и cute",
           "requires": [
             "u09-l4"
           ],
@@ -8329,7 +8329,7 @@
               "id": "u09-l5-2",
               "kind": "choose",
               "target": "skill.letters",
-              "prompt": "Где u звучит как в tube?",
+              "prompt": "Где u звучит как в cute?",
               "options": [
                 "cube",
                 "sun",
@@ -8952,7 +8952,7 @@
         {
           "id": "u10-words4",
           "title": "Слова · 4",
-          "intro": "cage — клетка для животного · giraffe — жираф · guide — экскурсовод · ill — больной · jungle — джунгли",
+          "intro": "cage — клетка для животного · giraffe — жираф · guide — экскурсовод · sick — больной · jungle — джунгли",
           "objective": "Узнать новые слова и выражения.",
           "requires": [
             "u10-words3"
@@ -8983,7 +8983,7 @@
               "prompt": "🦒 Выбери слово",
               "options": [
                 "giraffe",
-                "ill",
+                "sick",
                 "cage"
               ]
             },
@@ -9004,7 +9004,7 @@
               "target": "lex.ill.general",
               "prompt": "больной",
               "options": [
-                "ill",
+                "sick",
                 "cage",
                 "guide"
               ]
@@ -9017,7 +9017,7 @@
               "options": [
                 "jungle",
                 "giraffe",
-                "ill"
+                "sick"
               ]
             }
           ]
@@ -9100,7 +9100,7 @@
               "id": "u10-l2-2",
               "kind": "gap",
               "target": "gram.past.regular",
-              "prompt": "On Sunday I ___ a film. Выбери прошлое время.",
+              "prompt": "On Sunday I ___ a movie. Выбери прошлое время.",
               "hint": "Действие уже закончилось. Проверь окончание глагола.",
               "answer": "watched",
               "options": [
@@ -9187,7 +9187,7 @@
               "id": "u10-l4-1",
               "kind": "choose",
               "target": "skill.read",
-              "prompt": "The vet helps ill animals. Кто такой vet?",
+              "prompt": "The vet helps sick animals. Кто такой vet?",
               "options": [
                 "ветеринар",
                 "водитель"

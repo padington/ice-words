@@ -17,7 +17,21 @@ const LessonCards=(()=>{
     clearTimeout(timeout);
     if(voiceLine){voiceLine=null;window.speechSynthesis?.cancel?.()}
   }
-  function showSound(meta,allowReading){
+  // Free picture prompts, the coach and local courses use the same on-device voice.
+  function speak(text,done){
+    const finish=failed=>{clearTimeout(timeout);voiceLine=null;done(failed)};
+    try{
+      const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^en[-_]US(?:[-_]|$)/i.test(v.lang));
+      if(!voice){finish(true);return}
+      const msg=new SpeechSynthesisUtterance(text);msg.voice=voice;msg.lang='en-US';msg.rate=.85;
+      voiceLine=msg;
+      msg.onend=()=>{if(voiceLine===msg)finish(false)};
+      msg.onerror=()=>{if(voiceLine===msg)finish(true)};
+      timeout=setTimeout(()=>{if(voiceLine===msg){finish(true);window.speechSynthesis?.cancel?.()}},30000);
+      speechSynthesis.speak(msg);
+    }catch{finish(true)}
+  }
+  function showSound(meta,allowReading,spoken=meta.spoken){
     const run=turn;
     const listen=document.createElement('button');listen.className='listen';listen.textContent='▶ Послушать';
     $('question').append(listen);
@@ -27,15 +41,13 @@ const LessonCards=(()=>{
     $('feedback').textContent='Повтор звука бесплатный.';
     const finish=failed=>{
       if(run!==turn)return;
-      clearTimeout(timeout);
-      voiceLine=null;
       listen.disabled=failed;
       if(!failed)listen.textContent='▶ Ещё раз';
       buttons.forEach(b=>b.disabled=false);
       if(failed){
         listen.textContent='Режим чтения';
         $('action').textContent='Прочитай и выбери ответ';
-        const line=document.createElement('div');line.textContent=meta.spoken;
+        const line=document.createElement('div');line.lang='en-US';line.textContent=spoken;
         $('question').append(line);
         $('feedback').textContent='Нет звука. Прочитай фразу.';
         // A missing voice changes the assessed skill, not the child's accuracy.
@@ -50,16 +62,7 @@ const LessonCards=(()=>{
     listen.onclick=()=>{
       if(run!==turn||busy)return;
       listen.disabled=true;listen.textContent='Звучит…';
-      try{
-        const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^en[-_]/i.test(v.lang));
-        if(!voice){finish(true);return}
-        const msg=new SpeechSynthesisUtterance(meta.spoken);msg.voice=voice;msg.lang=voice.lang;msg.rate=.85;
-        voiceLine=msg;
-        msg.onend=()=>{if(voiceLine===msg)finish(false)};
-        msg.onerror=()=>{if(voiceLine===msg)finish(true)};
-        timeout=setTimeout(()=>{if(voiceLine===msg){finish(true);window.speechSynthesis?.cancel?.()}},30000);
-        speechSynthesis.speak(msg);
-      }catch{finish(true)}
+      speak(spoken,finish);
     };
   }
   function iceCue(icon){
@@ -100,5 +103,5 @@ const LessonCards=(()=>{
     delete $('challenge').dataset.course;
     $('challenge').classList.remove('withCue');
   }
-  return {prepare,present,silence,clear};
+  return {prepare,present,showSound,speak,silence,clear};
 })();

@@ -770,7 +770,7 @@
           "id": "habitat",
           "title": "7 · Где живёт медведь?",
           "objective": "Узнать слова forest и tongue и понять ответ о любимом животном.",
-          "intro": "Forest — лес. Tongue — язык во рту. Favourite — любимый. Читаем примеры; устно расскажи взрослому о своём любимом животном.",
+          "intro": "Forest — лес. Tongue — язык во рту. Favorite — любимый. Читаем примеры; устно расскажи взрослому о своём любимом животном.",
           "requires": [
             "questions"
           ],
@@ -806,7 +806,7 @@
               "id": "favourite",
               "kind": "choose",
               "target": "lex.panda.animal",
-              "prompt": "Sam: My favourite animal is a panda. Какое животное любит Сэм?",
+              "prompt": "Sam: My favorite animal is a panda. Какое животное любит Сэм?",
               "options": [
                 "camel",
                 "panda",

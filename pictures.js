@@ -1,7 +1,7 @@
 // A printed clue illustrates the idea, not the spelling. Prefer the noun in phrases.
 const pictures = Object.fromEntries(`
 cat 🐈 dog 🐕 fish 🐟 bird 🐦 duck 🦆 lion 🦁 frog 🐸 bear 🐻 horse 🐎 rabbit 🐇 monkey 🐒 elephant 🐘
-dad 👨 mum 👩 son 👦 baby 👶 boy 👦 girl 👧 friend 🧑‍🤝‍🧑 sister 👧 brother 👦 family 👨‍👩‍👧 uncle 👨 aunt 👩
+dad 👨 mom 👩 son 👦 baby 👶 boy 👦 girl 👧 friend 🧑‍🤝‍🧑 sister 👧 brother 👦 family 👨‍👩‍👧 uncle 👨 aunt 👩
 egg 🥚 milk 🥛 tea 🍵 soup 🍲 rice 🍚 water 💧 bread 🍞 juice 🧃 apple 🍎 banana 🍌 cheese 🧀 carrot 🥕 pizza 🍕
 pen 🖊️ book 📖 desk 🪑 map 🗺️ bag 🎒 eraser ✏️ pencil ✏️ ruler 📏 school 🏫 teacher 🧑‍🏫 lesson 📚 notebook 📓
 bed 🛏️ lamp 💡 door 🚪 key 🔑 room 🛋️ chair 🪑 table 🍽️ house 🏠 window 🪟 kitchen 🍳 bedroom 🛏️ bathroom 🛁

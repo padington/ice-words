@@ -20,6 +20,7 @@ function openClubStore({storage,equipment,activities,course,modeCount,topicCount
          !Number.isInteger(saved.topic)||saved.topic<0||saved.topic>=topicCount){
         saved.mode=club.mode;saved.topic=club.topic;
       }
+      if(!course)activities.restoreVocabulary(saved);
       club=saved;
     }
   }catch{store.storageProblem='Сохранение недоступно. Проверь настройки браузера.'}

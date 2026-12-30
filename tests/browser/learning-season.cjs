@@ -10,7 +10,7 @@ async function check(browser,width,height,withVoice){
   await p.addInitScript(voice=>{
     // Test the playback protocol only, not the quality of the voice on an iPad.
     Object.defineProperty(window,'speechSynthesis',{value:{
-      getVoices:()=>voice?[{lang:'en-GB',localService:true}]:[],
+      getVoices:()=>voice?[{lang:'en-US',localService:true}]:[],
       speak:msg=>msg.onend(),cancel(){}
     }});
     window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
@@ -160,8 +160,33 @@ async function check(browser,width,height,withVoice){
   console.log(browser.browserType().name(),width,height,withVoice?'mock voice':'reading','3:1 (11/15), 3:3 (12/15), practice, reload OK');
   await p.close();
 }
+async function resumeEnglish(browser){
+  const p=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'reduce'});
+  await p.goto(url);
+  await p.evaluate(()=>{
+    const pack=JSON.parse($('course-pack').textContent);
+    const index=pack.sections.findIndex(s=>s.base?.includes('season-4-order'));
+    const order=pack.cards['season-4-order'],word=pack.cards['u04-recall1-2'],listen=pack.cards['u04-sound-3'];
+    order[1]='My favourite animal is a panda';order[3].options=['a','is','My','panda','favourite','animal'];
+    word[0]='квартира (брит.)';word[1]='flat';
+    listen[1]='shop';listen[3].spoken='The shop is next to the park.';listen[3].asReading=true;
+    listen[3].options=['flat','school','shop'];
+    const saved={current:0,step:0,typed:'My favourite ',misses:[0],score:{stats:{},round:{helped:true,letters:25}},
+      queue:[order,word,listen,pack.cards['season-4-gap'],pack.cards['season-4-listen']]};
+    const mode=modes.findIndex(m=>m[3]===pack.sections[index].size);
+    localStorage.setItem(saveKey,JSON.stringify({...club,mode,topic:index,season:{...club.season,cursor:index},matches:{[mode+':'+index]:saved}}));
+  });
+  await p.reload();await p.waitForFunction(()=>!busy&&typed==='My favorite ');
+  const [order,word,listen]=await p.evaluate(()=>queue);
+  assert.deepEqual(order[3].options,['a','is','My','panda','favorite','animal']);
+  assert.deepEqual(word.slice(0,2),['квартира','apartment']);
+  assert.deepEqual(listen[3].options,['apartment','school','store']);assert.equal(listen[3].asReading,true);
+  assert.equal(listen[3].spoken,'The store is next to the park.');
+  assert.deepEqual(await p.evaluate(()=>[[...misses],scoring.snapshot().round.helped]),[[0],true]);
+  await p.close();
+}
 (async()=>{for(const engine of [chromium,webkit]){
   const browser=await engine.launch();
-  try{await Promise.all([check(browser,1024,768,false),check(browser,768,1024,true),check(browser,390,844,false)])}
+  try{await resumeEnglish(browser);await Promise.all([check(browser,1024,768,false),check(browser,768,1024,true),check(browser,390,844,false)])}
   finally{await browser.close()}
 }})();

@@ -175,3 +175,27 @@ test('course key is isolated and a failed final restores its existing season obj
   assert.deepEqual(season,JSON.parse(db.getItem(saveKey)).season);
   assert.equal(db.getItem(key),JSON.stringify(profile()));
 });
+
+test('US English: migrate family drafts, distractors and practice history in memory only',()=>{
+  const old=['Мама (британский вариант)','mum'];
+  const hand={queue:[old,['Папа (3 буквы)','dad',null,{kind:1,options:['mum','dad','brother']}]],
+    current:0,typed:'mu',misses:[0],step:0,defenseSeed:7};
+  const source=profile({matches:{'5:7':hand,'5:15':{...hand,typed:'m'},
+    '4:6':{...hand,queue:[['Мама (британский вариант)','mum',null,{kind:1,revisit:true,options:['dad','family','mum']}]],typed:''}},
+    practicedWords:['son','mum','dog'],wordReview:[{word:'mum',due:12}],
+    junior:{unit:0,step:4,period:{cards:[['мама','mum','В середине гласная u.',{kind:0,taskId:'junior:0:2:0'}]],done:0,typed:'mu',faults:[0]}}});
+  const raw=JSON.stringify(source),db=memory({[key]:raw}),s=open(db),c=s.club;
+  assert.equal(db.writes,0);assert.equal(s.revision,raw);assert.equal(db.getItem(key),raw);
+  assert.deepEqual(c.practicedWords,['son','mom','dog']);assert.deepEqual(c.wordReview,[{word:'mom',due:12}]);
+  for(const id of ['5:7','5:15']){
+    const m=c.matches[id];assert.equal(m.typed,'m');assert.deepEqual(m.misses,[0]);assert.equal(m.defenseSeed,7);
+    assert.deepEqual(m.queue[0],[...topics[7].items[1]]);assert.deepEqual(m.queue[1][3].options,['mom','dad','brother']);
+  }
+  assert.deepEqual(c.matches['4:6'].queue[0][3],{kind:1,revisit:true,options:['dad','family','mom']});
+  assert.equal(c.junior.period.typed,'m');assert.deepEqual(c.junior.period.faults,[0]);
+  assert.equal(c.junior.period.cards[0][3].taskId,'junior:0:2:0');
+  assert.doesNotMatch(JSON.stringify(c),/британ|\bmum\b|гласная u/);
+  assert.equal(s.persist(c),true);assert.deepEqual(open(db).club,c);
+  assert.deepEqual(open(db,{course:{saveKey:'custom'}}).club.matches,{});
+  db.data.set('custom',raw);assert.deepEqual(open(db,{course:{saveKey:'custom'}}).club.matches,source.matches);
+});

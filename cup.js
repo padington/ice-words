@@ -218,6 +218,8 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
     // Reserve all three hands and this attack before the very first prompt.
     if (!learning && !current && !saved.ticket && !saved.typed) save(0);
     const target = queue[current][1].toLowerCase();
+    // Friendlies and league fixtures store indices, not the old vocabulary cards.
+    if (!learning || opponent) Activities.restoreWordStart(saved,target);
     const partial = typeof saved.typed==='string' && saved.typed.length<target.length &&
       target.startsWith(saved.typed.toLowerCase());
     ask(partial&&saved.typed?saved:undefined);

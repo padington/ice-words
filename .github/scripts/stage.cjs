@@ -16,7 +16,6 @@ const files=`
   cup-flow.js cup-ice.js coach-period.js tools/season-engine.js training/lesson.js
   training/lesson.css training/first-topic.js training/animals.js training/week.js training/game.js training/tasks.js
   training/drills.js training/drills.css
-  training/1.mp3 training/2.mp3 training/3.mp3 training/4.mp3 training/5.mp3
 `.trim().split(/\s+/);
 
 function stage(site,sha){

@@ -6,7 +6,7 @@ async function check(browser,width,height,retry){
  const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.setDefaultTimeout(8000);
  await p.addInitScript(voice=>{
-   Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>voice?[{lang:'en-GB',localService:true}]:[],speak:m=>m.onend(),cancel(){}}});
+   Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>voice?[{lang:'en-US',localService:true}]:[],speak:m=>m.onend(),cancel(){}}});
    window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
    const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/60,...args);
  },retry);
