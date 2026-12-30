@@ -129,3 +129,28 @@ test('Alternating accuracy moves the fight to both boards; loose puck costs a se
     assert.deepEqual(s.score,{home:0,away:0});
   }
 });
+test('Timer: wide skaters are caught at blade distance, with space for both teams and a separate recovery',()=>{
+  const checked=new Set();
+  for(let seed=1;seed<=80;seed++){
+    let s=open(1,undefined,seed);
+    while(s.done<20){
+      const {players:a,puck:{owner}}=s.ice;
+      if(seed===42&&s.done===7)assert.equal(owner,2);
+      if(!s.immune&&[2,3,7].includes(owner)){
+        const t=steal(s).next,{players:b,puck:{owner:rival}}=t.ice;
+        checked.add(owner);
+        assert.equal(t.done,s.done);assert.equal(t.seed,s.seed);assert.equal(t.score,s.score);
+        assert.ok([5,8].includes(rival));assert.notDeepEqual(a[rival],b[rival]);
+        assert.deepEqual(b[rival],[b[owner][0]+64,b[owner][1]]);
+        for(const i in a)for(const j in a)if(+i<+j)for(const u of [.25,.5,.75,1]){
+          const gap=[0,1].map(k=>(a[i][k]-a[j][k])*(1-u)+(b[i][k]-b[j][k])*u);
+          assert.ok(Math.hypot(...gap)>45,`${seed}: ${i}/${j}`);
+        }
+        const recovered=go(copy(t)).next;
+        if(t.done<19){assert.equal(recovered.ice.puck.owner,owner);assert.equal(steal(recovered),null)}
+      }
+      s=go(s).next;
+    }
+  }
+  assert.deepEqual([...checked].sort(),[2,3,7]);
+});

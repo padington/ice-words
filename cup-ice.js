@@ -148,7 +148,8 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const from = current, source = job.frames[job.index++];
     const to = expand(source), kind = to.kind;
     const short = reduced.matches;
-    const duration = short ? 55 : timings[kind] || 360;
+    const tackle = fullTeam && kind==='intercept' && to.challenged;
+    const duration = short ? 55 : tackle ? 720 : timings[kind] || 360;
     const hold = holds[kind] ?? (job.index === job.frames.length ? 160 : 0);
     const pause = short ? Math.min(hold,kind === 'goal' ? 300 : 115) : hold;
     const lamp = kind === 'goal' ? $(to.direction > 0 ? 'awayGoal' : 'homeGoal') : null;
@@ -170,7 +171,12 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         const touch = carry && !short ? PuckMoves.long(t) : null;
         const progress = touch ? touch.stride : smooth(t);
         pose(from,to,t,progress);
-        if (kind === 'whistle' || (same && !touch)) {
+        if (tackle) {
+          // Keep the puck on the moving carrier until the defender reaches it.
+          const blade=contact(from.puck),stick=contact(to.puck);
+          const reach=smooth(Math.max(0,(t-.92)/.08));
+          puck=placePuck(PuckEngine.anchor(blend(blade,stick,reach),kind));
+        } else if (kind === 'whistle' || (same && !touch)) {
           puck = placePuck(PuckEngine.anchor(contact(to.puck),kind === 'whistle' ? from.kind : kind));
         } else if (touch) {
           puck = placePuck(PuckEngine.touch(start,end,touch.slide,progress));

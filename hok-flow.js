@@ -77,10 +77,51 @@ function hokFlow() {
     return {period,done:0,score:{home:prior.home,away:prior.away},ice:faceoff(),build:0,recent:[],seed:seed>>>0,immune:false};
   }
 
+  // When a wide receiver is caught, skate into the open lane together.
+  // At pilot scale the blade is about 32 rink units ahead of the skater.
+  function closeDown(ice) {
+    const {players,puck:{owner}}=ice;
+    if(!wings[owner])return frame('intercept',players,held(defender(owner)),-1);
+    const [x,y]=players[owner];
+    let best=Infinity,contact;
+    for(const rival of [5,8]) {
+      const [rx,ry]=players[rival];
+      for(const lane of [y,140,152,128,164,116,90,200,74,240]) {
+        for(const shift of [0,24,48,72,96,-24,-48]) {
+          const left=x+shift;
+          if(left<10||left>680)continue;
+          const meet={...players,[owner]:[left,lane],[rival]:[left+64,lane]};
+          // The centre can clear the lane by rotating towards the high boards.
+          if(lane>=128 && lane<=164){
+            for(const id of [9,8,4,5])if(id!==rival){
+              const [u,v]=players[id];
+              meet[id]=[u, v<=140?72:240];
+            }
+          }
+          let cost=1.6*Math.hypot(shift,lane-y)+Math.hypot(rx-left-64,ry-lane);
+          if(cost>=best)continue;
+          // Nearest approach on a straight skating segment, not just the landing.
+          for(const id of team.ids) {
+            if(meet[id]===players[id])continue;
+            const [a,b]=players[id],dx=meet[id][0]-a,dy=meet[id][1]-b;
+            for(const other of team.ids) {
+              if(other===id)continue;
+              const [u,v]=players[other];
+              const ex=dx-meet[other][0]+u,ey=dy-meet[other][1]+v;
+              const t=Math.max(0,Math.min(1,((u-a)*ex+(v-b)*ey)/(ex*ex+ey*ey||1)));
+              cost+=100*Math.max(0,58-Math.hypot(a+t*ex-u,b+t*ey-v));
+            }
+          }
+          if(cost<best){best=cost;contact=frame('intercept',meet,held(rival),-1)}
+        }
+      }
+    }
+    return {...contact,challenged:owner};
+  }
+
   function steal(state) {
     if (!state || state.done >= limit || state.immune || state.ice.possession !== 'home') return null;
-    const {players,puck} = state.ice;
-    const ice = frame('intercept',players,held(defender(puck.owner)),-1);
+    const ice = closeDown(state.ice);
     return {next:{...state,ice,build:0,route:null,back:null,stolen:true},frames:[ice],goal:null};
   }
 
@@ -193,7 +234,10 @@ function hokFlow() {
     } else if (home(id) !== clean) {
       // A second challenge dislodges the puck. Nobody owns it until the
       // next answer; a timed steal still has its dedicated recovery turn.
-      if (challenge(ice,state.seed) && !state.stolen) {
+      if (state.stolen && ice.challenged) {
+        immune=true;
+        push('intercept',held(ice.challenged),1);
+      } else if (challenge(ice,state.seed) && !state.stolen) {
         const r=mix(seed,0x61be), dir=clean?1:-1;
         const shift=(r&1?1:-1)*(48+(r>>>8)%45);
         const center=Math.min(560,Math.max(240,players[9][0]+34+shift));
