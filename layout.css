@@ -5,7 +5,7 @@ header strong {letter-spacing:.06em;margin-right:auto}
 header button,header #topic,header #club,header [data-shop] {min-height:36px;padding:6px 12px;font-size:14px}
 header #topic {flex:0 1 195px;width:195px;padding-right:28px}
 nav {margin:0 0 10px;gap:4px}
-nav button {min-height:34px;padding:4px;border-radius:8px;background:#0c2032;border-color:#29465d;color:#bdd6e9}
+nav button {min-height:44px;padding:4px;border-radius:8px;background:#0c2032;border-color:#29465d;color:#bdd6e9}
 main .grid {display:block}
 main section {display:block}
 main .arena {margin:0;padding:8px 12px;border-radius:18px 18px 0 0;border-bottom:none}
