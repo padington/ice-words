@@ -32,7 +32,7 @@ function markForward(rush, turn, id, player, phase = 'guard') {
   const rx = Math.min(646, x + (contact ? 72 : carry ? 48 : 12));
   const ry = contact ? y : carry ? Math.max(82, Math.min(246, y - side * 105)) : 164 - side * 82;
   player('red-' + id, rx, ry, 'red', String(id + 5));
-  return [rx - 36, ry + 4];
+  return passes.contact([rx,ry],-1);
 }
 
 window.passes = function ({ step, total, flight, power=0, blocked=false, restoring, n, rush, player, puck, move }) {
@@ -41,10 +41,7 @@ window.passes = function ({ step, total, flight, power=0, blocked=false, restori
   const turn = Math.min(step, total - 1);
   const owner = order[turn];
   const skate = (id, t) => rush[t][id];
-  const blade = t => {
-    const [x, y] = skate(order[t], t);
-    return [x + 36, y + 4];
-  };
+  const [x,y] = skate(owner,turn);
 
   const skateTeam = () => {
     for (let id = 0; id < n; id++) {
@@ -53,15 +50,15 @@ window.passes = function ({ step, total, flight, power=0, blocked=false, restori
     }
   };
   if (!step || shot || restoring) skateTeam();
-  const [x, y] = blade(turn);
-  player('goalie', 701, shot ? (blocked ? 174 : 112) : 166 + (y - 155) * 0.22, 'keeper');
+  const contact = passes.contact([x,y]);
+  player('goalie', 701, shot ? (blocked ? 174 : 112) : 166 + (y + 4 - 155) * 0.22, 'keeper');
 
   if (step === 0 || restoring) {
-    puck(x, y);
+    puck(...contact);
     return;
   }
 
-  const [toX, toY] = shot ? [blocked ? 675 : 755, 162] : [x, y];
+  const [toX, toY] = shot ? [blocked ? 675 : 755, 162] : contact;
   const release = () => {
     visuals.wake(toX,toY,flight,power);
     puck(toX,toY,{kind:shot?(blocked?'block':'shot'):'pass',ms:flight});
@@ -69,7 +66,7 @@ window.passes = function ({ step, total, flight, power=0, blocked=false, restori
   if (shot) {
     // The defender stays on the shooting line through release.
     move(155, () => {
-      player(`blue-${owner}`, x - 24, y - 4, 'blue', String(owner + 1));
+      player(`blue-${owner}`, x + 12, y, 'blue', String(owner + 1));
       release();
     });
   } else {
@@ -78,4 +75,6 @@ window.passes = function ({ step, total, flight, power=0, blocked=false, restori
   }
 };
 
+// Practice players use the full-size billboard, unlike Attack at .75.
+window.passes.contact = ([x,y],side=1) => visuals.contact(x,y,44*side,11,1);
 window.passes.carriers = {3:[0,1,0],4:[0,1,2,1],5:[0,1,2,3,2],7:[0,1,2,0,3,1,3]};

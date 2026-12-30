@@ -453,7 +453,7 @@ function recoverPuck(){
   $('disk').style.transitionDuration=visuals.motionMs(240)+'ms';
   const carrier=actors['blue-'+id];
   if(carrier.dataset.facing==='left')puck(...RinkTurn.recover(carrier,[x,y]));
-  else puck(...(attack?Attack.contact([x,y]):[x+36,y+4]));
+  else puck(...(attack?Attack.contact([x,y]):passes.contact([x,y])));
   returnUntil=performance.now()+visuals.motionMs(240);
   stolen=false;
   $('status').textContent=previousStatus;
