@@ -13,7 +13,7 @@ async function check(engine,width,height){
     const ready=i=>p.waitForFunction(i=>cup?.beforeKey&&!busy&&current===i,i);
     const roster=()=>p.evaluate(()=>[$('figures').children.length,document.querySelectorAll('#figures .club-skater').length,
       document.querySelectorAll('#figures .iw-mitt').length,document.querySelectorAll('#ice .iw-net').length]);
-    await p.goto(url+'?play');await p.tap('#drillEntry');await p.tap('#hokTicket');
+    await p.goto(url+'?play&debug');await p.tap('#drillEntry');await p.tap('#hokTicket');
     await p.waitForSelector('#hokBoard[open]');const previous=await club();
     await p.tap('#hokGo');await ready(0);
     assert.deepEqual(await roster(),[12,6,2,2]);

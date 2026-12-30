@@ -15,8 +15,10 @@ function exact(actual, expected, label) {
   assert.deepEqual(actual.toSorted(), expected.toSorted(), `Unexpected or incomplete ${label}`);
 }
 
-function modes(labels) {
-  exact(labels, ['Атака', 'Буллит', 'Вратарь', 'Защита', 'Эпизоды', 'Товарищеский матч'], 'free modes');
+function modes(labels, debug = true) {
+  const expected = ['Атака', 'Буллит', 'Вратарь', 'Защита', 'Товарищеский матч'];
+  if (debug) expected.push('Эпизоды');
+  exact(labels, expected, 'free modes');
 }
 
 function read(file) {
@@ -94,11 +96,14 @@ function check(report, file, sha, engine) {
       assert(Array.isArray(frame.scrolled) && !Array.isArray(frame.boxes) && boxes.length &&
         boxes.every(b => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite)), `${name}: incomplete layout`);
       if (frame.state === 'free') {
+        modes(frame.labels, false);
         modes(frame.drills?.labels);
         assert(frame.drills.choices === 26 && frame.drills.resumed === 'Буллит', `${name}: incomplete drill return`);
-        const controls = Object.keys(frame.boxes).filter(k => k.startsWith('#modes button'));
-        exact(controls, Array.from({length: 6}, (_, i) => `#modes button[${i}]`), 'mode boxes');
-        assert(controls.every(k => frame.boxes[k][2] >= 44 && frame.boxes[k][3] >= 44), `${name}: small mode target`);
+        for (const [targets, length] of [[frame.boxes, 5], [frame.drills.boxes, 6]]) {
+          const controls = Object.keys(targets || {}).filter(k => k.startsWith('#modes button'));
+          exact(controls, Array.from({length}, (_, i) => `#modes button[${i}]`), 'mode boxes');
+          assert(controls.every(k => targets[k][2] >= 44 && targets[k][3] >= 44), `${name}: small mode target`);
+        }
       }
       shots.set(name, row);
     }

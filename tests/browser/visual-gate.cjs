@@ -69,17 +69,18 @@ function prepareFriendly(periodsDone) {
 }
 
 // A sixth button is not evidence that all five old actions still exist.
-async function checkModes(page) {
+async function checkModes(page, debug = true) {
   const nav = page.getByRole('navigation', {name: 'Режим игры', exact: true});
   const buttons = page.locator('#modes button');
   const labels = (await buttons.allInnerTexts()).map(s => s.trim());
-  verify.modes(labels);
-  assert.equal(await nav.getByRole('button').count(), 6, 'Unexpected accessible modes');
+  verify.modes(labels, debug);
+  assert.equal(await nav.getByRole('button').count(), debug ? 6 : 5, 'Unexpected accessible modes');
   for (const [i, name] of labels.entries()) {
     const action = nav.getByRole('button', {name, exact: true, disabled: false});
     assert.equal(await buttons.nth(i).and(action).count(), 1, `Unavailable mode: ${name}`);
   }
-  assert.equal((await buttons.and(page.locator('#drillEntry')).innerText()).trim(), 'Эпизоды');
+  if (!debug) assert.equal(await page.locator('#drillEntry,#drillBoard,#hokTicket,#hokBoard,#debugTools').count(), 0);
+  else assert.equal((await buttons.and(page.locator('#drillEntry')).innerText()).trim(), 'Эпизоды');
   assert.equal((await buttons.and(page.locator('#cupEnter')).innerText()).trim(), 'Товарищеский матч');
   return labels;
 }
@@ -124,7 +125,7 @@ async function drillReturn(page, width, height, free) {
   assert.deepEqual(await position(), before, 'Keyboard return lost practice progress');
   await page.tap('#key⌫');
   assert.equal(await page.evaluate(() => typed), '', 'Input unavailable after leaving drills');
-  free.drills = {labels, choices, resumed: after.selected[0]};
+  free.drills = {labels, choices, resumed: after.selected[0], boxes: restored.boxes};
 }
 
 async function run(page, base, dir, report, row) {
@@ -181,9 +182,15 @@ async function run(page, base, dir, report, row) {
     revision(await releaseTags(page), report);
     await ready(0);
     const free = await capture('free');
-    step = 'free → Эпизоды → free';
+    free.labels = await checkModes(page, false);
+    step = 'debug → Эпизоды → debug';
+    await page.goto(new URL('index.html?play&debug', base).href);
+    await ready(0);
     await drillReturn(page, width, height, free);
     step = 'after free';
+    await page.goto(new URL('index.html?play', base).href);
+    await ready(0);
+    await checkModes(page, false);
 
     async function enter(periodsDone) {
       await page.evaluate(prepareFriendly, periodsDone);

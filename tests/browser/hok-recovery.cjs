@@ -10,11 +10,11 @@ const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('..
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     const ready=n=>page.waitForFunction(n=>cup?.beforeKey&&!busy&&current===n,n);
     const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
-    await page.goto(url+'?play&hok');await page.tap('#hokGo');await ready(0);
+    await page.goto(url+'?play&debug&hok');await page.tap('#hokGo');await ready(0);
     assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth&&$('keys').getBoundingClientRect().bottom<=innerHeight));
     if(await page.evaluate(()=>!!navigator.locks)){
       const second=await page.context().newPage();
-      await second.goto(url+'?play&hok');await second.waitForSelector('#hokBoard[open]');
+      await second.goto(url+'?play&debug&hok');await second.waitForSelector('#hokBoard[open]');
       assert.match(await second.innerText('#hokInfo'),/другую вкладку/);
       await second.close();await page.bringToFront();
       if(await page.isVisible('#hokBoard[open]'))await page.tap('#hokGo');

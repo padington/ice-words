@@ -51,8 +51,11 @@ function fixture(t, engine) {
       const frame = {state, png, boxes: {main: [0, 0, width, height]}, scrolled: [], errors: []};
       if (state === 'free') {
         const labels = ['Атака', 'Буллит', 'Вратарь', 'Защита', 'Эпизоды', 'Товарищеский матч'];
-        frame.drills = {labels, choices: 26, resumed: 'Буллит'};
-        labels.forEach((_, i) => { frame.boxes[`#modes button[${i}]`] = [i * 50, 0, 48, 44]; });
+        frame.labels = labels.filter(l => l !== 'Эпизоды');
+        frame.drills = {labels, choices: 26, resumed: 'Буллит', boxes: {}};
+        for (const target of [frame, frame.drills]) {
+          target.labels.forEach((_, i) => { target.boxes[`#modes button[${i}]`] = [i * 50, 0, 48, 44]; });
+        }
       }
       return frame;
     });
@@ -99,12 +102,14 @@ test('green totals cannot hide an incomplete, duplicate, mixed or failed matrix'
   }
 });
 
-test('free play needs six distinct modes and a complete round trip through the drill board', t => {
+test('free play needs five child modes, six debug modes and a complete round trip through the drill board', t => {
   const {file, report} = fixture(t, 'chromium');
   for (const change of [
     frame => delete frame.drills, frame => frame.drills.labels.pop(),
     frame => frame.drills.labels[3] = 'Эпизоды', frame => frame.drills.labels[0] = 'Другое',
-    frame => frame.drills.labels.push('Седьмой'), frame => delete frame.boxes['#modes button[5]'],
+    frame => frame.drills.labels.push('Седьмой'), frame => delete frame.drills.boxes['#modes button[5]'],
+    frame => frame.labels.push('Эпизоды'), frame => delete frame.boxes['#modes button[4]'],
+    frame => frame.drills.boxes['#modes button[4]'][3] = 34,
     frame => frame.boxes['#modes button[4]'][3] = 34,
     frame => frame.drills.choices--, frame => frame.drills.resumed = 'Атака'
   ]) {

@@ -1,7 +1,7 @@
 // node tests/browser/hok-depth.cjs [site-root] — isolated pilot profiles, normal motion.
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
-const url=(process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href)+'?play&hok';
+const url=(process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href)+'?play&debug&hok';
 
 async function play(browser,seed,dir){
   const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});

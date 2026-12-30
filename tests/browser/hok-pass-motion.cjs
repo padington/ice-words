@@ -7,7 +7,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('..
     const b=await engine.launch();
     try{
       const p=await b.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
-      await p.goto(url+'?play&hok');await p.click('#hokGo');await p.waitForSelector('#figures .iw-skater');
+      await p.goto(url+'?play&debug&hok');await p.click('#hokGo');await p.waitForSelector('#figures .iw-skater');
       const results=await p.evaluate(()=>{
         const team=[...$('figures').children], inv=$('ice').getCTM().inverse();
         return [9,8].map(id=>{

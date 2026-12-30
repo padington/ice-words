@@ -1,11 +1,12 @@
 const {webkit,chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href+'?play';
+const url=new URL(process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')));
+url.searchParams.set('play','');url.searchParams.set('debug','');
 async function play(b,width,height,part){
   const p=await b.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);
   try{
-    await p.goto(url);await p.selectOption('#topic','2');
+    await p.goto(url.href);await p.selectOption('#topic','2');
     const old=await p.evaluate(()=>[recordKey(),JSON.stringify(club.matches[recordKey()])]);
     await p.tap('#drillEntry');
     const buttons=p.locator('.drillSheet button');assert.equal(await buttons.count(),26);

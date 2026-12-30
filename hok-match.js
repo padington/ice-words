@@ -6,7 +6,7 @@ function openHokPilot(){
   const dialog=document.createElement('dialog');
   dialog.id='hokBoard';dialog.setAttribute('aria-labelledby','hokTitle');
   dialog.innerHTML=`<b>ЛОКО · ПРОБНЫЙ МАТЧ</b><h2 id="hokTitle"></h2><p id="hokInfo"></p>
-    <div id="hokReview"></div><button id="hokGo"></button><a href="?play&episodes">← К эпизодам</a>`;
+    <div id="hokReview"></div><button id="hokGo"></button><a href="?play&debug&episodes">← К эпизодам</a>`;
   document.body.append(dialog);
   dialog.oncancel=e=>e.preventDefault();dialog.onkeydown=e=>e.stopPropagation();
   main.classList.add('inCup','hokPilot');

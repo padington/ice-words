@@ -38,6 +38,10 @@ main #challenge:not([hidden]) {display:grid;grid-template-columns:1fr min(42%,39
 .large #keys button {height:44px;font-size:18px}
 footer {display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:#95adc3}
 footer a {white-space:nowrap}
+#debugTools {margin-left:auto;min-width:0}
+#debugTools :is(summary,a) {cursor:pointer;padding:12px 8px;min-height:44px}
+#debugTools a {display:block}
+main:is(.inCup,.junior) #debugTools {display:none}
 footer #explain {margin:8px 0;font-size:inherit}
 @media (orientation:portrait),(max-width:780px){
  main {padding:10px}

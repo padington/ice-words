@@ -13,6 +13,13 @@ const modes = [
   ['Защита','Защита',2,5,null]
 ];
 const course=window.courseRun;
+const gameParams=new URLSearchParams(location.search);
+const debugUI=!course&&gameParams.get('debug')==='';
+if(debugUI){
+  const links=$('debugLinks');
+  links.replaceWith(links.content);
+}
+// Always register the saved IDs: a debug series must survive a normal visit.
 let drill=null;
 if(!course&&typeof IceDrills!=='undefined'){
   for(const {title,steps} of IceDrills.list)modes.push([title,title,2,steps.length,null]);
@@ -481,6 +488,7 @@ function resetArena(m,preview){
 }
 function start(m=mode,preview=false,fresh=false){
   cup?.close();
+  if(!debugUI&&!course&&m>=IceDrills.first)m=0;
   if(!preview&&course?.playPeriod?.())return;
   if(course)m=modes.findIndex(row=>row[3]===(topics[topic].size??topics[topic].items.length));
   else if(!career?.training&&m<4){
@@ -797,7 +805,7 @@ $('preview').onclick=()=>{if(!career?.training&&!cup)start(mode,!demo)};$('repea
   start(mode<4?4:mode===4?5:0);
 };
 visibleModes.forEach(i=>{const label=modes[i][0];const b=document.createElement('button');b.textContent=label;b.onclick=()=>start(i);$('modes').append(b)});
-if(!course&&typeof IceDrills!=='undefined')mountDrillBoard();
+if(debugUI)mountDrillBoard();
 if(course)course.setup();
 else {
 for(const [label,first,last] of [['На каждый день',6,topics.length-1],['На льду',0,6]]){
@@ -856,14 +864,14 @@ const bullitLink=!course&&/^#bullit=(A|arc|fake|pace|board)$/.exec(location.hash
 const bullitOverride=solo.preview(new URLSearchParams(location.search).get('bullit'));
 const sceneLink=!course&&/^#attack-demo=([0-8])$/.exec(location.hash);
 // The square is the front door, not a pause in an already timed exercise.
-let arriving=!course&&!location.hash&&!new URLSearchParams(location.search).has('play')
+let arriving=!course&&!location.hash&&!gameParams.has('play')&&!debugUI
   && !(performance.getEntriesByType('navigation')[0]?.type==='reload'&&history.state?.onIce);
 if(!course){
   career=firstCareer();$('coachBack').hidden=false;
 }
 if(!arriving){
   document.querySelector('main').hidden=false;
-  if(!course&&new URLSearchParams(location.search).has('hok')){
+  if(debugUI&&gameParams.has('hok')){
     busy=true;document.addEventListener('DOMContentLoaded',openHokPilot,{once:true});
   }else if(!course&&['#defense-demo','#cross-pass','#block-shot','#poke-check','#board-battle','#two-on-one','#keeper-saves'].includes(location.hash)){
     resetArena(0,true);
@@ -879,6 +887,6 @@ if(!arriving){
   }
   else {
     start();
-    if(!course&&new URLSearchParams(location.search).has('episodes'))$('drillEntry').click();
+    if(debugUI&&gameParams.has('episodes'))$('drillEntry').click();
   }
 }

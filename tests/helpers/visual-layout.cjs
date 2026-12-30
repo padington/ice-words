@@ -194,7 +194,7 @@ module.exports = function inspect({state, width, height, resumed = false}) {
       } else {
         if (state === 'free') {
           see('#topic', '#restart', '#preview');
-          check('#modes button', {count: 6, minW: 44, minH: 44});
+          check('#modes button', {count: resumed ? 6 : 5, minW: 44, minH: 44});
         } else see('#feedback');
         frame('#answer');
         check('#answer .flap', {frame: true, count: 4});
