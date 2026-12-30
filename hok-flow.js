@@ -105,14 +105,22 @@ function hokFlow() {
     const steps=routes[choose(state)];
     return steps[state.build] || 'carry';
   }
+  function challenge(ice,seed) {
+    if(ice.kind==='intercept')return true;
+    // Sometimes the forecheck arrives at the same time as the pickup.
+    // Only a near-board pickup allows this shortcut, never two in a row.
+    return ice.kind==='pickup' && ice.players[ice.puck.owner][1]>150 && (mix(seed,0x147)&1);
+  }
   function task(state) {
     if (state.done >= limit) return 'Сирена';
     const action = play(state);
     if (state.ice.possession === 'away') {
       if (state.stolen) return 'Верни шайбу';
+      if (challenge(state.ice,state.seed)) return 'Выбей шайбу к борту';
       if (action === 'threat') return 'Заблокируй бросок';
       return ['pass','outlet','return','support'].includes(action) ? 'Перехвати пас' : 'Отбери шайбу';
     }
+    if(state.ice.kind==='loose')return 'Подбери у борта';
     if(action==='support')return {switch:'Переведи на другой борт',wall:'Сыграй в стенку',outlet:'Пас на поддержку'}[choose(state)];
     if(action==='return')return state.route==='wall'?'Верни шайбу партнёру':'Верни в центр';
     if(action==='shoot' && state.ice.kind==='pickup')return 'Добивай шайбу';
@@ -183,13 +191,24 @@ function hokFlow() {
       const upper = seed & 0x10000;
       push(clean === home(id) ? 'outlet' : 'intercept',held(clean ? (upper ? 9 : 4) : (upper ? 8 : 5)),clean ? 1 : -1);
     } else if (home(id) !== clean) {
-      if (action === 'threat' && !state.stolen) {
+      // A second challenge dislodges the puck. Nobody owns it until the
+      // next answer; a timed steal still has its dedicated recovery turn.
+      if (challenge(ice,state.seed) && !state.stolen) {
+        const r=mix(seed,0x61be), dir=clean?1:-1;
+        const shift=(r&1?1:-1)*(48+(r>>>8)%45);
+        const center=Math.min(560,Math.max(240,players[9][0]+34+shift));
+        const low=players[id][1]<140;
+        push('loose',loose(center+dir*12,low?246:62),dir,lines(center,(r>>>16)%19-9));
+      } else if (action === 'threat' && !state.stolen) {
         const [x,y] = players[marker[id]];
         push('block',loose(x+30,y+3),-1);
         push('rebound',loose(x+68,y<140?160:120),1);
       } else {
         immune = clean;
-        push('intercept',held(defender(id)),clean ? 1 : -1);
+        const dir=clean?1:-1;
+        const chase=ice.kind==='pickup' && !state.stolen;
+        const center=Math.max(200,Math.min(600,players[9][0]+34+dir*48));
+        push('intercept',held(defender(id)),dir,chase?lines(center,0):players);
       }
     } else if (action === 'support') {
       build = state.build+1;

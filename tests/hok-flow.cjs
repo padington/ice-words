@@ -111,3 +111,21 @@ test('HOK: different plays without jersey numbers, no reuse of last two routes, 
     assert.ok(triples.size>=4);assert.ok(routes.size>=6);
   }
 });
+test('Alternating accuracy moves the fight to both boards; loose puck costs a separate pickup, not a goal',()=>{
+  for(let seed=1;seed<=120;seed++)for(const phase of [0,1])for(let period=1;period<=3;period++){
+    let s=open(period,undefined,seed),boards=new Set(),centers=new Set(),owners=new Set();
+    for(let i=0;i<20;i++){
+      const turn=go(s,i%2===phase),f=turn.frames[0];
+      if(s.ice.kind==='loose')assert.equal(f.kind,'pickup');
+      if(s.ice.kind==='intercept')assert.notEqual(f.kind,'intercept');
+      if(f.kind==='loose'){
+        assert.equal(f.puck.owner,null);assert.equal(f.possession,null);
+        assert.equal(steal(turn.next),null);boards.add(f.puck.y);
+      }
+      if(f.puck.owner)owners.add(f.puck.owner);
+      centers.add(f.players[9][0]);s=turn.next;
+    }
+    assert.equal(boards.size,2);assert.equal(owners.size,4);assert.ok(centers.size>=4);
+    assert.deepEqual(s.score,{home:0,away:0});
+  }
+});
