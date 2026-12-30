@@ -7,6 +7,8 @@ function hokFlow() {
   const partner = {9:4, 4:9, 8:5, 5:8};
   const team = typeof module !== 'undefined' ? require('./hok-lines.js') : HokLines;
   const home = team.isHome;
+  const pair = typeof module !== 'undefined' ? require('./hok-two-on-one.js') : HokTwoOnOne;
+  const wrap = typeof module !== 'undefined' ? require('./hok-wrap.js') : HokWrap;
   // A support pass is a real possession, not an extra frame. The next
   // exercise plays the return pass; either side can break the combination.
   const wings = {7:4,3:9,2:9,12:5,6:5,14:8};
@@ -122,6 +124,7 @@ function hokFlow() {
   function steal(state) {
     if (!state || state.done >= limit || state.immune || state.ice.possession !== 'home') return null;
     const ice = closeDown(state.ice);
+    if(state.ice.rim?.k)ice.rim=state.ice.rim;
     return {next:{...state,ice,build:0,route:null,back:null,stolen:true},frames:[ice],goal:null};
   }
 
@@ -134,6 +137,11 @@ function hokFlow() {
     if (id === null) return 'pickup';
     if (keeper(id)) return 'outlet';
     if (wings[id]) return 'return';
+    if(state.route==='wrap')return state.build<4?'wrap':home(id)?'shoot':'threat';
+    if(ice.kind==='draw' && !state.recent.includes('wrap') && done+(home(id)?6:7)<=limit && mix(state.seed,53)%3===0)return 'wrap';
+    if(ice.rim?.k)return 'escape';
+    if(ice.possession==='away' && ice.kind==='carry' && !state.stolen && done<=limit-3 && !state.recent.includes('pair') &&
+      mix(state.seed,0x298)%2===0 && pair.open(team.expand(ice)))return 'pair';
     const x = ice.players[id][0];
     // Even when recovering in the slot, create space before the shot.
     // A loose rebound is an opportunity for a direct follow-up.
@@ -155,6 +163,9 @@ function hokFlow() {
   function task(state) {
     if (state.done >= limit) return 'Сирена';
     const action = play(state);
+    if(action==='pair')return 'Два в одного · перекрой пас';
+    if(action==='wrap')return wrap.prompt(state.ice.direction,state.route==='wrap'?state.build+1:0);
+    if(action==='escape'&&!state.stolen)return state.ice.possession==='home'?'Выведи шайбу из-за ворот':'Не дай выйти из-за ворот';
     if (state.ice.possession === 'away') {
       if (state.stolen) return 'Верни шайбу';
       if (challenge(state.ice,state.seed)) return 'Выбей шайбу к борту';
@@ -221,6 +232,10 @@ function hokFlow() {
     }
     if (action === 'draw') {
       push('draw',held(clean ? 9 : 8),clean ? 1 : -1);
+    } else if(action==='pair'){
+      frames.push(pair.step(pair.open(team.expand(ice)),0,clean));
+      recent=['pair',...recent].slice(0,2);
+      build=2;
     } else if (action === 'save') {
       finish(false);
     } else if (action === 'pickup') {
@@ -234,7 +249,11 @@ function hokFlow() {
     } else if (home(id) !== clean) {
       // A second challenge dislodges the puck. Nobody owns it until the
       // next answer; a timed steal still has its dedicated recovery turn.
-      if (state.stolen && ice.challenged) {
+      if(ice.rim?.k){
+        immune=clean;
+        push('intercept',held(marker[id]),clean?1:-1);
+        frames[0].rim=ice.rim;
+      } else if (state.stolen && ice.challenged) {
         immune=true;
         push('intercept',held(ice.challenged),1);
       } else if (challenge(ice,state.seed) && !state.stolen) {
@@ -254,6 +273,17 @@ function hokFlow() {
         const center=Math.max(200,Math.min(600,players[9][0]+34+dir*48));
         push('intercept',held(defender(id)),dir,chase?lines(center,0):players);
       }
+    } else if(action==='wrap'||action==='escape'){
+      const escaping=action==='escape';
+      const dir=escaping?ice.rim.dir:ice.direction;
+      const k=escaping?(ice.rim.k===2?3:ice.rim.k===1?0:4):state.route==='wrap'?state.build+1:0;
+      const move=wrap.step(team.expand(ice),k,dir);
+      if(!escaping){
+        route='wrap';build=k;
+        if(k===0)recent=['wrap',...recent].slice(0,2);
+      }
+      push(escaping?'carry':move.kind,held(escaping?id:move.owner),clean?1:-1,move.players);
+      if(k<4 && (!escaping||k===3))frames[0].rim={dir,k};
     } else if (action === 'support') {
       build = state.build+1;
       const next = receiver(ice,seed,route);
@@ -280,7 +310,10 @@ function hokFlow() {
     return {next:{period,done,score,ice:frames.at(-1),seed,build,route,back,recent,immune:immune && !last},frames,goal};
   }
   function validRoute(s){
-    const known=r=>Object.prototype.hasOwnProperty.call(routes,r);
+    const known=r=>r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
+    const rim=s.ice?.rim;
+    if(rim&&(![1,-1].includes(rim.dir)||![0,1,2,3].includes(rim.k)))return false;
+    if(s.route==='wrap' && (s.build>4 || (s.build<4 && rim?.k!==s.build)))return false;
     return Number.isInteger(s.build)&&s.build>=0&&s.build<=20&&(!s.route||known(s.route))&&
       Array.isArray(s.recent)&&s.recent.length<=2&&s.recent.every(known)&&
       (!s.back||[4,5,8,9].includes(s.back)&&home(s.back)===home(s.ice.puck.owner));

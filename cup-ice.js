@@ -81,13 +81,24 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     return parts;
   }
 
+  // A partial word and its completion sample one arc, never a chord across the net.
+  function travel(from,to,id,t){
+    const a=from.players[id],b=to.players[id],rim=to.rim;
+    if(to.launch || !fullTeam || !rim || !rim.k || to.kind!=='carry' || (id!==8&&id!==9))return blend(a,b,t);
+    const offset=from.preview||0;
+    return HokWrap.path(from.launch?.[id]||a,b,rim.dir,rim.k,mix(offset,1,t));
+  }
+  function windup(from,to){
+    if(!fullTeam||reduced.matches||from===to||to.launch||!from.puck.owner||from.puck.anchor!=='blade')return false;
+    return to.kind==='shot'||(to.kind==='pass'&&to.puck.owner!==from.puck.owner);
+  }
   const depthOrder = [...actors.values()];
   function pose(from,to,t,progress) {
     skaters.length = 0;
     for (const [id,actor] of actors) {
       const {g,keeper,ring,joints,home} = actor;
       const a = from.players[id], b = to.players[id];
-      const [x,y] = blend(a,b,progress);
+      const [x,y] = travel(from,to,id,progress);
       actor.y = y;
       visuals.place(g,x,y,scale);
       const had = from.puck.owner === id, has = to.puck.owner === id;
@@ -104,6 +115,11 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       // All ten skaters screen a moving puck. At rest keep the final contact readable.
       if (!fullTeam || (t>0 && t<1)) skaters.push([x,y]);
       const parts = stride(a,b,progress,id,home);
+      if(fullTeam&&to.rim?.k>=2&&to.kind==='carry'&&(id===8||id===9)&&!reduced.matches){
+        const bank=Math.sin(Math.PI*progress);
+        parts.core+=' rotate('+(-14*bank)+'deg)';
+        parts.lead+=' rotate('+(19*bank)+'deg)';
+      }
       const blocks = frame => ['block','rebound'].includes(frame.kind) && id === 4;
       const brace = mix(+blocks(from),+blocks(to),smooth(t));
       if (brace) {
@@ -113,7 +129,9 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         parts.core += ` rotate(${brace*18}deg)`;
         parts.stick += ` translateY(${-brace*12}px)`;
       }
-      if (had && !has && !reduced.matches) parts.stick += ` rotate(${-12*Math.sin(Math.PI*t)}deg)`;
+      if(windup(from,to)&&(had||has)){
+        HokPassMotion.pose(parts,t,had?'sender':'receiver');
+      } else if (had && !has && !reduced.matches) parts.stick += ` rotate(${-12*Math.sin(Math.PI*t)}deg)`;
       for (const key in parts) joints[key].style.transform = parts[key];
     }
     if (fullTeam) {
@@ -149,14 +167,22 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const to = expand(source), kind = to.kind;
     const short = reduced.matches;
     const tackle = fullTeam && kind==='intercept' && to.challenged;
-    const duration = short ? 55 : tackle ? 720 : timings[kind] || 360;
+    const wrapping=fullTeam&&kind==='carry'&&to.rim;
+    const swing=windup(from,to);
+    const duration = short ? 55 : swing ? (kind==='shot'?435:655) : tackle ? 720 : wrapping ? 740 : timings[kind] || 360;
     const hold = holds[kind] ?? (job.index === job.frames.length ? 160 : 0);
     const pause = short ? Math.min(hold,kind === 'goal' ? 300 : 115) : hold;
     const lamp = kind === 'goal' ? $(to.direction > 0 ? 'awayGoal' : 'homeGoal') : null;
     const start = puck;
     // Sample the receiving pose synchronously and restore before paint. A released
     // puck flies straight to this contact, not after a still-moving receiver.
-    pose(from,to,1,1);
+    const release=.26,arrival=.86;
+    let launch=start;
+    if(swing){
+      pose(from,to,release,0);
+      launch=contact(from.puck);
+    }
+    pose(from,to,swing?arrival:1,1);
     const end = contact(to.puck);
     pose(from,to,0,0);
     const same = from.puck.owner != null && from.puck.owner === to.puck.owner;
@@ -168,10 +194,17 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       const elapsed = Math.max(0,now-started);
       const t = Math.min(1,elapsed/duration);
       if (!arrived) {
-        const touch = carry && !short ? PuckMoves.long(t) : null;
-        const progress = touch ? touch.stride : smooth(t);
+        const touch = carry && !wrapping && !short ? PuckMoves.long(t) : null;
+        const flight=swing?Math.max(0,Math.min(1,(t-release)/(arrival-release))):t;
+        const progress = touch ? touch.stride : smooth(flight);
         pose(from,to,t,progress);
-        if (tackle) {
+        if(swing){
+          // The stick winds up away from a stationary puck; the puck is never
+          // lifted by that backswing. Give on reception follows the live blade.
+          if(t<release)puck=placePuck(PuckEngine.anchor(blend(start,launch,smooth(t/release))));
+          else if(t>=arrival&&kind==='pass')puck=placePuck(PuckEngine.anchor(contact(to.puck),'receive'));
+          else puck=placePuck(PuckEngine.sample(launch,end,flight,segments[kind]||kind));
+        } else if (tackle) {
           // Keep the puck on the moving carrier until the defender reaches it.
           const blade=contact(from.puck),stick=contact(to.puck);
           const reach=smooth(Math.max(0,(t-.92)/.08));
@@ -207,7 +240,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     cancelAnimationFrame(previewRaf);
     to=expand(to);
     const from=current, start=performance.now(), target={};
-    for(const id of actors.keys())target[id]=blend(origin.players[id],to.players[id],fraction*.48);
+    for(const id of actors.keys())target[id]=travel(origin,to,id,fraction*.48);
     // For a pass or shot the carrier loads the stick, but retains possession.
     const owner=origin.puck.owner;
     if(owner && owner!==to.puck.owner && ![1,31].includes(owner)){
@@ -217,7 +250,11 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     function tick(now){
       const t=Math.min(1,Math.max(0,(now-start)/140)),players={};
       for(const id of actors.keys())players[id]=blend(from.players[id],target[id],smooth(t));
-      current={...origin,players};
+      const preview=mix(from.preview||0,fraction*.48,smooth(t));
+      if(to.kind==='carry'&&to.rim){
+        for(const id of [8,9])players[id]=travel(origin,to,id,preview);
+      }
+      current={...origin,players,launch:origin.players,preview};
       pose(from,current,t,1);
       puck=placePuck(PuckEngine.anchor(contact(current.puck),current.kind));
       if(t<1)previewRaf=requestAnimationFrame(tick);
