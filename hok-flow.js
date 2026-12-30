@@ -211,6 +211,9 @@ function hokFlow() {
     }
     const steps=routes[choose(state)];
     const next=steps[state.build]||'carry';
+    // A return is only legal from a wing (handled above). Old snapshots
+    // may still point at that step after the centre already received it.
+    if(next==='return')return 'carry';
     if(home(id)&&ice.kind==='pass'&&!['cycle','keeperPlay','reboundPlay'].includes(state.route)&&['pass','support'].includes(next))return 'carry';
     return next;
   }
@@ -314,7 +317,10 @@ function hokFlow() {
 
     const action = play(state);
     let route=null, plan=null, back=null, recent=state.recent||[];
-    if (['support','return','pass','carry'].includes(action) && home(id)===clean) {
+    // After a timed steal the former passing route no longer exists. A
+    // recovered winger can return the puck, not start a route mid-sequence.
+    const recoveredWing=action==='return'&&!state.route;
+    if (!recoveredWing && ['support','return','pass','carry'].includes(action) && home(id)===clean) {
       route=action==='support'&&ice.kind==='intercept'?'wall':state.route||choose(state);
       if(!state.route)recent=[route,...recent].slice(0,2);
     }
@@ -415,7 +421,7 @@ function hokFlow() {
     } else if (action === 'threat') {
       push('shot',loose(146,140+(id === 8 ? -15 : 15)),-1);
     } else {
-      build = state.build+1;
+      build = recoveredWing?0:state.build+1;
       const dir = clean ? 1 : -1;
       const x = players[9][0]+34;
       const step = route==='outlet' ? 145 : seed & 0x20000 ? 100 : 120;
