@@ -51,3 +51,16 @@ test('both outcomes keep the same deadline and Puck Engine requests',()=>{
     }
   }finally{scene.visuals.wake=wake;solo.variant=null}
 });
+test('normal shootouts rotate all four routes and replay from saved answers',()=>{
+  for(const total of [2,3,4]){
+    const seen=new Set();
+    for(const word of ['ice','play','shot','goal','puck','mask','net','pass','stick','skate']){
+      const cards=['red','blue','team'].slice(0,total-1).concat(word).map(w=>['',w]);
+      const route=solo.pick(cards);
+      seen.add(route);
+      assert.equal(solo.pick(JSON.parse(JSON.stringify(cards))),route);
+      assert.equal(solo.preview(route),route);
+    }
+    assert.deepEqual([...seen].sort(),['arc','board','fake','pace']);
+  }
+});

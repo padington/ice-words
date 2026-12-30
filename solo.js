@@ -64,8 +64,7 @@ solo.preview=name=>['A','arc','fake','pace','board'].includes(name)?name:null;
 solo.pick=queue=>{
   let key=0;
   for(const c of queue.map(q=>q[1]).join('|'))key=(31*key+c.charCodeAt(0))>>>0;
-  // The dummy and bank remain opt-in rehearsals.
-  return ['arc','pace'][key%2];
+  return ['arc','pace','fake','board'][key%4];
 };
 solo.phase=(step,total)=>step<total-1?step/(total-1):1+step-(total-1);
 solo.route=function(p){
