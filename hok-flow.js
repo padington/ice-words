@@ -7,6 +7,9 @@ function hokFlow() {
   const partner = {9:4, 4:9, 8:5, 5:8};
   const team = typeof module !== 'undefined' ? require('./hok-lines.js') : HokLines;
   const home = team.isHome;
+  const duel=typeof module!=='undefined'?require('./hok-board-duel.js'):HokBoardDuel;
+  const point=typeof module!=='undefined'?require('./hok-cycle.js'):HokCycle;
+  const slide=typeof module!=='undefined'?require('./hok-slide.js'):HokSlide;
   const solo=typeof module!=='undefined'?require('./hok-breakaway.js'):HokBreakaway;
   const press=typeof module!=='undefined'?require('./hok-press.js'):HokPress;
   const pair = typeof module !== 'undefined' ? require('./hok-two-on-one.js') : HokTwoOnOne;
@@ -125,7 +128,8 @@ function hokFlow() {
 
   function steal(state) {
     if (!state || state.done >= limit || state.immune || state.ice.possession !== 'home') return null;
-    const ice = closeDown(state.ice);
+    const pin=state.route==='duel'&&state.build<=2?duel.step(state.plan,state.build,false):null;
+    const ice=pin?{...frame(pin.kind,pin.players,pin.puck,pin.direction),challenged:pin.challenged}:closeDown(state.ice);
     if(state.ice.rim?.k)ice.rim=state.ice.rim;
     return {next:{...state,ice,build:0,route:null,back:null,plan:null,stolen:true},frames:[ice],goal:null};
   }
@@ -134,7 +138,8 @@ function hokFlow() {
   function play(state) {
     const {ice,done} = state;
     const id = ice.puck.owner;
-    if(state.route==='press')return 'press';
+    if(state.route==='point')return state.build<4?'point':home(id)?'shoot':'threat';
+    if(state.route==='press'||state.route==='duel')return state.route;
     if(state.route==='solo')return state.build<3?'solo':home(id)?'shoot':'threat';
     if (ice.kind === 'faceoff') return 'draw';
     if (ice.kind === 'shot') return 'save';
@@ -153,7 +158,14 @@ function hokFlow() {
     // Even when recovering in the slot, create space before the shot.
     // A loose rebound is an opportunity for a direct follow-up.
     const close = home(id) ? x >= 566 : x <= 234;
+    const room=limit-done;
+    if(home(id)&&!state.recent.includes('duel')&&room>=4&&
+       ice.kind==='carry'&&!close&&mix(state.seed,0x46)%5===0&&duel.open(team.expand(ice)))return 'duel';
     if (close) {
+      if(!state.stolen&&(home(id)||state.route==='flank'||state.route==='cross'||ice.kind==='intercept')&&!state.recent.includes('point')&&room>=(home(id)?5:6)&&
+         (ice.kind==='intercept'||(state.route&&state.build>=2&&mix(state.seed,0xf3)%5===0))&&point.open(team.expand(ice)))return 'point';
+      // A puck recovered high in the slot can also go back to support.
+      if(state.build===0 && ice.kind==='intercept' && !ice.players[7] && !state.stolen && room>=3 && !state.recent.includes('wall'))return 'support';
       if (state.build < 2 && ice.kind !== 'pickup') return 'pass';
       if((ice.kind==='carry'||ice.kind==='pass') && ['rush','flank','cross'].includes(state.route) && !state.recent.includes('solo') &&
          done+(home(id)?4:5)<=limit && mix(state.seed,0x694)%4===0 && solo.open(team.expand(ice)))return 'solo';
@@ -177,6 +189,9 @@ function hokFlow() {
   function task(state) {
     if (state.done >= limit) return 'Сирена';
     const action = play(state);
+    if(action==='duel')return duel.task(state.route==='duel'?state.build:0);
+    if(action==='point')return point.step(state.plan||point.open(team.expand(state.ice)),state.route==='point'?state.build:0).hint;
+    if(action==='support'&&state.ice.kind==='intercept'&&state.ice.possession==='home')return 'Откати шайбу партнёру';
     if(action==='press')return press.task(state.route==='press'?state.build:0);
     if(action==='solo')return solo.step(state.plan||solo.open(team.expand(state.ice)),state.route==='solo'?state.build:0).hint;
     if(action==='shoot'&&slap(state))return 'Щелчок от синей';
@@ -245,18 +260,20 @@ function hokFlow() {
     const action = play(state);
     let route=null, plan=null, back=null, recent=state.recent||[];
     if (['support','return','pass','carry'].includes(action) && home(id)===clean) {
-      route=state.route||choose(state);
+      route=action==='support'&&ice.kind==='intercept'?'wall':state.route||choose(state);
       if(!state.route)recent=[route,...recent].slice(0,2);
     }
     if (action === 'draw') {
       push('draw',held(clean ? 9 : 8),clean ? 1 : -1);
-    } else if(action==='press'){
-      const index=state.route==='press'?state.build:0;
-      const pursuit=state.plan||press.open(team.expand(ice));
-      const move=press.step(pursuit,index,clean);
+    } else if(action==='press'||action==='duel'){
+      const script=action==='press'?press:duel;
+      const index=state.route===action?state.build:0;
+      const pursuit=state.plan||script.open(team.expand(ice));
+      const move=script.step(pursuit,index,clean);
       push(move.kind,move.puck,move.direction,move.players);
-      if(index===0)recent=['press',...recent].slice(0,2);
-      if(clean&&index<3){route='press';build=index+1;plan=pursuit}
+      if(move.challenged)frames[0].challenged=move.challenged;
+      if(index===0)recent=[action,...recent].slice(0,2);
+      if(clean&&index<3){route=action;build=index+1;plan=pursuit}
       immune=clean&&index===3;
     } else if(action==='pair'){
       frames.push(pair.step(pair.open(team.expand(ice)),0,clean));
@@ -299,12 +316,13 @@ function hokFlow() {
         const center=Math.max(200,Math.min(600,players[9][0]+34+dir*48));
         push('intercept',held(defender(id)),dir,chase?lines(center,0):players);
       }
-    } else if(action==='solo'){
-      const index=state.route==='solo'?state.build:0;
-      plan=state.plan||solo.open(team.expand(ice));
-      frames.push(solo.step(plan,index));
-      route='solo';build=index+1;
-      if(index===0)recent=['solo',...recent].slice(0,2);
+    } else if(action==='solo'||action==='point'){
+      const script=action==='solo'?solo:point;
+      const index=state.route===action?state.build:0;
+      plan=state.plan||script.open(team.expand(ice));
+      frames.push({...script.step(plan,index)});
+      route=action;build=index+1;
+      if(index===0)recent=[action,...recent].slice(0,2);
     } else if(action==='wrap'||action==='escape'){
       const escaping=action==='escape';
       const dir=escaping?ice.rim.dir:ice.direction;
@@ -335,6 +353,8 @@ function hokFlow() {
       const center = Math.max(200,Math.min(600,x+step*dir));
       push(action === 'return' ? 'pass' : action,held(action === 'return' ? state.back||wings[id] : action === 'pass' ? partner[id] : id),dir,lines(center,(seed>>>24)%25-12));
     }
+    if(frames[0].kind==='pass')frames[0].slide=slide.pass(ice,frames[0]);
+    if(frames[0].kind==='shot'&&ice.kind==='pass')frames[0].slide=ice.slide||0;
     if(frames[0].kind==='shot'&&slap(state))frames[0].slap=true;
     if (last) {
       const end = frames.at(-1);
@@ -343,11 +363,12 @@ function hokFlow() {
     return {next:{period,done,score,ice:frames.at(-1),seed,build,route,plan,back,recent,immune:immune && !last},frames,goal};
   }
   function validRoute(s){
-    const known=r=>r==='solo'||r==='press'||r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
-    if(s.route==='solo'||s.route==='press'){
-      if(!s.plan||![1,2,3].includes(s.build))return false;
-      const phases=s.route==='solo'?s.plan.frames?.map(f=>f.players):[s.plan.chase,s.plan.close,s.plan.pickup];
-      if(phases?.length!==3||!phases.every(p=>team.ids.every(id=>p?.[id]?.length===2&&p[id].every(Number.isFinite))))return false;
+    const known=r=>r==='point'||r==='duel'||r==='solo'||r==='press'||r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
+    if(['point','solo','press','duel'].includes(s.route)){
+      const count=s.route==='point'?4:3;
+      if(!s.plan||s.build<1||s.build>count)return false;
+      const phases=s.route==='duel'?[s.plan.shield,s.plan.pin,s.plan.pickup]:s.route==='press'?[s.plan.chase,s.plan.close,s.plan.pickup]:s.plan.frames?.map(f=>f.players);
+      if(phases?.length!==count||!phases.every(p=>team.ids.every(id=>p?.[id]?.length===2&&p[id].every(Number.isFinite))))return false;
     }else if(s.plan)return false;
     const rim=s.ice?.rim;
     if(rim&&(![1,-1].includes(rim.dir)||![0,1,2,3].includes(rim.k)))return false;
