@@ -15,6 +15,10 @@ function exact(actual, expected, label) {
   assert.deepEqual(actual.toSorted(), expected.toSorted(), `Unexpected or incomplete ${label}`);
 }
 
+function modes(labels) {
+  exact(labels, ['Атака', 'Буллит', 'Вратарь', 'Защита', 'Эпизоды', 'Товарищеский матч'], 'free modes');
+}
+
 function read(file) {
   const stat = fs.lstatSync(file);
   assert(stat.isFile() && stat.size > 0 && stat.size <= 8 * 1024 * 1024, `Invalid file: ${path.basename(file)}`);
@@ -89,6 +93,13 @@ function check(report, file, sha, engine) {
       const boxes = Object.values(frame.boxes || {});
       assert(Array.isArray(frame.scrolled) && !Array.isArray(frame.boxes) && boxes.length &&
         boxes.every(b => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite)), `${name}: incomplete layout`);
+      if (frame.state === 'free') {
+        modes(frame.drills?.labels);
+        assert(frame.drills.choices === 26 && frame.drills.resumed === 'Буллит', `${name}: incomplete drill return`);
+        const controls = Object.keys(frame.boxes).filter(k => k.startsWith('#modes button'));
+        exact(controls, Array.from({length: 6}, (_, i) => `#modes button[${i}]`), 'mode boxes');
+        assert(controls.every(k => frame.boxes[k][2] >= 44 && frame.boxes[k][3] >= 44), `${name}: small mode target`);
+      }
       shots.set(name, row);
     }
   }
@@ -102,5 +113,6 @@ function verify(file, sha, engine) {
 }
 
 // Validate in memory before the runner replaces the unfinished report.
+verify.modes = modes;
 verify.pending = check;
 module.exports = verify;

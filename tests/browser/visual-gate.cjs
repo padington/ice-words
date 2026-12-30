@@ -1,5 +1,6 @@
 // node tests/browser/visual-gate.cjs [base-directory-URL] — see docs/visual-gate.md
 'use strict';
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {tmpdir} = require('node:os');
@@ -67,6 +68,65 @@ function prepareFriendly(periodsDone) {
   localStorage.setItem('iceWords.cup.friendly.v1', JSON.stringify(fixture));
 }
 
+// A sixth button is not evidence that all five old actions still exist.
+async function checkModes(page) {
+  const nav = page.getByRole('navigation', {name: 'Режим игры', exact: true});
+  const buttons = page.locator('#modes button');
+  const labels = (await buttons.allInnerTexts()).map(s => s.trim());
+  verify.modes(labels);
+  assert.equal(await nav.getByRole('button').count(), 6, 'Unexpected accessible modes');
+  for (const [i, name] of labels.entries()) {
+    const action = nav.getByRole('button', {name, exact: true, disabled: false});
+    assert.equal(await buttons.nth(i).and(action).count(), 1, `Unavailable mode: ${name}`);
+  }
+  assert.equal((await buttons.and(page.locator('#drillEntry')).innerText()).trim(), 'Эпизоды');
+  assert.equal((await buttons.and(page.locator('#cupEnter')).innerText()).trim(), 'Товарищеский матч');
+  return labels;
+}
+
+// Transient dialog on the free-play route, not a replacement for any screenshot.
+async function drillReturn(page, width, height, free) {
+  const labels = await checkModes(page);
+  const position = () => page.evaluate(() => ({
+    mode, topic, current, step, typed, word: queue[current][1],
+    selected: [...document.querySelectorAll('#modes [aria-pressed=true]')].map(b => b.innerText.trim()),
+    letter: document.querySelector('#answer .flap.filled')?.firstChild?.nodeValue
+  }));
+  await page.tap('#keyP');
+  const before = await position();
+  assert.deepEqual(before, {mode: 4, topic: 2, current: 0, step: 0, typed: 'p', word: 'puck', selected: ['Буллит'], letter: 'p'});
+  const entry = page.locator('#modes #drillEntry');
+  const board = page.getByRole('dialog', {name: 'Эпизоды', exact: true});
+  const back = board.getByRole('button', {name: '← На лёд', exact: true});
+  await entry.tap();
+  await board.waitFor({state: 'visible'});
+  const layout = await page.evaluate(inspect, {state: 'drills', width, height});
+  free.errors.push(...layout.errors.map(e => 'drills: ' + e));
+  const actions = board.locator('.drillSheet').getByRole('button', {disabled: false, name: /[а-яё]/i});
+  const choices = await actions.count();
+  assert.equal(choices, 26, 'Expected 26 accessible drills');
+  const titles = (await actions.locator('span').allInnerTexts()).map(t => t.trim());
+  assert.ok(titles.length === choices && titles.every(Boolean) && new Set(titles).size === choices, 'Missing or duplicate drill title');
+  await back.tap();
+  await board.waitFor({state: 'hidden'});
+  const after = await position();
+  assert.deepEqual(after, before, 'Leaving drills must preserve the unfinished practice');
+  assert.deepEqual(await checkModes(page), labels, 'Changed modes after leaving drills');
+  const restored = await page.evaluate(inspect, {state: 'free', width, height, resumed: true});
+  free.errors.push(...restored.errors.map(e => 'return: ' + e));
+  // A second visit by keyboard must not strand focus or reset the word.
+  await entry.press('Enter');
+  await board.waitFor({state: 'visible'});
+  assert.equal(await back.and(page.locator(':focus-visible')).count(), 1, 'No keyboard focus on the way back');
+  await page.keyboard.press('Enter');
+  await board.waitFor({state: 'hidden'});
+  assert.equal(await entry.and(page.locator(':focus')).count(), 1, 'Focus did not return to drills');
+  assert.deepEqual(await position(), before, 'Keyboard return lost practice progress');
+  await page.tap('#key⌫');
+  assert.equal(await page.evaluate(() => typed), '', 'Input unavailable after leaving drills');
+  free.drills = {labels, choices, resumed: after.selected[0]};
+}
+
 async function run(page, base, dir, report, row) {
   const {engine, width, height} = row;
   const prefix = `${engine}-${width}x${height}`;
@@ -96,8 +156,10 @@ async function run(page, base, dir, report, row) {
     await page.evaluate(() => document.fonts.ready);
     const layout = await page.evaluate(inspect, {state, width, height});
     const png = await shot(state);
-    row.states.push({state, png, ...layout});
+    const frame = {state, png, ...layout};
+    row.states.push(frame);
     step = `after ${state}`;
+    return frame;
   }
   const ready = i => page.waitForFunction(i => !busy && current === i && queue.length && !document.querySelector('#coach').open, i);
   try {
@@ -118,7 +180,10 @@ async function run(page, base, dir, report, row) {
     await page.reload();
     revision(await releaseTags(page), report);
     await ready(0);
-    await capture('free');
+    const free = await capture('free');
+    step = 'free → Эпизоды → free';
+    await drillReturn(page, width, height, free);
+    step = 'after free';
 
     async function enter(periodsDone) {
       await page.evaluate(prepareFriendly, periodsDone);

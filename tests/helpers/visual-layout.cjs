@@ -2,7 +2,7 @@
 
 // Serialized by Playwright. Measure the actual page, including the two open
 // shadow roots, not just the bounding box of a dialog or a full-page PNG.
-module.exports = function inspect({state, width, height}) {
+module.exports = function inspect({state, width, height, resumed = false}) {
   const errors = new Set(), boxes = {}, scrolled = [], peers = [];
   const expect = (ok, message) => { if (!ok) errors.add(message); };
   const root = document.scrollingElement;
@@ -165,6 +165,12 @@ module.exports = function inspect({state, width, height}) {
       reachable('#coachTotals', '#coachList [aria-current=step]');
       check('#coachList summary', {count: 'many', scroll: true});
       break;
+    case 'drills':
+      frame('#drillBoard[open]');
+      check('#drillHeading', {pattern: /^Эпизоды$/});
+      check('#drillBoard form button', {pattern: /^← На лёд$/, minW: 44, minH: 44});
+      check('#drillBoard .drillSheet button', {count: 26, minW: 44, minH: 44, scroll: true});
+      break;
     case 'training': case 'free': case 'match': case 'match-large': case 'pause': case 'final': {
       rink();
       if (width > 740) see('#title');
@@ -188,11 +194,11 @@ module.exports = function inspect({state, width, height}) {
       } else {
         if (state === 'free') {
           see('#topic', '#restart', '#preview');
-          check('#modes button', {count: 5});
+          check('#modes button', {count: 6, minW: 44, minH: 44});
         } else see('#feedback');
         frame('#answer');
         check('#answer .flap', {frame: true, count: 4});
-        if (state === 'match-large') {
+        if (state === 'match-large' || (state === 'free' && resumed)) {
           // SplitFlap's first text node is the live value. Neither aria-label
           // nor the decorative half-cards prove that a letter was painted.
           check('#answer .flap.filled', {pattern: /^p$/i});

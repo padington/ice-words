@@ -48,7 +48,13 @@ function fixture(t, engine) {
     const states = expectedStates.toReversed().map(state => {
       const png = `${name}-${width}x${height}-${state}.png`;
       fs.writeFileSync(path.join(dir, png), image);
-      return {state, png, boxes: {main: [0, 0, width, height]}, scrolled: [], errors: []};
+      const frame = {state, png, boxes: {main: [0, 0, width, height]}, scrolled: [], errors: []};
+      if (state === 'free') {
+        const labels = ['Атака', 'Буллит', 'Вратарь', 'Защита', 'Эпизоды', 'Товарищеский матч'];
+        frame.drills = {labels, choices: 26, resumed: 'Буллит'};
+        labels.forEach((_, i) => { frame.boxes[`#modes button[${i}]`] = [i * 50, 0, 48, 44]; });
+      }
+      return frame;
     });
     report.rows.push({engine: name, width, height, version: '1.0', states, sha, workshopSha: sha, ok: true, errors: []});
   }
@@ -90,6 +96,21 @@ test('green totals cannot hide an incomplete, duplicate, mixed or failed matrix'
     corrupt(copy, copy.rows[0]);
     save(copy);
     assert.throws(() => verify(file, sha), String(corrupt));
+  }
+});
+
+test('free play needs six distinct modes and a complete round trip through the drill board', t => {
+  const {file, report} = fixture(t, 'chromium');
+  for (const change of [
+    frame => delete frame.drills, frame => frame.drills.labels.pop(),
+    frame => frame.drills.labels[3] = 'Эпизоды', frame => frame.drills.labels[0] = 'Другое',
+    frame => frame.drills.labels.push('Седьмой'), frame => delete frame.boxes['#modes button[5]'],
+    frame => frame.boxes['#modes button[4]'][3] = 34,
+    frame => frame.drills.choices--, frame => frame.drills.resumed = 'Атака'
+  ]) {
+    const copy = structuredClone(report);
+    change(copy.rows[0].states.find(s => s.state === 'free'));
+    assert.throws(() => verify.pending(copy, file, sha, 'chromium'), /free modes|mode boxes|small mode target|drill return/);
   }
 });
 
