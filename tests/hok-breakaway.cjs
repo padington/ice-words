@@ -58,7 +58,7 @@ for(const [seed,home,away] of [[1,9,8],[4,4,5]]) {
         assert.equal(f.zone,ice.zone);
         assert.ok(f.hint.length>4);
       }
-      const ready={...state,ice:frames[2]};
+      const ready={...state,ice:frames[2],route:'solo',build:3,plan,finishRoute:null};
       const turn=flow.complete(ready,{period:1,index:ready.done,wrong,hint:false});
       assert.equal(turn.frames[0].kind,'shot');
       assert.equal(turn.frames[0].puck.x,wrong?146:654);

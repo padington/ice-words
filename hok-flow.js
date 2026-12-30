@@ -86,7 +86,14 @@ function hokFlow() {
     const own=ice.zone===(ice.possession==='home'?'own':'rival');
     const available=own?['outlet','flank','cross','rush','wall']:
       ice.zone==='middle'?['flank','cross','rush','cycle','wall','switch']:['cycle','cross','flank'];
-    const fresh=available.filter(r=>!recent.includes(r));
+    // After a centre return choose a skating entry, never a support
+    // pass that would be suppressed while still consuming its phase.
+    // Drill 14 has its own checked passing lanes and full link plan.
+    const afterPass=ice.possession==='home'&&ice.kind==='pass'&&!ice.fromFourteen;
+    const fits=available.filter(r=>ice.possession!=='home'||
+      (routes[r].length+1<=limit-s.done&&(!afterPass||routes[r][0]==='carry')));
+    const preferred=fits.filter(r=>!recent.includes(r));
+    const fresh=preferred.length?preferred:fits;
     const draw=mix(seed,0x97ad),entry=fresh[draw%fresh.length];
     if(ice.fromFourteen){
       const order=draw%2?['switch','wall']:['wall','switch'];
@@ -212,13 +219,17 @@ function hokFlow() {
     const pin=state.route==='duel'&&state.build<=2?duel.step(state.plan,state.build,false):null;
     const ice=pin?{...frame(pin.kind,pin.players,pin.puck,pin.direction),challenged:pin.challenged}:closeDown(state.ice);
     if(state.ice.rim?.k)ice.rim=state.ice.rim;
-    return {next:{...state,ice,build:0,route:null,back:null,plan:null,stolen:true},frames:[ice],goal:null};
+    return {next:{...state,ice,build:0,finishRoute:null,route:null,back:null,plan:null,stolen:true},frames:[ice],goal:null};
   }
 
   // Preview and execution use the same roll; reading a prompt consumes nothing.
   function play(state) {
     const {ice,done} = state;
     const id = ice.puck.owner;
+    if(state.finishRoute){
+      if(state.build===routes[state.route].length)return state.finishRoute;
+      return routes[state.route][state.build];
+    }
     if(state.plan?.link)return state.build===state.plan.link.length?'shoot':routes[state.route][state.build];
     if(ice.fromFourteen)return routes[choose(state)][0];
     if(state.route==='pair')return done<limit-1?'threat':'pass';
@@ -271,8 +282,22 @@ function hokFlow() {
     // A return is only legal from a wing (handled above). Old snapshots
     // may still point at that step after the centre already received it.
     if(next==='return')return 'carry';
-    if(home(id)&&ice.kind==='pass'&&!['cycle','keeperPlay','reboundPlay'].includes(state.route)&&['pass','support'].includes(next))return 'carry';
     return next;
+  }
+  // Project the remaining skating steps once, before the next answer.
+  // The stored ending is authoritative even after restoring a checkpoint.
+  function ending(s){
+    const {route}=s;
+    if(s.plan?.link)return 'shoot';
+    let {ice,seed,done,back}=s;
+    for(const action of routes[route].slice(s.build)){
+      seed=roll(seed);done++;
+      const id=ice.puck.owner;
+      const owner=action==='return'?back:action==='pass'?partner[id]:id;
+      ice=frame(action==='return'?'pass':action,advanceLine(ice,seed,1,route),held(owner),1);
+    }
+    const end=play({...s,ice,seed,done,build:routes[route].length});
+    return ['point','corner','solo'].includes(end)?end:'shoot';
   }
   function challenge(ice,seed) {
     if(ice.kind==='intercept')return true;
@@ -502,6 +527,13 @@ function hokFlow() {
       }
       push(escaping?'carry':move.kind,held(escaping?id:move.owner),clean?1:-1,move.players);
       if(k<4 && (!escaping||k===3))frames[0].rim={dir,k};
+    } else if (state.route==='releasePass') {
+      const players={...ice.players,9:[460,91],4:[400,160],8:[540,122],12:[580,70],6:[660,72],5:[405,245],14:[560,245]};
+      const move=frame('pass',players,held(9),1);
+      if(defence.clear(ice,move)&&(link(move,'wall')||link(move,'switch'))){
+        frames.push({...move,fromFourteen:true});
+      }else push('pass',held(9),1,advanceLine(ice,seed,1,route));
+      route=null;build=0;
     } else if ((state.plan?.link&&state.build<state.plan.link.length)||(ice.fromFourteen&&action!=='shoot')) {
       plan=state.plan||{link:link(ice,route)};
       frames.push(plan.link[state.build]);
@@ -522,7 +554,6 @@ function hokFlow() {
       build = recoveredWing?0:state.build+1;
       const dir = clean ? 1 : -1;
       const formation=advanceLine(ice,seed,dir,route);
-      if(route==='releasePass'){route=null;build=0}
       push(action === 'return' ? 'pass' : action,held(action === 'return' ? state.back||wings[id] : action === 'pass' ? partner[id] : id),dir,formation);
     }
     const lostAttack=ice.possession==='home'&&!['draw','intercept','pickup'].includes(ice.kind);
@@ -537,10 +568,22 @@ function hokFlow() {
       const end = frames.at(-1);
       push('whistle',end.puck,0,end.players);
     }
-    return {next:{period,done,score,ice:frames.at(-1),seed,build,route,plan,back,recent,immune:immune && !last},frames,goal};
+    const next={period,done,score,ice:frames.at(-1),seed,build,route,plan,back,recent,immune:immune && !last};
+    if(next.ice.possession==='home'&&['rush','cross','wall','switch'].includes(route)){
+      if(state.finishRoute)next.finishRoute=state.finishRoute;
+      else if(build===1)next.finishRoute=ending(next);
+    }
+    return {next,frames,goal};
   }
   function validRoute(s){
     const known=r=>r==='defend'||r==='triangle'||r==='corner'||r==='point'||r==='duel'||r==='solo'||r==='press'||r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
+    if(s.finishRoute){
+      const cost={shoot:1,point:5,solo:4,corner:3}[s.finishRoute];
+      if(s.build===1&&['wall','switch'].includes(s.route)&&
+         (!wings[s.ice.puck.owner]||![4,9].includes(s.back)||s.ice.kind!=='pass'))return false;
+      if(!Number.isInteger(cost)||!['rush','cross','wall','switch'].includes(s.route)||s.build<1||
+         s.build>routes[s.route].length||s.done+routes[s.route].length-s.build+cost>limit)return false;
+    }
     if(s.route==='defend'){
       const p=s.plan;
       if(![12,14,20,21].includes(p?.episode)||!Array.isArray(p.frames)||p.frames.length!==episodes[p.episode-1].steps.length||
