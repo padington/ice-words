@@ -8,7 +8,7 @@
 
 **Читать:** [design](../wiki/design.md) · [gameplay](../wiki/gameplay.md).
 
-**Источники:** [index.html](../index.html) · [arena.css](../arena.css) · [layout.css](../layout.css).
+**Источники:** [index.html](../index.html) · [тренер](../views/coach.js) · [магазин](../views/shop.js) · [раздевалка](../views/locker.js) · [arena.css](../arena.css) · [layout.css](../layout.css).
 
 **Проверка.** Проверь портретную и альбомную ориентации, длинное слово и перекрытие кнопок на маленьком экране.
 

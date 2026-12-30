@@ -7,6 +7,12 @@ async function check(browser,width,height,rematch){
   const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
   p.setDefaultTimeout(7500);
   await p.addInitScript(voice=>{
+    window.clubWrites=0;
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(k==='iceWords.club.v1')window.clubWrites++;
+      return write.call(this,k,v);
+    };
     // Playback protocol only. A real voice still needs testing on the device.
     Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>voice?[{lang:'en-GB',localService:true}]:[],
       speak:msg=>msg.onend(),cancel(){}}});
@@ -47,6 +53,9 @@ async function check(browser,width,height,rematch){
         else{
           assert((await p.innerText('#question')).includes(meta.spoken));
           assert.match(await p.innerText('#action'),/Прочитай/);await restore(i);
+          if(fixture||meta.taskId==='welcome-l1-4'){
+            assert.equal(await p.evaluate(()=>window.clubWrites),1,'reading recovery writes one draft');
+          }
         }
       }
       if(i<faults){await p.tap('#help');await p.tap('#help')}

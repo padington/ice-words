@@ -571,8 +571,11 @@ window.Defense=(()=>{
       const duration=reduce.matches?0:conceded?1050:1900;
       function frame(now){
         const u=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
-        if(conceded)view.render(from+(limit-from)*Math.min(1,u*3),Math.max(0,(u-.33)/.67));
-        else view.render(from+(view.end-from)*u);
+        if(conceded){
+          // The final sample must be exactly 1 for the goal phase and lamps.
+          const release=.33;
+          view.render(from+(limit-from)*Math.min(1,u*3),Math.max(0,(u-release)/(1-release)));
+        }else view.render(from+(view.end-from)*u);
         if(u<1)raf=requestAnimationFrame(frame);else done();
       }
       frame(start);

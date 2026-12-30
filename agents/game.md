@@ -8,7 +8,7 @@
 
 **Читать:** [gameplay](../wiki/gameplay.md) · [economy](../wiki/economy.md).
 
-**Источники:** [arena.js](../arena.js) · [passes.js](../passes.js) · [solo.js](../solo.js) · [goalie.js](../goalie.js) · [scoring.js](../scoring.js).
+**Источники:** [arena.js](../arena.js) · [запись ответа](../club-store.js) · [контакт и таймеры](../play-sequence.js) · [passes.js](../passes.js) · [solo.js](../solo.js) · [goalie.js](../goalie.js) · [scoring.js](../scoring.js).
 
 **Проверка.** Пройди чистый ответ, ошибку и подсказку, остановку ввода и перезапуск в каждом затронутом режиме.
 

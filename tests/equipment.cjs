@@ -3,12 +3,13 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {runInNewContext}=require('node:vm');
 const window={};
-runInNewContext(readFileSync(require.resolve('../equipment.js'),'utf8'),{window});
+const context={window,Catalogue:require('../catalogue.js'),Wardrobe:require('../wardrobe.js')};
+runInNewContext(readFileSync(require.resolve('../equipment.js'),'utf8'),context);
 test('completed matches unlock levels at 1, 3, 6, 10 … 190, capped at 20',()=>{
   assert.deepEqual([0,1,2,3,5,6,10,45,105,189,190,500].map(window.Equipment.levelFor),[1,2,2,3,3,4,5,10,15,19,20,20]);
 });
 const E=window.Equipment;
-runInNewContext(readFileSync(require.resolve('../collection.js'),'utf8'),{window});
+runInNewContext(readFileSync(require.resolve('../collection.js'),'utf8'),context);
 test('star checkout requires only the price for every wearable and adds exactly one unequipped item',()=>{
   const w={...E.empty(),coins:5000};
   let tested=0;
@@ -127,4 +128,49 @@ test('terrace decorations are independently purchased, combined and removed for 
   w=E.wear(w,'terrace',5,'1');
   assert.deepEqual(Array.from(w.terrace),[4,3,2,1,0]);
   assert.equal(w.spentStars,31500);
+});
+
+test('both entry points load the data and rules before their adapters and consumers',()=>{
+  for(const page of ['index.html','animations.html']){
+    const source=readFileSync(require.resolve('../'+page),'utf8');
+    const scripts=Array.from(source.matchAll(/<script src="([^"?]+)\.js\?v=dev"/g),m=>m[1]);
+    function before(a,b){
+      for(const name of [a,b])assert.equal(scripts.filter(s=>s===name).length,1,page+': '+name);
+      assert.ok(scripts.indexOf(a)<scripts.indexOf(b),page+': '+a+' before '+b);
+    }
+    before('catalogue','wardrobe');before('wardrobe','equipment');before('catalogue','collection');
+    before('equipment',page==='index.html'?'arena':'animations');
+    before('collection',page==='index.html'?'arena':'asset-gallery');
+    if(page==='index.html'){before('catalogue','home-arena');before('home-arena','shop')}
+  }
+});
+
+test('dress resolves the original art for training, matches and keeper layers; unequip restores joints',()=>{
+  const nodes=new Map();
+  const actor={querySelectorAll(selector){
+    if(!nodes.has(selector))nodes.set(selector,{innerHTML:'original'});
+    return [nodes.get(selector)];
+  }};
+  const painted=selector=>nodes.get(selector).innerHTML;
+  const sticks=[];
+  window.visuals={fitStick:(g,id)=>{assert.equal(g,actor);sticks.push(id)}};
+  const w={...E.empty(),owned:['sticks:0','practice:3','helmets:2'],sticks:0,practice:3,kit:{1:{helmets:2}}};
+  E.dress(actor,w,'1',true);
+  assert.equal(painted('.iw-jersey'),window.Collection.byId.practice[3].field);
+  assert.equal(painted('.iw-helmet'),window.Collection.byId.helmets[2].field);
+  E.dress(actor,w,'1',false);
+  assert.equal(painted('.iw-jersey'),'original');
+  const keeper={...E.empty(),owned:['goalie:0','goalie:2','goalie:3','goalie:7'],kit:{keeper:{pads:0,mitt:2,mask:3,set:7}}};
+  const kit=window.Collection.byId.goalie;
+  E.dress(actor,keeper,'keeper');
+  assert.equal(painted('.iw-helmet'),kit[7].field);
+  assert.equal(painted('.iw-legs>g>g'),kit[7].parts.pads);
+  assert.equal(painted('.iw-mitt'),kit[7].parts.mitt);
+  assert.equal(painted('.iw-grip'),kit[7].parts.blocker);
+  E.dress(actor,E.wear(keeper,'goalie',7,'keeper'),'keeper');
+  assert.equal(painted('.iw-helmet'),kit[3].field);
+  assert.equal(painted('.iw-legs>g>g'),kit[0].field);
+  assert.equal(painted('.iw-mitt'),kit[2].field);
+  assert.equal(painted('.iw-grip'),'original');
+  assert.deepEqual(sticks,[0,0,-1,-1]);
 });

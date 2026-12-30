@@ -82,16 +82,17 @@ window.RinkTurn=(()=>{
         node.style.transformOrigin=origin;
       }
       for(const n of r.hidden)n.style.display='';
-      r.edge.remove();r.arms.remove();r.snow.remove();r.saved=null;
+      r.edge.remove();r.arms.remove();r.snow?.remove();r.saved=null;
     }
     set(r.body.parentNode,`scale(${side} 1)`);
     set(r.number,`scale(${side} 1)`);
     if(side===-1)r.actor.dataset.facing='left';else delete r.actor.dataset.facing;
   }
-  function prepare(){
+  function prepare(still){
     const r=rig;
-    if(r.saved)return;
+    if(r.saved&&r.still===still)return;
     restore(1);
+    r.still=still;
     r.saved=[r.core,r.head,r.number,r.foot,r.lead,r.legs,r.shaft,r.blade,r.glove,r.grip].map(n=>{
       const original=[n,n.getAttribute('transform'),n.style.transformOrigin];
       n.style.transformOrigin='0 0';return original;
@@ -102,6 +103,7 @@ window.RinkTurn=(()=>{
     r.arms.innerHTML='<path fill="none" stroke-width="12"/><path fill="none" stroke="currentColor" stroke-width="8"/>';
     r.edge=svg('g');r.stick.prepend(r.edge);
     r.edge.innerHTML='<path fill="none" stroke-width="6"/><path fill="none" stroke-width="2.5"/>';
+    if(still){r.snow=null;return}
     r.snow=svg('g');r.spray.after(r.snow);
     r.snow.setAttribute('fill','white');r.snow.setAttribute('stroke','#72b8df');r.snow.setAttribute('stroke-width','.5');
     r.snow.innerHTML='<path d="M0 0Q15 -1 33 -15L24 -5L44 -10L27 0L42 3Q18 6 0 0Z"/>';
@@ -197,18 +199,29 @@ window.RinkTurn=(()=>{
   function sample(actor,route,t){
     bind(actor);
     const point=route.path(t),dt=t-route.peak,elapsed=t-route.entry;
-    if(t>=route.hold||t<=route.catch||reduce.matches){
+    if(t>=route.hold||t<=route.catch){
       const left=dt>=0;
       restore(left?-1:1);cover(left?1:0);
       return atRest(actor,point,left);
     }
-    prepare();
-    const u=clamp((dt+.57)/1.14),bank=Math.sin(Math.PI*u)**2;
-    const edge=wave(elapsed,-.05,.16,.22,.51),transfer=smooth(dt/.32);
-    const weight=smooth((t-route.catch)/.16)*smooth((route.hold-t)/.13);
-    spray(elapsed);
-    const joint=skate(t,route,u,bank,edge,weight);
-    const offset=stickPose(t,u,bank,edge,weight,joint,transfer);
+    const still=reduce.matches;
+    prepare(still);
+    const u=clamp((dt+.57)/1.14),transfer=smooth(dt/.32);
+    let offset;
+    if(still){
+      // Keep the skater at rest, not the puck: its contact must cross with
+      // the blade instead of teleporting from the toe to the opposite heel.
+      const face=dt>=0?'scale(-1 1)':'scale(1 1)';
+      for(const part of [rig.core,rig.legs,rig.foot,rig.lead])set(part,face);
+      offset=stickPose(t,u,0,0,0,{x:0,y:0,dx:0,dy:0,a:0},transfer);
+      set(rig.number,face);
+    }else{
+      const bank=Math.sin(Math.PI*u)**2,edge=wave(elapsed,-.05,.16,.22,.51);
+      const weight=smooth((t-route.catch)/.16)*smooth((route.hold-t)/.13);
+      spray(elapsed);
+      const joint=skate(t,route,u,bank,edge,weight);
+      offset=stickPose(t,u,bank,edge,weight,joint,transfer);
+    }
     cover(smooth((transfer-.34)/.58));
     return visuals.contact(...point,...offset,.75);
   }

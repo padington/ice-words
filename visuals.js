@@ -748,15 +748,17 @@
         opacity:[0,1,.93,0]},flight*.54,i*flight*.04);
     }
   }
-  function swing(g,release,power,shot) {
+  function swing(g,release,power,shot,{track,gripY=0}={}) {
     const strength = (shot?1:.63)*(.72+.28*power);
     const delay = Math.max(0,release-180), wind = release-delay;
     for (const [joint,angle] of [['stick',43],['core',12],['foot',-22]]) {
       const v = angle*strength;
       const ms = wind+235;
-      animate(g?.querySelector('.iw-'+joint),[0,v,0,-v*1.28,0].map((a,i)=>({
-        transform:`rotate(${a}deg)`,offset:[0,wind*.62,wind,wind+65,ms][i]/ms
+      const clip=animate(g?.querySelector('.iw-'+joint),[0,v,0,-v*1.28,0].map((a,i)=>({
+        transform:(joint==='stick'&&gripY?`translateY(${i===2?gripY:0}px) `:'')+`rotate(${a}deg)`,
+        offset:[0,wind*.62,wind,wind+65,ms][i]/ms
       })),ms,delay);
+      if(clip&&track)track.push(clip);
     }
   }
   function active(mode,step,total,actors) {
@@ -964,6 +966,17 @@
     for(const {node} of tracks)node.style.transitionProperty='';
     carry={stick:nodes.stick,running};
   }
+  // A busy compositor can still be showing the wind-up when the game timer
+  // fires. Resolve only this shooter's carry and contact, not the follow-through.
+  function syncSoloRelease(ms){
+    if(!carry)return;
+    for(const clip of carry.running){
+      if(clip.playState==='running'||clip.playState==='paused')clip.finish();
+    }
+    for(const clip of carry.swing||[]){
+      if(clip.playState==='running'||clip.playState==='paused')clip.currentTime=motionMs(ms);
+    }
+  }
   // The game clock owns release. Before this point even the mitt follows
   // identical keys for a goal and a block. Convert the ice target to the
   // mirrored keeper's local grip; no second offset for reduced motion.
@@ -986,10 +999,16 @@
     }
     const end=flight+950;
     const reach=blocked?pocket:point(7,-18)+' rotate(-58deg)';
-    animate(mitt,[{transform:getComputedStyle(mitt).transform},
+    const catchClip=animate(mitt,[{transform:getComputedStyle(mitt).transform},
       {offset:flight*.62/end,transform:reach},
       {offset:(flight+220)/end,transform:blocked?pocket:point(6,-12)+' rotate(-40deg)'},
       {offset:(flight+540)/end,transform:point(0,5)}, {transform:'none'}],end);
+    if(blocked&&catchClip){
+      const impact=motionMs(flight);
+      return ()=>{
+        if(catchClip.currentTime!==null&&catchClip.currentTime<impact)catchClip.currentTime=impact;
+      };
+    }
   }
   function compareTouches(g,style){
     const parts=PuckMoves.compose(PuckMoves.sequence(style));
@@ -1028,16 +1047,37 @@
   }
   // Carry the visible puck position into the pass instead of pulling the
   // inner offset back to zero while the shooter winds up.
-  function settleCarry(){
+  function settleCarry(release,routed){
     const offset=id('dribble'),disk=id('disk');
     if(!offset.style.transform)return;
     const base=new DOMMatrix(getComputedStyle(disk).transform);
     const delta=new DOMMatrix(getComputedStyle(offset).transform);
+    // Never start the return at the cancelled touch's invisible destination.
+    // Attack moves the puck to the release point during the wind-up. In a
+    // stationary pass, freeze the visible pose for clearStride's normal CSS glide.
+    let gripY=0;
+    const stride=release&&carry?.stick.closest('.iw-stride');
+    if(stride){
+      const from=getComputedStyle(stride).transform;
+      stride.style.transitionProperty='none';
+      if(routed){
+        stride.style.transform='';
+        animate(stride,{transform:[from,'none']},release);
+      }else{
+        // A cross under pressure can leave the stationary puck below the
+        // stick. Retain its lateral reach at impact, not a second puck motion.
+        if(delta.m42>0)gripY=Math.max(0,stride.getCTM().inverse().multiply(offset.getCTM()).f-4);
+        stopCarry();
+        stride.style.transform=from;
+      }
+    }
     disk.style.transitionProperty=offset.style.transitionProperty='none';
     disk.style.transform=point(base.m41+delta.m41*base.a,base.m42+delta.m42*base.d)+' scale('+base.a+')';
     offset.style.transform='';
     disk.getBoundingClientRect();
+    if(stride)stride.style.transitionProperty='';
     offset.style.transitionProperty=disk.style.transitionProperty='';
+    return gripY;
   }
   function clearStride(){
     stopCarry();
@@ -1097,13 +1137,13 @@
     }
     animate(joint('spray'),{opacity:[0,.92,0],transform:['translateX(0)','translateX(-12px)']},245,release*.74);
   }
-  function action({mode,step,total,power=.5,actors,slap=false,blocked=false,carryOnly=false,flight=Math.round(460-240*power)}) {
-    if(mode<4)settleCarry();
+  function action({mode,step,total,power=.5,actors,slap=false,blocked=false,carryOnly=false,routed=false,flight=Math.round(460-240*power)}) {
+    const shot=step===total,release=shot?155:95;
+    const gripY=mode<4?settleCarry(carryOnly?0:release,routed):0;
     if(mode!==4||reduced())clearStride();
     stopReaction();
     team = actors;
     if (!step || reduced() || carryOnly) return;
-    const shot = step===total;
     if(shot && mode!==5)defend(mode===4?actors.rival:actors.goalie,mode===4?420:155,flight,mode===4);
     if (mode===5) {
       // The active lane is already marked by the puck before draw().
@@ -1122,15 +1162,18 @@
       const [x,y]=soloPosition(step,total);
       takeTouch(actors.solo,{kind:PuckMoves.choose({mode,step:step-1,total}),to:{x,y},
         ms:shot?240:flight,side:step%2?1:-1,progress:(step-1)/total,finish:true});
-      if(shot)swing(actors.solo,420,power,true);
+      if(shot){
+        carry.swing=[];
+        swing(actors.solo,420,power,true,{track:carry.swing});
+      }
     } else {
       // Same receiver sequence as passes.js, indexed by number of answers.
       const order = window.passes.carriers[total];
       const at = t => actors['blue-'+order?.[t]];
       const sender = at(step-1);
-      if(sender?.dataset.facing==='left')RinkTurn.track(sender,motionMs(shot?155:95));
-      if(shot&&slap&&sender&&window.SlapShot)SlapShot.start(sender,power,155,flight);
-      else swing(sender,shot?155:95,power,shot);
+      if(sender?.dataset.facing==='left')RinkTurn.track(sender,motionMs(release));
+      if(shot&&slap&&sender&&window.SlapShot)SlapShot.start(sender,power,release,flight);
+      else swing(sender,release,power,shot,{gripY});
       if (!shot) {
         for (const [key,g] of Object.entries(actors)) if (key.startsWith('blue-') && g!==sender&&!g.dataset.wrap) glide(g,Math.min(390,flight),95,step%2?1:-1);
         const receiver = at(step);
@@ -1185,9 +1228,15 @@
     id('disk')?.querySelector('.iw-wake')?.remove();
     id('disk')?.classList.remove('solo-carry');
     stopReaction();
+    // The dribble group survives the actors. An outgoing CSS transition
+    // must not drag the next mode's first puck away from its opening point.
+    const offset=id('dribble');
+    offset.style.transitionProperty='none';
     clearStride();
+    offset.getBoundingClientRect();
+    offset.style.transitionProperty='';
     animations.forEach(a=>a.cancel()); animations.clear();
     fx?.replaceChildren(); team = {};
   }
-  window.visuals = {soloTouch,releaseSolo,project,unproject,contact,place,rink,rinkPreview,fullRink,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
+  window.visuals = {soloTouch,syncSoloRelease,releaseSolo,project,unproject,contact,place,rink,rinkPreview,fullRink,singleRink,signalAt,compareTouches,setRate,motionMs,wake,setSkin,fitUniform,fitStick,checkRig,warn,glide,classicGlide,skatePose,init,reset,player,action,goal,save,letter,clearStride,fall};
 })();

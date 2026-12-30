@@ -39,9 +39,11 @@ const LessonCards=(()=>{
         $('question').append(line);
         $('feedback').textContent='Нет звука. Прочитай фразу.';
         // A missing voice changes the assessed skill, not the child's accuracy.
+        // On restore ask() already writes the draft after presenting this card.
+        const restored=allowReading&&meta.asReading;
         if(allowReading)meta.asReading=true;
         else misses.add(current);
-        saveMatch();
+        if(!restored)saveMatch();
       }
     };
     if(allowReading&&meta.asReading){finish(true);return}

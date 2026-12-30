@@ -57,3 +57,28 @@ test('a pending coach shot is neither a goal nor a save; a shin block stays loos
   const touch=scope.PuckEngine.touch(from,to,.8,.25);
   assert.deepEqual([touch.x,touch.y,touch.phase],[224,141,'carry']);
 });
+
+test('live defence reaches the exact goal phase on the last frame, not one frame earlier',()=>{
+  for(const reduced of [false,true]){
+    let frame,finished=0;
+    const phases=[];
+    const clock={document:{getElementById:()=>({dataset:{}})},visuals:{signalAt(){}},
+      matchMedia:()=>({matches:reduced}),performance:{now:()=>0},cancelAnimationFrame(){},
+      requestAnimationFrame(fn){frame=fn}};
+    clock.window=clock;
+    runInNewContext(readFileSync(require.resolve('../defense.js'),'utf8'),clock);
+    clock.showDefenseDemo=()=>({render(t,u){phases.push(sample([265,155],[104,109],u,'shot').phase)}});
+    const play=clock.Defense.open(0,0);
+    play.finish(true,()=>finished++);
+    if(!reduced){
+      frame(1049);
+      assert.deepEqual(phases,['shot','shot']);
+      assert.equal(finished,0);
+      frame(1050);
+    }
+    assert.equal(finished,1);
+    assert.equal(phases.at(-1),'goal');
+    play.result(true);
+    assert.equal(phases.at(-1),'goal','restored result agrees with live play');
+  }
+});

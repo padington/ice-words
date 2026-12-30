@@ -32,6 +32,19 @@ test('Pages stages only public assets and invalidates all entry points together'
     assert.ok(index.includes(`<meta name="release" content="${sha}">`));
     assert.ok(index.includes(` / 02 · ${sha.slice(0,7)}</small>`));
     assert.ok(index.includes('season.html?v='+sha));
+    assert.deepEqual(fs.readdirSync(path.join(site,'views')).sort(),['coach.js','locker.js','shop.js']);
+    const order=tags(index).map(src=>src.split('?')[0]);
+    for(const [view,before] of [['coach','career.js'],['shop','views/locker.js'],['locker','arena.js']]){
+      const name='views/'+view+'.js';
+      assert.equal(order.filter(src=>src===name).length,1,name);
+      assert.ok(order.indexOf(name)<order.indexOf(before),name+' before '+before);
+    }
+    for(const page of ['index.html','animations.html']){
+      const scripts=tags(html(site,page)).map(src=>src.split('?')[0]);
+      const chain=['catalogue.js','wardrobe.js','equipment.js','collection.js'];
+      if(page==='index.html')chain.push('club-store.js','play-sequence.js','arena.js');
+      assert.deepEqual(scripts.filter(name=>chain.includes(name)),chain,page);
+    }
     assert.ok(html(site,'animations.html').includes('id="assetIndex"'));
     assert.deepEqual(fs.readdirSync(path.join(site,'tools')),['season-engine.js']);
     for(const name of ['rewards.js','pictures.js','layout.css'])assert.ok(index.includes(name+'?v='+sha));

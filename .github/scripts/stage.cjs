@@ -7,10 +7,12 @@ const root=path.resolve(__dirname,'../..');
 const pages=['index.html','animations.html','skating.html','puck-lab.html','season.html'];
 const files=`
   arena.css layout.css shop.css shop-interiors.css
+  views/coach.js views/shop.js views/locker.js
   puck-engine.js puck-lab.js supporters.js league.js career.js slap-shot.js puck-moves.js
   skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js
-  turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js arena.js cup.js plaza.js
-  equipment-art.js equipment.js arena-art.js home-arena.js shop.js split-flap.js rewards.js
+  turn.js attack.js defense.js solo.js goalie.js visuals.js scoring.js
+  club-store.js play-sequence.js arena.js cup.js plaza.js
+  catalogue.js wardrobe.js equipment-art.js equipment.js arena-art.js home-arena.js shop.js split-flap.js rewards.js
   cup-flow.js cup-ice.js coach-period.js tools/season-engine.js training/lesson.js
   training/lesson.css training/first-topic.js training/week.js training/game.js training/tasks.js
   training/1.mp3 training/2.mp3 training/3.mp3 training/4.mp3 training/5.mp3

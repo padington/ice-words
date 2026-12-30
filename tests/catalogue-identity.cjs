@@ -1,13 +1,13 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
-const {runInNewContext}=require('node:vm');
+const {createContext,runInContext,runInNewContext}=require('node:vm');
 
-const equipment=readFileSync(require.resolve('../equipment.js'),'utf8');
-const collection=readFileSync(require.resolve('../collection.js'),'utf8');
-function load(stock=equipment,catalogue=collection){
-  const window={};
-  for(const source of [stock,catalogue])runInNewContext(source,{window});
+const script=name=>readFileSync(require.resolve('../'+name+'.js'),'utf8');
+const catalogue=script('catalogue');
+function load(data=catalogue){
+  const window={},context=createContext({window});
+  for(const source of [data,script('wardrobe'),script('equipment'),script('collection')])runInContext(source,context);
   return window;
 }
 
@@ -64,13 +64,15 @@ test('visors:0 stays Ледник on either side of a shelf swap with Закат
   check();
 });
 
-function checkKeys({Equipment:E,Collection:C}){
-  const shelves={sticks:E.stock.sticks.models,pucks:E.stock.pucks.models,practice:C.jerseys,...C.items};
+function shelves({Equipment:E,Collection:C}){
+  return {sticks:E.stock.sticks.models,pucks:E.stock.pucks.models,practice:C.jerseys,...C.items};
+}
+function checkKeys(E,shelves,product=E.product){
   const sold=Object.entries(shelves).flatMap(([k,rows])=>rows.filter(r=>r.id!==undefined).map(r=>k+':'+r.id));
   assert.deepEqual(sold.sort(),legacy.map(([key])=>key).sort());
   let total=0;
   for(const [key,name,price,slot] of legacy){
-    const [kind,n]=key.split(':'),id=Number(n),item=E.product(kind,id);
+    const [kind,n]=key.split(':'),id=Number(n),item=product(kind,id);
     assert.deepEqual([item.id,item.name,item.price,item.slot],[id,name,price,slot],key);
     assert.equal(Reflect.set(item,'id',99),false,key);
     total+=item.price;
@@ -97,10 +99,15 @@ function checkKeys({Equipment:E,Collection:C}){
   assert.equal(total,69850);
 }
 
+test('standalone catalogue and wardrobe honour all 78 original keys, names, prices and assignments',()=>{
+  const data=require('../catalogue.js');
+  checkKeys(require('../wardrobe.js'),data.shelves,data.product);
+});
+
 test('all 78 original wallets, prices, slots and assignments survive reversed shelves',()=>{
   const window=load(),{Equipment:E,Collection:C}=window;
   for(const rows of [...Object.values(C.items),C.practice,C.jerseys,E.stock.sticks.models,E.stock.pucks.models])rows.reverse();
-  checkKeys(window);
+  checkKeys(E,shelves(window));
   const old={coins:0,owned:['sticks:9','sticks:0'],sticks:9,pucks:-1};
   const moved=E.issue(old,1,'keeper');
   assert.equal(E.stickFor(moved,'keeper'),9);
@@ -111,7 +118,7 @@ test('all 78 original wallets, prices, slots and assignments survive reversed sh
   }
 });
 
-// Edit declarations in memory, before either script has built a lookup table.
+// Edit the data before the catalogue or illustration indexes have been built.
 function swap(source,first,last){
   const row=name=>source.match(new RegExp(`\\[\\d+,'${name}'[^\\]]*\\]`))[0];
   const a=row(first),b=row(last);
@@ -119,39 +126,39 @@ function swap(source,first,last){
 }
 
 test('moving source rows changes display order, not prices, drawings, slots or the opponent',()=>{
-  let stock=swap(equipment,'Красная молния','Золотая');
-  stock=swap(stock,'Апельсин','Галактика');
-  let source=collection;
-  for(const [a,b] of [['Ледник','Закат'],['Красный','Золотой капитан'],['Красная стена','Робот'],
-    ['Красные шнурки','Огненные'],['Красный старт','Космос'],['Красная команда','Чемпионы'],
-    ['Медведь','Лапа № 1'],['Клубные шарфы','Чемпионская фан-зона']])source=swap(source,a,b);
-  const changed=load(stock,source),original=load();
+  let source=catalogue;
+  const pairs={sticks:['Красная молния','Золотая'],pucks:['Апельсин','Галактика'],visors:['Ледник','Закат'],
+    helmets:['Красный','Золотой капитан'],goalie:['Красная стена','Робот'],skates:['Красные шнурки','Огненные'],
+    gloves:['Красный старт','Космос'],practice:['Красная команда','Чемпионы'],mascot:['Медведь','Лапа № 1'],
+    terrace:['Клубные шарфы','Чемпионская фан-зона']};
+  for(const [a,b] of Object.values(pairs))source=swap(source,a,b);
+  const changed=load(source),original=load();
   function swapped(before,after,a,b){
     const ids=Array.from(before,item=>item.id);
     assert.ok(ids.includes(a)&&ids.includes(b));
     assert.deepEqual(Array.from(after,item=>item.id),ids.map(id=>id===a?b:id===b?a:id));
   }
-  swapped(original.Collection.items.visors,changed.Collection.items.visors,0,5);
-  swapped(original.Collection.jerseys,changed.Collection.jerseys,0,11);
-  swapped(original.Equipment.stock.sticks.models,changed.Equipment.stock.sticks.models,0,9);
+  const before=shelves(original),after=shelves(changed);
+  for(const kind of Object.keys(pairs))swapped(before[kind],after[kind],0,before[kind].length-1);
   assert.equal(changed.Equipment.stock.sticks.names[0],'Красная молния');
   assert.equal(changed.Collection.opponent(0,0).name,'Красная команда');
-  checkKeys(changed);
+  checkKeys(changed.Equipment,after);
   for(const [key] of legacy){
     const [kind,id]=key.split(':');
     assert.equal(JSON.stringify(changed.Equipment.product(kind,+id)),JSON.stringify(original.Equipment.product(kind,+id)),key);
   }
-  const renamed=load(stock,source.replace("'Ледник'","'Закат'"));
+  const renamed=load(source.replace("'Ледник'","'Закат'"));
   assert.equal(renamed.Equipment.product('visors',0).field,original.Equipment.product('visors',0).field);
 });
 
 test('invalid and duplicate declarations fail at load time, before a wallet is read',()=>{
-  for(const [kind,name] of [['sticks','Красная молния'],['pucks','Апельсин'],['visors','Ледник'],
-    ['practice','Красная команда'],['mascot','Медведь'],['terrace','Клубные шарфы']]){
-    const rewrite=s=>s.replace(`[0,'${name}'`,`[1,'${name}'`);
-    const create=()=>['sticks','pucks'].includes(kind)?load(rewrite(equipment)):load(equipment,rewrite(collection));
-    assert.throws(create,new RegExp('Duplicate product ID: '+kind+':1'));
+  for(const [key,name] of legacy.filter(([key])=>key.endsWith(':0'))){
+    const kind=key.split(':')[0];
+    const duplicate=catalogue.replace(`[0,'${name}'`,`[1,'${name}'`);
+    assert.throws(()=>runInNewContext(duplicate),new RegExp('Duplicate product ID: '+kind+':1'));
   }
-  assert.throws(()=>load(equipment,collection.replace("[0,'Ледник'","[-1,'Ледник'")),/Invalid product ID: visors/);
-  assert.throws(()=>load(equipment.replace("[0,'Красная молния'","['0','Красная молния'")),/Invalid product ID: sticks/);
+  assert.throws(()=>runInNewContext(catalogue.replace("[0,'Ледник'","[-1,'Ледник'")),/Invalid product ID: visors/);
+  assert.throws(()=>runInNewContext(catalogue.replace("[0,'Красная молния'","['0','Красная молния'")),/Invalid product ID: sticks/);
+  assert.throws(()=>runInNewContext(catalogue.replace("[0,'Апельсин'","[10,'Апельсин'")),/Invalid product ID: pucks/);
+  assert.throws(()=>runInNewContext(catalogue.replace("[0,'Ледник',10]","[0,'Ледник',40]")),/Invalid price: visors:0/);
 });

@@ -56,7 +56,11 @@
         art.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.art);
         label.textContent=id==='practice'?'Форма':names[id]||item.label;
         if(id==='practice')button.setAttribute('aria-label','Тренировочная форма');
-        button.onclick=()=>showShelf(id);
+        button.onclick=()=>{
+          // Only a direct hop from the helmet shelf carries a sample, never a purchase.
+          const shell=id==='visors'&&$('collection').querySelector('[data-kind=helmets][aria-pressed=true]');
+          showShelf(id,shell?Number(shell.dataset.model):undefined);
+        };
       }
       button.append(art,label);
       return button;
@@ -109,22 +113,34 @@
     if(i===1){
       $('shopCatalog').hidden=false;
       $('equipment').hidden=false;
-      $('equipment').after(checkout);
+      setCounter($('equipment'),true);
       Equipment.show($('equipment'),{
         grid,revealShelf,balance:starBalance,read:()=>club.wallet,initialKind:section,clear:()=>{checkout.hidden=true},offer
       });
     }else{
       $('shopShelf').hidden=false;
-      $('collection').after(checkout);
       $('arenaLocker').hidden=!inArena||!club.wallet.owned.length;
       $('arenaLocker').onclick=()=>openFromShelf($('collection').dataset.kind);
       showShelf(section||buildings[i][0]);
     }
     title.focus();
   }
-  const checkout=$('checkout');
+  const checkout=$('checkout'),counter=document.createElement('div'),hint=document.createElement('span');
+  counter.id='shopCounter';
+  hint.textContent='Звёзды спишутся только после нажатия «Купить».';
+  // Reserve the same strip before the first tap, including the shadow-DOM catalogue.
+  // The visor bench already has its own dedicated space for the order.
+  function setCounter(rack,active){
+    checkout.hidden=true;
+    const note=$('shopNote');
+    if(counter.contains(note))$('collection').before(note);
+    if(!active){counter.remove();rack.after(checkout);return}
+    const useNote=rack===$('collection')&&!note.querySelector('button');
+    counter.replaceChildren(useNote?note:hint,checkout);
+    rack.before(counter);
+  }
   let roomForItem;
-  function offer(kind,index){
+  function offer(kind,index,cancel){
     const item=Equipment.product(kind,index);
     const {name,price}=item;
 
@@ -140,7 +156,7 @@
       checkout.append(visit);
     }
     if(kind==='mascot'&&index&&!club.wallet.owned.includes('mascot:0')){
-      const first=document.createElement('button');first.textContent='Сначала нужен медведь';
+      const first=document.createElement('button');first.className='needBear';first.textContent='Сначала нужен медведь';
       first.onclick=()=>$('collection').querySelector('[data-model="0"]').click();checkout.append(first);
     }else if(!owned||(canRepeat&&starBalance()>=price)){
       const buy=document.createElement('button');buy.id='buy';
@@ -165,7 +181,11 @@
       };
       checkout.append(buy);
     }
-    checkout.scrollIntoView({block:'nearest'});
+    if(cancel){
+      const back=document.createElement('button');back.type='button';back.id='visorCancel';
+      back.textContent='Отмена';back.onclick=cancel;
+      checkout.append(back);
+    }
   }
   function deliver(target){
     target.classList.add('delivered');
@@ -195,7 +215,77 @@
         {duration:540,delay:680,fill:'both'}).finished.then(()=>spark.remove(),()=>spark.remove());
     }
   }
-  function showShelf(id){
+  function dressPlayer(actor,wallet,id,training=false){
+    Equipment.dress(actor,wallet,id,training);
+    // From the opening square the rink is display:none. WebKit cannot paint
+    // its SVG gradients here, so keep local copies with distinct IDs.
+    if(!arriving)return;
+    const defs=actor.ownerSVGElement.querySelector('defs');
+    for(const attr of ['fill','stroke']){
+      for(const part of actor.querySelectorAll(`[${attr}^="url(#iw-"]`)){
+        const source=part.getAttribute(attr).slice(5,-1);
+        const local=actor.id+'-'+source;
+        if(!$(local)){
+          const paint=$(source).cloneNode(true);paint.id=local;defs.append(paint);
+        }
+        part.setAttribute(attr,`url(#${local})`);
+      }
+    }
+  }
+  function reflectHead(actor,lens){
+    const head=actor.querySelector('.iw-head').cloneNode(true);
+    head.removeAttribute('transform');
+    lens.replaceChildren(head);
+  }
+  // The two mirrors are crops of the match player. Only the drawing sees
+  // the sample IDs: no purchase, transfer, live skater or saved kit is touched.
+  function visorBench(helmet){
+    const id=lastSkater;
+    const {visors:worn,...kit}=club.wallet.kit?.[id]||{};
+    if(helmet!==undefined)kit.helmets=helmet;
+    const shell=Equipment.product('helmets',kit.helmets)?.name||'Локо';
+    $('shopNote').innerHTML=`
+      <span class="visorCaption"></span>
+      <span id="visorViews" role="group" aria-label="Примерка визора" aria-live="polite" aria-atomic="true">
+        <span><svg viewBox="-48 -87 104 104" aria-hidden="true"><defs></defs><g id="visorPlayer"></g></svg><span></span></span>
+        <span><svg viewBox="-26 -29 52 52" aria-hidden="true"></svg><span>Штатный</span></span>
+        <span><svg viewBox="-26 -29 52 52" aria-hidden="true"></svg><span></span></span>
+      </span>
+      <span id="visorPrompt">Коснитесь визора для бесплатной примерки.</span>`;
+    $('shopNote').querySelector('.visorCaption').textContent='Шлем «'+shell+'». Выбрать другой можно на полке «Шлемы». Цена за один визор.';
+    const [player,clear,tone]=$('visorViews').querySelectorAll('svg');
+    const actor=$('visorPlayer');
+    player.nextElementSibling.textContent=Equipment.playerName(id);
+    visuals.player(actor,'blue',id);
+    function dress(slots){
+      dressPlayer(actor,{...club.wallet,kit:{[id]:slots}},id);
+    }
+    dress(kit);
+    reflectHead(actor,clear);
+    function compare(item){
+      const tint=item||Equipment.product('visors',worn);
+      dress(tint?{...kit,visors:tint.id}:kit);
+      tone.parentElement.hidden=!tint;
+      if(tint)reflectHead(actor,tone);
+      else tone.replaceChildren();
+      tone.nextElementSibling.textContent=tint?.name||'';
+      $('visorPrompt').hidden=!!item;
+    }
+    compare();
+    return (item,slot)=>{
+      compare(item);
+      offer('visors',item.id,()=>{
+        checkout.hidden=true;checkout.replaceChildren();
+        slot.setAttribute('aria-pressed','false');
+        compare();slot.focus();
+      });
+    };
+  }
+  panel.addEventListener('cancel',event=>{
+    const cancel=$('visorCancel');
+    if(cancel?.getClientRects().length){event.preventDefault();cancel.click()}
+  });
+  function showShelf(id,helmet){
     const terrace=id==='terrace';
     const sketch=!panorama.hidden&&id!=='mascot'&&!terrace;
     $('homeReset').hidden=!sketch;
@@ -210,8 +300,9 @@
     const featured=focus>=0?focus:({fans:3,arena:2,rink:1,lamps:1})[id];
     const enabled=!!Equipment.product(id,0);
     checkout.hidden=true;
-    $('shopNote').textContent=id==='mascot'?(club.wallet.owned.includes('mascot:0')?'Шарф и медаль носят по очереди.':'Сначала пригласите медведя «Локо», затем выберите аксессуары.'):id==='visors'?'Один визор для одного полевого игрока. Подходит к любому шлему. Примерка после покупки.':id==='practice'?'Форма звена только для тренировок. В матче — красный «Локо».':
+    $('shopNote').textContent=id==='mascot'?(club.wallet.owned.includes('mascot:0')?'Шарф и медаль носят по очереди.':'Сначала пригласите медведя «Локо», затем выберите аксессуары.'):id==='practice'?'Форма звена только для тренировок. В матче — красный «Локо».':
       enabled?'Осмотрите вещь. Примерка — в раздевалке после покупки.':'Коллекция для просмотра';
+    if(id==='helmets')$('shopNote').textContent='Выберите шлем и откройте «Визоры», чтобы бесплатно примерить стекло.';
     if(sketch)$('shopNote').textContent=id==='lamps'?'Сравните свет маяков у ворот и отражения на льду. Только просмотр.':'Эскиз не сохраняется. '+(id==='rink'?'Совмещайте улучшения льда.':'Выберите вариант.')+' Нажмите ещё раз, чтобы снять.';
     if(id==='fans'||terrace){
       const note=$('shopNote'),link=document.createElement('button');
@@ -222,6 +313,8 @@
       link.onclick=()=>{showShelf(terrace?'fans':'terrace');$('fanStand').focus({preventScroll:true})};
       note.replaceChildren(link,terrace?'Украшения для домашней арены.':'Зрители · бесплатный эскиз');
     }
+    const inspectVisor=id==='visors'?visorBench(helmet):null;
+    setCounter(rack,enabled&&!sketch&&!inspectVisor);
     rack.replaceChildren(...models.map((item,index)=>{
       const slot=document.createElement(!enabled&&!sketch?'article':'button');
       slot.className='displaySlot';
@@ -262,7 +355,8 @@
         slot.onclick=()=>{
           for(const card of rack.children)card.setAttribute('aria-pressed',String(card===slot));
           if(terrace)magnify(item.name,art);
-          offer(id,item.id);
+          if(inspectVisor)inspectVisor(item,slot);
+          else offer(id,item.id);
         };
       }
       return slot;
@@ -492,7 +586,7 @@
     }
     if(!bear&&!terrace){
       visuals.player(actor,keeper?'keeper':'blue',keeper?'1':recipient);
-      Equipment.dress(actor,shown,recipient,true);
+      dressPlayer(actor,shown,recipient,true);
       // The stock shell stays on the rack between fittings, never off on the ice.
       const fit=Equipment.outfit(shown,recipient);
       const protectedHead=keeper ? rack==='goalie'||fit.mask||fit.set :
@@ -503,9 +597,7 @@
     lens.toggleAttribute('hidden',rack!=='visors'||keeper);
     lens.replaceChildren();
     if(!lens.hasAttribute('hidden')){
-      const head=actor.querySelector('.iw-head').cloneNode(true);
-      head.removeAttribute('transform');
-      lens.append(head);
+      reflectHead(actor,lens);
       lens.setAttribute('aria-label','Крупный план: '+(Equipment.outfit(shown,recipient).visors?.name||'Штатное стекло'));
     }
     $('practiceHook').hidden=!bought.some(x=>x.kind==='practice');

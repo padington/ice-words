@@ -20,7 +20,7 @@ async function check(browser,width,height,withVoice){
   const ledger=()=>p.evaluate(()=>[club.stars,club.records,club.wallet]);
   const progress=()=>p.evaluate(()=>[topic,current,typed,queue,club.icePeriod,$('cupScore').textContent]);
   const ready=i=>p.waitForFunction(i=>queue.length&&!busy&&current===i&&!course.intro.open,i);
-  let dragged=false,typedAgain=false;
+  let dragged=false,typedAgain=false,quotaChecked=false;
   async function restoreInput(index){
     const before=await progress();assert(before[2].length>0);
     await p.reload();await ready(index);
@@ -37,6 +37,27 @@ async function check(browser,width,height,withVoice){
       if(['training','period'].includes(phase)&&i>=cards.length-2){
         assert.equal(await p.locator('#ice[data-defense] .iw-net').count(),2);
         assert.equal(await p.locator('#homeGoal .iw-light[opacity="1"]').count(),0);
+      }
+      if(width===1024&&expected&&!quotaChecked&&i===cards.length-1){
+        // Complete period one with storage disabled, then return to the
+        // last committed card and finish it normally.
+        const before=await p.evaluate(()=>JSON.parse(localStorage.getItem(saveKey)));
+        await p.evaluate(()=>{
+          const set=Storage.prototype.setItem;
+          Storage.prototype.setItem=function(key,value){
+            if(key===saveKey)throw new DOMException('quota','QuotaExceededError');
+            return set.call(this,key,value);
+          };
+          advance();
+        });
+        await p.waitForSelector('#summary[open]');
+        assert.equal(await p.evaluate(()=>club.season.cursor),before.season.cursor);
+        assert.match(await p.innerText('#report'),/Не удалось сохранить/);
+        assert.equal(await p.innerText('#next'),'Обновить страницу');
+        assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem(saveKey))),before);
+        await p.tap('#next');await ready(i);
+        assert.equal(await p.evaluate(()=>topic),before.topic);
+        quotaChecked=true;
       }
       if(meta.spoken){
         assert.equal(await p.locator('#activities button:enabled').count(),0);
@@ -116,6 +137,7 @@ async function check(browser,width,height,withVoice){
   assert.equal(await p.evaluate(()=>club.season.results[4].clean),12);
   assert.equal(await p.evaluate(()=>topics[topic].group),'2. Кого видно на картинке?');
   assert(dragged&&typedAgain);
+  if(width===1024)assert.ok(quotaChecked);
   await p.tap('#courseIntro button');
   await p.selectOption('#topic',await p.evaluate(()=>String(topics.findIndex(s=>s.phase==='practice'))));
   await p.tap('#routeBack');

@@ -29,11 +29,11 @@ window.createHomeArena=function(host,onSection){
   const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
   // Static lighting studies from lamp-lab: same lenses, different throw and spread.
   const lamps=[
-    {name:'Мягкий свет',reach:.44,angle:2,gain:.5},
-    {name:'Перекличка',reach:.86,angle:5,gain:.72},
-    {name:'Шоу',reach:1.52,angle:18,gain:.96}
+    {reach:.44,angle:2,gain:.5},
+    {reach:.86,angle:5,gain:.72},
+    {reach:1.52,angle:18,gain:.96}
   ];
-  const lampCards=lamps.map(({name})=>({name}));
+  const lampCards=Catalogue.previews.lamps;
   const bear=host.querySelector('[data-section=mascot] img');
   function dress(worn,decor=[]){
     placed=decor;

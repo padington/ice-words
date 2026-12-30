@@ -1,64 +1,32 @@
-// Season catalogue. Only models in byId can be sold through Equipment.
+// Artwork for the shop, locker and rink. Palettes are indexed by permanent model ID.
 window.Collection=(()=>{
   const byId=Object.create(null);
-  function shelf(kind,rows,describe){
+  function illustrate(kind,draw){
     const index=byId[kind]=[];
-    const models=rows.map(([id,name,...data])=>{
-      if(!Number.isInteger(id)||id<0||id>99)throw Error('Invalid product ID: '+kind+':'+id);
-      if(index[id])throw Error('Duplicate product ID: '+kind+':'+id);
-      const item=Object.freeze({id,name,...describe(id,...data)});
-      index[id]=item;
+    const models=Catalogue.shelves[kind].map(model=>{
+      const item=Object.freeze({...model,...draw(model.id,model.slot)});
+      index[model.id]=item;
       return item;
     });
     Object.freeze(index);
     return models;
   }
-  // [permanent wallet / drawing ID, name, price band, colour]. Row order is display only.
-  const shirts=[
-    [0,'Красная команда',2,'e83a46'],[1,'Синяя команда',2,'2675ed'],[2,'Лес',3,'149963'],
-    [3,'Пчёлы',4,'ffd047'],[4,'Апельсин',5,'ff8728'],[5,'Полярники',6,'e2f9ff'],
-    [6,'Тигры',8,'f59623'],[7,'Акулы',10,'19b7bc'],[8,'Ночная лига',12,'433784'],
-    [9,'Киберхоккей',14,'9b44fe'],[10,'Северное сияние',16,'41eac1'],[11,'Чемпионы',18,'faba28']
-  ];
+  const shirts='e83a46 2675ed 149963 ffd047 ff8728 e2f9ff f59623 19b7bc 433784 9b44fe 41eac1 faba28'.split(' ');
   const gear={
-    visors:['Визоры',visorArt,[
-      [0,'Ледник',10,'00bfff'],[1,'Янтарь',10,'ffab13'],[2,'Рубин',12,'ff2763'],
-      [3,'Аметист',12,'974dff'],[4,'Мята',14,'00d891'],[5,'Закат',14,'ff6024']
-    ]],
-    kits:['Форма соперников',kitsArt,shirts],
-    gloves:['Перчатки',glovesArt,[
-      [0,'Красный старт',2,'ed364d'],[1,'Синий лёд',2,'298aff'],[2,'Полярные',3,'e2f6ff'],
-      [3,'Тигровые',5,'ff9324'],[4,'Импульс',8,'36e7ba'],[5,'Космос',12,'9865ff']
-    ]],
-    skates:['Коньки',skatesArt,[
-      [0,'Красные шнурки',3,'ff4354'],[1,'Синие шнурки',3,'328bff'],[2,'Серебряные',5,'ccddef'],
-      [3,'Снежные',7,'8ffaff'],[4,'Турбо',11,'91ff40'],[5,'Огненные',15,'ff6b18']
-    ]],
-    helmets:['Шлемы',helmetsArt,[
-      [0,'Красный',4,'ed3548'],[1,'Синий',4,'207af8'],[2,'Чёрный матовый',5,'29354a'],[3,'Белый полярный',6,'f4fbff'],
-      [4,'Акулий плавник',8,'23bec6'],[5,'Тигриный',10,'ff9729'],[6,'Зеркальный визор',13,'8776ec'],[7,'Золотой капитан',17,'ffc431']
-    ]],
-    goalie:['Экипировка вратаря',goalieArt,[
-      [0,'Красная стена',5,'f6364a'],[1,'Синяя стена',5,'157bfc'],[2,'Стальная хватка',5,'b5d1eb'],[3,'Белый медведь',7,'edffff'],
-      [4,'Акула',9,'16bdcf'],[5,'Дракон',11,'ef542e'],[6,'Ледяной страж',14,'86edff'],[7,'Робот',18,'9785fe']
-    ]]
+    visors:[visorArt,'00bfff ffab13 ff2763 974dff 00d891 ff6024'.split(' ')],
+    kits:[kitsArt,shirts],
+    gloves:[glovesArt,'ed364d 298aff e2f6ff ff9324 36e7ba 9865ff'.split(' ')],
+    skates:[skatesArt,'ff4354 328bff ccddef 8ffaff 91ff40 ff6b18'.split(' ')],
+    helmets:[helmetsArt,'ed3548 207af8 29354a f4fbff 23bec6 ff9729 8776ec ffc431'.split(' ')],
+    goalie:[goalieArt,'f6364a 157bfc b5d1eb edffff 16bdcf ef542e 86edff 9785fe'.split(' ')]
   };
-  // Unpriced or preview-only sections do not participate in wallet lookup.
   const groups={
-    goals:['Празднования',[6,7,9,11,14,17],'54f4cb ffd049 4baaff ff6370 b585ff ff932f'],
-    badges:['Эмблемы соперников',null,'93befc d99f6e f89723 22ced6 ffc52a fc5341'],
-    fans:['Болельщики',[10,12,15,18],'68b8ff 44eccb ff5964 ffc442'],
-    rink:['Ледовая площадка',[12,13,15,17],'1aacde f94457 195ff3 33ffcf'],
-    arena:['Арена',[15,16,18,19],'5fbafa 35fcb6 ffe675 ffb63f'],
-    legends:['Легендарная коллекция',[20,20],'ffc936 ad81ff']
-  };
-  const names={
-    goals:["Конфетти","Чемпион","На коленях","Командное объятие","Световое шоу","Салют"],
-    badges:["Волки","Медведи","Тигры","Акулы","Орлы","Драконы"],
-    fans:["Первые фанаты","Фан-сектор","Клубные шарфы","Полные трибуны"],
-    rink:["Клубные борта","Профессиональные ворота","Фирменная разметка льда","Подсветка бортов"],
-    arena:["Крытый каток","Большое электронное табло","Система прожекторов","Арена чемпионов"],
-    legends:["Король льда","Космическая шайба"],
+    goals:'54f4cb ffd049 4baaff ff6370 b585ff ff932f',
+    badges:'93befc d99f6e f89723 22ced6 ffc52a fc5341',
+    fans:'68b8ff 44eccb ff5964 ffc442',
+    rink:'1aacde f94457 195ff3 33ffcf',
+    arena:'5fbafa 35fcb6 ffe675 ffb63f',
+    legends:'ffc936 ad81ff'
   };
   function kitsArt(i,c){
     const ink='#102440', snow='#f3fbff', ice='#8eeaff', blue='#103687';
@@ -393,10 +361,7 @@ window.Collection=(()=>{
       <ellipse cx="60" cy="93" rx="34" ry="3" fill="#0c162e" opacity=".35"/><g transform="translate(57 60) scale(2.05)">${render(true)}</g></svg>`;
     return {card,field:render(false)};
   }
-  const prices=[0,25,50,100,150,250,350,450,500,600,700,800,900,1000,1100,1250,1400,1600,1800,2000,2500];
-  const jerseys=shelf('practice',shirts,(id,priceBand,color)=>({
-    ...practiceArt(id,'#'+color),label:'Тренировочная форма',priceBand,price:prices[priceBand]
-  }));
+  const jerseys=illustrate('practice',id=>practiceArt(id,'#'+shirts[id]));
   const practice=jerseys.map(({id,name,art,field})=>Object.freeze({id,name,art,field}));
   const items={};
   // The same drawings sit on the shop shelf, in the locker and in the home stands.
@@ -426,11 +391,8 @@ window.Collection=(()=>{
      <path d="M43 10H117M57 77H103" stroke="#fff9ba" stroke-width="5"/>
      <path d="M42 89Q14 78 12 47M118 89Q146 78 148 47" fill="none" stroke="#ffd362" stroke-width="5"/>`
   ];
-  items.terrace=shelf('terrace',[
-    [0,'Клубные шарфы',2000],[1,'Большие флаги',3000],[2,'Барабаны',4000],
-    [3,'Баннер «Локо»',5000],[4,'Свет трибун',7500],[5,'Чемпионская фан-зона',10000]
-  ],(id,price)=>({
-    price,label:'Фан-зона',art:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" stroke-linecap="round" stroke-linejoin="round">
+  items.terrace=illustrate('terrace',id=>({
+    art:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" stroke-linecap="round" stroke-linejoin="round">
       <defs>
         <linearGradient id="red" x2=".2" y2="1"><stop stop-color="#ff5664"/><stop offset=".52" stop-color="#d91b3f"/><stop offset="1" stop-color="#85102d"/></linearGradient>
         <linearGradient id="gold"><stop stop-color="#da7621"/><stop offset=".38" stop-color="#fff6a4"/><stop offset=".73" stop-color="#f5af24"/><stop offset="1" stop-color="#ffda6d"/></linearGradient>
@@ -487,10 +449,7 @@ window.Collection=(()=>{
           +p('M-13 10Q-13 3 0 4Q13 3 13 10Q0 27 -13 10Z','#251d26',2)+e(-4,8,5,2,'#786369')
           +pair(()=>e(17,16,1,1,'#8e5537')+e(21,13,1,1,'#8e5537'))+acc(0,0,-24,1.08),sy)+'</svg>'}
     const boxes=['-50 -50 100 64','-50 -12 100 70','-36 -4 72 60','-12 -95 92 110','-36 -67 72 74'];
-    items.mascot=shelf('mascot',[
-      [0,'Медведь',250],[1,'Шапка',100],[2,'Шарф',100],[3,'Медаль',150],[4,'Флаг',150],[5,'Лапа № 1',250]
-    ],(id,price)=>({
-      label:'Талисман',price,
+    items.mascot=illustrate('mascot',id=>({
       art:id?'<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+boxes[id-1]+'" stroke-linejoin="round" stroke-linecap="round">'+gear[id-1]+'</svg>':render([],'card')
     }));
     return worn=>render(worn||[],'bear');
@@ -635,9 +594,9 @@ window.Collection=(()=>{
       <path stroke="#0d2341" stroke-width="1.1" d="M11 -19V-8M27 -19V-8M14 -5H24"/>
       <path stroke="#fff" stroke-width=".55" stroke-dasharray=".5 1.2" d="M12 -18V-9M26 -18V-9M13 -21H25"/></g>`;
   }
-  function goalieArt(i,c){
-    if(i>=3){
-      const field=keeperMask(i),parts=i>=6?keeperSet(i):null;
+  function goalieArt(i,c,slot){
+    if(slot==='mask'||slot==='set'){
+      const field=keeperMask(i),parts=slot==='set'?keeperSet(i):null;
       const display=parts?
         `<g transform="translate(60 31) scale(1.25)">${studioMask(i,field)}</g>
          <g transform="translate(44 89) scale(-1.2 1.2)">${studioPads(parts.pads)}</g>
@@ -645,9 +604,9 @@ window.Collection=(()=>{
          <g transform="translate(-8 68) scale(.93)">${studioMitt(parts.mitt)}</g>
          <g transform="translate(84 71)">${studioBlocker(parts.blocker)}</g>`:
         `<g transform="translate(56 55) rotate(-6) scale(2.06)">${studioMask(i,field)}</g>`;
-      return {field,parts,slot:parts?'set':'mask',card:keeperCard(display)};
+      return {field,parts,card:keeperCard(display)};
     }
-    const mitt=i===2;
+    const mitt=slot==='mitt';
     const field=mitt?`<path fill="#91aeca" d="M14 -6L17 -11Q11 -22 18 -27Q22 -30 25 -24Q36 -36 46 -26Q55 -13 40 -5L24 -2L21 1Z"/>
       <path fill="#355b72" stroke="#e7f7ff" stroke-width="1.6" d="M23 -17Q35 -34 44 -23Q50 -12 34 -8L27 -8Z"/>
       <path fill="none" stroke="#7ee9ff" stroke-width="1.2" d="M26 -19L37 -10M31 -24L42 -13M38 -26L45 -19M25 -15L37 -26M30 -10L43 -23M37 -10L45 -18"/>
@@ -666,7 +625,7 @@ window.Collection=(()=>{
       <path fill="none" stroke="#607593" stroke-width="1" d="M-8 -18H4M-8 -6H4M-8 2L8 1"/>${padTrim}`;
     const display=mitt?`<g transform="translate(-24 91) rotate(3) scale(2.59)">${studioMitt(field)}</g>`:
       [-1,1].map(s=>`<g transform="translate(${60+s*25} 81) scale(${s*2.17} 2.68)">${studioPads(field)}</g>`).join('');
-    return {field,card:keeperCard(display),slot:mitt?'mitt':'pads'};
+    return {field,card:keeperCard(display)};
   }
   function keeperCard(display){
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" stroke="#102440" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
@@ -703,29 +662,25 @@ window.Collection=(()=>{
     const field=`<path data-tint="${i}" d="M-7 -5H18L17 4Q11 8 -1 6L-7 3Z" fill="${c}" fill-opacity=".31" stroke="${dark}" stroke-width="1"/><path d="M-6 -4H17M-4 3Q6 8 16 4" fill="none" stroke="${edge}" stroke-width="1.65"/>`;
     return {card,field};
   }
-  for(const [kind,[label,illustrate,rows]] of Object.entries(gear)){
+  for(const [kind,[paint,colors]] of Object.entries(gear)){
     if(kind==='kits'){
       // A different practice shelf order must not change the opponent in a saved match.
-      items.kits=[];
-      for(const [id,name,,color] of rows){
-        const {card:art,field}=illustrate(id,'#'+color);
-        items.kits[id]={name,label,art,field};
-      }
+      items.kits=Catalogue.byId.practice.map(({id,name})=>{
+        const {card:art,field}=paint(id,'#'+colors[id]);
+        return {name,label:'Форма соперников',art,field};
+      });
       continue;
     }
-    items[kind]=shelf(kind,rows,(id,priceBand,color)=>{
-      const {card:art,parts,slot,field,grip}=illustrate(id,'#'+color);
-      return {label,priceBand,price:prices[priceBand],art,parts,slot,field,grip};
+    items[kind]=illustrate(kind,(id,slot)=>{
+      const {card:art,parts,field,grip}=paint(id,'#'+colors[id],slot);
+      return {art,parts,slot,field,grip};
     });
   }
-  for(const [kind,[label,bands,palette]] of Object.entries(groups)){
+  const badges=['Волки','Медведи','Тигры','Акулы','Орлы','Драконы'].map(name=>({name,label:'Эмблемы соперников'}));
+  for(const [kind,palette] of Object.entries(groups)){
     const colors=palette.split(' ');
-    items[kind]=names[kind].map((name,i)=>{
-      const color='#'+colors[i];
-      if(kind==='badges')return {name,label,art:draw(kind,i,color)};
-      const priceBand=bands[i];
-      return {name,label,priceBand,price:prices[priceBand],art:draw(kind,i,color)};
-    });
+    const cards=kind==='badges'?badges:Catalogue.previews[kind];
+    items[kind]=cards.map((card,i)=>({...card,art:draw(kind,i,'#'+colors[i])}));
   }
   function draw(kind,i,c){
     const ink='#091c36',white='#f3fbff',gold='#ffd54d';

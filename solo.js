@@ -21,14 +21,17 @@ window.solo = function ({ step, total, flight, power=0, blocked=false, restoring
   if (step !== total) return;
 
   const [tx,ty]=blocked?solo.block:[755,116];
+  let catchPuck;
   move(420, () => {
+    if(rival)visuals.syncSoloRelease(420);
     document.getElementById('disk').classList.remove('solo-carry');
-    if(rival)visuals.releaseSolo(rival,flight,blocked);
+    if(rival)catchPuck=visuals.releaseSolo(rival,flight,blocked);
     visuals.wake(tx,ty,flight,power);
     puck(tx,ty,{kind:blocked?'block':'shot',ms:flight});
   });
   move(420 + flight, () => {
     if(blocked){
+      catchPuck?.();
       puck(620,82,{kind:'rebound',ms:flight});
       return;
     }

@@ -26,7 +26,7 @@ window.courseRun=(()=>{
     const ice=club.icePeriod;
     club.topic=topic;
     function checkpoint(snapshot,score,answer){
-      if(ice!==club.icePeriod||ice.outcome||snapshot.done<ice.done)return;
+      if(storageProblem||ice!==club.icePeriod||ice.outcome||snapshot.done<ice.done)return;
       if(answer){
         const reply=season.answer(state,{...answer,key:round.key},Date.now());
         if(!reply||reply.done!==snapshot.done)throw Error('Ответ не соответствует периоду');
@@ -37,9 +37,27 @@ window.courseRun=(()=>{
         }
       }
       Object.assign(ice,snapshot,{score});
-      if(!persistClub(club))$('cupSave').textContent=storageProblem;
+      if(!persistClub(club)){
+        // season.answer() advances in place. Discard its uncommitted cursor and
+        // detach this controller from the persisted period until reload.
+        const previous=revision&&JSON.parse(revision);
+        state=club.season=previous?.season??season.initial();
+        club.icePeriod=previous?.icePeriod;
+        $('cupSave').textContent=storageProblem;
+      }
     }
     function onBreak(){
+      if(storageProblem){
+        showClub();
+        $('result').textContent='Период не сохранён';
+        $('report').textContent=storageProblem;
+        $('repeat').hidden=$('resultLevel').hidden=true;
+        $('next').hidden=false;
+        $('next').textContent='Обновить страницу';
+        $('showResults').hidden=false;
+        $('summary').showModal();
+        return;
+      }
       const {home,away}=ice.score;
       outcome=ice.outcome;
       showClub();
@@ -69,6 +87,7 @@ window.courseRun=(()=>{
     return true;
   }
   function resume(){
+    if(storageProblem){location.reload();return}
     topic=Math.min(state.cursor,pack.end);
     if(club.icePeriod?.outcome&&sections[club.icePeriod.topic].period===3){
       delete club.icePeriod;club.topic=topic;persistClub(club);
@@ -185,7 +204,7 @@ window.courseRun=(()=>{
       }
       showLevelResult(s.phase==='period'&&s.period!==3);
       $('repeat').hidden=s.phase!=='practice';
-      $('next').textContent=!next||state.cursor===pack.end?'Свободная практика':s.phase==='practice'?'К маршруту →':
+      $('next').textContent=storageProblem?'Обновить страницу':!next||state.cursor===pack.end?'Свободная практика':s.phase==='practice'?'К маршруту →':
         next.phase==='retry'?'Разобрать ошибки →':next.period===1?(state.attempt?'Реванш →':next.cup?'Кубок →':'Начать матч →'):
         next.period?'Следующий период →':next.group!==s.group?'Следующая тема →':'Продолжить →';
       sync();return;

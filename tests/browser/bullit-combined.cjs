@@ -46,8 +46,9 @@ function observe(){
   frame();
   visuals.releaseSolo=(g,ms,blocked)=>{
     const row={variant:solo.variant||'A',blocked,peak,clearance,latest,before:gap(),actor:pos(player()),keeper:pos(g),puck:pos(disk)};
-    release(g,ms,blocked);row.contact=gap();report.push(row);
+    const catchPuck=release(g,ms,blocked);row.contact=gap();report.push(row);
     peak=0;clearance=Infinity;latest=null;
+    return catchPuck;
   };
   PuckEngine.place=(x,y,opt,...rest)=>{
     const out=place(x,y,opt,...rest);

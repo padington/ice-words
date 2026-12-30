@@ -13,38 +13,15 @@ const modes = [
   ['Защита','Защита',2,5,null]
 ];
 const course=window.courseRun;
-let mode=0, topic=course?0:topics.length-1, current=0, typed='', step=0, total, busy=false, demo=false, queue=[], order=[], timers=[], actors={}, misses=new Set(), records={};
-if(!course)try { records=JSON.parse(localStorage.iceSeason2||'{}') || {}; } catch {}
+let current=0, typed='', step=0, total, busy=false, demo=false, queue=[], order=[], timers=[], actors={}, misses=new Set();
 let career;
 const recordKey=()=>career?.training||`${mode}:${topic}`;
-// Write the round and the ledger together: refreshing during a goal cannot pay twice.
-const saveKey=course?.saveKey||'iceWords.club.v1';
-let club={stars:0,best:{},matches:{},records,mode,topic},revision=null,storageProblem='';
-try{
-  revision=localStorage.getItem(saveKey);
-  if(revision){
-    const saved=JSON.parse(revision);
-    if(!saved?.matches||!saved.best||!saved.records||!Number.isSafeInteger(saved.stars))throw Error('Invalid save');
-    club=saved;records=club.records;
-    if(modes[club.mode]&&topics[club.topic]){mode=club.mode;topic=club.topic}
-  }
-}catch{storageProblem='Сохранение недоступно. Проверь настройки браузера.'}
-if(club.wallet===undefined)club.wallet=Equipment.empty();
-if(!Equipment.valid(club.wallet)){
-  storageProblem='Кошелёк недоступен. Сохранение не изменено.';
-  club.wallet=Equipment.empty();
-}
+const clubStore=openClubStore({storage:()=>localStorage,equipment:Wardrobe,activities:Activities,course,
+  modeCount:modes.length,topicCount:topics.length,nextPractice});
+const {club,saveKey,playedGames,starBalance}=clubStore;
+let {mode,topic,records}=club;
+let {revision,storageProblem}=clubStore;
 Equipment.apply(club.wallet,$('ice'));
-const playedGames=()=>course?.clubGames?.(records)??Object.values(records).reduce((sum,n)=>sum+n,0);
-// A checkpoint owns its earned stars until completion or an explicit restart.
-function matchStars(match){
-  const value=match?.score?.stats?.total;
-  return Number.isSafeInteger(value)&&value>0?value:0;
-}
-function starBalance(){
-  const earned=Object.values(club.matches).reduce((sum,m)=>sum+matchStars(m),club.stars);
-  return earned-(club.wallet.spentStars||0);
-}
 function levelMeter(node,count){
   const {level,done,left}=Equipment.clubProgress(count);
   const meter=node.querySelector('progress');
@@ -83,65 +60,35 @@ function markMiss(reason){
   cup?.fault(reason);
   saveMatch();
 }
+// The coach also reports recovery errors and uses the last revision to undo
+// an unsaved period. Keep its bindings current before running any effects.
+function writeClub(write){
+  clubStore.storageProblem||=storageProblem;
+  const result=write();
+  ({revision,storageProblem}=clubStore);
+  records=club.records;
+  return result;
+}
+function persistClub(state){return writeClub(()=>clubStore.persist(state))}
 function saveMatch(next=false){
   if(cup){cup.save(current);return}
   if(demo)return;
-  const key=recordKey();
-  if(!career?.training){club.mode=mode;club.topic=topic}
-  if(next&&!career?.training&&!course&&club.matches[key]){
-    const assisted=misses.has(current);
-    club.wordReview=Activities.updateReview(club.wordReview,queue[current],assisted,playedGames());
-    club.practicedWords=Activities.practicedWords(club.practicedWords,queue[current],assisted);
-  }
-  if(next&&current+1===queue.length){
-    if(!club.matches[key])return;
-    const earned=scoring.summary().total;
-    // A failed write must not confirm a new lesson or a club record in this tab.
-    const completed={...club,stars:club.stars+earned,
-      best:{...club.best,[key]:Math.max(earned,club.best[key]||0)},
-      records:{...records,[key]:(records[key]||0)+1},matches:{...club.matches}};
-    delete completed.matches[key];
-    if(career?.training){
-      completed.junior=career.completed(club.matches[key].runId);
-      if(!completed.junior){storageProblem='Серия уже изменилась. Обнови страницу.';showClub();return}
-    }else if(course)completed.topic=course.completed?.()??Math.min(topic+1,topics.length-1);
-    else completed.topic=nextPractice();
-    const saved=persistClub(completed);
-    if(saved){
-      club=completed;records=club.records;
-      if(career?.training)career.onSaved();
-    }
-    showClub();return saved;
-  }else{
-    club.matches[key]={queue,defenseSeed,current:current+Number(next),typed:next?'':typed,step,misses:[...misses],score:scoring.snapshot(),attack:attack?.ticket,rush:attack?undefined:rush,markers:rush?.markers};
-    if(career?.training)club.matches[key].runId=career.runId;
-  }
-  const saved=persistClub(club);
+  const {saved,completed}=writeClub(()=>clubStore.saveMatch({key:recordKey(),mode,topic,career,
+    queue,defenseSeed,current,typed,step,misses,scoring,attack,rush,next}));
+  if(completed&&career?.training)career.onSaved();
   if(next||storageProblem)showClub();
   return saved;
-}
-function persistClub(state){
-  if(!storageProblem)try{
-    if(localStorage.getItem(saveKey)!==revision){
-      storageProblem='Прогресс изменился в другой вкладке. Обнови страницу перед игрой.';
-    }else{
-      const data=JSON.stringify(state);localStorage.setItem(saveKey,data);revision=data;
-    }
-  }catch{storageProblem='Не удалось сохранить. Проверь свободное место и настройки браузера.'}
-  return !storageProblem;
 }
 function buyItem(kind,index){
   const next=Equipment.purchase(club.wallet,starBalance(),kind,index);
   if(!next)return 'Проверь баланс и покупки.';
   if(!persistClub({...club,wallet:next})){showClub();return storageProblem}
-  club.wallet=next;
   showClub();
   return '';
 }
 function saveEquipment(wallet){
   if(!wallet)return 'Проверь уровень клуба и баланс.';
   if(!persistClub({...club,wallet})){showClub();return storageProblem}
-  club.wallet=wallet;
   Equipment.apply(wallet,$('ice'),!cup);
   showClub();
   return '';
@@ -168,7 +115,6 @@ $('profile').addEventListener('close',()=>{
   wordStart+=now-Math.max(wordStart,clubOpenedAt);
   if(!busy&&!stolen)watchPossession();
 });
-function move(ms,fn){timers.push(setTimeout(fn,ms))}
 function place(node,x,y){visuals.place(node,x,y,attack ? .75 : 1)}
 function puck(x,y,request){PuckEngine.place(x,y,request,attack ? .75 : 1)}
 function player(id,x,y,kind='blue',label=''){
@@ -188,7 +134,6 @@ function player(id,x,y,kind='blue',label=''){
   place(actors[id],x,y);
   return actors[id];
 }
-const rinkMove=(ms,fn)=>move(visuals.motionMs(ms),fn);
 // Stable insertion order: equal skate heights keep the previous frame's depth.
 // Never detach the charging defender: insertBefore can restart CSS transitions
 // on browsers without atomic moves. Include the keeper; the puck keeps its own plane.
@@ -522,7 +467,7 @@ function resetArena(m,preview){
   $('railLabel').textContent=preview?'Без очков':'';
   $('summary').close();$('showResults').hidden=true;$('resultLevel').hidden=true;
   $('challenge').hidden=false;$('breakdown').replaceChildren();
-  timers.forEach(clearTimeout);timers=[];actors={};$('figures').replaceChildren();
+  playSequence.cancel();actors={};$('figures').replaceChildren();
   attack=null; Attack.rink(false); passes.carriers={...oldOrders};
   solo.variant=null;
   if(bullitLink)visuals.setRate(preview&&m===4?1:.5);
@@ -533,17 +478,13 @@ function start(m=mode,preview=false,fresh=false){
   if(!preview&&course?.playPeriod?.())return;
   if(course)m=modes.findIndex(row=>row[3]===(topics[topic].size??topics[topic].items.length));
   else if(!career?.training&&m<4){
-    const unfinished=i=>club.matches[i+':'+topic];
+    const unfinished=i=>clubStore.matches()[i+':'+topic];
     m=preview||fresh?0:([m,0,1,2,3].find(unfinished)??0);
   }
   resetArena(m,preview);
   rivalKit=Collection.opponent(m,records[recordKey()]||0);
-  if(fresh&&!preview){
-    // Carry over answered cards only. No finish bonus, record or coins.
-    club.stars+=matchStars(club.matches[recordKey()]);
-    delete club.matches[recordKey()];
-  }
-  const saved=(!preview&&!fresh)?club.matches[recordKey()]:null;
+  const matches=fresh&&!preview?clubStore.restart(recordKey()):clubStore.matches();
+  const saved=preview?null:matches[recordKey()];
   defenseSeed=m===6||career?.training||course?.playPeriod
     ? (Number.isSafeInteger(saved?.defenseSeed)&&saved.defenseSeed>=0?saved.defenseSeed:Math.floor(Math.random()*65536))
     : undefined;
@@ -555,7 +496,7 @@ function start(m=mode,preview=false,fresh=false){
   if(attack)passes.carriers[size]=attack.carriers;
   rush=attack?.rush??(m<4?makeRush(modes[m][2],size):null);
   queue=saved?.queue||(career?.training?career.cards():course?course.deal(topics[topic],shuffle):Activities.dealSeries(size,attack,{
-    list:club.wordReview,count:playedGames(),matches:club.matches
+    list:club.wordReview,count:playedGames(),matches
   }));
   if(saved){
     if(!career?.training&&!course&&topic===0)queue=queue.map(Activities.restorePronoun);
@@ -568,7 +509,7 @@ function start(m=mode,preview=false,fresh=false){
     // Legacy bullits saved a step for each word and dealt five exercises.
     if(current>=4){
       // Bank the finished answers once. Keep the in-progress fifth card and its round.
-      club.stars+=matchStars(saved);
+      clubStore.restart(recordKey());
       scoring=Scoring.create({round:saved.score.round});
       queue=[queue[current],...Activities.dealSeries(1)];
       misses=new Set(misses.has(current)?[0]:[]);
@@ -717,59 +658,53 @@ function advance(){
       catch{ /* A failed effect must not skip the play or leave input locked. */ }
     }
   }
-  if(defense){
-    finishDefense(false,()=>{
-      if(step===total){finish();return}
-      current++;ask();if(demo)move(450,auto);
-    });
-    return;
-  }
-  // Score at the keystroke, but let the puck land before a quick pass or shot.
-  const delay=returnUntil-performance.now();
-  if(delay>0)move(delay,()=>playAction(power));
-  else playAction(power);
+  if(defense){finishDefense(false,()=>nextCard(step===total));return}
+  playAction(power,returnUntil-performance.now());
 }
-function launchPuck(power,outcome){
-  flight=Math.round(460-240*power);
-  $('disk').style.transitionDuration=attack?'0ms':visuals.motionMs(flight)+'ms';
-  if(attack)for(const actor of Object.values(actors))actor.style.transitionDuration='0ms';
-  $('figures').style.setProperty('--skate',visuals.motionMs(Math.min(390,flight))+'ms');
-  const carryOnly=attack?.turns[step-1].carry;
-  if(!carryOnly||attack.wrap)visuals.action({mode,step,total,power,actors,order,flight,carryOnly,slap:attack?.k===3});
-  draw(false,power,outcome);
+function nextCard(final){
+  if(final){finish();return}
+  current++;ask();if(demo)move(450,auto);
 }
-function playAction(power){
-  launchPuck(power);
-  const final=step===total;
-  $('feedback').textContent=mode===5?'Лови!':final?'Бросок!':mode===4?'Ближе к воротам!':'Точный пас!';
-  const teamParty=final && mode<4 && Rewards.teamParty(queue);
-  if(attack?.k>=7&&step===1)$('status').textContent='За воротами!';
-  if(attack?.k===6&&step===attack.n+1)$('feedback').textContent='Вратарь отбил! Добей шайбу!';
-  const impact=attack?animationMs:flight+(mode===5?95:mode===4?420:155);
-  if(mode===5||final)rinkMove(impact,()=>{
+const playSequence=createPlaySequence({
+  timers,visuals,rewards:Rewards,
+  prepare(ms,diskMs,skateMs){
+    flight=ms;
+    $('disk').style.transitionDuration=diskMs+'ms';
+    if(attack)for(const actor of Object.values(actors))actor.style.transitionDuration='0ms';
+    $('figures').style.setProperty('--skate',skateMs+'ms');
+  },
+  render(power,outcome){
+    draw(false,power,outcome);
+    return animationMs;
+  },
+  started(final){
+    $('feedback').textContent=mode===5?'Лови!':final?'Бросок!':mode===4?'Ближе к воротам!':'Точный пас!';
+    if(attack?.k>=7&&step===1)$('status').textContent='За воротами!';
+    if(attack?.k===6&&step===attack.n+1)$('feedback').textContent='Вратарь отбил! Добей шайбу!';
+  },
+  impact(final){
     $('banner').textContent=mode===5?(final?'5 ИЗ 5!':'СЕЙВ!'):'ГОЛ!';
-    if(mode===5){keeperCount();visuals.save()}else visuals.goal();
-    if(final){
-      if(mode!==5)$('status').textContent='Шайба в воротах!';
-      Rewards.victory({mode,actors,teamParty});
-    }
-  });
-  const wait=final?impact+(teamParty?2450:1550):mode===5?impact+flight+300:attack?animationMs+80:flight+290;
-  // Never start timing the next prompt before the receiver has the puck.
-  const ready=attack||final||mode===5 ? visuals.motionMs(wait)
-    : Math.max(wait,visuals.motionMs(flight+(mode===4?0:95)));
-  const readingTime=(queue[current][3]?.kind===4||$('question').querySelector('.gapMark.solved'))?950:0;
-  move(Math.max(ready,readingTime),()=>{
+    if(mode===5)keeperCount();else $('status').textContent='Шайба в воротах!';
+  },
+  ready(final){
     $('banner').textContent='';
-    if(final){finish();return}
-    if(attack){
+    if(attack&&!final){
       for(const actor of Object.values(actors))actor.style.transitionDuration='';
       $('disk').style.transitionDuration='';
       $('status').textContent=attack.turns[step].shot?(step>attack.n?'Добивание!':'Бросок по воротам'):attack.turns[step].label;
     }
-    current++;ask()
-    if(demo)move(450,auto);
-  });
+    nextCard(final);
+  }
+});
+function move(ms,fn){playSequence.move(ms,fn)}
+const rinkMove=playSequence.rinkMove;
+function puckTurn(power){return {mode,step,total,actors,order,attack,power}}
+// The cup and the workshop read flight and animationMs synchronously and own
+// their own result, including multiple turns for a single accepted answer.
+function launchPuck(power,outcome){playSequence.launch(puckTurn(power),outcome)}
+function playAction(power,delay=0){
+  const read=queue[current][3]?.kind===4||$('question').querySelector('.gapMark.solved');
+  playSequence.play(puckTurn(power),{queue,read,delay});
 }
 // Public practice follows the menu order, not the local course cursor.
 function nextPractice(){

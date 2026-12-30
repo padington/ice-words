@@ -378,9 +378,12 @@ function firstCareer(){
       if(!round||(s.period&&(s.period.key!==round.key||s.period.done!==round.answers.length))){
         storageProblem='Не удалось восстановить состав периода.';show();return;
       }
-      s.period??={key:round.key,done:0,faults:[]};
-      // The only copy of the draw, including tile order, lives in match.active.
-      if(!persistClub(club)){show();return}
+      if(!s.period){
+        // Commit a new draw, including tile order, before opening the rink.
+        // An existing period already has this draw; ask() saves its draft.
+        s.period={key:round.key,done:0,faults:[]};
+        if(!persistClub(club)){show();return}
+      }
     }else{
       const theme=themes[s.unit];
       s.draw??=theme.week?weekDraw(weekLessons(theme),theme.cup,shuffle):shuffle(deck(s).map((_,i)=>i));

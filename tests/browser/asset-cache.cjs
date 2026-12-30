@@ -26,17 +26,28 @@ async function check(engine){
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     for(const sha of ['a'.repeat(40),'b'.repeat(40)]){
       site=path.join(dir,sha);stage(site,sha);
+      for(const view of ['coach','shop','locker']){
+        fs.appendFileSync(path.join(site,'views',view+'.js'),
+          `\ndocument.getElementById('${view}').dataset.build='${sha}';`);
+      }
       fs.appendFileSync(path.join(site,'arena.js'),`\nwindow.testBuild='${sha}';`);
       fs.appendFileSync(path.join(site,'arena.css'),`\n:root{--test-build:${sha}}`);
       await page.goto(base+'index.html?play');
       assert.deepEqual(await page.evaluate(()=>[document.querySelector('meta[name=release]').content,
         window.testBuild,getComputedStyle(document.documentElement).getPropertyValue('--test-build').trim()]),[sha,sha,sha]);
+      // These independently editable views must mount once before their controllers.
+      for(const selector of ['#coach #coachGo','#shop #shopGrid','#locker #roomPlayer']){
+        const [parent,child]=selector.split(' ');
+        assert.equal(await page.locator(parent).getAttribute('data-build'),sha);
+        assert.equal(await page.locator(child).count(),1,selector);
+        assert.equal(await page.locator(selector).count(),1,selector);
+      }
       await page.goto(base+'animations.html');
       await page.waitForSelector('#catalog [aria-pressed=true]');
       assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--test-build').trim()),sha);
     }
     assert.deepEqual(errors,[]);
-    console.log(engine.name(),'two releases, one cache: HTML, JS, CSS, workshop OK');
+    console.log(engine.name(),'two releases, one cache: HTML, views, JS, CSS, workshop OK');
   }finally{
     await browser?.close();server.close();fs.rmSync(dir,{recursive:true,force:true});
   }
