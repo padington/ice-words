@@ -2,7 +2,7 @@
 const {chromium,webkit}=require('playwright');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
-async function check(browser,width,height,minIceHeight){
+async function check(browser,width,height,minIceWidth){
   const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
   p.setDefaultTimeout(5000);
   const button=word=>p.getByRole('button',{name:word,exact:true,disabled:false});
@@ -20,12 +20,21 @@ async function check(browser,width,height,minIceHeight){
         const r=el.getBoundingClientRect();
         return !visible(el)||!inView(r)||!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
       }).map(el=>el.id||el.textContent);
+      const ice=$('ice'),rect=ice.getBoundingClientRect(),camera=ice.getScreenCTM();
       return {bottom:box.bottom,textBottom:text.bottom,scroll:scrollY,missed,
         visible:visible(feedback)&&inView(box)&&inView(text)&&text.top>=box.top&&text.bottom<=box.bottom,
-        iceHeight:$('ice').getBoundingClientRect().height};
+        iceWidth:rect.width,iceHeight:rect.height,viewBox:ice.getAttribute('viewBox'),
+        scaleX:camera.a,scaleY:camera.d};
     });
     assert(frame.visible&&frame.scroll===0,`${width}×${height} feedback: ${JSON.stringify(frame)}`);
-    assert(frame.iceHeight>=minIceHeight,'keep the rink size when fitting the exercise');
+    // Keep both the outer box and the painted rink at full width. An SVG
+    // with a capped height can still have a full-width but letterboxed box.
+    assert.equal(frame.viewBox,'-100 0 1000 280');
+    assert(frame.iceWidth>=minIceWidth,`narrow rink: ${frame.iceWidth}`);
+    const expected=frame.iceWidth/1000;
+    for(const size of [frame.iceHeight,frame.scaleX*280,frame.scaleY*280]){
+      assert(Math.abs(size-expected*280)<.05,`${width}×${height} rink: ${JSON.stringify(frame)}`);
+    }
     assert.deepEqual(frame.missed,[],'all controls in view and reachable by touch');
   }
   await p.goto(pathToFileURL(require.resolve('../../index.html')).href+'?play');
@@ -62,7 +71,7 @@ async function check(browser,width,height,minIceHeight){
 (async()=>{for(const engine of [chromium,webkit]){
   const b=await engine.launch();
   try{
-    // Viewport and original rink height in whole CSS pixels.
-    for(const size of [[768,1024,252],[1024,768,340],[390,844,120]])await check(b,...size);
+    // Viewport and usable ice width after the original margins and padding.
+    for(const size of [[768,1024,722],[1024,768,974],[390,844,344]])await check(b,...size);
   }finally{await b.close()}
 }})();
