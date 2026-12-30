@@ -1,6 +1,7 @@
 // Normal motion, failure on the last letter and a second window sharing this match.
 const {webkit}=require('playwright');
 const assert=require('node:assert/strict');
+const {answer}=require('../helpers/hok-input.cjs');
 const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 (async()=>{
   const browser=await webkit.launch();
@@ -21,7 +22,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('..
     }
     for(let i=0;i<4;i++){
       await ready(i);
-      await page.keyboard.type((await read()).cards[i][1],{delay:50});
+      await answer(page);
     }
     const shot=await read();assert.equal(shot.answers.length,4);
     await page.reload();await ready(4);

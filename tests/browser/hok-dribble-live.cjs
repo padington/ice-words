@@ -3,10 +3,11 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium,webkit} = require('playwright');
+const {prefix} = require('../helpers/hok-input.cjs');
 const site = new URL(process.argv[2] || require.resolve('../../index.html'),pathToFileURL(process.cwd()+'/'));
 site.search = '?play&debug&hok';
 
-// Look up a short keyboard path using the site's own flow. No injected state.
+// Look up a short answer path using the site's own flow. No injected state.
 function find({dir,kind}) {
   const flow = hokFlow();
   let best;
@@ -58,7 +59,7 @@ function observe(owner) {
 }
 
 async function check(browser,dir,kind) {
-  const page = await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page = await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'no-preference'});
   const errors = [];
   page.on('pageerror',e=>errors.push(e.message));
   try {
@@ -70,7 +71,7 @@ async function check(browser,dir,kind) {
     const choice = await page.evaluate(find,{dir,kind});
     assert.ok(choice,`no ${kind} carry dir=${dir}`);
     const {seed,index,owner,side} = choice;
-    // Seed only the initial match draw; use real wrong keys for the other team.
+    // Seed only the initial match draw; use real mistakes for the other team.
     await page.evaluate(seed=>{
       const draw = crypto.getRandomValues;
       crypto.getRandomValues = a=>{a[0]=seed;return a};
@@ -79,20 +80,19 @@ async function check(browser,dir,kind) {
     await page.waitForSelector('#figures .iw-skater');
     let trace,mark;
     for (let i=0;i<=index;i++) {
-      const word = await page.evaluate(()=>queue[current][1]);
       if (i===index) {
         const saved = await page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
         assert.equal(saved.seed,seed);
         assert.equal(saved.state.ice.puck.owner,owner);
         trace = await page.evaluateHandle(observe,owner);
       }
-      if (dir<0) await page.keyboard.press(word.startsWith('x')?'z':'x');
-      for (const c of word.slice(0,-1)) {
-        await page.keyboard.press(c);
-        await page.clock.runFor(i===index?192:48);
+      const {expected,finish} = await prefix(page,{wrong:dir<0,ms:i===index?192:48});
+      if (trace) {
+        const draft = await page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')).draft);
+        assert.equal(draft.typed,expected);
+        mark = await trace.evaluate(t=>t.mark());
       }
-      if (trace) mark = await trace.evaluate(t=>t.mark());
-      await page.keyboard.press(word.at(-1));
+      await finish();
       for (let n=0;n<16;n++) {
         await page.clock.runFor(256);
         if (await page.evaluate(i=>!busy && current===i+1,i)) break;

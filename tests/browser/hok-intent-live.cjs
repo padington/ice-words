@@ -2,11 +2,12 @@
 'use strict';
 const {webkit,chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const {answer,miss}=require('../helpers/hok-input.cjs');
 const site=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 const url=new URL(site);url.search='?play&debug&hok';
 const scenarios=[['typo',1,1],['hint',20,1],['timer',20,1],['shot',20,3],['shot-typo',20,3],['shot-hint',20,3],['rebound',108,3],['timer-typo',20,1],['timer-hint',20,1],['support-typo',3,1],['return-hint',3,2]];
 async function run(browser,[name,seed,index]){
-  const p=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const p=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   p.setDefaultTimeout(20000);
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   const log={browser:browser.browserType().name(),name,seed};
@@ -29,7 +30,7 @@ async function run(browser,[name,seed,index]){
     });
     async function complete(){
       const before=await read();
-      for(const c of before.word.slice(before.typed.length)){await p.keyboard.press(c);await p.clock.runFor(120)}
+      await answer(p,{ms:120});
       for(let i=0;i<25;i++){
         await p.clock.runFor(160);
         if(await p.evaluate(n=>current===n&&!busy,before.done+1))return read();
@@ -40,7 +41,7 @@ async function run(browser,[name,seed,index]){
     const start=await read();
     assert.equal(start.side,'home');
     Object.assign(log,{word:start.word,task:start.task,from:start.owner});
-    if(name.includes('typo'))await p.keyboard.press(start.word[0]==='z'?'x':'z');
+    if(name.includes('typo'))await miss(p);
     if(name.includes('hint')){
       const box=await p.locator('#help').boundingBox();assert.ok(box);
       await p.mouse.click(box.x+box.width/2,box.y+box.height/2);

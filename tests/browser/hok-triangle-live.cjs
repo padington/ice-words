@@ -1,6 +1,7 @@
 // node tests/browser/hok-triangle-live.cjs [checkout root]; OUT=existing-directory for screenshots.
 'use strict';
 const assert=require('node:assert/strict');
+const {prefix}=require('../helpers/hok-input.cjs');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {webkit}=require('playwright');
@@ -50,7 +51,7 @@ function record(){
 
 async function run(browser,away,seed){
   const dir=away?-1:1,name=(away?'away':'home')+'-'+seed;
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
   const picture=async tag=>{
@@ -59,7 +60,7 @@ async function run(browser,away,seed){
   const now=new Date('2025-01-01T00:00:00Z');
   await page.clock.install({time:now});await page.clock.pauseAt(new Date(+now+60000));
   await page.goto(site);await page.waitForSelector('#hokBoard[open]');
-  // Seed only the initial draw. Every ownership change comes from the keyboard.
+  // Seed only the initial draw. Every ownership change comes from live input.
   await page.evaluate(seed=>{
     const old=crypto.getRandomValues;
     try{crypto.getRandomValues=a=>{a[0]=seed;return a};document.getElementById('hokGo').click()}
@@ -69,25 +70,22 @@ async function run(browser,away,seed){
   const owners=[],stops=[],passes=[];
   let samples=0,gap=Infinity,screened=0,bend=0,maxStep=0;
   for(let index=0;index<=4;index++){
-    const game=await read(),word=game.cards[index][1],before=game.state.ice;
+    const game=await read(),before=game.state.ice;
     assert.equal(game.seed,seed);assert.equal(game.answers.length,index);
     assert.equal(await page.locator('#status').textContent(),flow.task(game.state));
     if(index)await page.evaluate(record);
-    if(away)await page.keyboard.press(word.startsWith('x')?'z':'x');
-    for(const c of word.slice(0,-1)){
-      await page.keyboard.press(c);await page.clock.runFor(80);
-    }
+    const {expected,finish}=await prefix(page,{wrong:away,ms:80});
     await page.clock.runFor(160);
-    const draft=await read();assert.equal(draft.draft.typed,word.slice(0,-1));
+    const draft=await read();assert.equal(draft.draft.typed,expected);
     assert.deepEqual(draft.state,game.state);
-    await page.keyboard.press(word.at(-1));
+    await finish();
     const next=await read(),after=next.state.ice;
     assert.equal(next.answers.length,index+1);assert.equal(next.losses,0);
     for(let k=0;k<40;k++){
       await page.clock.runFor(144);
       if(index&&k===1)await picture(index+'-moving');
       if(await page.evaluate(i=>!busy&&current===i+1,index))break;
-      assert.ok(k<39,'keyboard did not unlock');
+      assert.ok(k<39,'input did not unlock');
     }
     if(!index){assert.equal(after.kind,'draw');owners.push(after.puck.owner);continue}
     const frames=await page.evaluate(()=>stopPointTrace());

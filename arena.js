@@ -66,10 +66,22 @@ function showClub(){
   $('best').textContent=club.best[recordKey()]||'—';
   $('bestLabel').textContent=`${modes[mode][1]} · ${topics[topic].name}`;
 }
-function markMiss(reason){
-  misses.add(current);
-  cup?.fault(reason);
-  saveMatch();
+// All input sources cross the same deadline before changing the draft.
+let exercise;
+function exerciseInput(action,value,automatic=false){
+  if((busy&&!automatic)||cup?.beforeKey?.()===false)return null;
+  const change=exercise.input(action,value);
+  if(!change)return null;
+  typed=change.typed;
+  if(!demo&&!cup){
+    if(action==='hint')scoring.hint();
+    else if(action!=='erase')scoring.key(change.status!=='wrong');
+  }
+  if(change.status==='wrong'||change.status==='hint'){
+    misses.add(current);
+    saveMatch();
+  }
+  return change;
 }
 // The coach also reports recovery errors and uses the last revision to undo
 // an unsaved period. Keep its bindings current before running any effects.
@@ -82,7 +94,7 @@ function writeClub(write){
 }
 function persistClub(state){return writeClub(()=>clubStore.persist(state))}
 function saveMatch(next=false){
-  if(cup){cup.save(current);return}
+  if(cup){cup.save(current,exercise.snapshot(),exercise.progress());return}
   if(demo)return;
   const {saved,completed}=writeClub(()=>clubStore.saveMatch({key:recordKey(),mode,topic,career,
     queue,defenseSeed,current,typed,step,misses,scoring,attack,rush,next}));
@@ -568,10 +580,13 @@ function drawOpening(saved){
   $('disk').style.transition='none';draw(!!saved);
   $('disk').getBoundingClientRect();$('disk').style.transition='';
 }
-function ask(saved){
+function ask(saved,draft=saved?.draft){
   if(mode===4&&!cup&&!course&&!career?.training&&(!step||saved))drawOpening(saved);
   PuckEngine.ready();
   typed=saved?.typed||'';busy=demo;wordStart=performance.now();
+  const round=saved?.score?.round;
+  exercise=openExercise(queue[current],{typed,high:draft?.high,
+    wrong:draft?.wrong??round?.mistakes,hint:draft?.hint??round?.helped},Activities.solution(queue[current]));
   if(defending())prepareDefense();
   watchPossession();
   if(!cup&&!demo&&!saved?.score.round)scoring.begin(queue[current][1],Activities.interactive());
@@ -584,7 +599,7 @@ function ask(saved){
   Activities.show();
   if(!Activities.interactive()){
     prepareBoard();
-    if(!demo&&!saved&&!decks.typingIntro){
+    if(!cup&&!demo&&!saved&&!decks.typingIntro){
       $('feedback').textContent='Начни с золотой рамки.';
       decks.typingIntro=true;
       try{localStorage.iceDecks1=JSON.stringify(decks)}catch{}
@@ -645,9 +660,9 @@ function renderAnswer(turn=false){
 function positionInWord(ms=170){
   solo.carry(actors.solo,step,total,typed.length/queue[current][1].length,ms,actors.rival);
 }
-function respond(pressure=false){
+function respond(change,pressure=false){
+  if(change.result){advance(change.result);return}
   const a=queue[current][1];
-  if(typed.length===a.length){advance();return}
   if(cup?.continuous)return;
   if(drill||defense){defenseProgress();return}
   const count=typed.length,size=a.length;
@@ -658,16 +673,18 @@ function respond(pressure=false){
 function auto(){
   if(Activities.interactive()){Activities.auto();return}
   const a=queue[current][1];
-  typed=a.slice(0,typed.length+1);renderAnswer(true);respond();
-  if(typed.length<a.length)move(185,auto);
+  const change=exerciseInput('key',a[typed.length],true);
+  if(!change)return;
+  renderAnswer(true);respond(change);
+  if(!change.result)move(185,auto);
 }
-function advance(){
-  Activities.completeGap(queue[current][1]);
-  Activities.recordPractice(queue[current][3],!misses.has(current));
+function advance(result){
+  const read=Activities.completeGap(queue[current][1])||queue[current][3]?.kind===4;
+  if(!cup)Activities.recordPractice(queue[current][3],!misses.has(current));
   Activities.release();LessonCards.silence();
   stopPressure();
   busy=true;step++;
-  if(cup){cup.advance();return}
+  if(cup){cup.advance(result,{read});return}
   let power;
   if(demo)power=[.28,.62,.94][(step-1)%3];
   else{
@@ -769,34 +786,33 @@ function finish(){
   if(!demo)Rewards.tally($('breakdown'),scoring.summary());
 }
 function type(c){
-  if(busy||Activities.interactive()||cup?.beforeKey?.()===false)return;
+  if(Activities.interactive())return;
+  const change=exerciseInput(c==='⌫'?'erase':'key',c);
+  if(!change)return;
   const a=queue[current][1].toLowerCase();
   if(c==='⌫'){
-    typed=typed.slice(0,-1);
     if(mode!==4||!solo.variant)visuals.clearStride();
     defenseProgress();
     if(mode===4)positionInWord();renderAnswer();
     $('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Продолжай с золотой рамки.';saveMatch();return;
   }
-  const ok=a[typed.length]===c.toLowerCase(), key=$(c===' '?'space':'key'+c.toUpperCase());
-  scoring.key(ok);
+  const ok=change.status!=='wrong', key=$(c===' '?'space':'key'+c.toUpperCase());
   if(key){key.classList.add(ok?'flash':'bad');setTimeout(()=>key.classList.remove('flash','bad'),160)}
   if(!ok){
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       $('answer').querySelector('.current')?.animate?.([{borderColor:'#ff736c',transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'none'}],200);
     }
     if(!cup?.continuous&&!defense&&!drill)visuals.fall({mode,step,total,actors});
-    markMiss('wrong');$('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
-  typed+=c.toLowerCase();renderAnswer(true);$('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Верно!';
+    $('feedback').textContent=queue[current][2]|| (a[typed.length]===' '?'Нажми пробел.':'Другая буква! Попробуй ещё раз.');return}
+  renderAnswer(true);$('feedback').textContent=a[typed.length]===' '?'Теперь пробел.':'Верно!';
   const pressure=!!challenger||stolen;
   if(stolen)recoverPuck();
   if(rush && typed.length<a.length)watchPossession();
-  respond(pressure);
+  respond(change,pressure);
   if(!busy)saveMatch();
 }
 $('help').onclick=()=>{
-  if(busy)return;
-  scoring.hint();markMiss('hint');
+  if(!exerciseInput('hint'))return;
   const [,answer,hint]=queue[current];
   $('feedback').textContent=hint||(course||Activities.interactive()?'Ответ: ':'Набери: ')+answer;
 };

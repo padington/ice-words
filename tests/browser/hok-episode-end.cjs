@@ -1,7 +1,8 @@
 // node tests/browser/hok-episode-end.cjs [checkout root, index.html or site URL]
-// Exercise only the authored episode steps through the live match keyboard.
+// Exercise only the authored episode steps through real keys and taps.
 'use strict';
 const assert=require('node:assert/strict');
+const {prefix}=require('../helpers/hok-input.cjs');
 const {resolve}=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium,webkit}=require('playwright');
@@ -54,7 +55,7 @@ function checkGoal(rows){
 }
 
 async function run(browser,{episode,seed,route,start,steps}){
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
   const log={engine:browser.browserType().name(),episode,seed,plays:[]};
@@ -70,7 +71,7 @@ async function run(browser,{episode,seed,route,start,steps}){
     },seed);
     await page.waitForSelector('#figures .iw-blade');
     for(let index=0;index<start+steps.length;index++){
-      const before=await read(),word=before.cards[index][1],step=steps[index-start];
+      const before=await read(),step=steps[index-start];
       assert.equal(before.seed,seed);assert.equal(before.state.done,index);
       if(index===start)assert.equal(before.state.route,route);
       if(step==='outlet'){
@@ -78,13 +79,11 @@ async function run(browser,{episode,seed,route,start,steps}){
         log.nextTask=await page.locator('#status').textContent();
         assert.equal(log.nextTask,"Начни прессинг");
       }
-      for(const c of word.slice(0,-1)){
-        await page.keyboard.press(c);await page.clock.runFor(64);
-      }
+      const {expected,finish}=await prefix(page,{ms:64});
       const partial=await read();
-      assert.equal(partial.draft.typed,word.slice(0,-1));
+      assert.equal(partial.draft.typed,expected);
       assert.deepEqual(partial.state,before.state,'preview consumed the next answer');
-      await page.keyboard.press(word.at(-1));
+      await finish();
       const trace=step&&await page.evaluateHandle(observe);
       let settled=false;
       for(let n=0;n<20;n++){

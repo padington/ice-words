@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const engine=require('playwright')[process.env.ENGINE||'webkit'];
+const {prefix}=require('../helpers/hok-input.cjs');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const flow=require(path.join(root,'hok-flow.js')).hokFlow();
 const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
@@ -68,7 +69,7 @@ function record({owner,keeper}){
 
 async function run(browser,wrong,shirt){
   const {seed,start,owner}=find(wrong,shirt),dir=wrong?-1:1,keeper=wrong?1:31;
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
   async function capture(tag){
@@ -86,17 +87,19 @@ async function run(browser,wrong,shirt){
   await page.waitForSelector('#figures .iw-skater');await page.clock.runFor(64);
   const stops=[];let worst=-Infinity;
   for(let index=0;index<=start+3;index++){
-    const game=await read(),word=game.cards[index][1],kind=phases[index-start];
+    const game=await read(),kind=phases[index-start];
     assert.equal(game.seed,seed);assert.equal(game.answers.length,index);
     if(kind){
       assert.equal(game.state.ice.puck.owner,owner);
       await page.evaluate(record,{owner,keeper});
     }
-    if(wrong)await page.keyboard.press(word.startsWith('x')?'z':'x');
-    for(const c of word.slice(0,-1))await page.keyboard.press(c);
+    const {expected,finish}=await prefix(page,{wrong});
     await page.clock.runFor(176);
-    assert.equal((await read()).draft.typed,word.slice(0,-1));
-    await page.keyboard.press(word.at(-1));
+    const partial=await read();
+    assert.equal(partial.draft.typed,expected);
+    assert.equal(partial.draft.wrong,Number(wrong));
+    assert.deepEqual(partial.state,game.state);
+    await finish();
     const next=await read();assert.equal(next.answers.length,index+1);assert.equal(next.losses,0);
     for(let i=0;i<40;i++){
       await page.clock.runFor(144);

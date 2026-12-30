@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium,webkit}=require('playwright');
+const {answer}=require('../helpers/hok-input.cjs');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
 const dist=([x,y],[u,v])=>Math.hypot(x-u,y-v);
@@ -45,7 +46,7 @@ function contact(frame,ice){
 }
 
 async function play(browser,seed,reload){
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
   const now=new Date('2025-01-01T00:00:00Z');
@@ -60,12 +61,11 @@ async function play(browser,seed,reload){
     },seed);
     await page.waitForSelector('#figures .iw-blade');
     for(let n=1;n<=14;n++){
-      const game=await read(),word=game.cards[n-1][1],before=game.state.ice;
+      const game=await read(),before=game.state.ice;
       assert.equal(game.seed,seed);assert.equal(game.state.done,n-1);
       assert.equal(await page.locator('#progress > i').count(),20);
       if(n>=11)await page.evaluate(record);
-      if(n===8)await page.keyboard.press(word[0]==='x'?'z':'x');
-      for(const c of word){await page.keyboard.press(c);await page.clock.runFor(120)}
+      await answer(page,{wrong:n===8,ms:120});
       for(let j=0;j<32;j++){
         assert.deepEqual(errors,[]);
         if(await page.evaluate(n=>!busy&&current===n,n))break;

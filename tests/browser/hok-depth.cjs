@@ -1,10 +1,11 @@
 // node tests/browser/hok-depth.cjs [site-root] — isolated pilot profiles, normal motion.
 const {chromium,webkit}=require('playwright');
+const {answer}=require('../helpers/hok-input.cjs');
 const assert=require('node:assert/strict');
 const url=(process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href)+'?play&debug&hok';
 
 async function play(browser,seed,dir){
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
     const now=new Date('2025-01-01T00:00:00Z');
@@ -51,9 +52,7 @@ async function play(browser,seed,dir){
     assert.equal(scales.length,13);
     assert.ok(scales.every(s=>Math.abs(s-.88)<.001),`pilot scale: ${scales}`);
     for(let i=0;i<19;i++){
-      const word=await page.evaluate(()=>queue[current][1]);
-      if(dir<0)await page.keyboard.press(word[0]==='x'?'z':'x');
-      for(const c of word){await page.keyboard.press(c);await page.clock.runFor(40)}
+      await answer(page,{wrong:dir<0,ms:40});
       for(let n=0;n<12;n++){
         await page.clock.runFor(320);
         if(await page.evaluate(i=>!busy&&current===i+1,i))break;

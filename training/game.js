@@ -5,6 +5,7 @@ window.Activities=(()=>{
   const {rounds,formats}=IceLessons;
   const meta=()=>queue[current]?.[3];
   const interactive=()=>!!meta()?.kind;
+  const solution=([,target,,m])=>m?.kind===3?rounds[m.lesson][3][2]:target;
 
   // Keep the prompt and key identical across typing and recognition.
   const subjects=['I','you','he','she','it','we','they'];
@@ -335,29 +336,25 @@ window.Activities=(()=>{
   }
   function check(value,b,automatic=false){
     if((busy&&!automatic)||!b.isConnected||b.disabled&&!automatic||$('profile').open)return;
+    const change=exerciseInput('pick',value,automatic);
+    if(!change)return;
     const kind=meta().kind, target=queue[current][1];
-    const expected=kind===3?rounds[meta().lesson][3][2]:kind===4?target.slice(typed.length).split(' ')[0]:target;
-    const ok=value.toLowerCase()===expected.toLowerCase();
-    if(!demo)scoring.key(ok);
-    if(!ok){
-      markMiss('wrong');
+    if(change.status==='wrong'){
       const gapHint=$('question').querySelector('.gapMark')&&queue[current][2];
       $('feedback').textContent=kind===3||meta().spoken?(meta().asReading?'Прочитай ещё раз.':'Послушай ещё раз.'):kind===4?(typed?'Какое слово идёт дальше?':'С какого слова начнётся ответ?'):gapHint||'Попробуй ещё раз.';
       b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),350);return;
     }
     if(kind===4){
-      typed+=expected;
-      if(typed!==target)typed+=' ';
       updateWords(b);
-      if(typed!==target){
+      if(!change.result){
         $('feedback').textContent='Собрано слов: '+typed.trim().split(' ').length+' из '+target.split(' ').length;
         if(typeof defenseProgress==='function')defenseProgress();
         if(demo)move(540,auto);
         else saveMatch();
         return;
       }
-    }else{typed=target;b.classList.add('correct')}
-    advance();
+    }else b.classList.add('correct');
+    advance(change.result);
   }
   function auto(){
     const m=meta();
@@ -396,5 +393,5 @@ function dragTile(b,word){
     if(e.type==='pointerup'&&inside(e))check(word,b);
   };
 }
-  return {practicedWords,updateReview,restoreVocabulary,restoreWordStart,orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
+  return {solution,practicedWords,updateReview,restoreVocabulary,restoreWordStart,orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
 })();

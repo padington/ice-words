@@ -8,7 +8,7 @@ function playCoachPeriod({period,prior,saved,cards,exit,checkpoint,onBreak}){
   let state=opening.state;
   const help=$('help'),oldText=help.textContent,oldLabel=help.getAttribute('aria-label');
   const main=document.querySelector('main');
-  const match={continuous:true,save,prompt,advance:complete,close,fault};
+  const match={continuous:true,save,prompt,advance:complete,close};
   cup=match;
   resetArena(0,false);
   main.classList.add('inCup');
@@ -30,7 +30,7 @@ function playCoachPeriod({period,prior,saved,cards,exit,checkpoint,onBreak}){
       score();$('banner').textContent=frame.direction>0?'ГОЛ ЛОКО!':'ГОЛ ВОЛКОВ!';
     }else if(frame.kind==='faceoff')$('banner').textContent='';
   }
-  let draft={wrong:!!saved.draft?.wrong,hint:!!saved.draft?.hint};
+  const flags=d=>({wrong:!!d?.wrong,hint:!!d?.hint});
   function close(){
     if(cup!==match)return;
     cup=null;rink.cancel();
@@ -39,10 +39,10 @@ function playCoachPeriod({period,prior,saved,cards,exit,checkpoint,onBreak}){
     if(oldLabel===null)help.removeAttribute('aria-label');else help.setAttribute('aria-label',oldLabel);
     $('banner').textContent='';
   }
-  function fault(reason){draft[reason]=true}
-  function save(){
-    if(cup!==match||state.done!==current)return;
-    checkpoint({started:true,done:current,typed,faults:[...misses],draft:{...draft}},state.score);
+  function save(index=current,draft=saved.draft){
+    if(cup!==match||index!==current||state.done!==index)return;
+    if(draft?.wrong||draft?.hint)misses.add(index);
+    checkpoint({started:true,done:index,typed:draft?.typed??'',faults:[...misses],draft:flags(draft)},state.score);
   }
   function score(){
     $('cupScore').textContent=`${state.score.home}:${state.score.away}`;
@@ -69,16 +69,17 @@ function playCoachPeriod({period,prior,saved,cards,exit,checkpoint,onBreak}){
     $('banner').textContent='';$('challenge').hidden=false;help.disabled=false;
     ask(resume?saved:undefined);
   }
-  function complete(){
-    if(cup!==match||current!==state.done)return;
+  function complete(result,{read=false}={}){
+    if(cup!==match||current!==state.done||typeof result?.clean!=='boolean')return;
+    const draft=flags(result);
+    if(!result.clean)misses.add(current);
     const turn=flow.complete(state,{period,index:current,wrong:draft.wrong||(misses.has(current)&&!draft.hint),hint:draft.hint});
     if(!turn)return;
-    const read=cards[current][3].kind===4||$('question').querySelector('.gapMark.solved');
     const start=performance.now();
     const meta=cards[current][3];
     const answer={index:current,taskId:meta.taskId,...draft,asReading:!!meta.asReading};
-    state=turn.next;draft={wrong:false,hint:false};
-    checkpoint({started:true,done:state.done,faults:state.faults,typed:'',draft:{...draft}},state.score,answer);
+    state=turn.next;
+    checkpoint({started:true,done:state.done,faults:state.faults,typed:'',draft:flags()},state.score,answer);
     help.disabled=true;
     $('feedback').textContent=misses.has(current)?'Ответ принят':'Верно!';
     $('progress').children[current]?.classList.add('hit');

@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium,webkit}=require('playwright');
+const input=require('../helpers/hok-input.cjs');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
 const flow=require(path.join(root,'hok-flow.js')).hokFlow();
@@ -64,13 +65,15 @@ function geometry(frames,sender,receiver){
 }
 
 async function run(browser,{seed,prefix,zone,episode}){
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
   const now=new Date('2025-01-01T00:00:00Z');
   try{
     await page.clock.install({time:now});await page.clock.pauseAt(new Date(+now+60000));
     await page.goto(site);await page.waitForSelector('#hokBoard[open]');
+    // Exercise a partial phrase as well as a partial word, never an atomic choice.
+    if(prefix.length===6)await page.selectOption('#hokTheme',{label:'Глагол to be'});
     await page.evaluate(seed=>{
       const random=crypto.getRandomValues;
       try{crypto.getRandomValues=a=>{a[0]=seed;return a};$('hokGo').click()}
@@ -78,11 +81,8 @@ async function run(browser,{seed,prefix,zone,episode}){
     },seed);
     await page.waitForSelector('#figures .iw-blade');
     async function answer(wrong=false){
-      const before=await read(),n=before.answers.length,word=before.cards[n][1];
-      if(wrong)await page.keyboard.press(word[0]==='x'?'z':'x');
-      for(const key of word.slice(before.draft.typed.length)){
-        await page.keyboard.press(key);await page.clock.runFor(160);
-      }
+      const before=await read(),n=before.answers.length;
+      await input.answer(page,{wrong,ms:160});
       for(let i=0;i<32;i++){
         assert.deepEqual(errors,[]);
         if(await page.evaluate(n=>!busy&&current===n,n+1))break;
@@ -97,18 +97,22 @@ async function run(browser,{seed,prefix,zone,episode}){
     const before=await read(),n=prefix.length,word=before.cards[n][1];
     assert.equal(before.state.ice.possession,'home');assert.equal(before.losses,0);
     assert.ok(word.length>1);
-    await page.keyboard.press(word[0]);await page.clock.runFor(4800);
+    const part=before.cards[n][3]?.kind===4?word.split(' ')[0]+' ':word[0];
+    assert.ok(part.length<word.length);
+    if(part.endsWith(' '))await page.locator('#activities').getByRole('button',{name:part.trim(),exact:true}).first().tap();
+    else await page.keyboard.press(part);
+    await page.clock.runFor(4800);
     assert.equal((await read()).losses,0);
     await page.clock.runFor(1650);
     const lost=await read(),ice=lost.state.ice;
     assert.equal(lost.losses,1);assert.equal(ice.possession,'away');assert.equal(ice.zone,zone);
     assert.equal(lost.state.done,n);assert.deepEqual(lost.answers,before.answers);
-    assert.equal(lost.draft.typed,word[0]);
+    assert.equal(lost.draft.typed,part);
     const expected=complete(lost.state);
     await page.reload();await page.waitForSelector('#figures .iw-blade');
     const resumed=await read();
     assert.deepEqual(resumed.state,lost.state);assert.deepEqual(resumed.draft,lost.draft);
-    assert.deepEqual(await page.evaluate(()=>[current,queue[current][1],typed]),[n,word,word[0]]);
+    assert.deepEqual(await page.evaluate(()=>[current,queue[current][1],typed]),[n,word,part]);
     await page.clock.runFor(200);
     await page.evaluate(traceRink);
     const result=await answer(),frames=await page.evaluate(()=>finishTrace());

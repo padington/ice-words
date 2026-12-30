@@ -5,6 +5,9 @@
 #hokBoard::backdrop{background:#03111de3}
 #hokBoard>b{color:#ffcf69;font-size:13px;letter-spacing:.08em}
 #hokBoard p,#hokReview{line-height:1.5;margin:14px 0}
+#hokChoose:not([hidden]){display:grid;gap:7px;width:min(100%,320px);margin:18px auto;text-align:left;font-weight:700}
+#hokTheme{width:100%;height:46px;padding:8px 12px;border:1px solid #79edc8;border-radius:10px;background:#153950;color:#edfbff;font:inherit}
+#hokTheme:focus-visible{outline:3px solid #ffcf69;outline-offset:2px}
 #hokBoard a{display:block;padding:14px;color:#b8defb}
 #hokGo{background:var(--mint,#79edc8);color:#092035;padding:13px 24px;font-size:17px}
 .hokPilot #progress{gap:3px}.hokPilot #print{visibility:hidden}

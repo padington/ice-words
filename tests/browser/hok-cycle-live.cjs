@@ -1,6 +1,7 @@
 // node tests/browser/hok-cycle-live.cjs [checkout root]; OUT=existing-directory for rink PNGs.
 'use strict';
 const assert=require('node:assert/strict');
+const {prefix}=require('../helpers/hok-input.cjs');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {webkit}=require('playwright');
@@ -64,7 +65,7 @@ function record(){
 async function check(browser,away,intercept,breakUp=false){
   const {seed,start,owner,point}=find(away,intercept),dir=away?-1:1;
   const name=[away?'away':'home',intercept?'recovery':'attack',breakUp?'cut':'finish'].join('-');
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
   const capture=async tag=>{
@@ -87,7 +88,6 @@ async function check(browser,away,intercept,breakUp=false){
     // An earlier typo must not break our point attack. Only an actual
     // deadline can interrupt it; their return pass is cut by clean input.
     const wrong=away ? !(breakUp&&step>=2) : !intercept && step===2 && !breakUp;
-    let prefix='';
     if(intercept&&step===-1){
       await page.clock.runFor(6400);game=await read();
       assert.equal(game.losses,1);assert.equal(game.state.stolen,true);
@@ -95,14 +95,13 @@ async function check(browser,away,intercept,breakUp=false){
     if(timed && step===2){
       assert.equal(game.state.route,'point');assert.equal(game.state.ice.possession,'home');
       assert.equal(game.losses,0);
-      prefix=word.slice(0,Math.min(1,word.length-1));
       await page.evaluate(record);
-      if(prefix)await page.keyboard.press(prefix);
+      const partial=await prefix(page);
       await page.clock.runFor(6400);
       const cut=await read(),frames=await page.evaluate(()=>stopPointTrace());
       assert.equal(cut.losses,1);assert.equal(cut.answers.length,index);
       assert.equal(cut.state.done,index);assert.equal(cut.cards[index][1],word);
-      assert.equal(cut.draft.typed,prefix);
+      assert.equal(cut.draft.typed,partial.expected);
       assert.equal(cut.state.route,null);assert.equal(cut.state.plan,null);
       assert.equal(cut.state.ice.kind,'intercept');assert.equal(cut.state.ice.possession,'away');
       assert.ok(frames.every(f=>f.intact));
@@ -121,19 +120,18 @@ async function check(browser,away,intercept,breakUp=false){
       assert.equal(await page.locator('#status').textContent(),flow.task(game.state));
       await page.evaluate(record);
     }
-    if(wrong)await page.keyboard.press(word.startsWith('x')?'z':'x');
-    for(const c of word.slice(prefix.length,-1))await page.keyboard.press(c);
+    const {expected,finish}=await prefix(page,{wrong});
     await page.clock.runFor(176);
-    const draft=await read();assert.equal(draft.draft.typed,word.slice(0,-1));
+    const draft=await read();assert.equal(draft.draft.typed,expected);
     assert.deepEqual(draft.state,game.state);
-    await page.keyboard.press(word.at(-1));
+    await finish();
     const next=await read();assert.equal(next.answers.length,index+1);assert.equal(next.losses,timed||(intercept&&step>=-1)?1:0);
     assert.equal(next.answers[index].wrong,wrong?1:0);
     for(let k=0;k<40;k++){
       await page.clock.runFor(144);
       if(watch && k===1)await capture(`${step}-moving`);
       if(await page.evaluate(i=>!busy&&current===i+1,index))break;
-      assert.ok(k<39,'keyboard did not unlock');
+      assert.ok(k<39,'input did not unlock');
     }
     if(!watch)continue;
     const frames=await page.evaluate(()=>stopPointTrace()),last=frames.at(-1),after=next.state.ice;

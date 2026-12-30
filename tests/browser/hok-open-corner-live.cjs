@@ -1,6 +1,7 @@
 // node tests/browser/hok-open-corner-live.cjs [checkout root, index.html or site URL]
 'use strict';
 const assert=require('node:assert/strict');
+const {prefix}=require('../helpers/hok-input.cjs');
 const {pathToFileURL}=require('node:url');
 const {resolve}=require('node:path');
 const {chromium,webkit}=require('playwright');
@@ -9,7 +10,7 @@ const site=/^(https?|file):/.test(raw)?new URL(raw):pathToFileURL(resolve(raw,ra
 site.search='?play&debug&hok';
 
 // Find the earliest natural route on each wing, with the same correction rule
-// as the keyboard. No injected frames, checkpoints or animation overrides.
+// as live input. No injected frames, checkpoints or animation overrides.
 function find() {
   const flow=hokFlow(),found={};
   for(const wrong of [false,true])for(let seed=1;seed<=180;seed++) {
@@ -53,7 +54,7 @@ function observe({owner,receiver,dir}) {
 
 async function play(browser,scenario) {
   const {seed,index,dir,owner,receiver}=scenario;
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
   try {
@@ -70,7 +71,7 @@ async function play(browser,scenario) {
     const trace=await page.evaluateHandle(observe,scenario),parts=[];
     const last=index+(dir===1?2:3);
     for(let i=0;i<=last;i++) {
-      const game=await read(),step=i-index,word=game.cards[i][1];
+      const game=await read(),step=i-index;
       assert.equal(game.seed,seed);assert.equal(game.state.done,i);
       if(step>=0) {
         const prompt=await page.locator('#status').textContent();
@@ -80,12 +81,11 @@ async function play(browser,scenario) {
           assert.equal(game.state.route,'corner');assert.equal(game.state.build,step);
         }
       }
-      if(dir<0)await page.keyboard.press(word.startsWith('x')?'z':'x');
-      for(const c of word.slice(0,-1))await page.keyboard.press(c);
+      const {expected,finish}=await prefix(page,{wrong:dir<0});
       await page.clock.runFor(176);
       const draft=await read();
-      assert.equal(draft.draft.typed,word.slice(0,-1));assert.deepEqual(draft.state,game.state);
-      await page.keyboard.press(word.at(-1));
+      assert.equal(draft.draft.typed,expected);assert.deepEqual(draft.state,game.state);
+      await finish();
       if(step>=0)await trace.evaluate(t=>t.start());
       for(let n=0;n<18;n++) {
         await page.clock.runFor(224);

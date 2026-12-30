@@ -1,9 +1,10 @@
 // node tests/browser/hok-stops-turn-live.cjs [file:///path/to/index.html]
 const {webkit}=require('playwright');
+const {answer:input}=require('../helpers/hok-input.cjs');
 const assert=require('node:assert/strict');
 const url=(process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href)+'?play&debug&hok';
 
-// Found with flow.complete(..., {corrected:true,...}). A wrong letter is
+// Found with flow.complete(..., {corrected:true,...}). A wrong attempt is
 // followed by the full correct answer. No clock steal or edited checkpoint.
 const cases=[
   {seed:92,episode:20,wrong:[],prior:'save',entry:'pass',owner:5},
@@ -13,7 +14,7 @@ const cases=[
 ];
 
 async function play(browser,{seed,episode,wrong,prior,entry,owner}) {
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   try {
@@ -34,9 +35,7 @@ async function play(browser,{seed,episode,wrong,prior,entry,owner}) {
       return {state,n:answers.length,losses,task:$('status').textContent};
     });
     async function answer(n) {
-      const word=await page.evaluate(()=>queue[current][1]);
-      if(wrong.includes(n))await page.keyboard.press(word[0]==='x'?'z':'x');
-      for(const c of word){await page.keyboard.press(c);await page.clock.runFor(40)}
+      await input(page,{wrong:wrong.includes(n),ms:40});
       for(let i=0;i<18;i++) {
         await page.clock.runFor(240);
         assert.deepEqual(errors,[],`seed ${seed} answer ${n}`);

@@ -4,13 +4,14 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium,webkit}=require('playwright');
+const {answer}=require('../helpers/hok-input.cjs');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
 
 async function check(engine){
   const browser=await engine.launch();
   try{
-    const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+    const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:'no-preference'});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
@@ -63,11 +64,8 @@ async function check(engine){
       const word=initial.cards[i][1];
       assert.equal(await page.evaluate(()=>queue[current][1]),word);
       assert.equal(await page.locator('#progress > i').count(),20);
-      for(const letter of word){
-        await page.keyboard.press(letter);
-        await page.clock.runFor(64);
-        assert.deepEqual(errors,[],`word ${i+1} (${word}): ${errors.join('; ')}`);
-      }
+      await answer(page,{ms:64});
+      assert.deepEqual(errors,[],`task ${i+1} (${word}): ${errors.join('; ')}`);
       await ready(i+1);
       const saved=await read();
       assert.equal(saved.state.done,i+1);

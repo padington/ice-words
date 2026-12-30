@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium,webkit}=require('playwright');
+const {answer:input}=require('../helpers/hok-input.cjs');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
 const flow=require(path.join(root,'hok-flow.js')).hokFlow();
@@ -65,7 +66,7 @@ function observe(){
 }
 
 async function run(browser,{source,seed,index,episode}){
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:'no-preference'});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
@@ -81,10 +82,9 @@ async function run(browser,{source,seed,index,episode}){
     await page.waitForSelector('#figures .iw-blade');
     await page.evaluate(observe);
     async function answer(wrong=false){
-      const before=await read(),n=before.answers.length,word=before.cards[n][1];
+      const n=(await read()).answers.length;
       await page.evaluate(()=>trace.length=0);
-      if(wrong)await page.keyboard.press(word[0]==='x'?'z':'x');
-      for(const c of word){await page.keyboard.press(c);await page.clock.runFor(96)}
+      await input(page,{wrong,ms:96});
       for(let i=0;i<24;i++){
         await page.clock.runFor(200);
         assert.deepEqual(errors,[]);

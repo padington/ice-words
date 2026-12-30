@@ -38,9 +38,10 @@ async function check(browser,width,height,withVoice){
         assert.equal(await p.locator('#ice[data-defense] .iw-net').count(),2);
         assert.equal(await p.locator('#homeGoal .iw-light[opacity="1"]').count(),0);
       }
-      if(width===1024&&expected&&!quotaChecked&&i===cards.length-1){
-        // Complete period one with storage disabled, then return to the
-        // last committed card and finish it normally.
+      // Exercise the actual committing input twice: with storage disabled,
+      // then again after recovery from the last persisted draft.
+      async function submit(control,final){
+        if(!final||width!==1024||!expected||quotaChecked||i!==cards.length-1)return control.tap();
         const before=await p.evaluate(()=>JSON.parse(localStorage.getItem(saveKey)));
         await p.evaluate(()=>{
           const set=Storage.prototype.setItem;
@@ -48,8 +49,8 @@ async function check(browser,width,height,withVoice){
             if(key===saveKey)throw new DOMException('quota','QuotaExceededError');
             return set.call(this,key,value);
           };
-          advance();
         });
+        await control.tap();
         await p.waitForSelector('#summary[open]');
         assert.equal(await p.evaluate(()=>club.season.cursor),before.season.cursor);
         assert.match(await p.innerText('#report'),/Не удалось сохранить/);
@@ -58,6 +59,9 @@ async function check(browser,width,height,withVoice){
         await p.tap('#next');await ready(i);
         assert.equal(await p.evaluate(()=>topic),before.topic);
         quotaChecked=true;
+        // A restored reading fallback is already unlocked and cannot be replayed.
+        if(meta.spoken&&await p.locator('#question button').isEnabled())await p.tap('#question button');
+        await control.tap();
       }
       if(meta.spoken){
         assert.equal(await p.locator('#activities button:enabled').count(),0);
@@ -78,7 +82,7 @@ async function check(browser,width,height,withVoice){
       }
       if(!meta.kind){
         for(const [index,letter] of [...key.toUpperCase()].entries()){
-          await p.tap('#key'+letter);
+          await submit(p.locator('#key'+letter),index===key.length-1);
           if(expected&&!index&&!typedAgain){
             await restoreInput(i);typedAgain=true;
             const before=await progress();
@@ -87,11 +91,11 @@ async function check(browser,width,height,withVoice){
             assert.deepEqual(await progress(),before);
           }
         }
-      }else for(const word of meta.kind===4?key.split(' '):[key]){
+      }else for(const [index,word] of (meta.kind===4?key.split(' '):[key]).entries()){
         const tile=p.locator('#activities button:enabled').getByText(word,{exact:true}).first();
         if(expected&&!dragged&&meta.kind===4){
           await tile.dragTo(p.locator('#answer'));dragged=true;await restoreInput(i);
-        }else await tile.tap();
+        }else await submit(tile,meta.kind!==4||index===key.split(' ').length-1);
       }
     }
     await p.waitForSelector('#summary[open]');

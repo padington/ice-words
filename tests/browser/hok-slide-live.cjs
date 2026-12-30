@@ -1,6 +1,7 @@
 // node tests/browser/hok-slide-live.cjs [file:///path/to/index.html]
 const {webkit} = require('playwright');
 const assert = require('node:assert/strict');
+const {answer} = require('../helpers/hok-input.cjs');
 const url = (process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href)+'?play&debug&hok';
 
 // Keeper, seed, number of completed answers including the save, pass direction, contact.
@@ -10,7 +11,7 @@ const cases = [
 ];
 
 async function match(browser,[id,seed,count,side,joint],reduced=false) {
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:reduced?'reduce':'no-preference'});
+  const page=await browser.newPage({hasTouch:true,viewport:{width:1024,height:768},reducedMotion:reduced?'reduce':'no-preference'});
   const errors=[];
   const label=`#${id} seed=${seed} ${joint} ${reduced?'reduced':'normal'}`;
   page.on('pageerror',e=>errors.push(e.message));
@@ -20,7 +21,7 @@ async function match(browser,[id,seed,count,side,joint],reduced=false) {
     await page.clock.pauseAt(new Date(+now+60000));
     await page.goto(url);
     await page.waitForSelector('#hokBoard[open]');
-    // Only randomise the initial match draw. All subsequent actions use keys.
+    // Only randomise the initial match draw. All subsequent actions use keys and taps.
     await page.evaluate(seed=>{
       const original=crypto.getRandomValues;
       crypto.getRandomValues=a=>{a[0]=seed;return a};
@@ -65,9 +66,7 @@ async function match(browser,[id,seed,count,side,joint],reduced=false) {
         },id);
         await page.clock.runFor(32);
       }
-      const word=await page.evaluate(()=>queue[current][1]);
-      if(home&&i<count-1) await page.keyboard.press(word[0]==='x'?'z':'x');
-      for(const c of word) { await page.keyboard.press(c); await page.clock.runFor(40); }
+      await answer(page,{wrong:home&&i<count-1,ms:40});
       for(let n=0;n<16;n++) {
         await page.clock.runFor(240);
         if(await page.evaluate(n=>!busy&&current===n,i+1)) break;

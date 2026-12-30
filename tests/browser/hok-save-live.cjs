@@ -1,10 +1,11 @@
 // node tests/browser/hok-save-live.cjs [file:///path/to/index.html]
 const {webkit} = require('playwright');
+const {answer} = require('../helpers/hok-input.cjs');
 const assert = require('node:assert/strict');
 const url = (process.argv[2] || require('node:url').pathToFileURL(require.resolve('../../index.html')).href)+'?play&debug&hok';
 
 async function play(browser,seed,mode) {
-  const page = await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page = await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'no-preference'});
   const errors = [];
   page.on('pageerror',e=>errors.push(e.message));
   try {
@@ -21,10 +22,9 @@ async function play(browser,seed,mode) {
     },seed);
     await page.waitForSelector('#figures .iw-mitt');
     const state = ()=>page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')).state);
-    async function answer(wrong) {
-      const {index,word} = await page.evaluate(()=>({index:current,word:queue[current][1]}));
-      if (wrong) await page.keyboard.press(word[0]==='x'?'z':'x');
-      for (const c of word) { await page.keyboard.press(c); await page.clock.runFor(40); }
+    async function turn(wrong) {
+      const index = await page.evaluate(()=>current);
+      await answer(page,{wrong,ms:40});
       for (let i=0;i<16;i++) {
         await page.clock.runFor(240);
         assert.deepEqual(errors,[]);
@@ -33,7 +33,7 @@ async function play(browser,seed,mode) {
       assert.fail(`seed ${seed}, answer ${index+1} stalled`);
     }
     // Lose the draw, then let the visitors shoot. Defend with a clean answer.
-    for (let n=0;n<10 && (await state()).ice.kind!=='shot';n++) await answer(true);
+    for (let n=0;n<10 && (await state()).ice.kind!=='shot';n++) await turn(true);
     assert.equal((await state()).ice.kind,'shot');
     await page.evaluate(()=>{
       const keeper = document.querySelector('#figures [data-player="keeper"]');
@@ -57,7 +57,7 @@ async function play(browser,seed,mode) {
       requestAnimationFrame(sample);
     });
     await page.clock.runFor(32);
-    await answer(false);
+    await turn(false);
     const result = (await state()).ice;
     assert.equal(result.kind,mode==='catch'?'save':'rebound');
     if (mode==='catch') assert.equal(result.puck.owner,1);
@@ -71,7 +71,7 @@ async function play(browser,seed,mode) {
     const peak = frames.reduce((a,b)=>a.spread>b.spread?a:b);
     const final = frames.find(f=>f.play==='save');
     assert.ok(final,'missing arrival');
-    await answer(false);
+    await turn(false);
     const next = (await state()).ice;
     const {after,receiverGap,maxSpread} = await page.evaluate(({id,start})=>{
       const receiver = [...$('figures').children].find(g=>g.querySelector('.iw-number')?.textContent===String(id));

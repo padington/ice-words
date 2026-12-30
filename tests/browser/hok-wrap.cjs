@@ -1,9 +1,10 @@
 // node hok-wrap.cjs <index.html or site URL> [home seed|auto] [away seed|auto]
-// Normal & reduced on both browsers. Disposable profiles, real keyboard, browser RAF clock.
+// Normal & reduced on both browsers. Disposable profiles, real keys and taps, browser RAF clock.
 // Optional: SHA=<40 hex> ENGINE=webkit MOTION=normal OUT=<trace directory> RELOAD=1
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),pw=require('playwright');
+const {answer,prefix}=require('../helpers/hok-input.cjs');
 const [raw,homeSeed='2',awaySeed=homeSeed]=process.argv.slice(2);
 const site=new URL(raw?(/^(file:|https?:)/.test(raw)?raw:pathToFileURL(path.resolve(raw)).href):pathToFileURL(path.join(__dirname,'../../index.html')).href);
 site.search='?play&debug&hok';site.hash='';const key='iceWords.hok.pilot.v1';
@@ -104,15 +105,13 @@ async function check(browser,dir,reduced,requested){
     const word=before.cards[index][1],step=index-start+1,id=before.state.ice.puck.owner;
     if(step===1){carrier=id;expect(before.state.route==='wrap'&&before.state.build===0,'no wrap entry');}
     if(step>0)await page.evaluate(begin,{dir,id});
-    if(dir<0)await page.keyboard.press(word.startsWith('x')?'z':'x');
-    if(word.length>1){
-      for(const c of word.slice(0,-1)){await page.keyboard.press(c);if(process.env.KEY_MS)await page.clock.runFor(Number(process.env.KEY_MS))}
-      await page.clock.runFor(step>0?Number(process.env.REST_MS??176):32);
-    }
-    const partial=await read();assert.deepEqual(partial.state,before.state);assert.equal(partial.draft.typed,word.slice(0,-1));
+    const {expected:typed,finish}=await prefix(page,{wrong:dir<0,ms:process.env.KEY_MS?Number(process.env.KEY_MS):undefined});
+    if(word.length>1)await page.clock.runFor(step>0?Number(process.env.REST_MS??176):32);
+    const partial=await read();assert.deepEqual(partial.state,before.state);assert.equal(partial.draft.typed,typed);
+    assert.equal(partial.draft.wrong,Number(dir<0));
     if(step>0)await shot(`${step}-preview`);
     const last=step>0?await page.evaluate(()=>wrapTrace.length):0;
-    await page.keyboard.press(word.at(-1));
+    await finish();
     const g=await read();assert.equal(g.answers.length,index+1);assert.equal(g.losses,0);
     let settled=false;
     for(let n=0;n<25;n++){
@@ -172,7 +171,7 @@ async function check(browser,dir,reduced,requested){
       expect(id===receiver,'wrong shooter');stats.flight=play.filter(r=>r.phase==='shot'&&r.tipGap>10).length;
       expect(stats.flight>0,'no actual shot flight');
       if(dir<0){assert.equal(g.state.ice.kind,'shot');assert.deepEqual(g.state.score,before.state.score);
-        const word=g.cards[index+1][1];await page.keyboard.type(word);await page.clock.runFor(2100);
+        await answer(page);await page.clock.runFor(2100);
         const save=await read();assert.equal(save.answers.length,index+2);assert.deepEqual(save.state.score,g.state.score);assert.notEqual(save.state.ice.kind,'shot');stats.goalie=save.state.ice.kind;
       }
     }

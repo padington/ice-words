@@ -1,12 +1,13 @@
 // node tests/browser/hok-board-duel-live.cjs [file:///path/to/index.html]
 'use strict';
 const {webkit,chromium}=require('playwright');
+const {answer,prefix,miss}=require('../helpers/hok-input.cjs');
 const assert=require('node:assert/strict');
 const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 const distance=([x,y],[u,v])=>Math.hypot(x-u,y-v);
 
 async function run(browser,seed,timed) {
-  const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'no-preference'});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   const [home,away,inward,lead]=seed===21?[9,8,1,2]:[4,5,-1,4];
@@ -16,18 +17,18 @@ async function run(browser,seed,timed) {
     await page.clock.pauseAt(new Date(+now+60000));
     await page.goto(url+'?play&debug&hok');
     await page.waitForSelector('#hokBoard[open]');
-    // Only the initial seed is controlled; play through the actual keyboard.
+    // Exercise both tile and single-choice deadlines on real draws.
+    if(seed===18)await page.selectOption('#hokTheme',{label:'Животные'});
+    // Only the initial seed is controlled; play through real keys and taps.
     await page.evaluate(seed=>{
       const random=crypto.getRandomValues;
       crypto.getRandomValues=a=>{a[0]=seed;return a};
       try { $('hokGo').click(); } finally { crypto.getRandomValues=random; }
     },seed);
     await page.waitForSelector('#figures .iw-blade');
-    async function answer(index) {
-      const word=await page.evaluate(()=>queue[current][1].slice(typed.length));
+    async function turn(index) {
       // Two early misses give the lower wing a natural recovery and carry.
-      if(seed===18 && index<2)await page.keyboard.press(word[0]==='x'?'z':'x');
-      for(const c of word){await page.keyboard.press(c);await page.clock.runFor(180)}
+      await answer(page,{wrong:seed===18 && index<2,ms:180});
       for(let i=0;i<16;i++){
         await page.clock.runFor(200);
         assert.deepEqual(errors,[]);
@@ -35,7 +36,7 @@ async function run(browser,seed,timed) {
       }
       assert.fail(`seed ${seed}, answer ${index+1} stalled`);
     }
-    for(let i=0;i<lead;i++)await answer(i);
+    for(let i=0;i<lead;i++)await turn(i);
     await page.evaluate(([home,away])=>{
       const actors=[...$('figures').children];
       const id=g=>+g.querySelector('.iw-number').textContent;
@@ -65,8 +66,9 @@ async function run(browser,seed,timed) {
     },[home,away]);
     async function check(kind,owner,count) {
       const s=await page.evaluate(()=>{
-        const {state,answers,losses,draft}=JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1'));
-        return {...measureDuel(),state,answers:answers.length,losses,typed:draft.typed,status:$('status').textContent};
+        const {state,answers,losses,draft,cards}=JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1'));
+        return {...measureDuel(),state,answers:answers.length,losses,draft,card:cards[answers.length],
+          lastWrong:answers.at(-1)?.wrong,status:$('status').textContent};
       });
       assert.equal(s.state.ice.kind,kind);
       assert.equal(s.play,kind);
@@ -79,45 +81,63 @@ async function run(browser,seed,timed) {
       assert.deepEqual(s.state.score,{home:0,away:0});
       return s;
     }
-    await answer(lead);
+    await turn(lead);
     const shield=await check('shield',home,1);
     assert.ok((shield.b[1]-shield.a[1])*inward>40);
     assert.match(shield.status,/Прижми/);
     let wall;
     if(timed){
-      // The first letter renews the deadline. A steal must preserve that
-      // prefix and cannot consume an answer or resume the old duel plan.
-      const word=await page.evaluate(()=>queue[current][1]);
-      assert.ok(word.length>1);
-      await page.keyboard.press(word[0]);
-      await page.clock.runFor(4850);
+      // A tile renews the deadline. A wrong choice cannot add time or a prefix.
+      const choice=seed===18;
+      assert.ok(shield.card[1].length>1);
+      const {kind,expected}=await prefix(page);
+      assert.equal(kind,choice?1:4);
+      if(choice){
+        assert.equal(expected,'');
+        await page.clock.runFor(2000);
+        await miss(page);
+      }else assert.ok(expected.endsWith(' '));
+      const partial=await check('shield',home,1);
+      assert.equal(partial.draft.typed,expected);
+      assert.equal(partial.draft.high,expected.length);
+      assert.equal(partial.draft.wrong,Number(choice));
+      const left=partial.draft.left;
+      // The settle loop samples the new card at most 200 ms after it opens.
+      if(choice)assert.ok(left>=2800 && left<=3000,`wrong choice renewed pressure: ${left}`);
+      else assert.equal(left,5000);
+      await page.clock.runFor(choice?left-150:4850);
       const before=await check('shield',home,1);
       assert.equal(before.losses,0);
+      assert.deepEqual(before.draft,partial.draft);
       await page.clock.runFor(300);
       const expired=await page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')).losses);
-      assert.equal(expired,1,'steal should start five seconds after the last new letter');
+      assert.equal(expired,1,'steal should start five seconds after the last progress');
       await page.clock.runFor(1050);
       wall=await check('intercept',away,1);
       assert.equal(wall.losses,1);
-      assert.equal(wall.typed,word[0]);
+      assert.deepEqual(wall.card,shield.card);
+      assert.equal(wall.draft.typed,expected);
+      assert.equal(wall.draft.wrong,Number(choice));
       assert.equal(wall.state.ice.challenged,home);
       assert.equal(wall.state.route,null);
       assert.equal(wall.state.plan,null);
       assert.match(wall.status,/Верни/);
-      await answer(lead+1);
-      await check('intercept',home,2);
+      await turn(lead+1);
+      const recovered=await check('intercept',home,2);
+      assert.equal(recovered.losses,1);
+      assert.equal(recovered.lastWrong,Number(choice));
     }else{
-      await answer(lead+1);
+      await turn(lead+1);
       wall=await check('pin',home,2);
       assert.match(wall.status,/Выцарапай/);
-      await answer(lead+2);
+      await turn(lead+2);
       const loose=await check('loose',null,3);
       assert.match(loose.status,/Подбери/);
       assert.ok((loose.puck[1]-wall.puck[1])*inward>35 && Math.min(loose.home,loose.away)>35);
       await page.clock.runFor(6000);
       const idle=await check('loose',null,3);
       assert.deepEqual(idle.puck,loose.puck);
-      await answer(lead+3);
+      await turn(lead+3);
       const pickup=await check('pickup',home,4);
       assert.equal(pickup.losses,0);
       assert.equal(pickup.state.route,null);

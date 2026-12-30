@@ -136,15 +136,15 @@ test('Penalty: resume either card, checkpoint each answer once and break only af
     resume();
     for(let i=4;i<7;i++){
       assert.equal(breaks,0);
-      if(i===fault){ctx.misses.add(i);ctx.cup.fault('hint')}
       if(i>=5){
         assert.equal(defended,1);assert.equal(ctx.defense,null);
-        ctx.typed='i';ctx.cup.save(i);resume();
+        ctx.cup.save(i,{typed:'i',wrong:0,hint:i===fault});resume();
+        assert.equal(saved.draft.hint,i===fault);
         assert.equal(ctx.mode,4);assert.equal(ctx.step,i-5);assert.equal(ctx.typed,'i');
         assert.equal($('number').textContent,`${i+1} / 7`);
         assert.equal($('cupScore').textContent,'2:3');
       }
-      ctx.step++;ctx.cup.advance();
+      ctx.step++;ctx.cup.advance({wrong:0,hint:!!saved.draft?.hint,clean:!saved.draft?.hint});
     }
     assert.deepEqual(answers.map(a=>a.taskId),[4,5,6]);
     assert.deepEqual(answers.filter(a=>a.hint).map(a=>a.index),fault===null?[]:[fault]);

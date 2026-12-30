@@ -1,6 +1,7 @@
 // node tests/browser/hok-press-live.cjs [file:///path/to/index.html]
 'use strict';
 const {webkit,chromium}=require('playwright');
+const {prefix}=require('../helpers/hok-input.cjs');
 const assert=require('node:assert/strict');
 const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 const distance=([x,y],[u,v])=>Math.hypot(x-u,y-v);
@@ -8,7 +9,7 @@ const distance=([x,y],[u,v])=>Math.hypot(x-u,y-v);
 async function check(engine) {
   const browser=await engine.launch();
   try {
-    const page=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+    const page=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'no-preference'});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     const now=new Date('2025-01-01T00:00:00Z');
@@ -51,14 +52,24 @@ async function check(engine) {
       requestAnimationFrame(function sample(){pressFrames.push(measurePress());requestAnimationFrame(sample)});
     });
     const read=()=>page.evaluate(()=>{
-      const {state,answers}=JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1'));
+      const {state,answers,draft}=JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1'));
       return {...measurePress(),kind:state.ice.kind,owner:state.ice.puck.owner,side:state.ice.possession,
-        done:state.done,answers:answers.length,status:$('status').textContent};
+        done:state.done,answers:answers.length,typed:draft.typed,wrong:draft.wrong,status:$('status').textContent};
     });
     async function answer(index,kind,owner) {
-      const word=await page.evaluate(()=>queue[current][1]);
-      if(!index)await page.keyboard.press(word[0]==='x'?'z':'x');
-      for(const c of word){await page.keyboard.press(c);await page.clock.runFor(index===3?220:40)}
+      const ms=index===3?220:40;
+      const {expected,finish}=await prefix(page,{wrong:!index,ms});
+      const preview=await read();
+      assert.equal(preview.done,index);
+      assert.equal(preview.typed,expected);
+      assert.equal(preview.wrong,Number(!index));
+      if(index===3){
+        assert.ok(expected.endsWith(' '),'poke needs a partial phrase');
+        assert.equal(preview.play,'close');
+        assert.deepEqual(preview.rings,[8]);
+      }
+      await finish();
+      await page.clock.runFor(ms);
       for(let n=0;n<16;n++){
         await page.clock.runFor(200);
         if(await page.evaluate(i=>!busy&&current===i,index+1))break;
@@ -99,7 +110,7 @@ async function check(engine) {
     console.log(engine.name(),'blade gaps at release',contact.home,contact.away);
     assert.ok(frames.every(f=>f.count===12 && f.min>53.9));
     console.log(engine.name(),'frames',frames.length,'min gap',Math.min(...frames.map(f=>f.min)));
-    // Let the last partial-word preview settle: a generic pass wind-up
+    // Let the last partial-phrase preview settle: a generic pass wind-up
     // must not pull the carrier away from the defender before the poke.
     assert.ok(contact.away<.1 && contact.home<3,'no blade contact at the poke');
   } finally {await browser.close()}

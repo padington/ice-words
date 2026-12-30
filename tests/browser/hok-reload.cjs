@@ -1,18 +1,19 @@
 // Reload behind the net. Keep the second writer real, never substitute localStorage.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const {answer}=require('../helpers/hok-input.cjs');
 const url=(process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href)+'?play&debug&hok';
 (async()=>{
   const browser=await chromium.launch();
   try{
-    const context=await browser.newContext({viewport:{width:1024,height:768}});
+    const context=await browser.newContext({hasTouch:true,viewport:{width:1024,height:768}});
     const page=await context.newPage(),key='iceWords.hok.pilot.v1';
     const ready=n=>page.waitForFunction(i=>cup?.beforeKey&&!busy&&current===i,n);
     const read=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
     await page.goto(url);
     await page.evaluate(()=>{const old=crypto.getRandomValues;try{crypto.getRandomValues=a=>{a[0]=2;return a};$('hokGo').click()}finally{crypto.getRandomValues=old}});
     for(let i=0;i<4;i++){
-      await ready(i);await page.keyboard.type((await read()).cards[i][1]);
+      await ready(i);await answer(page);
     }
     await ready(4);const before=await read();
     assert.ok(before.state.ice.rim);

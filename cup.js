@@ -148,7 +148,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
                         periods=onBreak?3:1,onContinue,opponent}){
   cup?.close();
   const learning = !!onBreak; // The course owns its own intermission and answer protocol.
-  const controller = {opponent, save, prompt, advance:completeTask, close, fault(reason){draft[reason]=true}};
+  const controller = {opponent, save, prompt, advance:completeTask, close};
   let completed = saved.done, nextPeriod;
   const labels = ['Начало атаки','Розыгрыш','Бросок','Сейв № 1','Сейв № 2','Выход один на один','Бросок'];
   const size=cards.length||saved.done; // Local season restores a completed break without the previous hand.
@@ -173,16 +173,12 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
     return {home:prior.home+score.home,away:prior.away+score.away};
   }
   // Partial input and help survive a reload, but only a completed card emits an answer.
-  let draft={wrong:!!saved.draft?.wrong,hint:!!saved.draft?.hint};
-  function save(done){
-    if (cup !== controller || done < completed) return;
-    let answer;
-    if(done>current){
-      const meta=queue[current][3];
-      if(learning)answer={index:current,taskId:meta.taskId,...draft,asReading:!!meta.asReading};
-      draft={wrong:false,hint:false};
-    }
-    checkpoint({done,ticket,faults:[...misses],typed:done===current?typed:'',draft},scoreAt(done),answer);
+  const flags=input=>({wrong:!!input?.wrong,hint:!!input?.hint});
+  function save(index,input=saved.draft){
+    if(cup!==controller || index!==current || index!==completed || index>=size)return;
+    const draft=flags(input);
+    if(draft.wrong||draft.hint)misses.add(index);
+    checkpoint({done:index,ticket,faults:[...misses],typed:input?.typed??'',draft},scoreAt(index));
   }
   function scoreboard(done){
     const {home,away}=scoreAt(done);
@@ -222,7 +218,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
     if (!learning || opponent) Activities.restoreWordStart(saved,target);
     const partial = typeof saved.typed==='string' && saved.typed.length<target.length &&
       target.startsWith(saved.typed.toLowerCase());
-    ask(partial&&saved.typed?saved:undefined);
+    ask(partial&&saved.typed?saved:undefined,flags(saved.draft));
   }
   function prepareIce(index) {
     clearDefense();
@@ -270,10 +266,16 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
       'Без ошибок и подсказок — сейв!';
     $('explain').textContent = opponent ? 'Два чистых ответа из трёх — гол. Затем отбей два броска!' : 'Два чистых ответа из трёх в атаке — гол. Затем два эпизода защиты: ошибка или подсказка — гол волков. Время не ограничено. Матч без наград.';
   }
-  function completeTask() {
-    if (cup !== controller || current !== completed || current >= size) return;
+  function completeTask(result,{read=false}={}) {
+    if (cup !== controller || current !== completed || current >= size || typeof result?.clean !== 'boolean') return;
     const done = ++completed;
-    save(done);
+    if(!result.clean)misses.add(current);
+    let answer;
+    if(learning){
+      const meta=cards[current][3];
+      answer={index:current,taskId:meta.taskId,...flags(result),asReading:!!meta.asReading};
+    }
+    checkpoint({done,ticket,faults:[...misses],typed:'',draft:flags()},scoreAt(done),answer);
     const blocked = done === 7 ? !penaltyGoal(misses) : done === 3 && !cupScore(done, misses).home;
     const conceded = mode === 5 && misses.has(current);
     if(defense){
@@ -290,11 +292,11 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
         rinkMove(animationMs+45,()=>{step++;playTurn()});
         return;
       }
-      afterTurn(done,blocked,conceded);
+      afterTurn(done,blocked,conceded,learning&&read);
     }
     playTurn();
   }
-  function afterTurn(done,blocked,conceded){
+  function afterTurn(done,blocked,conceded,read){
     $('feedback').textContent = misses.has(current) ? (learning?'Ответ принят!':'Слово собрано!') : 'Чистый ответ!';
     const shot = done === 3 || done === 7;
     const impact = attack ? animationMs : flight + (mode === 5 ? 95 : shot ? 420 : 0);
@@ -306,7 +308,6 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
         done === 6 ? 'ПРОРЫВ!' : conceded ? (opponent?'ГОЛ СОПЕРНИКА!':'ГОЛ ВОЛКОВ!') : 'СЕЙВ!';
     });
     const wait = shot ? 1450 : mode === 5 ? flight + 320 : 290;
-    const read=learning&&(queue[current][3].kind===4||$('question').querySelector('.gapMark.solved'));
     move(Math.max(visuals.motionMs(impact+wait),read?950:0),()=>{
       $('banner').textContent = '';
       nextTask(done);

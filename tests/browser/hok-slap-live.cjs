@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium,webkit} = require('playwright');
+const {prefix} = require('../helpers/hok-input.cjs');
 const site = new URL(process.argv[2] || require.resolve('../../index.html'),pathToFileURL(process.cwd()+'/'));
 site.search = '?play&debug&hok';
 
@@ -46,7 +47,7 @@ function observe({id,dir}) {
 }
 
 async function play(browser,dir) {
-  const page = await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  const page = await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'no-preference'});
   const errors = [];
   page.on('pageerror',e=>errors.push(e.message));
   try {
@@ -58,7 +59,7 @@ async function play(browser,dir) {
     const scenario = await page.evaluate(find,dir);
     assert.ok(scenario,`no natural slap for ${dir} among seeds 1..60`);
     const {seed,index,id} = scenario;
-    // Only control the fresh draw. All answers go through keyboard events.
+    // Only control the fresh draw. All answers go through keys and taps.
     await page.evaluate(seed=>{
       const draw = crypto.getRandomValues;
       crypto.getRandomValues = a=>{ a[0]=seed; return a; };
@@ -67,17 +68,12 @@ async function play(browser,dir) {
     await page.waitForSelector('#figures .iw-skater');
     let trace;
     for (let i=0;i<=index;i++) {
-      const word = await page.evaluate(()=>queue[current][1]);
-      if (dir<0) await page.keyboard.press(word.startsWith('x')?'z':'x');
-      for (const c of word.slice(0,-1)) {
-        await page.keyboard.press(c);
-        await page.clock.runFor(48);
-      }
+      const {expected,finish} = await prefix(page,{wrong:dir<0,ms:48});
       if (i===index) {
         const saved = await page.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.hok.pilot.v1')));
         assert.equal(saved.seed,seed);
         assert.equal(saved.state.ice.puck.owner,id);
-        assert.equal(saved.draft.typed,word.slice(0,-1));
+        assert.equal(saved.draft.typed,expected);
         assert.equal(await page.locator('#status').textContent(),dir>0?'Щелчок от синей':'Блокируй щелчок от синей');
         // Settle the typing preview. Align a browser frame with 840*.48 = 403.2 ms.
         await page.clock.runFor(160);
@@ -90,7 +86,7 @@ async function play(browser,dir) {
         const offset = await frame.evaluate(s=>performance.now()-s.now);
         await page.clock.runFor((12-offset+16)%16);
       }
-      await page.keyboard.press(word.at(-1));
+      await finish();
       if (i===index) trace = await page.evaluateHandle(observe,{id,dir});
       for (let n=0;n<16;n++) {
         await page.clock.runFor(256);
