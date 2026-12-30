@@ -191,6 +191,10 @@ function firstCareer(){
       words.textContent='Повторим: '+list.filter(c=>s.cupResult.hard.includes(c[3].taskId)).map(c=>c[1]).join(' · ');
     }
     const resume=s.period||club.matches[key()];
+    if(typeof VoiceBoard!=='undefined'){
+      const ready=!resume&&!s.finished&&!s.review&&!s.practice&&s.step<count;
+      VoiceBoard.coach(theme.name,ready?s.step:null,s.unit===0&&!usesPack(s),!!storageProblem);
+    }
     if(resume&&!storageProblem){
       const n=(resume.done??resume.current)+1;
       $('coachNote').textContent=s.period?'Матч с «Полярными волками». Период '+(s.step-series(s)+1)+' из 3. Задание '+n+' из '+periodSize(s)+'.':`Ты остановился на задании ${n} из ${resume.queue.length}. Продолжай с этого места.`;

@@ -11,6 +11,7 @@ document.getElementById('coach').innerHTML=`
     </svg>
   </div>
   <div id="coachTrack"></div><p id="coachNote"></p><p id="coachWords"></p>
+  <button id="coachSpeak" class="say-entry" hidden>Скажи вслух · <span id="saySize"></span></button>
   <button id="coachGo" autofocus></button><button id="coachRepeat" hidden>Повторить задания кубка</button><div class="coach-exits"><button id="coachFree">Свободная игра</button><button id="coachLeague" hidden><svg width="25" height="25" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="#ffd278" stroke-width="3" d="M9 7H3q0 10 9 10M23 7h6q0 10-9 10M16 18v8m-7 2h14"/><path fill="#ffcc6d" d="M7 3h18c-1 24-17 24-18 0Z"/></svg>Чемпионат</button></div></div>
   <aside id="coachSchedule" aria-label="Учебный календарь" hidden>
     <div class="schedule-heading">Матчи и тренировки</div>
@@ -18,4 +19,26 @@ document.getElementById('coach').innerHTML=`
     <div id="coachList"></div>
     <div class="schedule-hint">Нажми на матч, чтобы увидеть тренировки</div>
   </aside>
+`;
+
+document.getElementById('saySheet').innerHTML=`
+  <div class="say-heading">
+    <button id="sayBack"></button><h2 id="sayTitle">Скажи вслух</h2>
+  </div>
+  <div class="say-picker">
+    <select id="sayTopic" aria-label="Выбери тему для устной разминки"></select>
+    <button id="sayAll" aria-label="Все 6 заданий по этой теме" hidden>Все 6 →</button>
+  </div>
+  <div class="say-paper">
+    <div class="say-track"><span id="sayPosition"></span><div id="saySteps" aria-hidden="true"></div></div>
+    <h3 id="sayGoal"></h3>
+    <button id="sayPlay" autofocus>
+      <span id="sayLine" lang="en-US"></span>
+      <span class="say-listen"><span id="sayPlayLabel"></span></span>
+    </button>
+    <p id="sayCue"></p>
+    <button id="sayModel" hidden><span id="sayModelLabel"></span><span id="sayExample" lang="en-US"></span></button>
+  </div>
+  <p id="sayStatus" role="status"></p>
+  <div class="say-nav"><button id="sayPrev">← Назад</button><button id="sayNext"></button></div>
 `;

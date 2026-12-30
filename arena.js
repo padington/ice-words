@@ -745,6 +745,7 @@ function finish(){
   $('repeat').textContent=demo?'Играть':'Ещё серия';$('next').textContent=mode===5?'К атаке →':'Дальше →';
   if(career?.training){career.show();return}
   const suggest=!course&&!demo;
+  if(typeof VoiceBoard!=='undefined')VoiceBoard.result(suggest&&!drill?topics[topic].name:null);
   $('summary').classList.toggle('suggest-topic',suggest);
   if(suggest){
     $('next').textContent='Дальше: '+topics[nextPractice()].name+' →';
