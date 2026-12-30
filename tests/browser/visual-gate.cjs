@@ -6,11 +6,13 @@ const {tmpdir} = require('node:os');
 const {pathToFileURL} = require('node:url');
 const {execFileSync} = require('node:child_process');
 const inspect = require('../helpers/visual-layout.cjs');
+const verify = require('../helpers/visual-report.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const fullSha = /^[a-f0-9]{40}$/i;
 const engines = ['chromium', 'webkit'];
 const viewports = [[1024, 768], [768, 1024], [390, 844]];
+const maxParallelViewports = 3;
 const states = ['plaza', 'coach', 'training', 'free', 'match', 'match-large', 'pause', 'final',
   'summary', 'shop', 'checkout', 'locker', 'workshop'];
 
@@ -25,21 +27,25 @@ function baseURL(arg) {
 }
 
 function message(e) {
-  return String(e.message || e).replace(/([\w-]+:\/\/[^\s?#]+)[?#]\S+/g, '$1').slice(0, 650);
+  return String(e?.message || e).replace(/([\w-]+:\/\/[^\s?#]+)[?#]\S+/g, '$1').slice(0, 650);
 }
 
-async function revision(page, report) {
-  const tags = await page.locator('meta[name=release]').evaluateAll(nodes => nodes.map(node => node.content));
+function releaseTags(page) {
+  return page.locator('meta[name=release]').evaluateAll(nodes => nodes.map(node => node.content));
+}
+
+// All contexts share one report. Compare and update its revision without yielding.
+function revision(tags, report) {
   if (tags.length > 1) throw Error('Multiple meta[name=release] tags');
   const [meta] = tags;
   if (report.expectedSha && meta == null) throw Error('Missing meta[name=release]; ICE_QA_SHA requires a stamped site');
   const sha = meta ?? execFileSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim();
   if (!fullSha.test(sha)) throw Error('Invalid release SHA');
   const source = meta != null ? 'meta[name=release]' : 'runner git HEAD';
+  if (report.expectedSha && sha !== report.expectedSha) throw Error(`Release ${sha} does not match ICE_QA_SHA ${report.expectedSha}`);
   if (report.sha && (report.sha !== sha || report.shaSource !== source)) throw Error(`Revision changed to ${source} ${sha}`);
   report.sha = sha;
   report.shaSource = source;
-  if (report.expectedSha && sha !== report.expectedSha) throw Error(`Release ${sha} does not match ICE_QA_SHA ${report.expectedSha}`);
   return sha;
 }
 
@@ -96,7 +102,7 @@ async function run(page, base, dir, report, row) {
   const ready = i => page.waitForFunction(i => !busy && current === i && queue.length && !document.querySelector('#coach').open, i);
   try {
     await page.goto(new URL('index.html', base).href);
-    row.sha = await revision(page, report);
+    row.sha = revision(await releaseTags(page), report);
     await page.waitForSelector('#plaza .place');
     await capture('plaza');
     await tap('#plaza [data-id="0"]');
@@ -110,7 +116,7 @@ async function run(page, base, dir, report, row) {
     await ready(0);
     await page.evaluate(preparePractice);
     await page.reload();
-    await revision(page, report);
+    revision(await releaseTags(page), report);
     await ready(0);
     await capture('free');
 
@@ -160,7 +166,7 @@ async function run(page, base, dir, report, row) {
 
     step = 'animations';
     await page.goto(new URL('animations.html', base).href);
-    row.workshopSha = await revision(page, report);
+    row.workshopSha = revision(await releaseTags(page), report);
     await page.waitForSelector('#catalog [aria-pressed=true]');
     await capture('workshop');
     await tap('#replay');
@@ -184,33 +190,66 @@ async function main() {
   const save = () => fs.writeFileSync(file, JSON.stringify(report, null, 2) + '\n');
   console.log(file);
   save();
+
+  async function checkViewport(browser, row) {
+    const {width, height} = row;
+    const context = await browser.newContext({viewport: {width, height}, hasTouch: true, isMobile: true, reducedMotion: report.reducedMotion});
+    try {
+      const page = await context.newPage();
+      await run(page, base, dir, report, row);
+    } catch (e) {
+      row.errors.push(message(e));
+    } finally { await context.close(); }
+  }
+
+  function record(row, result) {
+    const {engine, width, height} = row;
+    report.rows.push(row);
+    if (result.status === 'rejected') row.errors.push(message(result.reason));
+    for (const s of row.states) for (const error of s.errors) row.errors.push(`${s.state}: ${error}`);
+    if (!states.every(name => row.states.some(s => s.state === name))) row.errors.push('Incomplete screen matrix');
+    row.ok = !row.errors.length;
+    const first = row.errors.slice(0, 8);
+    if (first.length < row.errors.length) first.push(`… ${row.errors.length - first.length} more in report.json`);
+    console.error(`${engine} ${width}×${height} ${row.ok ? 'OK' : first.join('\n')}`);
+    save();
+  }
+
   for (const engine of report.engines) {
     let browser;
-    try {
-      browser = await require('playwright')[engine].launch();
-      for (const [width, height] of viewports) {
-        const row = {engine, version: browser.version(), width, height, states: [], errors: []};
-        report.rows.push(row);
-        const page = await browser.newPage({viewport: {width, height}, hasTouch: true, isMobile: true, reducedMotion: report.reducedMotion});
-        try { await run(page, base, dir, report, row); }
-        finally { await page.close(); }
-        for (const s of row.states) for (const error of s.errors) row.errors.push(`${s.state}: ${error}`);
-        if (!states.every(name => row.states.some(s => s.state === name))) row.errors.push('Incomplete screen matrix');
-        row.ok = !row.errors.length;
-        const first = row.errors.slice(0, 8);
-        if (first.length < row.errors.length) first.push(`… ${row.errors.length - first.length} more in report.json`);
-        console.error(`${engine} ${width}×${height} ${row.ok ? 'OK' : first.join('\n')}`);
-        save();
-      }
-    } catch (e) {
+    const fail = e => {
       report.errors.push(`${engine}: ${message(e)}`);
       console.error(report.errors.at(-1));
-    } finally { await browser?.close(); }
+    };
+    try {
+      browser = await require('playwright')[engine].launch();
+      const version = browser.version();
+      for (let i = 0; i < viewports.length; i += maxParallelViewports) {
+        const rows = viewports.slice(i, i + maxParallelViewports).map(([width, height]) =>
+          ({engine, version, width, height, states: [], errors: []}));
+        // Wait for every context to close, even on failure. Report in viewport order.
+        const results = await Promise.allSettled(rows.map(row => checkViewport(browser, row)));
+        rows.forEach((row, index) => record(row, results[index]));
+      }
+    } catch (e) { fail(e); }
+    finally {
+      try { await browser?.close(); }
+      catch (e) { fail(e); }
+    }
   }
   report.checkedScreens = report.rows.reduce((sum, row) => sum + row.states.length, 0);
   report.ok = !report.errors.length && report.rows.length === report.engines.length * viewports.length && report.rows.every(row => row.ok);
   report.fullAcceptance = report.ok && report.expectedSha === report.sha && report.shaSource === 'meta[name=release]' &&
     report.checkedScreens === engines.length * viewports.length * states.length;
+  // Leave the last unfinished (red) report on disk until validation succeeds.
+  if (report.ok && expectedSha) {
+    try { verify.pending(report, file, expectedSha, requested); }
+    catch (e) {
+      report.errors.push('Invalid screen report: ' + message(e));
+      console.error(report.errors.at(-1));
+      report.ok = report.fullAcceptance = false;
+    }
+  }
   report.finished = new Date().toISOString();
   save();
   if (!report.ok) process.exitCode = 1;

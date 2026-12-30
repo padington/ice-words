@@ -3,6 +3,7 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const {pathToFileURL}=require('node:url');
 const {stage}=require('../.github/scripts/stage.cjs');
+const verify=require('../tests/helpers/visual-report.cjs');
 const root=path.resolve(__dirname,'..');
 function revision(){
   const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
@@ -20,12 +21,8 @@ function accept(){
     delete env.ICE_QA_ENGINE;
     const file=execFileSync(process.execPath,['tests/browser/visual-gate.cjs',pathToFileURL(site).href],
       {cwd:root,env,encoding:'utf8',stdio:['ignore','pipe','inherit']}).trim();
-    const report=JSON.parse(fs.readFileSync(file,'utf8'));
-    if(!report.fullAcceptance||report.sha!==sha||report.expectedSha!==sha||revision()!==sha)
-      throw Error('Incomplete acceptance or revision changed');
-    for(const row of report.rows)for(const frame of row.states){
-      if(!fs.statSync(path.join(path.dirname(file),frame.png)).size)throw Error('Empty screenshot: '+frame.png);
-    }
+    const report=verify(file,sha);
+    if(revision()!==sha)throw Error('Revision changed during acceptance');
     console.log('PASS',report.checkedScreens,file);
   }finally{fs.rmSync(site,{recursive:true,force:true})}
 }

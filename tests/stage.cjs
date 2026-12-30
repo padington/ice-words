@@ -61,7 +61,12 @@ test('Pages must check the stamped artifact before upload; a gate failure stops 
   const stage=workflow.indexOf('node .github/scripts/stage.cjs "$RUNNER_TEMP/site" "$GITHUB_SHA"');
   const gate=workflow.indexOf('node tests/browser/visual-gate.cjs "file://$RUNNER_TEMP/site/"\n');
   const upload=workflow.indexOf('uses: actions/upload-pages-artifact@');
-  assert.ok(stage>0&&stage<gate&&gate<upload);
+  const prepare=workflow.indexOf('run: bash .github/scripts/prepare-qa.sh\n');
+  assert.ok(prepare>0&&prepare<stage&&stage<gate&&gate<upload);
+  assert.doesNotMatch(workflow.slice(prepare,stage),/continue-on-error:|\bif:|set \+e|\|\|/);
+  assert.match(workflow,/Build including upload: .*budget 20s/);
+  assert.match(workflow,/elapsed > 20/);
+  assert.match(workflow,/elapsed > 60/);
   assert.ok(workflow.slice(stage,gate).includes('ICE_QA_SHA: ${{ github.sha }}'));
   assert.match(workflow.slice(stage,gate),/ICE_QA_ENGINE: chromium/);
   assert.doesNotMatch(workflow.slice(stage,gate),/continue-on-error:|\bif:|set \+e|\|\|/);

@@ -8,7 +8,7 @@
 
 **Читать:** [architecture](../wiki/architecture.md) · [release](../wiki/release.md) · [storage](../wiki/storage.md).
 
-**Источники:** [tests](../tests) · [README.md](../README.md).
+**Источники:** [tests](../tests) · [проверка отчёта](../docs/visual-gate.md) · [профиль полной регрессии](../wiki/release.md#профиль-полной-регрессии) · [README.md](../README.md).
 
 **Проверка.** Сравни чистый старт и восстановление, проверь повтор финала, быстрый ввод и смену ориентации.
 

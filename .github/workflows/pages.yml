@@ -23,20 +23,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check syntax, test and stage public files
-        shell: bash
-        run: |
-          node --test tests/*.cjs
-          node .github/scripts/stage.cjs "$RUNNER_TEMP/site" "$GITHUB_SHA"
+      - name: Run Node tests and prepare Chromium
+        run: bash .github/scripts/prepare-qa.sh
+      - name: Check syntax and stage public files
+        run: node .github/scripts/stage.cjs "$RUNNER_TEMP/site" "$GITHUB_SHA"
       - name: Verify screen geometry on the exact Pages artifact
         env:
           ICE_QA_ENGINE: chromium
           ICE_QA_SHA: ${{ github.sha }}
           ICE_QA_DIR: ${{ runner.temp }}/visual-qa
-        run: |
-          npm ci --prefix tests/browser --ignore-scripts --no-audit --no-fund
-          tests/browser/node_modules/.bin/playwright install --only-shell chromium
-          node tests/browser/visual-gate.cjs "file://$RUNNER_TEMP/site/"
+        run: node tests/browser/visual-gate.cjs "file://$RUNNER_TEMP/site/"
       - name: Save screen report, including failures
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
