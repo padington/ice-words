@@ -102,6 +102,6 @@ const HokDefenceTurn=(()=>{
     }
     return [];
   }
-  return {options};
+  return {options,clear};
 })();
 if(typeof module!=='undefined')module.exports=HokDefenceTurn;

@@ -48,11 +48,37 @@ function hokFlow() {
     x=Math.imul(x^(x>>>16),0xc2b2ae35);
     return (x^(x>>>13))>>>0;
   }
+  // Keep the formation of drill 14 through the first attack. The two
+  // markers retreat on their own side, not diagonally through the puck.
+  const linkOwners={wall:[7,9,9],switch:[3,4,9],cross:[4,4],quick:[4]};
+  function link(ice,route){
+    const wall=route!=='switch';
+    const x=ice.players[9][0];
+    const frames=[];
+    let prev=ice;
+    for(const [i,id] of linkOwners[route].entries()){
+      const players={...prev.players};
+      const set=(n,dx,y)=>{players[n]=[x+dx,y]};
+      set(9,[12,60,108][i],100);set(4,[wall?-12:-140,-20,34][i],i||wall?171:130);
+      set(8,[60,104,150][i],213);set(5,-73,244);
+      set(12,[98,154,192][i],72);set(6,[180,232,258][i],72);
+      set(14,[145,197,233][i],246);
+      set(7,[-116,-40,15][i],74);set(3,[wall?-184:-208,-166,-148][i],244);
+      const move=frame(prev.puck.owner===id?'carry':'pass',players,held(id),1);
+      if(!defence.clear(prev,move))return null;
+      frames.push(move);prev=move;
+    }
+    return frames;
+  }
   function choose(s) {
     if(s.route)return s.route;
     const {ice,seed,recent=[]}=s;
     // A new centre-ice rush needs two steps and a shot. Leave room for
     // the actual finish; play the short counter or standalone shot instead.
+    if(ice.fromFourteen&&s.done>=limit-3){
+      const short=s.done===limit-3?'cross':'quick';
+      return s.done<limit-1&&link(ice,short)?short:'shotOnly';
+    }
     if(ice.possession==='home' && s.done>=limit-2){
       if(ice.zone==='own')return 'exitZone';
       return s.done===limit-2?'quick':'shotOnly';
@@ -62,6 +88,13 @@ function hokFlow() {
       ice.zone==='middle'?['flank','cross','rush','cycle','wall','switch']:['cycle','cross','flank'];
     const fresh=available.filter(r=>!recent.includes(r));
     const draw=mix(seed,0x97ad),entry=fresh[draw%fresh.length];
+    if(ice.fromFourteen){
+      const order=draw%2?['switch','wall']:['wall','switch'];
+      for(const name of new Set([entry,...order,'cross','quick'])){
+        if(Object.hasOwn(linkOwners,name)&&link(ice,name))return name;
+      }
+      return 'shotOnly';
+    }
     if(ice.possession==='home'&&entry==='cycle'&&s.done<=limit-6){
       const available=['keeperPlay','reboundPlay'].filter(name=>!recent.includes(name));
       if(available.length)return available[Math.floor(draw/fresh.length)%available.length];
@@ -186,6 +219,8 @@ function hokFlow() {
   function play(state) {
     const {ice,done} = state;
     const id = ice.puck.owner;
+    if(state.plan?.link)return state.build===state.plan.link.length?'shoot':routes[state.route][state.build];
+    if(ice.fromFourteen)return routes[choose(state)][0];
     if(state.route==='pair')return done<limit-1?'threat':'pass';
     if(state.route==='releasePass')return 'pass';
     if(state.route==='boardEntry')return 'duel';
@@ -369,6 +404,7 @@ function hokFlow() {
       if(!index)recent=['defend',...recent].slice(0,2);
       const {attempt,...move}=defending.frames[index];
       if(attempt)frames.push({...attempt});
+      if(defending.episode===14&&index===2)move.fromFourteen=true;
       frames.push(move);
       immune=move.possession==='home';
       if(index+1<defending.frames.length){route='defend';plan=defending;build=index+1}
@@ -466,6 +502,11 @@ function hokFlow() {
       }
       push(escaping?'carry':move.kind,held(escaping?id:move.owner),clean?1:-1,move.players);
       if(k<4 && (!escaping||k===3))frames[0].rim={dir,k};
+    } else if ((state.plan?.link&&state.build<state.plan.link.length)||(ice.fromFourteen&&action!=='shoot')) {
+      plan=state.plan||{link:link(ice,route)};
+      frames.push(plan.link[state.build]);
+      build=state.build+1;
+      if(action==='support')back=route==='wall'?id:partner[id];
     } else if (action === 'support') {
       build = state.build+1;
       const next = receiver(ice,seed,route);
@@ -514,6 +555,13 @@ function hokFlow() {
       if(!s.plan||s.build<1||s.build>count)return false;
       const phases=s.route==='duel'?[s.plan.shield,s.plan.pin,s.plan.pickup]:s.route==='press'?[s.plan.chase,s.plan.close,s.plan.pickup]:s.plan.frames?.map(f=>f.players);
       if(phases?.length!==count||!phases.every(p=>team.ids.every(id=>p?.[id]?.length===2&&p[id].every(Number.isFinite))))return false;
+    }else if(s.plan?.link){
+      if(!Object.hasOwn(linkOwners,s.route))return false;
+      const ids=linkOwners[s.route];
+      if(s.build<1||s.build>ids.length||s.done+ids.length+1-s.build>limit)return false;
+      if(!Array.isArray(s.plan.link)||s.plan.link.length!==ids.length||s.ice.puck.owner!==ids[s.build-1]||
+         !s.plan.link.every((f,i)=>f?.puck?.owner===ids[i]&&f.kind===(ids[i]===ids[i-1]?'carry':'pass')&&
+           team.ids.every(id=>Array.isArray(f.players?.[id])&&f.players[id].length===2&&f.players[id].every(Number.isFinite))))return false;
     }else if(s.plan)return false;
     const rim=s.ice?.rim;
     if(rim&&(![1,-1].includes(rim.dir)||![0,1,2,3].includes(rim.k)))return false;
