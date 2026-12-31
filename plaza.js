@@ -2,7 +2,7 @@
 window.createPlaza=function(host,enter,pause){
 'use strict';
 const root=host.attachShadow({mode:'open'});
-root.innerHTML=`<style>:host{display:block;position:relative;container-type:inline-size;border-radius:14px;overflow:hidden}svg{display:block;width:100%}button{font:700 16px system-ui;position:absolute;transform:translate(-50%,-87%);width:24%;height:23%;min-height:44px;background:none;border:none;display:flex;justify-content:center;align-items:end;padding:0;cursor:pointer;touch-action:manipulation}button:first-of-type{width:39%;height:32%}span{white-space:nowrap;border-radius:99px;font-size:clamp(10px,1.7cqw,23px);padding:.38em .85em;box-shadow:0 4px 10px #101b3766;border:1px solid #e0f4ff;background:#0b2246ef;color:white}button:first-of-type span{background:#bd263a;border-color:#ffc4bd}button:is(:hover,:focus-visible) span{color:#142d42;background:#fff3bf}button:focus-visible{outline:2px solid #ffe3a8;outline-offset:-2px;border-radius:12px}@container(max-width:490px){span{padding:.4em}button{width:28%}}.floor{width:24.5%;height:16%;min-height:0;transform:translate(-50%,-50%)}.floor span{font-size:clamp(8px,1.58cqw,20px);padding:.24em .62em;white-space:nowrap}.floor:is(:hover,:focus-visible){box-shadow:inset 0 0 18px #ffe1a855}@container(max-width:500px){.floor span{padding:.22em .3em;font-size:2.04cqw}}
+root.innerHTML=`<style>:host{display:block;position:relative;container-type:inline-size;border-radius:14px;overflow:hidden}svg{display:block;width:100%}button{font:700 16px system-ui;position:absolute;transform:translate(-50%,-87%);width:24%;height:23%;min-height:44px;background:none;border:none;display:flex;justify-content:center;align-items:end;padding:0;cursor:pointer;touch-action:manipulation}button:first-of-type{width:39%;height:32%}span{white-space:nowrap;border-radius:99px;font-size:clamp(10px,1.7cqw,23px);padding:.38em .85em;box-shadow:0 4px 10px #101b3766;border:1px solid #e0f4ff;background:#0b2246ef;color:white}button:first-of-type span{background:#bd263a;border-color:#ffc4bd}button:focus-visible span{color:#142d42;background:#fff3bf}button:focus-visible{outline:2px solid #ffe3a8;outline-offset:-2px;border-radius:12px}@container(max-width:490px){span{padding:.4em}button{width:28%}}.floor{width:24.5%;height:16%;min-height:0;transform:translate(-50%,-50%)}.floor span{font-size:clamp(8px,1.58cqw,20px);padding:.24em .62em;white-space:nowrap}.floor:focus-visible{box-shadow:inset 0 0 18px #ffe1a855}@container(max-width:500px){.floor span{padding:.22em .3em;font-size:2.04cqw}}
 /* Keep the long middle-floor sign inside the facade without moving the door. */
 @container(max-width:540px){
   .floor[data-id="3"] span{white-space:normal;text-wrap:balance;max-width:100%;line-height:1.06;padding-block:.1em;border-radius:.8em;transform:translateY(.2em)}
@@ -15,7 +15,7 @@ select{position:absolute;bottom:6px;left:6px;max-width:30%;padding:5px;border:1p
   font-size:clamp(15px,2.45cqw,32px);padding:.26em 1.05em;font-weight:850;
   box-shadow:0 3px #76152d,0 6px 22px #17294d88;
 }
-:host([arrival]) button[data-id="0"]:is(:hover,:focus-visible) span {background:#ffdf86;color:#142745}
+:host([arrival]) button[data-id="0"]:focus-visible span {background:#ffdf86;color:#142745}
 @media(prefers-reduced-motion:no-preference){
   :host([entering]) .gateLeft {transform:translateX(-28px);transition:transform .22s ease-out}
   :host([entering]) .gateRight {transform:translateX(28px);transition:transform .22s ease-out}
