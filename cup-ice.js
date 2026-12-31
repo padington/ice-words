@@ -1,7 +1,7 @@
 'use strict';
 
 // A period has one rink and one playhead. Frames describe destinations only.
-function coachIce(initial,onArrival,{fullTeam=false}={}) {
+function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
 
   const $ = id => document.getElementById(id);
   const ice = $('ice'), figures = $('figures'), disk = $('disk');
@@ -637,10 +637,15 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const carry = same && kind === 'carry';
     const plan=fullTeam&&!short&&!contest&&!outlet&&swing&&ordinary(from,to)?planPass(from,to,start,launch,end):null;
     const showContact=contest?.pass || swing && (kind==='block'||(kind==='shot' && !from.solo));
-    const started = performance.now();
+    // Only the spectator can stop or scale this playhead. The player clock is unchanged.
+    const started = playback ? playback.now() : performance.now();
     let arrived = false,released=false,received=false;
     function tick(now) {
       if (cancelled) return;
+      if(playback){
+        if(playback.paused){playback.resume=tick;return}
+        now=playback.now();
+      }
       const elapsed = Math.max(0,now-started);
       let t = Math.min(1,elapsed/motion);
       // As in Attack.animate, show the contact even when the frame crosses it.
@@ -780,6 +785,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
   function cancel() {
     if (cancelled) return;
     cancelled = true;
+    if(playback)playback.resume=null;
     crossHands?.restore();crossHands=null;
     slap?.restore();slap=null;
     for(const actor of actors.values())actor.turnGrip?.restore();

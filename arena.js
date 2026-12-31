@@ -15,6 +15,7 @@ const modes = [
 const course=window.courseRun;
 const gameParams=new URLSearchParams(location.search);
 const debugUI=!course&&gameParams.get('debug')==='';
+const watching=debugUI&&gameParams.has('watch');
 if(debugUI){
   const links=$('debugLinks');
   links.replaceWith(links.content);
@@ -839,7 +840,7 @@ for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
   const div=document.createElement('div');for(const c of row){const key=document.createElement('button');key.textContent=c===' '?'Пробел':c;key.id=c===' '?'space':'key'+c;if(c===' ')key.className='space';key.onclick=()=>type(c);div.append(key)}$('keys').append(div);
 }
 document.addEventListener('keydown',e=>{
-  if($('drillBoard')?.open||arriving||$('coach').open||course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
+  if(watching||$('drillBoard')?.open||arriving||$('coach').open||course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
   if(e.key===' '&&e.target===$('coachBack'))return;
   if(Activities.interactive())return Activities.chooseByKey(e);
   const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
@@ -887,7 +888,10 @@ let arriving=!course&&!location.hash&&!gameParams.has('play')&&!debugUI
 if(!course){
   career=firstCareer();$('coachBack').hidden=false;
 }
-if(!arriving){
+if(watching){
+  busy=demo=true;
+  document.addEventListener('DOMContentLoaded',openHokWatch,{once:true});
+}else if(!arriving){
   document.querySelector('main').hidden=false;
   if(debugUI&&gameParams.has('hok')){
     busy=true;document.addEventListener('DOMContentLoaded',openHokPilot,{once:true});
