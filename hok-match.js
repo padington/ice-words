@@ -137,13 +137,37 @@ function openHokPilot(){
     // Only a changed position previews the next movement. Never persist its outcome.
     if(progress===previewProgress)return;
     previewProgress=progress;
+    waitForAnswer();
     const preview=resolve(game.state,input);
     if(preview?.frames.length)rink.prepare(preview.frames[0],progress,input.typed.length);
   }
+  // Let the 140 ms prefix preview settle. No per-frame work or reads of layout.
+  let idleTimer;
+  function clearStance(){
+    clearTimeout(idleTimer);
+    for(const g of $('figures').querySelectorAll('[data-stance]'))delete g.dataset.stance;
+  }
+  function waitForAnswer(){
+    clearStance();
+    idleTimer=setTimeout(()=>{
+      if(busy||paused||failed||cup!==controller||document.hidden)return;
+      const {players,puck}=HokLines.expand(game.state.ice);
+      const [x,y]=puck.owner==null?[puck.x,puck.y]:players[puck.owner];
+      // Only the closest field player on either side reacts, even on a loose puck.
+      const pair=new Map();
+      for(const g of $('figures').querySelectorAll('.iw-skater')){
+        const id=Number(g.querySelector('.iw-number').textContent),home=HokLines.isHome(id);
+        const [px,py]=players[id],distance=Math.hypot(x-px,y-py);
+        if(!pair.has(home)||distance<pair.get(home).distance)pair.set(home,{g,distance});
+      }
+      for(const [home,{g}] of pair)g.dataset.stance=home===HokLines.isHome(puck.owner)?'scan':'check';
+    },480);
+  }
   function remaining(){return deadline?Math.max(0,Math.min(limit,deadline-performance.now())):game.draft.left}
-  function stop(){cancelAnimationFrame(raf);deadline=0;meter.hidden=true}
+  function stop(){clearStance();cancelAnimationFrame(raf);deadline=0;meter.hidden=true}
   function arm(){
     stop();
+    waitForAnswer();
     const s=game.state;
     if(s.ice.possession!=='home'||s.immune||document.hidden)return;
     deadline=performance.now()+game.draft.left;
@@ -170,7 +194,7 @@ function openHokPilot(){
     busy=true;help.disabled=true;$('status').textContent='5 секунд — отбор!';
     rink.play(change.frames,()=>{
       if(failed||paused)return;
-      prompt();busy=false;help.disabled=false;
+      prompt();busy=false;help.disabled=false;waitForAnswer();
       $('feedback').textContent='Волки отобрали шайбу. Продолжай то же задание!';
     });
   }

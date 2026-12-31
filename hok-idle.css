@@ -1,0 +1,33 @@
+/* Individual properties compose with the rig's transform. The stick and both
+   skate chains are siblings of the core; the glove pivots on the shaft. */
+@media (prefers-reduced-motion:no-preference){
+  [data-stance="scan"] .iw-head{animation:hok-look 2.6s ease-in-out infinite}
+  [data-stance="scan"] .iw-core{animation:hok-load 2.6s .18s ease-in-out infinite}
+  [data-stance="scan"] .iw-glove{animation:hok-flex 2.6s .31s ease-in-out infinite}
+  [data-stance="check"] .iw-head{animation:hok-track 2.1s .49s ease-in-out infinite}
+  [data-stance="check"] .iw-core{animation:hok-brace 2.1s .65s ease-in-out infinite}
+  [data-stance="check"] .iw-glove{animation:hok-flex 2.1s .74s ease-in-out infinite}
+}
+@keyframes hok-look{
+  0%,64%,100%{translate:0 0}
+  19%{translate:-2px -2px}
+  41%{translate:1px 1px}
+}
+@keyframes hok-load{
+  0%,61%,100%{translate:0 0}
+  24%{translate:-1px 2px}
+}
+@keyframes hok-track{
+  0%,71%,100%{translate:0 0}
+  24%{translate:2px 2px}
+  51%{translate:1px -1px}
+}
+@keyframes hok-brace{
+  0%,72%,100%{rotate:0deg}
+  32%{rotate:4deg}
+}
+@keyframes hok-flex{
+  0%,50%,100%{rotate:0deg}
+  18%{rotate:-9deg}
+  33%{rotate:3deg}
+}
