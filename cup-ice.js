@@ -159,7 +159,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
 
   // Phase follows distance travelled. Both blades settle at the checkpoint,
   // including after a reload, without a trailing step during the question.
-  function stride(a,b,progress,id,home) {
+  function stride(a,b,progress,id,home,grip=null,gripSide=0) {
     const distance = Math.hypot(b[0]-a[0],b[1]-a[1]);
     const count = Math.max(1,Math.round(distance/82));
     const phase = progress*count, u = phase%1;
@@ -176,6 +176,15 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     for (const [name,leg] of [['foot',1],['lead',-1]]) {
       const drive = side===leg ? push : 0, up = side===leg ? lift : 0;
       parts[name] = `translate(${-hips-forward*13*drive}px,${-dip-9*up}px) rotate(${forward*(12*drive+16*up)}deg) skewX(${-7*load}deg)`;
+    }
+    if(grip!==null){
+      // Project one circular sweep onto the ice. Compensate the hip shift
+      // before the skater mirrors, or the tip jumps by twice the sway.
+      const angle=.56,radius=36/Math.sin(angle),arc=angle*(1-2*gripSide);
+      const x=radius*Math.abs(Math.sin(arc)),y=radius*(Math.cos(arc)-Math.cos(angle));
+      const clearance=reduced.matches?0:5*Math.sin(Math.PI*progress);
+      grip.sample(x/36,y+clearance+dip);
+      parts.stick=`translate(${x-36-hips}px,${y+clearance}px)`;
     }
     return parts;
   }
@@ -226,6 +235,12 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
   function turn(frame,id){
     if(frame.rim?.k!==3||id!==(frame.rim.dir===1?9:8))return 0;
     return frame.puck.owner===id?1:0;
+  }
+  // Through the low corner and back out after a steal the carrier changes
+  // facing. Move the grip across the front of the skates on the same clock.
+  function crossing(from,to){
+    const id=from.puck.owner;
+    return fullTeam&&to.kind==='carry'&&!to.launch&&id&&to.puck.owner===id&&turn(from,id)!==turn(to,id);
   }
   // Only after the answer. Leave timed tackles, board battles and authored
   // recoveries on their own paths. No new destination enters the journal.
@@ -424,7 +439,15 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       // All ten skaters screen a moving puck. At rest keep the final contact readable.
       if (!fullTeam || (t>0 && t<1)) skaters.push([x,y]);
       const entered=turn(from,id),exiting=turn(to,id);
-      const side=entered===exiting ? entered : entered ?
+      const across=had&&has&&crossing(from,to);
+      const exchange=fullTeam&&entered!==exiting&&to.kind==='intercept'&&from.rim?.k===3&&to.rim?.k===3;
+      // The passer turns back only after the puck is free. Keep the
+      // release pose, flight and receiver on their original clocks.
+      const follow=fullTeam&&had&&entered&&!exiting&&to.kind==='pass';
+      const side=follow&&reduced.matches?Math.min(1,(1-t)/(1-HokPassMotion.release)):
+        exchange?mix(entered,exiting,reduced.matches?t:smooth(t)):
+        across?mix(entered,exiting,reduced.matches?t:clock(t,entered ? .08 : .42,.96)):
+        entered===exiting ? entered : entered ?
         1-smooth(Math.min(1,Math.max(0,(t-.46)/.48))) :
         smooth(Math.min(1,Math.max(0,(progress-.52)/.45)));
       const flipped=side>=.5;
@@ -433,9 +456,15 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         actor.reversed=flipped;
       }
       if(slap&&had){slap.sample(t);continue}
-      const parts = stride(a,b,phase,id,flipped?!home:home);
-      if(side>0&&side<1){
+      if(((across||exchange)&&t>0&&t<1)||(follow&&side>0&&side<1)){
+        actor.turnGrip??=RinkTurn.bindCarry(g);
+      }else if(actor.turnGrip){
+        actor.turnGrip.restore();actor.turnGrip=null;
+      }
+      const parts = stride(a,b,phase,id,flipped?!home:home,across?actor.turnGrip:null,side);
+      if(!across&&side>0&&side<1){
         const transfer=Math.min(side,1-side)*2;
+        actor.turnGrip?.sample(1-transfer,14*transfer);
         parts.stick='translate('+(-36*transfer)+'px,'+(14*transfer)+'px) '+parts.stick;
       }
       if(fullTeam&&to.rim?.k>=2&&to.kind==='carry'&&(id===8||id===9)&&!reduced.matches){
@@ -446,7 +475,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       if(id===4&&from.retryMarker===4&&to.kind==='shot'){
         parts.core+=` translateY(${-9*Math.sin(Math.PI*progress)}px)`;
       }
-      if(touch?.owner===id)HokDribble.pose(parts,touch);
+      if(!across&&touch?.owner===id)HokDribble.pose(parts,touch);
       // The field player absorbs the hit and recovers during the loose rebound.
       // A pad save has no field blocker. Keep the separate training choreography.
       const blocks = frame => fullTeam ? frame.kind==='block' && frame.blocker===id :
@@ -501,7 +530,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       else if(windup(from,to)&&(had||has)){
         if((to.kind==='shot'||to.kind==='block')&&!to.oneTouch)HokPassMotion.shot(parts,t);
         else HokPassMotion.pose(parts,t,had?'sender':'receiver');
-      } else if (had && !has && !reduced.matches) parts.stick += ` rotate(${-12*Math.sin(Math.PI*t)}deg)`;
+      } else if (had && !has && !exchange && !reduced.matches) parts.stick += ` rotate(${-12*Math.sin(Math.PI*t)}deg)`;
       for (const key in parts) joints[key].style.transform = parts[key];
     }
     if (fullTeam) {
@@ -542,11 +571,14 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const contest=contestPlan(from,to,puck);
     const swing=windup(from,to)||!!to.blockAngle;
     const catching=fullTeam&&!short&&kind==='save'&&to.puck.anchor==='mitt';
+    const across=crossing(from,to);
     const duration = short ? 55 : fullTeam&&kind==='save'?490 : fullTeam&&kind==='fake'?600 : swing && kind!=='block' ? (to.oneTouch?275:to.slap?840:kind==='shot'?435:655) : tackle ? 720 : wrapping ? 740 : timings[kind] || 360;
     const pad=fullTeam&&!short&&kind==='save'&&to.puck.owner===null;
     const impact=pad?{owner:to.direction>0?1:31,anchor:'right-pad'}:to.puck;
     const hold = pad ? 0 : holds[kind] ?? (job.index === job.frames.length ? 160 : 0);
     const pause = short ? Math.min(hold,kind === 'goal' ? 300 : 115) : hold;
+    // Spend the existing reduced hold on the crossing, not a static tail.
+    const motion=duration+(short&&across?pause:0);
     const lamp = kind === 'goal' ? $(to.direction > 0 ? 'awayGoal' : 'homeGoal') : null;
     const attempt=lamp && fullTeam && !short
       ? HokPassMotion.attempt(actors.get(to.direction>0?31:1).joints,duration) : null;
@@ -579,7 +611,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     function tick(now) {
       if (cancelled) return;
       const elapsed = Math.max(0,now-started);
-      let t = Math.min(1,elapsed/duration);
+      let t = Math.min(1,elapsed/motion);
       // As in Attack.animate, show the contact even when the frame crosses it.
       // No extra time, and never rewind a shot after a suspended tab.
       if(showContact && !released && t>=release){
@@ -621,12 +653,17 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         } else if(fullTeam&&kind==='fake'&&!to.solo){
           // Only the stick rises on a fake. The puck slides on the ice.
           puck=placePuck(PuckEngine.anchor(blend(start,end,progress),'carry'));
+        } else if(fullTeam&&kind==='intercept'&&from.rim?.k===3&&to.rim?.k===3&&from.rim.dir===to.rim.dir){
+          // The loose puck changes sticks around the toe, not through it.
+          const u=smooth(t),p=blend(start,end,u);
+          p[1]+=48*u*(1-u);
+          puck=placePuck(PuckEngine.anchor(p,kind));
         } else if (tackle) {
           // Keep the puck on the moving carrier until the defender reaches it.
           const blade=contact(from.puck),stick=contact(to.puck);
           const reach=smooth(Math.max(0,(t-.92)/.08));
           puck=placePuck(PuckEngine.anchor(blend(blade,stick,reach),kind));
-        } else if(['exit','lower','outlet','escape'].includes(from.stage)&&carry){
+        } else if(across||(['exit','lower','outlet','escape'].includes(from.stage)&&carry)){
           // The route bends around the checking pair. A chord between the
           // two endpoint hooks would cut across the inside of the turn.
           puck=placePuck(PuckEngine.anchor(contact(to.puck),'carry'));
@@ -710,6 +747,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     if (cancelled) return;
     cancelled = true;
     slap?.restore();slap=null;
+    for(const actor of actors.values())actor.turnGrip?.restore();
     queue.length = 0;
     cancelAnimationFrame(previewRaf);
     cancelAnimationFrame(raf);

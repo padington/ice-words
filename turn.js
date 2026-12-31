@@ -59,6 +59,51 @@ window.RinkTurn=(()=>{
     set(g.querySelector('.iw-body').parentNode,scale);
     set(g.querySelector('.iw-number'),scale);
   }
+  // A live team skater keeps its own mirrored body and stick translation.
+  // Foreshorten the entire stick about the contact, not the whole actor.
+  // Like stickPose, use one matrix for shaft, blade, both hands and edge.
+  function bindCarry(actor){
+    const stick=actor.querySelector('.iw-stick');
+    const [blade,shaft,glove,grip]=['blade','shaft','glove','grip'].map(k=>stick.querySelector('.iw-'+k));
+    const hidden=[...stick.querySelectorAll(':scope > path,:scope > circle')];
+    const saved=[blade,shaft,glove,grip,...hidden].map(n=>[n,n.getAttribute('transform'),n.getAttribute('style')]);
+    const arms=svg('g'),edge=svg('g');
+    for(const node of [blade,shaft,glove,grip])node.style.transformOrigin='0 0';
+    for(const node of hidden)node.style.display='none';
+    const kit=shaft.querySelector('.iw-custom rect');
+    const colour=hidden[1]?.getAttribute('stroke')||'currentColor';
+    for(const [group,width,paint] of [[arms,12,colour],[edge,kit?9:6,kit?.getAttribute('fill')||'#ffc653']]){
+      for(const size of [width,width-3]){
+        const path=svg('path');path.setAttribute('fill','none');path.setAttribute('stroke-width',size);
+        if(size!==width)path.setAttribute('stroke',paint);
+        group.append(path);
+      }
+    }
+    stick.prepend(arms,edge);
+    function sample(z,lift){
+      // Nonzero at edge-on so screen-to-local coordinates remain invertible.
+      const w=Math.max(.002,z),x=36*(1-w),slope=lift/56;
+      const m=`matrix(${w} ${slope} 0 1 ${x} ${-36*slope})`;
+      set(blade,m);set(shaft,m);
+      const point=(a,b)=>[x+a*w,b+(a-36)*slope];
+      const high=point(-20,-27),low=point(16,-9);
+      set(glove,move(high[0]+20,high[1]+27));set(grip,move(low[0]-16,low[1]+9));
+      const reach=1-z;
+      const sleeves=`M${x-14*z} ${-31-lift}Q${x-17*z-12*reach} ${-29-lift} ${high}
+        M${x+16*z} ${-26-lift}Q${x+16*z+10*reach} ${-18-lift} ${low}`;
+      for(const line of arms.children)line.setAttribute('d',sleeves);
+      edge.setAttribute('opacity',Math.min(1,reach*2));
+      for(const line of edge.children)line.setAttribute('d',`M${point(-26,-32)}L${point(19,-5)}L${point(30,2)}Q${point(38,5)} ${point(47,-1)}`);
+    }
+    function restore(){
+      arms.remove();edge.remove();
+      for(const [node,transform,style] of saved){
+        if(transform===null)node.removeAttribute('transform');else set(node,transform);
+        if(style===null)node.removeAttribute('style');else node.setAttribute('style',style);
+      }
+    }
+    return {sample,restore};
+  }
   function reset(){
     release();
     if(!rig)return;
@@ -225,5 +270,5 @@ window.RinkTurn=(()=>{
     cover(smooth((transfer-.34)/.58));
     return visuals.contact(...point,...offset,visuals.playerScale);
   }
-  return {sample,release,reset,recover,track,settle,atRest,faceDefender};
+  return {sample,release,reset,recover,track,settle,atRest,faceDefender,bindCarry};
 })();

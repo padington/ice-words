@@ -20,6 +20,7 @@ function begin({dir,id}){
  const body=new Map(entries),stick=new Map(entries.map(([n,g])=>[n,g.querySelector('.iw-blade')]));
  if(!window.wrapTeam){window.wrapTeam=roster;window.wrapCamera=ice.getScreenCTM();window.wrapDisk=disk;}
  const sender=body.get(id),shoe=[...sender.querySelectorAll('.iw-lead path,.iw-foot path')];
+ const glove=sender.querySelector('.iw-glove'),grip=sender.querySelector('.iw-grip');
  const shaft=sender.querySelector('.iw-shaft'),label=sender.querySelector('.iw-number');
  const scale=(node)=>{const m=ice.getScreenCTM().inverse().multiply(node.getScreenCTM()),z=.91+.00072*(m.f-139)/.94;return Math.max(Math.abs(Math.hypot(m.a,m.b)/z-.88),Math.abs(Math.hypot(m.c,m.d)/z-.88))};
  const surface=ice.querySelector('.iw-surface path:last-child');
@@ -54,7 +55,9 @@ function begin({dir,id}){
    const sizeErr=Math.max(...roster.map(scale),snapshot.z?0:scale(rubber));
    const edge=[[-15,0],[15,0],[0,-11],[0,11]];
    const caps=blade?[pt(blade,19,-5),pt(blade,30,2),pt(blade,36,3),pt(blade,46,-1)]:[];
-   window.wrapTrace.push({ms:Math.round(performance.now()-start),p,phase,xy,feet,tip:head,tips:stickTips,
+   const high=pt(local.multiply(glove.getScreenCTM()),-20,-27),low=pt(local.multiply(grip.getScreenCTM()),16,-9);
+   const hands=Math.max(dist(high,pt(slocal,-20,-28.4)),dist(low,pt(slocal,15,-7.4)));
+   window.wrapTrace.push({high,low,hands,top:pt(slocal,-26,-32),width:Math.abs(slocal.a),ms:Math.round(performance.now()-start),p,phase,xy,feet,tip:head,tips:stickTips,
      tipGap:head&&dist(head,p),near:blade&&Math.min(...caps.map(q=>dist(q,p))),point,reach,gap,onBoot,manual,sizeErr,
      label:label.getScreenCTM().a>0,rimNet:edge.some(([x,y])=>inside(cage,net,x,y)),
      depth:snapshot.layer,flipped:dir*point[0]<-20,maskDisk:disk===window.wrapDisk&&!!rubber.querySelector('use'),
@@ -66,8 +69,104 @@ function begin({dir,id}){
    raf=requestAnimationFrame(scan);
  };scan();
 }
-async function check(browser,dir,reduced,requested){
- const name=[browser.browserType().name(),dir>0?'right':'left',reduced?'reduced':'normal'].join('-');
+function checkHands(rows,short=false,pass=false){
+  for(const joint of ['high','low','top']){
+    const step=largest(rows.slice(1).map((r,i)=>dist(r[joint],rows[i][joint])));
+    assert.ok(step<(short?(pass?21:17):7.5),joint+' jumped '+step);
+  }
+  assert.ok(rows.some(r=>r.width<(short ? (pass ? .41 : .3) : .15)),'missing edge-on shaft');
+  assert.ok(rows.every(r=>r.gap<.02&&r.hands<2.1),'disconnected grip or blade');
+  assert.ok(Math.abs(rows.at(-1).width-1)<.001,'projection leaked');
+}
+// Same natural exit, but lose possession on the sixth question and win it back.
+async function timedExit(page,read,parts,reduced){
+  const before=await read();assert.equal(before.answers.length,5);
+  async function follow(label,n,act){
+    await page.evaluate(begin,{dir:1,id:9});await act();
+    for(let k=0;k<32;k++){
+      if(await page.evaluate(n=>!busy&&current===n,n))break;
+      await page.clock.runFor(96);
+    }
+    assert.ok(await page.evaluate(n=>!busy&&current===n,n));
+    const rows=await page.evaluate(()=>finishTrace()),saved=await read();
+    assert.equal(saved.losses,1);assert.equal(saved.answers.length,n);
+    assert.deepEqual(saved.state.score,before.state.score);
+    assert.equal(saved.state.ice.puck.owner,n===5?8:9);
+    assert.ok(rows.every(r=>!r.badRoster&&r.one&&r.downIce&&!r.puckOut&&!r.throughNet&&r.label));
+    assert.ok(!rows.some(r=>r.onBoot&&r.depth==='front'),label+' over skate');
+    const jump=largest(rows.slice(1).map((r,i)=>dist(r.point,rows[i].point)));
+    const gap=largest(rows.map(r=>r.tipGap));
+    if(label==='escape'){
+      assert.equal(saved.state.ice.kind,'carry');assert.ok(!saved.state.ice.rim);
+      assert.ok(rows[0].point[0]<-35&&rows.at(-1).point[0]>35);
+      assert.ok(jump<7.5&&gap<.001,'detached during escape '+jump+' / '+gap);
+      checkHands(rows);
+      if(reduced)assert.ok(rows.every(r=>!r.onBoot));
+    }
+    parts.push({label,jump:rnd(jump),maxSenderGap:rnd(gap)});
+  }
+  await follow('steal',5,()=>page.clock.runFor(6150));
+  for(const [label,n] of [['recovery',6],['escape',7]]){
+    const {finish}=await prefix(page,{ms:60});await page.clock.runFor(160);
+    await follow(label,n,finish);
+  }
+}
+// A steal before #5 puts the turn on #6. In the final card the carry
+// hands off immediately to the whistle: it has no 115 ms tail of its own.
+async function boundary(browser,reduced,seed){
+ const page=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:reduced?'reduce':'no-preference'});
+ const read=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ async function gate(n){
+  for(let i=0;i<40;i++){
+   if(await page.evaluate(n=>!busy&&current===n&&!$('hokBoard').open,n))return;
+   await page.clock.runFor(128);
+  }
+  throw Error('not ready '+n);
+ }
+ try{
+  const now=Date.UTC(2026,9,4),n=seed===17?18:4;
+  await page.clock.install({time:now});await page.clock.pauseAt(now+60000);
+  await page.goto(site.href);await page.waitForSelector('#hokBoard[open]');
+  await page.selectOption('#hokTheme',{label:'Экипировка'});
+  await page.evaluate(seed=>{
+   const old=crypto.getRandomValues;
+   try{crypto.getRandomValues=a=>{a[0]=seed;return a};$('hokGo').click()}finally{crypto.getRandomValues=old}
+  },seed);await gate(0);
+  for(let i=0;i<n;i++){await answer(page,{ms:58});await gate(i+1)}
+  const before=await read();await page.clock.runFor(6150);await gate(n);
+  assert.equal((await read()).losses,1);await answer(page,{ms:60});await gate(n+1);
+  const recovered=await read();assert.equal(recovered.state.ice.puck.owner,9);
+  assert.equal(recovered.state.ice.rim.k,n===18?3:2);
+  const {finish}=await prefix(page,{ms:60});await page.clock.runFor(160);
+  const stamp=await page.evaluateHandle(()=>{const s={};requestAnimationFrame(t=>s.t=t);return s});
+  await page.clock.runFor(16);const lag=await stamp.evaluate(s=>performance.now()-s.t);
+  await page.clock.runFor((16-lag)%16);await finish();await page.evaluate(begin,{dir:1,id:9});
+  await page.evaluate(()=>{
+   const start=performance.now();window.events156=[];
+   const record=label=>events156.push([performance.now()-start,label]);
+   new MutationObserver(()=>record($('ice').dataset.play)).observe($('ice'),{attributes:true,attributeFilter:['data-play']});
+   new MutationObserver(()=>record('panel')).observe($('hokBoard'),{attributes:true,attributeFilter:['open']});
+  });
+  await page.clock.runFor(1100);
+  const {rows,events}=await page.evaluate(()=>({rows:finishTrace(),events:events156}));
+  const after=await read();assert.equal(after.seed,seed);assert.equal(after.losses,1);
+  assert.equal(after.answers.length,n+2);assert.equal(after.state.done,n+2);assert.deepEqual(after.state.score,before.state.score);
+  assert.ok(rows.every(r=>r.tipGap<.001&&!r.onBoot&&r.label&&!r.badRoster&&r.one&&!r.throughNet));
+  if(n===18){
+   assert.deepEqual(after.state.score,{home:2,away:0});assert.equal(after.state.ice.kind,'whistle');
+   assert.deepEqual(events,reduced?[[64,'carry'],[128,'whistle'],[240,'panel']]:[[512,'carry'],[624,'whistle'],[928,'panel']]);
+   assert.match(await page.innerText('#hokInfo'),/20 из 20/);
+  }else assert.equal(after.state.ice.rim.k,3);
+  const short=n===18&&reduced;
+  const jump=largest(rows.slice(1).map((r,i)=>dist(r.point,rows[i].point)));
+  assert.ok(jump<(short?22.1:7.5));checkHands(rows,short);
+  assert.deepEqual(errors,[]);
+  console.log(browser.browserType().name(),seed,reduced,events,rnd(jump));
+ }finally{await page.close()}
+}
+async function check(browser,dir,reduced,requested,late=false){
+ const name=[browser.browserType().name(),dir>0?'right':'left',reduced?'reduced':'normal'].join('-')+(late?'-late':'');
  const page=await browser.newPage({viewport:process.env.PORTRAIT?{width:768,height:1024}:{width:1024,height:768},hasTouch:true,reducedMotion:reduced?'reduce':'no-preference'});
  page.setDefaultTimeout(9500);const errors=[],problems=[],parts=[];page.on('pageerror',e=>errors.push(e.message));
  const read=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
@@ -75,6 +174,7 @@ async function check(browser,dir,reduced,requested){
  try{
   const now=new Date('2025-01-01T00:00:00Z');await page.clock.install({time:now});await page.clock.pauseAt(new Date(+now+60000));
   await page.goto(site.href);await page.waitForSelector('#hokBoard[open]');
+  if(late)await page.selectOption('#hokTheme',{label:'Экипировка'});
   const sha=await page.evaluate(()=>document.querySelector('meta[name=release]')?.content);
   if(expected)assert.equal(sha,expected,'revision');
   const witness=await page.evaluate(({dir,requested})=>{
@@ -151,9 +251,16 @@ async function check(browser,dir,reduced,requested){
       const turnReach=largest(behind.map(r=>r.reach));stats.turnReach=rnd(turnReach);
       expect(turnReach<=7.1,`step ${step}: >7.1 local units behind cage (${rnd(turnReach)})`);
       if(step===2)expect(end.xy[0]>778&&end.feet[0]>778&&end.xy[1]>92&&end.xy[1]<188,'not behind net at build 2');
-      if(step===3)expect(end.flipped,'did not change side before backwards pass');
+      if(step===3){
+        checkHands(play);
+        expect(end.flipped,'did not change side before backwards pass');
+        expect(stats.maxStepLocal<7.5&&stepPx<40,'abrupt transfer '+stats.maxStepLocal+' / '+stats.stepPx);
+        expect(!play.some(r=>r.onBoot&&r.depth==='front'),'turn over skate');
+        expect(maxGap<.001,'turn lost blade');
+      }
       if(!reduced)expect(stepPx<40,`step ${step}: puck jumped ${rnd(stepPx)} px in 16 ms`);
     }else if(step===4){
+      checkHands(play,reduced,true);
       receiver=after;expect(receiver!==id&&receiver!=null&&id===carrier,'bad final pass');
       const reception=dist(end.tips[receiver],end.p);stats.reception=rnd(reception);
       stats.free=play.filter(r=>r.phase==='pass'&&r.tipGap>10&&dist(r.tips[receiver],r.p)>10).length;
@@ -176,6 +283,7 @@ async function check(browser,dir,reduced,requested){
       }
     }
     parts.push(stats);
+    if(late&&step===3){await timedExit(page,read,parts,reduced);break}
     if(step===2&&process.env.RELOAD==='1'){
       await page.reload();await page.waitForSelector('#figures .iw-skater');await page.clock.runFor(96);
       const restored=await read();assert.deepEqual(restored.state,g.state);assert.deepEqual(restored.answers,g.answers);
@@ -193,6 +301,10 @@ async function check(browser,dir,reduced,requested){
   const b=await pw[eng].launch();try{
    for(const reduced of process.env.MOTION?[process.env.MOTION==='reduce']:[false,true])for(const dir of [1,-1]){
     const report=await check(b,dir,reduced,dir===1?homeSeed:awaySeed);reports.push(report);console.log(JSON.stringify(report));
+    if(dir===1&&homeSeed==='2'){
+      for(const seed of [2,17])await boundary(b,reduced,seed);
+      const late=await check(b,dir,reduced,'2',true);reports.push(late);console.log(JSON.stringify(late));
+    }
     if(out)fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(reports,null,2));
    }
   }finally{await b.close()}
