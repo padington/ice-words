@@ -57,6 +57,28 @@ window.HokDribble = (() => {
     parts.stick += ` translate(${reach-3*Math.sin(Math.PI*t)}px,${.4*lane+.5*reach}px) rotate(${angle}deg)`;
   }
 
+  // The puck keeps its original lane and clock. Convert the projected
+  // centre and the library's toe offset to the mirrored skater's units.
+  function crossGrip(parts,touch,x,y,dir,scale){
+    const {t,rubber,side,toe}=touch;
+    const [fx,fy]=visuals.project(x,y),[px,py]=visuals.project(rubber.x,rubber.y);
+    const unit=scale*visuals.depth(y),ratio=visuals.depth(rubber.y)/visuals.depth(y);
+    const ahead=dir*(px-fx)/unit;
+    const ramp=u=>PuckMoves.cross(Math.min(1,Math.max(0,u))).stride;
+    const tip=PuckMoves.crossTip(side,ramp((t-.28)/.34),ahead/ratio);
+    const blend=ramp(t/.23)*ramp((1-t)/.27);
+    // Body translation includes the current knee dip and weight shift.
+    const body=new DOMMatrix(parts.body);
+    const dx=(ahead+tip.x*ratio-body.e-toe)*blend;
+    const dy=((py-fy)/unit+tip.y*ratio-body.f+1)*blend;
+    // The upper glove (-20,-27) gives by 22% horizontally and 20%
+    // vertically. Solve the same affine transform at the toe (toe,-1)
+    // for both grip points, sleeves, shaft and blade.
+    const a=.78*dx/(toe+20),b=.8*dy/(toe+20);
+    parts.stick=`matrix(${1+a},${b},0,1,${dx-toe*a},${dy-toe*b})`;
+    return {a:1+a,b};
+  }
+
   // Both endpoints are actual blade contacts in rink space, not actor centres.
   // Return a pose ready for placePuck, including the engine's carry phase.
   function contact(touch,start,end) {
@@ -64,5 +86,5 @@ window.HokDribble = (() => {
     puck.y += touch.lane;
     return puck;
   }
-  return Object.freeze({plan,sample,pose,contact});
+  return Object.freeze({plan,sample,pose,crossGrip,contact});
 })();

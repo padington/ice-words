@@ -21,6 +21,11 @@ const puckMoveLibrary=(()=>{
   const long=t=>({stride:.65*t+.35*smooth(t),slide:t*(2-t),reach:10});
   const cross=t=>({stride:smooth(t),slide:.86*t*(2-t)+.14*smooth(t),reach:6});
   const moves={short,long,cross};
+  // Desired toe relative to the rubber. Go behind it during a change of edge.
+  function crossTip(side,change,ahead){
+    const back=7+17*Math.sin(Math.PI*change)+Math.max(0,ahead-60);
+    return {x:-back,y:-side*(1-2*change)*11};
+  }
   function clip({kind,from,to,puck,side=1,lane=0,nextSide=0,reach=55,offsetY=4}){
     const steps=kind==='long'?2:1;
     const startLane=puck.y-from.y-offsetY;
@@ -35,10 +40,8 @@ const puckMoveLibrary=(()=>{
       if(kind==='cross'||(nextSide&&t>.58)){
         const blend=kind==='cross'?1:smooth((t-.58)/.42);
         const change=nextSide&&kind==='cross'?smooth((t-.48)/.37):0;
-        const edge=kind==='cross'?-side*(1-2*change):-nextSide;
-        // Transfer behind the puck, never through it. Limit the reach of the arms.
-        const back=7+17*Math.sin(Math.PI*change)+Math.max(0,px-x-60);
-        grip.tip={x:px-x-back,y:py-y+edge*11,blend};
+        const tip=crossTip(kind==='cross'?side:nextSide,change,px-x);
+        grip.tip={x:px-x+tip.x,y:py-y+tip.y,blend};
       }
       frames.push({t,x,y,px,py,grip});
     }
@@ -55,7 +58,7 @@ const puckMoveLibrary=(()=>{
       return part;
     });
   }
-  return {short,long,cross,clip,compose,sequence,choose};
+  return {short,long,cross,crossTip,clip,compose,sequence,choose};
 })();
 if(typeof window!=='undefined')window.PuckMoves=puckMoveLibrary;
 if(typeof module!=='undefined')module.exports=puckMoveLibrary;

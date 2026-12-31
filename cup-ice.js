@@ -127,7 +127,25 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     actors.set(id,{g,keeper,ring,joints,home,y:0});
   }
 
-  let soloGrip,slap;
+  let soloGrip,slap,crossHands;
+  // Keep the gloves solid while the projected stick shortens. The upper
+  // glove already pivots at its grip, the lower one at the SVG origin.
+  function bindHands(g){
+    const high=g.querySelector('.iw-glove'),low=g.querySelector('.iw-grip');
+    const saved=[high,low].map(n=>[n,n.getAttribute('transform')]);
+    return {
+      sample({a,b}){
+        const undo=`matrix(${1/a},${-b/a},0,1,0,0)`;
+        high.setAttribute('transform',undo);
+        low.setAttribute('transform',`translate(16 -9) ${undo} translate(-16 9)`);
+      },
+      restore(){
+        for(const [n,value] of saved){
+          if(value===null)n.removeAttribute('transform');else n.setAttribute('transform',value);
+        }
+      }
+    };
+  }
   function contact(puck) {
     if (puck.owner == null) return [puck.x,puck.y];
     const actor=actors.get(puck.owner),joint=actor.joints[puck.anchor];
@@ -290,13 +308,17 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     return {winner,sender,pass,meet:pass ? .76 : .68,x:sign*dx*reach,y:dy*reach,
       dx:push*dx/Math.max(1,d),dy:push*dy/Math.max(1,d)};
   }
-  // Opt in to ordinary field passes only. Scripted frames (triangle, hint,
+  // Opt in to ordinary field passes and carries only. Scripted frames (triangle, hint,
   // rim, stage, task, etc.) retain their timing, even without an episode id.
   const plainKeys=new Set(['kind','puck','players','zone','direction','possession','slide']);
+  function plainRoute(from,to){
+    return Object.keys(to).every(k=>plainKeys.has(k))&&
+      Object.keys(from).every(k=>plainKeys.has(k)||k==='launch'||k==='preview');
+  }
   function ordinary(from,to){
     const a=from.puck.owner,b=to.puck.owner;
     return to.kind==='pass'&&['draw','carry','pass','pickup','intercept'].includes(from.kind)&&
-      Object.keys(to).every(k=>plainKeys.has(k))&&Object.keys(from).every(k=>plainKeys.has(k)||k==='launch'||k==='preview')&&
+      plainRoute(from,to)&&
       from.puck.anchor==='blade'&&to.puck.anchor==='blade'&&a!==b&&HokLines.ids.includes(a)&&HokLines.ids.includes(b)&&
       ![1,31].includes(a)&&![1,31].includes(b)&&HokLines.isHome(a)===HokLines.isHome(b);
   }
@@ -475,7 +497,10 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       if(id===4&&from.retryMarker===4&&to.kind==='shot'){
         parts.core+=` translateY(${-9*Math.sin(Math.PI*progress)}px)`;
       }
-      if(!across&&touch?.owner===id)HokDribble.pose(parts,touch);
+      if(!across&&touch?.owner===id){
+        HokDribble.pose(parts,touch);
+        if(touch.toe)crossHands.sample(HokDribble.crossGrip(parts,touch,x,y,home?1:-1,scale));
+      }
       // The field player absorbs the hit and recovers during the loose rebound.
       // A pad save has no field blocker. Keep the separate training choreography.
       const blocks = frame => fullTeam ? frame.kind==='block' && frame.blocker===id :
@@ -603,6 +628,12 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       ? blend(end,contact(job.frames[job.index].puck),.38) : null;
     const same = from.puck.owner != null && from.puck.owner === to.puck.owner;
     const dribble=fullTeam&&!short?HokDribble.plan(from,to,duration):null;
+    // Only ordinary forward touches. Exclude scripted exits and the
+    // stationary/backward clear after close, even when labelled cross.
+    const carrier=dribble?.kind==='cross'&&plainRoute(from,to)&&actors.get(dribble.owner);
+    const cross=carrier&&(to.players[dribble.owner][0]-(from.launch||from.players)[dribble.owner][0])*(carrier.home?1:-1)>0;
+    if(cross)crossHands=bindHands(carrier.g);
+    const toe=cross&&(carrier.joints.blade.querySelector('.iw-custom path')?51:47);
     const carry = same && kind === 'carry';
     const plan=fullTeam&&!short&&!contest&&!outlet&&swing&&ordinary(from,to)?planPass(from,to,start,launch,end):null;
     const showContact=contest?.pass || swing && (kind==='block'||(kind==='shot' && !from.solo));
@@ -624,8 +655,11 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         if(t<.94||(contest?.points&&elapsed<duration+pause-16))t=arrival;
       }
       if (!arrived) {
+        if(crossHands&&t===1){crossHands.restore();crossHands=null}
         if(slap&&t===1){slap.restore();slap=null}
         const touch = dribble ? HokDribble.sample(dribble,t) : carry && !wrapping && !short ? PuckMoves.long(t) : null;
+        if(dribble)touch.rubber=HokDribble.contact(touch,start,end);
+        if(cross&&t>0&&t<1)Object.assign(touch,{toe,side:dribble.side});
         const flight=(swing||outlet||contest?.pass)?Math.max(0,Math.min(1,(t-release)/(arrival-release))):t;
         const reach=contest&&!contest.pass?Math.min(1,t/arrival):catching||pad?Math.min(1,t/.62):flight;
         const progress = touch ? touch.stride : smooth(reach);
@@ -670,7 +704,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         } else if (kind === 'whistle' || (same && !touch)) {
           puck = placePuck(PuckEngine.anchor(contact(to.puck),kind === 'whistle' ? from.kind : kind));
         } else if (touch) {
-          puck = placePuck(dribble?HokDribble.contact(touch,start,end):PuckEngine.touch(start,end,touch.slide,progress));
+          puck = placePuck(dribble?touch.rubber:PuckEngine.touch(start,end,touch.slide,progress));
         } else {
           const u = ['pickup','intercept','faceoff','draw'].includes(kind) ? progress : t;
           puck = placePuck(PuckEngine.sample(start,end,u,segments[kind] || kind));
@@ -746,6 +780,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
   function cancel() {
     if (cancelled) return;
     cancelled = true;
+    crossHands?.restore();crossHands=null;
     slap?.restore();slap=null;
     for(const actor of actors.values())actor.turnGrip?.restore();
     queue.length = 0;
