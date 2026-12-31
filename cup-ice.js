@@ -198,7 +198,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
   }
   // Phase follows distance travelled. Both blades settle at the checkpoint,
   // including after a reload, without a trailing step during the question.
-  function stride(a,b,progress,id,home,grip=null,gripSide=0,beat=null,time=0) {
+  function stride(a,b,progress,id,home,grip=null,gripSide=0,beat=null,time=0,track=null) {
     const distance = Math.hypot(b[0]-a[0],b[1]-a[1]);
     let side,load,push,lift,weight;
     if(beat){
@@ -216,8 +216,8 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
       lift=wave(.4,.71,1)*.83;
       weight=wave(.04,.45,.97);
     }else{
-      const count=Math.max(1,Math.round(distance/82));
-      const phase=progress*count,u=phase%1;
+      const count=track?.spans||Math.max(1,Math.round(distance/82));
+      const phase=(track?.start||0)+progress*count,u=phase%1;
       side=(Math.floor(phase)+(id===4||id===8?1:0))%2?-1:1;
       const power=reduced.matches?0:Math.min(1,distance/55);
       const pulse=(a,b,c,d)=>power*clock(u,a,b)*(1-clock(u,c,d));
@@ -354,6 +354,14 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
     return Object.keys(to).every(allowed)&&
       Object.keys(from).every(k=>allowed(k)||k==='launch'||k==='preview');
   }
+  // Anchor alternating pushes to rink bands, not the number of answers.
+  // A restored checkpoint has the same leading skate as a live one.
+  function carryTrack(from,to){
+    const id=to.puck.owner,home=HokLines.isHome(id);
+    const lane=x=>Math.floor((home?x:800-x)/82);
+    const x=(from.launch||from.players)[id][0],end=to.players[id][0];
+    return {start:lane(x),spans:Math.abs(lane(end)-lane(x)),forward:home?end>x:end<x};
+  }
   function ordinary(from,to){
     const a=from.puck.owner,b=to.puck.owner;
     return to.kind==='pass'&&['draw','carry','pass','pickup','intercept'].includes(from.kind)&&
@@ -423,7 +431,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
     return null;
   }
   const depthOrder = [...actors.values()];
-  function pose(from,to,t,progress,touch=null,contest=null,plan=null) {
+  function pose(from,to,t,progress,touch=null,contest=null,plan=null,track=null) {
     skaters.length = 0;
     soloGrip=null;
     const finish=fullTeam&&from.solo?.index===2&&(to.kind==='shot'||to.kind==='block')&&!to.launch;
@@ -530,7 +538,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
       // Other touches keep one broad impulse independent of the puck's cuts.
       const beat=beats?.[id];
       const time=beat&&to.kind==='pass'?Math.acos(1-2*phase)/Math.PI:t;
-      const parts = stride(a,b,phase,id,flipped?!home:home,across?actor.turnGrip:null,side,beat,time);
+      const parts = stride(a,b,phase,id,flipped?!home:home,across?actor.turnGrip:null,side,beat,time,to.puck.owner===id?track:null);
       if(!across&&side>0&&side<1){
         const transfer=Math.min(side,1-side)*2;
         actor.turnGrip?.sample(1-transfer,14*transfer);
@@ -689,6 +697,9 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
     if(cross)crossHands=bindHands(carrier.g);
     const toe=cross&&(carrier.joints.blade.querySelector('.iw-custom path')?51:47);
     const carry = same && kind === 'carry';
+    const rolling=fullTeam&&!short&&carry&&!across&&
+      (wrapping||dribble&&(plainRoute(from,to,true)||from.rim&&from.kind==='intercept'&&!to.stage));
+    const track=rolling?carryTrack(from,to):null;
     const plan=fullTeam&&!short&&!contest&&!outlet&&swing&&ordinary(from,to)?planPass(from,to,start,launch,end):null;
     const showContact=contest?.pass || swing && (kind==='block'||(kind==='shot' && !from.solo));
     // Only the spectator can stop or scale this playhead. The player clock is unchanged.
@@ -728,12 +739,25 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
         if(crossHands&&t===1){crossHands.restore();crossHands=null}
         if(slap&&t===1){slap.restore();slap=null}
         const touch = dribble ? HokDribble.sample(dribble,t) : carry && !wrapping && !short ? PuckMoves.long(t) : null;
+        if(rolling&&dribble){
+          // Two lateral sweeps share one skating impulse. Brake on a retreat,
+          // not in the middle of switching hands. Keep long touches intact.
+          if(dribble.kind!=='long')touch.stride=track.forward?PuckMoves.long(t).stride:smooth(t);
+          if(!track.forward&&dribble.kind==='cross'){
+            // On a retreat the old push would now run under the boots.
+            const u=2*touch.stride%1;
+            touch.slide=touch.stride+.16*u*(1-u);
+          }
+        }
         if(dribble)touch.rubber=HokDribble.contact(touch,start,end);
         if(cross&&t>0&&t<1)Object.assign(touch,{toe,side:dribble.side});
         const flight=(swing||outlet||contest?.pass)?Math.max(0,Math.min(1,(t-release)/(arrival-release))):t;
         const reach=contest&&!contest.pass?Math.min(1,t/arrival):catching||pad?Math.min(1,t/.62):flight;
-        const progress = touch ? touch.stride : smooth(reach);
-        pose(from,to,t,contest?.draw?smooth(t):progress,dribble?touch:null,contest,plan);
+        // The wrap follows the live blade. Its second leg starts on a steep
+        // tangent; match the entry speed to the preceding straight.
+        const progress = rolling&&wrapping ? PuckMoves.long(t).stride*
+          (to.rim.k===1?1-.32*(1-t)**2:1) : touch ? touch.stride : smooth(reach);
+        pose(from,to,t,contest?.draw?smooth(t):progress,dribble?touch:null,contest,plan,track);
         if(contest){
           if(t>=arrival)puck=placePuck(PuckEngine.anchor(contact(to.puck),t===1?kind:'receive'));
           else if(contest.points)puck=placePuck(PuckEngine.anchor(start,'pickup'));
