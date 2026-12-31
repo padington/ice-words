@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {runInNewContext}=require('node:vm');
 const {readFileSync}=require('node:fs');
 
-test('free defence: rapid keys keep one clock and the entire counter runs at workshop speed',()=>{
+test('free defence: pause at the decision and play the counter at workshop speed',()=>{
   let now=0,frame;
   const clock={document:{getElementById:()=>({dataset:{}})},visuals:{signalAt(){}},
     matchMedia:()=>({matches:false}),performance:{now:()=>now},
@@ -11,24 +11,28 @@ test('free defence: rapid keys keep one clock and the entire counter runs at wor
   clock.window=clock;
   runInNewContext(readFileSync(require.resolve('../defense.js'),'utf8'),clock);
   const tick=ms=>{now+=ms;const fn=frame;frame=null;fn(now)};
-  for(let seed=0;seed<13;seed++){
-    let time,limit,done=0;
+  const cues=[2.65,3,2.25,4.4,2.3,3,2.2,3.55,2.15,7.3,3,5.2,1.4];
+  for(const [seed,cue] of cues.entries()){
+    let time,prompts=0,done=0;
     clock.showDefenseDemo=()=>({end:10,render(t){time=t}});
     const play=clock.Defense.open(seed,0,null,{free:true});
-    play.progress(1,true);limit=time;
-    play.progress(0,true);
-    play.progress(.3);tick(16);play.progress(.8);tick(16);
-    const partial=time;
-    play.finish(false,()=>done++);
+    play.approach(false,()=>prompts++);
+    const start=time;
     tick(500);
-    assert.ok(time>partial&&time-partial<=.101,'no jump after stalled paint');
-    while(frame&&now<200000){
+    assert.ok(time>start&&time-start<=.05001,'no jump after stalled paint');
+    for(let i=0;frame&&i<300;i++)tick(20);
+    assert.equal(prompts,1);assert.equal(time,cue);assert.ok(!frame);
+    now+=10000;
+    play.finish(false,()=>done++);
+    for(let i=0;frame&&i<500;i++){
       const before=time;
       tick(20);
-      assert.ok(time>before&&time-before<=.04001);
-      if(before>=limit&&time<9.95)assert.ok(Math.abs(time-before-.02)<1e-8,`scenario ${seed}`);
+      assert.ok(Math.abs(time-Math.min(10,before+.02))<1e-8);
     }
     assert.equal(time,10);assert.equal(done,1);
-    play.cancel();
+    play.approach(true,()=>prompts++);
+    assert.equal(time,cue);assert.equal(prompts,2);assert.ok(!frame);
+    play.approach(false,()=>prompts++);tick(16);play.cancel();
+    assert.ok(!frame);assert.equal(prompts,2);
   }
 });

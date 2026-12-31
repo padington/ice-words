@@ -408,8 +408,9 @@ function defending(){
 }
 function defenseProgress(instant=false){
   drill?.progress(current,typed.length/queue[current][1].length);
-  if(defense)defense.progress(typed.length/Math.max(1,queue[current][1].length),instant);
+  if(defense&&!defense.approach)defense.progress(typed.length/Math.max(1,queue[current][1].length),instant);
 }
+function freeDefense(){return mode===6&&!cup&&!course&&!career?.training}
 function prepareDefense(finished=false){
   defense?.cancel();
   if(!defense){
@@ -422,7 +423,7 @@ function prepareDefense(finished=false){
       g.classList.add('club-skater');g.dataset.player=keeper?'keeper':number;
       Equipment.dress(g,club.wallet,g.dataset.player,!cup);
     }else if(!keeper)visuals.fitUniform(g,rivalKit.field);
-  },mode===6&&!cup?{free:true,order:orderSkaters}:undefined);
+  },freeDefense()?{free:true,order:orderSkaters}:undefined);
   actors=Object.fromEntries(defense.players.map((g,i)=>['player'+i,g]));
   if(finished){defense.result(misses.has(4));return}
   defenseProgress(true);
@@ -435,6 +436,7 @@ function finishDefense(conceded,done){
   const play=defense;
   const read=queue[current][3]?.kind===4||$('question').querySelector('.gapMark.solved');
   $('feedback').textContent=conceded?'Соперник бросает!':'Защищаем ворота!';
+  if(play.approach)$('print').style.visibility='hidden';
   play.finish(conceded,()=>{
     if(play!==defense)return;
     $('banner').textContent=conceded?(cup?.opponent?'ГОЛ СОПЕРНИКА!':'ГОЛ ВОЛКОВ!'):'ОТБИТО!';
@@ -522,7 +524,7 @@ function start(m=mode,preview=false,fresh=false,toolsLanding=false){
   for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
   $('title').textContent=attack?.title??title;
   $('explain').textContent=topic===0?'Прочитай обе части. Вставь одно английское слово вместо пропуска.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Одно задание — один шаг к воротам. Последний ответ — бросок!':'Верный ответ — пас или бросок. Если соперник отобрал шайбу, верни её правильной буквой.';
-  if(m===6)$('explain').textContent='Отвечай, чтобы остановить соперника и начать контратаку.';
+  if(m===6)$('explain').textContent='Следи за атакой. Когда игра остановится, ответь, чтобы защитить ворота.';
   else if(queue.some(t=>t[3]))$('explain').textContent='';
   if(course){
     $('title').textContent=topics[topic].name;
@@ -533,7 +535,7 @@ function start(m=mode,preview=false,fresh=false,toolsLanding=false){
   updateNav();
   if(!course&&m>=7)drill=IceDrills.open(m,current);
   else if(!defending()&&(m!==4||course||career?.training))drawOpening(saved);
-  const begin=()=>{ask(saved);showClub();if(demo)move(850,auto)};
+  const begin=()=>{ask(saved);showClub();if(demo&&!freeDefense())move(850,auto)};
   if(course&&!saved&&!demo&&topics[topic].intro)course.welcome(topics[topic],begin);
   else begin();
 }
@@ -553,12 +555,35 @@ function drawOpening(saved){
 function ask(saved,draft=saved?.draft){
   if(mode===4&&!cup&&!course&&!career?.training&&(!step||saved))drawOpening(saved);
   PuckEngine.ready();
-  typed=saved?.typed||'';busy=demo;wordStart=performance.now();
+  typed=saved?.typed||'';
+  if(freeDefense()){
+    busy=true;
+    LessonCards.clear();Activities.clear();
+    $('challenge').hidden=true;
+    $('print').style.visibility='hidden';
+    $('action').textContent='Следи за атакой';
+    $('number').textContent='';
+    prepareDefense();
+    const play=defense;
+    if(!saved)saveMatch();
+    play.approach(!!saved?.score?.round,()=>{
+      if(play!==defense)return;
+      $('status').textContent=play.title;
+      $('challenge').hidden=false;
+      presentQuestion(saved,draft);
+      if(demo)move(850,auto);
+    });
+    return;
+  }
+  presentQuestion(saved,draft);
+}
+function presentQuestion(saved,draft){
+  busy=demo;wordStart=performance.now();
   const round=saved?.score?.round;
   if(lessonCatalog)career.onQuestion(current);
   exercise=openExercise(queue[current],{typed,high:draft?.high,
     wrong:draft?.wrong??round?.mistakes,hint:draft?.hint??round?.helped},Activities.solution(queue[current]));
-  if(defending())prepareDefense();
+  if(defending()&&!freeDefense())prepareDefense();
   watchPossession();
   if(!cup&&!demo&&!saved?.score.round)scoring.begin(queue[current][1],Activities.interactive());
   $('action').textContent=demo?'ПОКАЗ · БЕЗ ОЧКОВ':'Печатай по-английски';
@@ -672,7 +697,7 @@ function advance(result){
 }
 function nextCard(final){
   if(final){finish();return}
-  current++;ask();if(demo)move(450,auto);
+  current++;ask();if(demo&&!freeDefense())move(450,auto);
 }
 const playSequence=createPlaySequence({
   timers,visuals,rewards:Rewards,

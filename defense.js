@@ -560,36 +560,34 @@ window.Defense=(()=>{
     // The long workshop sequence opens in attack. In defence begin at the turnover.
     const startTime=scene==='defense-demo'?3:0;
     let raf,time=startTime;
-    // Free practice follows one moving target, even if another key arrives
-    // before the next paint. Never compress the outlet to a card deadline.
-    let target=time,last=null,rate=0;
-    function glide(to,done){
-      target=to;
-      last??=performance.now();
+    // The attack and the counter run on the same clock. Only the decision
+    // freezes the scene; neither typing speed nor a delayed paint skips a pass.
+    function playTo(target,done){
+      let last=performance.now();
       function tick(now){
         const dt=Math.max(0,Math.min(.05,(now-last)/1000));
         last=Math.max(now,last);
-        const gap=target-time;
-        // Catch up only on approach; settle to workshop speed before contact.
-        const approach=Math.min(1,Math.max(0,(limit-time-.12)/.55));
-        const speed=Math.min(1+approach,Math.sqrt(24*Math.abs(gap)));
-        const desired=Math.sign(gap)*speed;
-        rate+=Math.max(-12*dt,Math.min(12*dt,desired-rate));
-        // Erasing a letter reverses the target. Don't run past it on inertia.
-        if(rate*gap<0)rate=0;
-        const delta=rate*dt;
-        time=Math.abs(delta)>=Math.abs(gap)?target:time+delta;
+        time=Math.min(target,time+dt);
         view.render(time);
-        if(time!==target){raf=requestAnimationFrame(tick);return}
-        last=null;rate=0;done?.();
+        if(time<target)raf=requestAnimationFrame(tick);
+        else done();
       }
       raf=requestAnimationFrame(tick);
+    }
+    // Stop before the named move, not after the goalie has already slid or
+    // left the crease. For an interception, show the pass leaving the blade.
+    const cue=({'cross-pass':2.65,cut:3.55,slide:2.15,challenge:1.4,save:5.2})[variant||scene]??limit;
+    function approach(resume,done){
+      cancelAnimationFrame(raf);
+      time=resume||reduce.matches?cue:startTime;
+      view.render(time);
+      if(time===cue)done();
+      else playTo(cue,done);
     }
     function progress(fraction,instant=false){
       cancelAnimationFrame(raf);
       const next=startTime+(limit-startTime)*fraction;
-      if(instant||reduce.matches){last=null;rate=0;time=next;view.render(time);return}
-      if(free)return glide(next);
+      if(instant||reduce.matches){time=next;view.render(time);return}
       const from=time,start=performance.now();
       function slide(now){
         const u=Math.min(1,Math.max(0,(now-start)/145));
@@ -600,7 +598,7 @@ window.Defense=(()=>{
     }
     function finish(conceded,done){
       cancelAnimationFrame(raf);
-      if(free&&!conceded&&!reduce.matches)return glide(view.end,done);
+      if(free&&!conceded&&!reduce.matches)return playTo(view.end,done);
       const from=time,start=performance.now();
       const duration=reduce.matches?0:conceded?1050:1900;
       function frame(now){
@@ -616,7 +614,7 @@ window.Defense=(()=>{
     }
     function cancel(){cancelAnimationFrame(raf);delete ice.dataset.defense}
     function result(conceded){view.render(conceded?limit:view.end,conceded?1:0)}
-    return {title,progress,finish,cancel,result,players:view.players};
+    return {title,approach:free?approach:null,progress,finish,cancel,result,players:view.players};
   }
   return {open};
 })();
