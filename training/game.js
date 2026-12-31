@@ -26,7 +26,7 @@ window.Activities=(()=>{
     if(!m?.pronoun||!m.lessonId||demo)return;
     // An assisted attempt brings the Russian scaffold back next time.
     (decks.pronouns??={})[m.lessonId]=independent;
-    try{localStorage.iceDecks1=JSON.stringify(decks)}catch{}
+    return true;
   }
   function restorePronoun(card){
     // Keep partially typed letters, old phrase tiles and step counts intact.

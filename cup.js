@@ -152,7 +152,7 @@ function validFriendlyPlan({themes,plan}){
   });
 }
 if (typeof module !== 'undefined') module.exports = {cupScore, validCup, cupPhases, friendlyPool, friendlyDraw, friendlyPrior};
-else if(!window.courseRun) (() => {
+else if(!window.courseRun&&!coachSandbox) (() => {
   const key = 'iceWords.cup.friendly.v1';
   const pool = friendlyPool(topics);
   const enter = document.createElement('button');

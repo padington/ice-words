@@ -15,8 +15,12 @@ const modes = [
 const course=window.courseRun;
 const gameParams=new URLSearchParams(location.search);
 const debugUI=!course&&gameParams.get('debug')==='';
-const watching=debugUI&&gameParams.has('watch');
-if(debugUI){
+// Preview uses session storage in this tab. The question catalogue never starts a club.
+const lessonCatalog=debugUI&&gameParams.has('lessons');
+const coachSandbox=lessonCatalog||(debugUI&&gameParams.has('coach'));
+const gameStorage=()=>coachSandbox?sessionStorage:localStorage;
+const watching=debugUI&&!coachSandbox&&gameParams.has('watch');
+if(debugUI&&!coachSandbox){
   const links=$('debugLinks');
   links.replaceWith(links.content);
 }
@@ -28,7 +32,7 @@ if(!course&&typeof IceDrills!=='undefined'){
 let current=0, typed='', step=0, total, busy=false, demo=false, queue=[], order=[], timers=[], actors={}, misses=new Set();
 let career;
 const recordKey=()=>career?.training||`${mode}:${topic}`;
-const clubStore=openClubStore({storage:()=>localStorage,equipment:Wardrobe,activities:Activities,course,
+const clubStore=openClubStore({storage:lessonCatalog?()=>({getItem:()=>null}):gameStorage,equipment:Wardrobe,activities:Activities,course,
   modeCount:modes.length,topicCount:topics.length,nextPractice});
 const {club,saveKey,playedGames,starBalance}=clubStore;
 let {mode,topic,records}=club;
@@ -71,6 +75,11 @@ function showClub(){
 let exercise;
 function exerciseInput(action,value,automatic=false){
   if((busy&&!automatic)||cup?.beforeKey?.()===false)return null;
+  // Opening the tools is not starting a free game. Commit the pending
+  // opening deal only if the user actually interacts with its first card.
+  if(pendingDebugDeal&&!cup){
+    pendingDebugDeal=null;saveDecks();saveMatch();
+  }
   const change=exercise.input(action,value);
   if(!change)return null;
   typed=change.typed;
@@ -95,6 +104,7 @@ function writeClub(write){
 }
 function persistClub(state){return writeClub(()=>clubStore.persist(state))}
 function saveMatch(next=false){
+  if(lessonCatalog||pendingDebugDeal&&!cup)return;
   if(cup){cup.save(current,exercise.snapshot(),exercise.progress());return}
   if(demo)return;
   const {saved,completed}=writeClub(()=>clubStore.saveMatch({key:recordKey(),mode,topic,career,
@@ -271,8 +281,12 @@ function draw(restoring=false,power=0,outcome={}){
   $('status').textContent=step===total?'Бросок!':step===total-1?'Бросок по воротам':mode===4?'Выход к воротам':`Пас № ${step+1}`;
 }
 // One deck per topic across all modes. Reserve on deal, not on match completion.
-let decks={};
-try { decks=JSON.parse(localStorage.iceDecks1||'{}')||{} } catch {}
+let decks={},pendingDebugDeal=null;
+function saveDecks(){
+  if(!pendingDebugDeal&&!lessonCatalog)try{gameStorage().iceDecks1=JSON.stringify(decks)}catch{}
+}
+if(lessonCatalog)decks.typingIntro=true;
+else try { decks=JSON.parse(gameStorage().iceDecks1||'{}')||{} } catch {}
 function shuffle(list){
   for(let i=list.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
@@ -317,7 +331,7 @@ function deal(size){
     hand.push(state.remaining.shift());
   }
 
-  try { localStorage.iceDecks1=JSON.stringify(decks) } catch {}
+  saveDecks();
   return hand.map(i=>items[i]);
 }
 // Only live passing rounds have an inactivity clock. A turnover never
@@ -499,7 +513,9 @@ function resetArena(m,preview){
   if(bullitLink)visuals.setRate(preview&&m===4?1:.5);
   mode=m;demo=preview;busy=demo;current=step=0;typed='';misses.clear();
 }
-function start(m=mode,preview=false,fresh=false){
+function start(m=mode,preview=false,fresh=false,toolsLanding=false){
+  if(pendingDebugDeal){decks=pendingDebugDeal;pendingDebugDeal=null}
+  if(toolsLanding){pendingDebugDeal=decks;decks=structuredClone(decks)}
   cup?.close();
   if(!debugUI&&!course&&m>=IceDrills.first)m=0;
   if(!preview&&course?.playPeriod?.())return;
@@ -547,9 +563,10 @@ function start(m=mode,preview=false,fresh=false){
     queue=queue.slice(0,4);
     step=current;
   }
+  if(lessonCatalog)current=step=career.offset;
   total=m===4?queue.length:size;
   // An audio choice must not reveal its key through the keeper's aim.
-  order=queue.map(([prompt,answer,,m],i)=>((m?.taskId?.startsWith('ear:')?prompt:answer).length+i)%3);
+  order=queue.map(([prompt,answer,,m],i)=>((m?.skill==='listen'?prompt:answer).length+i)%3);
   for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
   $('title').textContent=attack?.title??title;
   $('explain').textContent=topic===0?'Прочитай обе части. Вставь одно английское слово вместо пропуска.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Одно задание — один шаг к воротам. Последний ответ — бросок!':'Верный ответ — пас или бросок. Если соперник отобрал шайбу, верни её правильной буквой.';
@@ -586,6 +603,7 @@ function ask(saved,draft=saved?.draft){
   PuckEngine.ready();
   typed=saved?.typed||'';busy=demo;wordStart=performance.now();
   const round=saved?.score?.round;
+  if(lessonCatalog)career.onQuestion(current);
   exercise=openExercise(queue[current],{typed,high:draft?.high,
     wrong:draft?.wrong??round?.mistakes,hint:draft?.hint??round?.helped},Activities.solution(queue[current]));
   if(defending())prepareDefense();
@@ -603,7 +621,7 @@ function ask(saved,draft=saved?.draft){
     if(!cup&&!demo&&!saved&&!decks.typingIntro){
       $('feedback').textContent='Начни с золотой рамки.';
       decks.typingIntro=true;
-      try{localStorage.iceDecks1=JSON.stringify(decks)}catch{}
+      saveDecks();
     }
   }
   if(course)course.present(queue[current]);
@@ -615,7 +633,7 @@ function ask(saved,draft=saved?.draft){
     visuals.letter({mode,step,total,actors,order,count:1,fraction:.5});
   }
   if(saved&&mode===4&&typed&&!Activities.interactive())positionInWord(solo.variant?0:170);
-  if(saved&&(typed||step||misses.size))$('feedback').textContent='Продолжаем с места остановки!';
+  if(!lessonCatalog&&saved&&(typed||step||misses.size))$('feedback').textContent='Продолжаем с места остановки!';
   if(drill){drill.prompt(current);if(typed)drill.progress(current,typed.length/queue[current][1].length)}
   if(cup)cup.prompt();
   saveMatch();
@@ -681,7 +699,7 @@ function auto(){
 }
 function advance(result){
   const read=Activities.completeGap(queue[current][1])||queue[current][3]?.kind===4;
-  if(!cup)Activities.recordPractice(queue[current][3],!misses.has(current));
+  if(!cup&&Activities.recordPractice(queue[current][3],!misses.has(current)))saveDecks();
   Activities.release();LessonCards.silence();
   stopPressure();
   busy=true;step++;
@@ -758,6 +776,7 @@ function nextPractice(){
   return topic===5?mix:topic+1;
 }
 function finish(){
+  if(lessonCatalog){career.show();return}
   if(demo&&mode===4&&bullitLink)return;
   if(!demo){
     updateNav();
@@ -824,7 +843,7 @@ $('preview').onclick=()=>{if(!career?.training&&!cup)start(mode,!demo)};$('repea
   start(mode<4?4:mode===4?5:0);
 };
 visibleModes.forEach(i=>{const label=modes[i][0];const b=document.createElement('button');b.textContent=label;b.onclick=()=>start(i);$('modes').append(b)});
-if(debugUI)mountDrillBoard();
+if(debugUI&&!coachSandbox)mountDrillBoard();
 if(course)course.setup();
 else {
 for(const [label,first,last] of [['На каждый день',6,topics.length-1],['На льду',0,6]]){
@@ -840,6 +859,7 @@ for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
   const div=document.createElement('div');for(const c of row){const key=document.createElement('button');key.textContent=c===' '?'Пробел':c;key.id=c===' '?'space':'key'+c;if(c===' ')key.className='space';key.onclick=()=>type(c);div.append(key)}$('keys').append(div);
 }
 document.addEventListener('keydown',e=>{
+  if(lessonCatalog&&(!$('studyIndex').hidden||e.target.closest?.('#studyBar,#studyAnswer')))return;
   if(watching||$('drillBoard')?.open||arriving||$('coach').open||course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
   if(e.key===' '&&e.target===$('coachBack'))return;
   if(Activities.interactive())return Activities.chooseByKey(e);
@@ -885,15 +905,28 @@ const sceneLink=!course&&/^#attack-demo=([0-8])$/.exec(location.hash);
 // The square is the front door, not a pause in an already timed exercise.
 let arriving=!course&&!location.hash&&!gameParams.has('play')&&!debugUI
   && !(performance.getEntriesByType('navigation')[0]?.type==='reload'&&history.state?.onIce);
-if(!course){
+if(!course&&!lessonCatalog){
   career=firstCareer();$('coachBack').hidden=false;
 }
-if(watching){
+if(lessonCatalog){
+  busy=true;
+  document.addEventListener('DOMContentLoaded',()=>{career=openLessonCatalog(firstCareer().catalogue);career.show()},{once:true});
+}else if(watching){
   busy=demo=true;
   document.addEventListener('DOMContentLoaded',openHokWatch,{once:true});
 }else if(!arriving){
   document.querySelector('main').hidden=false;
-  if(debugUI&&gameParams.has('hok')){
+  if(coachSandbox){
+    document.body.classList.add('coach-sandbox');
+    document.addEventListener('DOMContentLoaded',()=>{
+      const link=document.createElement('a');
+      link.id='studyReturn';link.href='?debug&lessons';link.textContent='Тестовый профиль · К списку заданий';
+      $('coachFront').append(link);
+      if(history.state?.junior==='play')career.play();
+      else if(history.state?.junior||gameParams.has('board'))career.show();
+      else start();
+    },{once:true});
+  }else if(debugUI&&gameParams.has('hok')){
     busy=true;document.addEventListener('DOMContentLoaded',openHokPilot,{once:true});
   }else if(!course&&['#defense-demo','#cross-pass','#block-shot','#poke-check','#board-battle','#two-on-one','#keeper-saves'].includes(location.hash)){
     resetArena(0,true);
@@ -908,7 +941,7 @@ if(watching){
     document.addEventListener('DOMContentLoaded',()=>history.state.junior==='play'?career.play():career.show(),{once:true});
   }
   else {
-    start();
+    start(mode,false,false,debugUI&&!location.hash&&[...gameParams].length===1);
     if(debugUI&&gameParams.has('episodes'))$('drillEntry').click();
   }
 }

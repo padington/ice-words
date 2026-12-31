@@ -18,7 +18,9 @@ const files=`
   hok-dribble.js hok-slap.js hok-pass-motion.js hok-wrap.js hok-two-on-one.js hok-flow.js hok-lines.js hok-skating.js hok-reclaim.js hok-defence-turn.js hok-stops-turn.js hok-deck.js hok-match.js hok-match.css hok-watch.js hok-watch.css
   cup-flow.js cup-ice.js coach-period.js tools/season-engine.js training/lesson.js
   training/lesson.css training/first-topic.js training/animals.js training/week.js training/game.js training/tasks.js
-  training/free-listening.js training/listening.js
+  training/free-listening.js training/listening.js training/book.js training/catalog.js training/catalog.css
+  training/units/u03.js training/units/u04.js training/units/u05.js training/units/u06.js
+  training/units/u07.js training/units/u08.js training/units/u09.js training/units/u10.js
   training/drills.js training/drills.css
 `.trim().split(/\s+/);
 

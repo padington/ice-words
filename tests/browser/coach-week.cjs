@@ -34,8 +34,8 @@ async function check(browser,width,height,retry){
  await shot('start');await p.tap('#coachFree');await p.tap('#coachBack');await board();
  let restored=false;
  const heard=[];
- async function play(size,faults=0,match=false,original){
-   await p.tap('#coachGo');await ready(0);
+ async function play(size,faults=0,match=false,original,button='#coachGo'){
+   await p.tap(button);await ready(0);
    const cards=await p.evaluate(()=>queue);
    const ids=checkQueue(cards,size,original);
    for(let i=0;i<size;i++){
@@ -84,7 +84,11 @@ async function check(browser,width,height,retry){
  await shot('cup');await match(7);
  await p.reload();await board();assert.equal(await games(),11);
  const end=await state();assert.deepEqual(end.firstCup,award);assert.ok(end.finished&&end.cupResult.clean>=17);
- await shot('end');await play(5);assert.deepEqual((await state()).cupResult,end.cupResult);
+ assert.equal(end.cupResult.reading,retry?0:4);
+ const more=await p.evaluate(()=>CoachBook.limit>2);
+ assert.equal(await p.isVisible('#coachRepeat'),more);
+ await shot('end');await play(5,0,false,undefined,more?'#coachRepeat':'#coachGo');
+ assert.deepEqual((await state()).cupResult,end.cupResult);
  assert.equal(await games(),11);console.log(browser.browserType().name(),width,retry?'rematch':'clean','OK');await p.close();
 }
 (async()=>{for(const engine of [chromium,webkit]){

@@ -27,11 +27,14 @@ async function check(b,width,height){
   await p.locator('#coachPlan').press('Enter');await p.tap('#coachSchedule .coach-return');
   assert.equal(await p.evaluate(()=>document.activeElement.id),'coachPlan');
   assert.equal(await saved(),draft);await board();
-  assert.equal(await p.locator('#coachList details').count(),11);
-  assert.equal(await p.locator('#coachList li').count(),45);
+  const end=await p.evaluate(()=>CoachBook.limit);
+  const [lessons,fixtures]=[[34,11],[48,16],[62,21],[76,26],[92,31],[108,36],[124,41],[138,46],[156,52]][end-2];
+  const totals=(played,passed)=>new RegExp(played+'/'+lessons+'.*'+passed+'/'+fixtures);
+  assert.equal(await p.locator('#coachList details').count(),fixtures);
+  assert.equal(await p.locator('#coachList li').count(),lessons+fixtures);
   assert.equal(await p.locator(active).count(),1);
   assert.match(await p.innerText(active),/Давай знакомиться/);
-  assert.match(await p.innerText('#coachTotals'),/0\/34.*0\/11/);
+  assert.match(await p.innerText('#coachTotals'),totals(0,0));
   assert.ok(await p.locator('#coach').evaluate(el=>el.scrollWidth<=el.clientWidth));
   await shot('first');
   const before=await saved();
@@ -51,11 +54,11 @@ async function check(b,width,height){
   }
   await restore({unit:3,step:5,score:{home:1,away:0}});
   assert.match(await p.innerText('#coachList details[open] summary'),/Период 2 из 3/);
-  assert.match(await p.innerText('#coachTotals'),/15\/34.*3\/11/);
+  assert.match(await p.innerText('#coachTotals'),totals(15,3));
   await restore({unit:5,step:2,finished:true,cupResult:{clean:18,hard:[],score:{home:3,away:1}}});
   assert.match(await p.innerText(active),/К разделу/);
   await p.tap(active);await p.waitForFunction(()=>$('coachTitle').textContent.includes('Дни недели'));
-  await board();assert.match(await p.innerText('#coachTotals'),/18\/34.*6\/11/);
+  await board();assert.match(await p.innerText('#coachTotals'),totals(18,6));
   await restore({unit:9,step:5,review:[0,1,2,3,4],scores:{8:{home:3,away:0}}});
   assert.match(await p.innerText(active),/Разбор/);
   assert.equal(await p.locator('#coachList details').first().getAttribute('data-unit'),'9');
@@ -63,8 +66,14 @@ async function check(b,width,height){
   await p.tap('#coachList [data-unit="8"] summary');
   assert.match(await p.innerText('#coachList [data-unit="8"]'),/3:0/);
   await restore({unit:10,step:2,finished:true,cupResult:{clean:20,hard:[],score:{home:5,away:0}}});
-  assert.equal(await p.locator(active).count(),0);
-  assert.match(await p.innerText('#coachTotals'),/34\/34.*11\/11/);
+  assert.equal(await p.locator(active).count(),Number(end>2));
+  assert.match(await p.innerText('#coachTotals'),totals(34,11));
+  if(end>2){
+    assert.match(await p.innerText(active),/К разделу/);
+    await restore({unit:fixtures-1,step:2,finished:true,cupResult:{clean:21,hard:[],score:{home:5,away:0}}});
+    assert.equal(await p.locator(active).count(),0);
+    assert.match(await p.innerText('#coachTotals'),totals(lessons,fixtures));
+  }
   assert.deepEqual(errors,[]);console.log(b.browserType().name(),width,'calendar OK');await p.close();
 }
 (async()=>{for(const engine of [chromium,webkit]){
