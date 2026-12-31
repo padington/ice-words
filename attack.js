@@ -67,8 +67,13 @@ function spaceLanes([high,low,point,slot]){
 }
 function generate(force=-1,saved=null){
  const ticket=saved||{version:2,seed:Math.floor(Math.random()*4294967296),last,previous,finisher,force};
+ const g=geometry(ticket);
+ last=g.k;previous=g.n;finisher=g.numbers[g.k===6?1:g.carriers.at(-1)];
+ return g;
+}
+// No arena, draw history, animation clock or implicit random input.
+function geometry(ticket){
  const {k,n,rand,pick,random}=drawPlay(ticket);
- last=k;previous=n;finisher=ticket.finisher;
  const count=[2,3,pick([3,4]),4,4,pick([2,3]),3,2,3][k],reds=k>=7?2:k===0?1:Math.min(count,pick([2,2,3,4]));
  const side=pick([-1,1]),flip=y=>side===1?y:320-y;
  // Positions are roles, not jersey numbers: high wing, low wing, point, slot.
@@ -81,7 +86,7 @@ function generate(force=-1,saved=null){
  if(k===4)shape[3][0]=rand(490,536);
  const center=k===7?0:k===8?1:k===3?2:k===6?0:k===2||k===5?1:k===4?pick([0,1,3]):pick([0,1]);
  const numbers=[1,2,3,4];for(let j=3;j>0;j--){const r=Math.floor(rand(0,j+1));[numbers[j],numbers[r]]=[numbers[r],numbers[j]]}
- const scorer=k===6?1:center;if(numbers[scorer]===finisher){const j=(scorer+1)%count;[numbers[scorer],numbers[j]]=[numbers[j],numbers[scorer]]}finisher=numbers[scorer];
+ const scorer=k===6?1:center;if(numbers[scorer]===ticket.finisher){const j=(scorer+1)%count;[numbers[scorer],numbers[j]]=[numbers[j],numbers[scorer]]}
  const order=[center];while(order.length<=n){let allowed=Array.from({length:count},(_,j)=>j).filter(j=>j!==order[0]);
  if(order.length===1&&[2,5].includes(k))allowed=[0];else if(order.length===1&&k===3)allowed=[0,1,3];else if(count>2&&order.length>1&&random()<.8)allowed=allowed.filter(j=>j!==order[1]);
  order.unshift(pick(allowed))}
@@ -357,10 +362,9 @@ function animate(g,step,flight,restoring,player,puck,power,blocked=false){
  return Math.ceil(ms);
 }
 function triangle(ticket){
- const old=[last,previous,finisher];
- try{return generate(1,{...ticket,force:1})}finally{[last,previous,finisher]=old}
+ return geometry({...ticket,force:1});
 }
-return {triangle,plays,drawPlay,generate,rink,animate,challenge,contact};
+return {geometry,triangle,plays,drawPlay,generate,rink,animate,challenge,contact};
 })();
 if(typeof window!=='undefined')window.Attack=attackLibrary;
 if(typeof module!=='undefined')module.exports=attackLibrary;

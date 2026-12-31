@@ -7,6 +7,7 @@ function hokFlow() {
   const partner = {9:4, 4:9, 8:5, 5:8};
   const team = typeof module !== 'undefined' ? require('./hok-lines.js') : HokLines;
   const home = team.isHome;
+  const skating=typeof module!=='undefined'?require('./hok-skating.js'):HokSkating;
   const reclaim=typeof module!=='undefined'?require('./hok-reclaim.js'):HokReclaim;
   const defence=typeof module!=='undefined'?require('./hok-defence-turn.js'):HokDefenceTurn;
   const stops=typeof module!=='undefined'?require('./hok-stops-turn.js'):HokStopsTurn;
@@ -280,7 +281,8 @@ function hokFlow() {
     const pin=state.route==='duel'&&state.build<=2?duel.step(state.plan,state.build,false):null;
     const ice=pin?{...frame(pin.kind,pin.players,pin.puck,pin.direction),challenged:pin.challenged}:closeDown(state.ice);
     if(state.ice.rim?.k)ice.rim=state.ice.rim;
-    const next={...state,ice,build:0,finishRoute:null,route:null,back:null,plan:null,stolen:true};
+    const {skate,...rest}=state;
+    const next={...rest,ice,build:0,finishRoute:null,route:null,back:null,plan:null,stolen:true};
     // Near the opposing goal, on the boards and behind the net the
     // current challenge already has its own recovery motion.
     const deep=state.ice.players[state.ice.puck.owner][0]>=510;
@@ -481,6 +483,41 @@ function hokFlow() {
       carry:state.ice.zone === 'own' ? 'Выйди из зоны' : 'Прорвись к воротам'}[action];
   }
 
+  // One set of landmarks, used both to check that a whole source fits
+  // and to put the real players on the ice. No answers or outcomes here.
+  function landmark(ice,action,seed,route,back,dir){
+    const id=ice.puck.owner;
+    if(action==='support')return frame('pass',team.expand(ice).players,held(receiver(ice,seed,route)),dir);
+    const owner=action==='return'?back||wings[id]:action==='pass'?partner[id]:id;
+    return frame(action==='return'?'pass':action,advanceLine(ice,seed,dir,route),held(owner),dir);
+  }
+  function ordinaryRoute(s,action){
+    return action==='support'&&s.ice.kind==='intercept'?'wall':s.route||choose(s);
+  }
+  function select(s){
+    const {ice,done}=s,id=ice.puck.owner;
+    if(s.route||s.stolen||s.build||done>=limit-1||ice.rim||ice.fromFourteen||
+       !partner[id]||defend(s)||breakout(s))return;
+    const dir=home(id)?1:-1,first=play(s);
+    if(!['carry','pass','support'].includes(first))return;
+    const route=ordinaryRoute(s,first);
+    if(!['rush','flank','cross','wall','switch','quick','outlet','cycle','reboundPlay','keeperPlay'].includes(route))return;
+    const recent=[route,...s.recent].slice(0,2),beats=[];
+    let at=s,action=first;
+    while(['pass','carry','support','return'].includes(action)){
+      if(beats.length===4||at.done>=limit-1)return;
+      const seed=roll(at.seed),owner=at.ice.puck.owner;
+      const move=landmark(at.ice,action,seed,route,at.back,dir);
+      beats.push(team.expand(move));
+      const back=action==='support'?(route==='wall'?owner:partner[owner]):null;
+      at={...at,ice:move,seed,done:at.done+1,route,recent,back,build:beats.length};
+      if(dir===1&&beats.length===1&&['rush','cross','wall','switch'].includes(route))at.finishRoute=ending(at);
+      action=play(at);
+    }
+    if(action!==(dir===1?'shoot':'threat')||at.done+(dir===1?cycleEnds[route]||1:2)>limit)return;
+    const plan=skating.open(team.expand(ice),beats,route,s.seed);
+    if(plan)s.skate={...plan,entry:done};
+  }
   function complete(state, answer) {
     if (!state || !answer || answer.period !== state.period || answer.index !== state.done ||
         state.done >= limit || typeof answer.wrong !== 'boolean' || typeof answer.hint !== 'boolean') return null;
@@ -543,7 +580,7 @@ function hokFlow() {
     // recovered winger can return the puck, not start a route mid-sequence.
     const recoveredWing=action==='return'&&!state.route;
     if (!recoveredWing && ['support','return','pass','carry'].includes(action) && home(id)===clean) {
-      route=exit?exit.route:(action==='support'&&ice.kind==='intercept'?'wall':state.route||choose(state));
+      route=exit?exit.route:ordinaryRoute(state,action);
       if(!state.route)recent=[route,...recent].slice(0,2);
     }
     if(action==='defend'){
@@ -679,10 +716,8 @@ function hokFlow() {
       if(action==='support')back=route==='wall'?id:partner[id];
     } else if (action === 'support') {
       build = state.build+1;
-      const next = receiver(ice,seed,route);
       back = route==='wall'?id:partner[id];
-      const formation = team.expand(ice).players;
-      push('pass',held(next),clean ? 1 : -1,formation);
+      frames.push(landmark(ice,action,seed,route,state.back,clean?1:-1));
     } else if (action === 'shoot') {
       push('shot',loose(654,140+(id === 9 ? -15 : 15)),1);
       finish(true);
@@ -690,9 +725,7 @@ function hokFlow() {
       push('shot',loose(146,140+(id === 8 ? -15 : 15)),-1,afterRelease(ice));
     } else {
       build = recoveredWing?0:state.build+1;
-      const dir = clean ? 1 : -1;
-      const formation=advanceLine(ice,seed,dir,route);
-      push(action === 'return' ? 'pass' : action,held(action === 'return' ? state.back||wings[id] : action === 'pass' ? partner[id] : id),dir,formation);
+      frames.push(landmark(ice,action,seed,route,state.back,clean?1:-1));
     }
     const lostAttack=ice.possession==='home'&&!['draw','intercept','pickup'].includes(ice.kind);
     if(frames[0].possession==='away'&&(action==='forecheck'||ice.kind==='rebound'||lostAttack)){
@@ -712,9 +745,29 @@ function hokFlow() {
       if(state.finishRoute)next.finishRoute=state.finishRoute;
       else if(build===1)next.finishRoute=ending(next);
     }
+    // Motion metadata only. Every landmark (including the six-shirt
+    // representation before expansion) stays exactly as played.
+    if(frames[0].kind==='chase'){
+      const motion=skating.chase(team.expand(ice),team.expand(frames[0]));
+      if(motion)frames[0].skating=motion;
+    }
+    if(state.skate&&route===state.skate.route&&state.skate.entry+state.build===state.done){
+      const part=state.skate.frames[state.build];
+      if(skating.matches(part,team.expand(ice),team.expand(frames[0]))){
+        frames[0].skating=part.skating;
+        next.skate=state.skate;
+      }
+    }
+    if(!last&&!route)select(next);
     return {next,frames,goal};
   }
   function validRoute(s){
+    if(s.skate){
+      if(!skating.valid(s)||!Array.isArray(s.recent))return false;
+      // Several routes share tickets. A saved ticket cannot rename a
+      // keeper exit to a goal, even before the first pass has been made.
+      if(!s.build&&s.skate.route!==ordinaryRoute(s,play(s)))return false;
+    }
     const known=r=>r==='defend'||r==='triangle'||r==='corner'||r==='point'||r==='duel'||r==='solo'||r==='press'||r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
     if(s.finishRoute){
       const cost={shoot:1,point:5,solo:4,corner:3}[s.finishRoute];

@@ -91,7 +91,7 @@ async function play(browser,seed,mask,mode,reload,offset){
       const before=await read(),watch=i===mask.length-1;
       const {finish,expected}=await prefix(page,{wrong:mask[i]==='x',ms:64});await page.clock.runFor(176);
       if(watch){
-        if([17,20].includes(seed)||mode==='fallback')assert.ok(expected.length);
+        if([114,17].includes(seed)||mode==='fallback')assert.ok(expected.length);
         if(reload){
           await page.tap('#cupExit');const saved=await read();await page.reload();
           await page.waitForSelector('#figures .iw-skater');await ready(i);assert.deepEqual(await read(),saved);
@@ -107,6 +107,8 @@ async function play(browser,seed,mask,mode,reload,offset){
       if(!watch)continue;
       const rows=await page.evaluate(()=>stopRoles()),after=await read();
       assert.equal(after.seed,seed);assert.equal(after.losses,0);assert.equal(after.state.ice.kind,'pass');
+      // #196 routes own their timing. These are the remaining ordinary passes.
+      assert.ok(!after.state.ice.skating);
       const spread=inspect(rows,before.state.ice.puck.owner,after.state.ice.puck.owner,mode);
       console.log(browser.browserType().name(),seed,mask,mode,reload,offset,spread.toFixed(4));
     }
@@ -115,10 +117,10 @@ async function play(browser,seed,mask,mode,reload,offset){
 (async()=>{for(const engine of [webkit,chromium]){
   const browser=await engine.launch();
   try{
-    for(const [seed,mask,mode] of [[42,'+++','full'],[42,'xxx','full'],[20,'++','full'],[17,'x+x+x+','half'],[3,'x+x+','fallback']]){
+    for(const [seed,mask,mode] of [[11,'+++','full'],[18,'xxx','full'],[17,'++','full'],[114,'xx+xx+','half'],[4,'xx+xx','fallback']]){
       await play(browser,seed,mask,mode,false,0);await play(browser,seed,mask,mode,true,9);
     }
-    for(const mask of ['+++','xxx'])await play(browser,42,mask,'reduced',false,0);
+    for(const [seed,mask] of [[11,'+++'],[18,'xxx']])await play(browser,seed,mask,'reduced',false,0);
     for(const mask of ['+++','++++'])await play(browser,3,mask,'triangle',false,0);
   }finally{await browser.close()}
 }})();

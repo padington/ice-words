@@ -15,7 +15,7 @@ const files=`
   catalogue.js wardrobe.js equipment-art.js equipment.js arena-art.js home-arena.js shop.js split-flap.js rewards.js
   hok-slide.js hok-triangle.js hok-open-corner.js hok-cycle.js hok-board-duel.js
   hok-save.js hok-press.js hok-breakaway.js
-  hok-dribble.js hok-slap.js hok-pass-motion.js hok-wrap.js hok-two-on-one.js hok-flow.js hok-lines.js hok-reclaim.js hok-defence-turn.js hok-stops-turn.js hok-deck.js hok-match.js hok-match.css hok-watch.js hok-watch.css
+  hok-dribble.js hok-slap.js hok-pass-motion.js hok-wrap.js hok-two-on-one.js hok-flow.js hok-lines.js hok-skating.js hok-reclaim.js hok-defence-turn.js hok-stops-turn.js hok-deck.js hok-match.js hok-match.css hok-watch.js hok-watch.css
   cup-flow.js cup-ice.js coach-period.js tools/season-engine.js training/lesson.js
   training/lesson.css training/first-topic.js training/animals.js training/week.js training/game.js training/tasks.js
   training/free-listening.js training/listening.js
