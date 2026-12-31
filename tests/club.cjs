@@ -1,10 +1,10 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const createClubActions=require('../club.js');
-const openClubStore=require('../club-store.js');
-const equipment=require('../wardrobe.js');
-const {price}=require('../catalogue.js').product('helmets',0);
+const createClubActions=require('../club/club.js');
+const openClubStore=require('../club/club-store.js');
+const equipment=require('../club/wardrobe.js');
+const {price}=require('../club/catalogue.js').product('helmets',0);
 const helmet={kind:'helmets',index:0,player:'1'};
 
 function fixture(stars=price){

@@ -1,8 +1,8 @@
 // No window, artwork, fake catalogue or shop. These are the game's actual rules and rows.
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {shelves,byId,product,previews}=require('../catalogue.js');
-const W=require('../wardrobe.js');
+const {shelves,byId,product,previews}=require('../club/catalogue.js');
+const W=require('../club/wardrobe.js');
 const counts=groups=>Object.fromEntries(Object.entries(groups).map(([kind,rows])=>[kind,rows.length]));
 const entry=(wallet,kind,id)=>W.inventory(wallet).find(item=>item.kind===kind&&item.index===id);
 const reload=w=>JSON.parse(JSON.stringify(w));
