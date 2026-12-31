@@ -154,3 +154,48 @@ test('Penalty: resume either card, checkpoint each answer once and break only af
     if(fault!==null)assert.ok(path.at(-1)[0]<path.at(-2)[0]);
   }
 });
+
+function friendlyArena(){
+  const g={module:{},decks:{},shuffle:a=>a.reverse()};g.window=g;
+  for(const file of ['topics.js','training/tasks.js','training/free-listening.js','training/listening.js','training/game.js','cup.js'])
+    require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../'+file),'utf8'),g);
+  return g;
+}
+
+test('Each friendly period uses its own theme, real cues and playable alternatives',()=>{
+  const g=friendlyArena(),mix=g.topics.length-1;
+  for(let selected=0;selected<=mix;selected++){
+    const fixture=JSON.parse(JSON.stringify(g.friendlyPlan(selected,['cat','rain','mom'])));
+    assert.ok(g.validFriendlyPlan(fixture));
+    if(selected===mix)assert.deepEqual(fixture.themes,[6,11,7]);
+    else assert.deepEqual(fixture.themes,[selected,selected,selected]);
+    const audio=new Set();
+    fixture.themes.forEach((theme,p)=>{
+      const items=g.topics[theme].items,hand=fixture.plan.slice(p*5,p*5+5);
+      assert.ok(new Set(hand.map(c=>c[3]?.kind||0)).size>=3);
+      for(const [prompt,answer,,m] of hand){
+        if(m?.spoken){
+          assert.ok(m.taskId.startsWith('ear:free:'+theme+':'));
+          audio.add(m.taskId);
+        }else if(m?.contextGap){
+          const [cue,line]=prompt.split('\n');
+          const restored=line.replace('___',answer).replace(/[.!?]$/,'').toLowerCase();
+          assert.ok(items.some(([q,a])=>q===cue&&a.toLowerCase()===restored));
+        }else assert.ok(items.some(([q,a])=>q===prompt&&a===answer));
+        if(m?.kind===4){
+          assert.notEqual(m.options.join(' '),answer);
+          assert.deepEqual(m.options.slice().sort(),answer.split(' ').sort());
+        }else if(m?.kind){
+          assert.equal(new Set(m.options).size,3);
+          assert.ok(m.options.includes(answer));
+        }
+      }
+    });
+    assert.equal(audio.size,3);
+    assert.ok(fixture.plan.some(c=>c[0].includes('___')));
+    if(selected!==0)assert.ok(fixture.plan.some(c=>c[3]?.kind===4));
+    fixture.plan[0]=['bad','answer','',{kind:1,options:['other']}];
+    assert.equal(g.validFriendlyPlan(fixture),false);
+  }
+  assert.deepEqual(g.decks,{});
+});

@@ -12,14 +12,17 @@ function cupScore(done, faults) {
 }
 
 function validCup(state, poolSize) {
-  const {ids, done, faults, past = []} = state || {};
+  const ids=state?.ids;
+  return Array.isArray(ids) && (ids.length === 5 || ids.length === 15) &&
+    new Set(ids).size === ids.length && ids.every(i => Number.isInteger(i) && i >= 0 && i < poolSize) &&
+    validCupProgress(state,ids.length/5);
+}
+function validCupProgress({done,faults,past=[]},periods){
   const validFaults = (list, limit) => Array.isArray(list) && list.length <= 5 &&
     new Set(list).size === list.length &&
     list.every(i => Number.isInteger(i) && i >= 0 && i <= limit && i < 5);
   return Number.isInteger(done) && done >= 0 && done <= 5 &&
-    Array.isArray(ids) && (ids.length === 5 || ids.length === 15) &&
-    new Set(ids).size === ids.length && ids.every(i => Number.isInteger(i) && i >= 0 && i < poolSize) &&
-    validFaults(faults, done) && Array.isArray(past) && past.length < ids.length / 5 &&
+    validFaults(faults, done) && Array.isArray(past) && past.length < periods &&
     past.every(list => validFaults(list, 4));
 }
 
@@ -78,11 +81,80 @@ function friendlyDraw(size,previous,shuffle,priority=[],count=5){
   while(ids.length<count)ids.push(remaining.shift());
   return {ids,rest:remaining};
 }
+// Deal independently of the training decks. The same card factories choose
+// distractors, shuffle tiles and honour previously practised pronouns.
+function friendlyPlan(selected,practiced,previous){
+  const mix=topics.length-1;
+  const rank=word=>{
+    const index=practiced.indexOf(word);
+    return index<0?Infinity:index;
+  };
+  const recent=i=>Math.min(...topics[i].items.map(([,answer])=>rank(answer)));
+  const used=new Set(previous?.plan?.map(card=>card[0])||[]);
+  const fresh=items=>shuffle(items.slice()).sort((a,b)=>used.has(a[0])-used.has(b[0]));
+  // Mix follows the vocabulary sections of the practice mix, not its flattened rows.
+  const vocabulary=topics.map((_,i)=>i).filter(i=>i<mix&&i!==0&&i!==4&&i!==5);
+  const themes=selected===mix ? shuffle(vocabulary)
+    .sort((a,b)=>Number(!!previous?.themes?.includes(a))-Number(!!previous?.themes?.includes(b))||recent(a)-recent(b))
+    .slice(0,3) : [selected,selected,selected];
+  const bags=new Map();
+  function reserve(i){
+    const items=topics[i].items;
+    const words=shuffle(items.filter(([,answer])=>!answer.includes(' ')))
+      .sort((a,b)=>used.has(a[0])-used.has(b[0])||rank(a[1])-rank(b[1])||Number(a[1].length>4)-Number(b[1].length>4));
+    const phrases=fresh(items.filter(([,answer])=>answer.includes(' ')));
+    if(phrases.length===2)phrases.push(phrases[1],phrases[0]);
+    const audio=fresh(FreeListening[i].map(([,prompt],index)=>[prompt,index]));
+    return {words,phrases,audio};
+  }
+  // Keep the original Russian cue and English context together. In to be
+  // questions, practise the verb rather than a random noun or article.
+  function gap([prompt,phrase],i){
+    const parts=phrase.split(' ');
+    const index=i===4?parts.findIndex(w=>['am','is','are'].includes(w)):parts.length-1;
+    const answer=parts[index];
+    parts[index]='___';
+    const goal=Activities.orderGoal([prompt,phrase,'',{}]);
+    if(goal!=='phrase')parts[0]=parts[0][0].toUpperCase()+parts[0].slice(1);
+    const end=goal==='phrase'?'':goal==='question'?'?':prompt.endsWith('!')?'!':'.';
+    return [`${prompt}\n${parts.join(' ')}${end}`,answer.toLowerCase(),'',{kind:0,contextGap:true}];
+  }
+  const plan=themes.flatMap((i,period)=>{
+    if(!bags.has(i))bags.set(i,reserve(i));
+    const {words,phrases,audio}=bags.get(i);
+    const choose=card=>Activities.topicCard(card,1,i);
+    const listen=Listening.free(i,audio.shift()[1],shuffle);
+    if(i===0)return [Activities.topicCard(words.shift(),0,i),choose(words.shift()),listen,
+      Activities.topicCard(words.shift(),0,i),choose(words.shift())];
+    if(i===4||i===5)return [gap(phrases.shift(),i),choose(phrases.shift()),listen,
+      gap(phrases.shift(),i),choose(phrases.shift())];
+    const type=words.shift(),pick=choose(words.shift());
+    // Small themes have only two phrases. Revisit each in a different
+    // format, then use a fresh pair of words instead of repeating the tiles.
+    const order=phrases.length?choose(phrases.shift()):choose(words.shift());
+    const fill=phrases.length?gap(phrases.shift(),i):words.shift();
+    return [[type,pick,order,fill,listen],[type,listen,pick,order,fill],[type,order,fill,listen,pick]][period];
+  });
+  return {themes,plan};
+}
+
+function validFriendlyPlan({themes,plan}){
+  if(!Array.isArray(themes)||themes.length!==3||!themes.every(i=>Number.isInteger(i)&&i>=0&&i<topics.length-1))return false;
+  return Array.isArray(plan)&&plan.length===15&&plan.every(card=>{
+    if(!Array.isArray(card))return false;
+    const [prompt,answer,,m]=card;
+    if(typeof prompt!=='string'||typeof answer!=='string'||!answer)return false;
+    if(!m)return /^[a-z]+$/i.test(answer);
+    if(m.kind===0)return (m.pronoun||m.contextGap)&&/^[a-z]+$/i.test(answer);
+    if(!Array.isArray(m.options)||!m.options.every(v=>typeof v==='string'))return false;
+    if(m.kind===4)return m.options.slice().sort().join(' ')===answer.split(' ').sort().join(' ');
+    return (m.kind===1||m.kind===2&&m.skill==='listen'&&typeof m.spoken==='string')&&m.options.includes(answer);
+  });
+}
 if (typeof module !== 'undefined') module.exports = {cupScore, validCup, cupPhases, friendlyPool, friendlyDraw, friendlyPrior};
 else if(!window.courseRun) (() => {
   const key = 'iceWords.cup.friendly.v1';
   const pool = friendlyPool(topics);
-  const indexByWord=new Map(pool.map((card,i)=>[card[1],i]));
   const enter = document.createElement('button');
   enter.id = 'cupEnter';
   enter.textContent = 'Товарищеский матч';
@@ -95,41 +167,33 @@ else if(!window.courseRun) (() => {
   function openMatch(fresh, restoring=false) {
     let saved;
     try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
-    if (!validCup(saved, pool.length)) saved=null;
+    if (saved?.plan ? !validFriendlyPlan(saved)||!validCupProgress(saved,3)
+                    : !validCup(saved,pool.length)) saved=null;
     // ?play is the direct practice link. Keep that entry between questions;
     // a break or a final, however, always returns to its scoreboard.
     if (restoring && (!saved || (!history.state?.onIce && saved.done!==5))) return;
     if (fresh || !saved){
       const practiced=Array.isArray(club.practicedWords)?club.practicedWords:[];
-      const priority=practiced.map(w=>indexByWord.get(w)).filter(Number.isInteger);
-      // A first match with little history starts with short words, not a placement test.
-      if(!saved&&priority.length<15){
-        const short=pool.flatMap(([,word],i)=>word.length<=4?[i]:[]);
-        priority.push(...shuffle(short));
-      }
-      const {ids,rest}=friendlyDraw(pool.length,saved,shuffle,priority,15);
-      // Keep the most recently practised words in the first hand. Shuffle
-      // within each period only once, before saving the whole fixture.
-      const plan=[];
-      for(let i=0;i<15;i+=5)plan.push(...shuffle(ids.slice(i,i+5)));
-      saved={done:0,faults:[],rest,ids:plan};
+      saved={done:0,faults:[],...friendlyPlan(topic,practiced,saved)};
     }
-    // Finish old five-card games as promised; only the next match is 3 × 5.
-    remember(saved.ids.length===15);
+    // Finish old games by index; only a replay adopts the new exercises.
+    remember(!!saved.plan||saved.ids.length===15);
     playFriendly(saved);
   }
-  function playFriendly({ids,rest,past=[],...saved}) {
+  function playFriendly({ids,rest,plan,themes,past=[],...saved}) {
+    const fixture=plan?{plan,themes}:{ids,rest};
     const offset = past.length * 5;
-    const cards = ids.slice(offset,offset+5).map(i=>pool[i]);
+    const cards = plan?plan.slice(offset,offset+5):ids.slice(offset,offset+5).map(i=>pool[i]);
+    const theme=plan?topics[themes[past.length]].name:null;
     let last;
-    playCupPeriod({cards,saved,period:past.length+1,periods:ids.length/5,prior:friendlyPrior(past),
+    playCupPeriod({cards,saved,theme,period:past.length+1,periods:(plan||ids).length/5,prior:friendlyPrior(past),
       exit(){remember(false);start(club.mode)},
       onContinue(faults){
-        playFriendly({ids,rest,past:[...past,faults],done:0,faults:[]});
+        playFriendly({...fixture,past:[...past,faults],done:0,faults:[]});
       },
       checkpoint(snapshot){
         try {
-          const data = JSON.stringify({ids,rest,past,...snapshot});
+          const data = JSON.stringify({...fixture,past,...snapshot});
           if (data!==last) localStorage.setItem(key,data);
           last=data;
           $('cupSave').textContent = '';
@@ -145,7 +209,7 @@ else if(!window.courseRun) (() => {
 // Same rink and rules for a friendly and one period of a learning match.
 // Callers own their checkpoints; the friendly never writes to the course or club.
 function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:0},onBreak,
-                        periods=onBreak?3:1,onContinue,opponent}){
+                        periods=onBreak?3:1,onContinue,opponent,theme}){
   cup?.close();
   const learning = !!onBreak; // The course owns its own intermission and answer protocol.
   const controller = {opponent, save, prompt, advance:completeTask, close};
@@ -215,7 +279,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
     if (!learning && !current && !saved.ticket && !saved.typed) save(0);
     const target = queue[current][1].toLowerCase();
     // Friendlies and league fixtures store indices, not the old vocabulary cards.
-    if (!learning || opponent) Activities.restoreWordStart(saved,target);
+    if (!theme && (!learning || opponent)) Activities.restoreWordStart(saved,target);
     const partial = typeof saved.typed==='string' && saved.typed.length<target.length &&
       target.startsWith(saved.typed.toLowerCase());
     ask(partial&&saved.typed?saved:undefined,flags(saved.draft));
@@ -248,7 +312,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
   function prompt() {
     $('title').textContent=attack?.title||(mode===4?'Буллит Локо':learning||opponent?'Защита ворот':'Товарищеский матч');
     $('status').textContent=attack?.turns[step].carry?'Ведение':current===2&&attack.k===6?'Добивание':defense?.title??labels[current];
-    $('count').textContent=periods===1?'1 период · без наград':`Период ${period} из ${periods}`;
+    $('count').textContent=theme?`${theme} · ${period}/${periods}`:periods===1?'1 период · без наград':`Период ${period} из ${periods}`;
     $('number').textContent=(current+1)+' / '+size;
     if(learning){
       if(mode===4){
@@ -261,7 +325,7 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
       return;
     }
     $('railLabel').textContent = attack ? 'Атака' : 'Защита';
-    $('feedback').textContent = misses.has(current) ? 'Не считается чистым. Закончи слово!' :
+    $('feedback').textContent = misses.has(current) ? 'Не считается чистым. Закончи задание!' :
       attack ? `Чистых ответов: ${cupScore(current, misses).clean} из 3. Для гола нужно 2.` :
       'Без ошибок и подсказок — сейв!';
     $('explain').textContent = opponent ? 'Два чистых ответа из трёх — гол. Затем отбей два броска!' : 'Два чистых ответа из трёх в атаке — гол. Затем два эпизода защиты: ошибка или подсказка — гол волков. Время не ограничено. Матч без наград.';
@@ -292,12 +356,12 @@ function playCupPeriod({cards,saved,exit,checkpoint,period=1,prior={home:0,away:
         rinkMove(animationMs+45,()=>{step++;playTurn()});
         return;
       }
-      afterTurn(done,blocked,conceded,learning&&read);
+      afterTurn(done,blocked,conceded,(learning||theme)&&read);
     }
     playTurn();
   }
   function afterTurn(done,blocked,conceded,read){
-    $('feedback').textContent = misses.has(current) ? (learning?'Ответ принят!':'Слово собрано!') : 'Чистый ответ!';
+    $('feedback').textContent = misses.has(current) ? (learning||theme?'Ответ принят!':'Слово собрано!') : 'Чистый ответ!';
     const shot = done === 3 || done === 7;
     const impact = attack ? animationMs : flight + (mode === 5 ? 95 : shot ? 420 : 0);
     rinkMove(impact, () => {

@@ -19,7 +19,13 @@ async function check(browser,width,height,verdict,rounds){
   const match=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
   const score=()=>page.innerText('#cupScore');
   const ready=i=>page.waitForFunction(i=>cup&&current===i&&!busy,i);
-  const cards=()=>page.evaluate(()=>queue);
+  const cards=()=>page.evaluate(()=>JSON.parse(JSON.stringify(queue)));
+  await page.addInitScript(voice=>{
+    window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
+    Object.defineProperty(window,'speechSynthesis',{value:{
+      getVoices:()=>voice?[{localService:true,lang:'en-US'}]:[],speak:msg=>window.pending=msg,cancel(){}
+    }});
+  },width===1024);
   await page.goto(url);
   assert.equal(await match(),null);
   await page.tap('#plaza [data-id="0"]');
@@ -27,43 +33,85 @@ async function check(browser,width,height,verdict,rounds){
   await page.waitForFunction(()=>queue.length>0);
   const original=await club(),practice=await cards();
   await page.tap('#cupEnter');
-  const {ids,rest}=await match();
-  assert.equal(ids.length,15);
-  assert.equal(new Set(ids).size,15);
-  const plan=await page.evaluate(ids=>{const pool=friendlyPool(topics);return ids.map(i=>pool[i])},ids);
-  assert.ok(plan.every(c=>c[1].length<=4));
+  const {themes,plan}=await match();
+  assert.equal(plan.length,15);
+  assert.equal(new Set(themes).size,3);
   const past=[];
   for(const [period,[faults,local,total]] of rounds.entries()){
     const hand=plan.slice(period*5,period*5+5);
     assert.deepEqual(await cards(),hand);
     assert.equal(await score(),period?rounds[period-1][2]:'0:0');
-    assert.equal(await page.innerText('#count'),`Период ${period+1} из 3`);
+    const name=await page.evaluate(i=>topics[i].name,themes[period]);
+    assert.equal(await page.innerText('#count'),`${name} · ${period+1}/3`);
     assert.equal(await page.isVisible('#cupReplay'),false);
-    for(const [i,[,word]] of hand.entries()){
+    for(const [i,[,word,,meta]] of hand.entries()){
       await ready(i);
       if(i>=3){
         assert.equal(await page.locator('#ice[data-defense] .iw-net').count(),2);
         assert.equal(await page.locator('#figures .iw-mitt').count(),2);
       }
       assert.equal(await page.innerText('#number'),`${i+1} / 5`);
+      const options=page.locator('#activities button');
+      const tile=value=>options.nth(meta.options.indexOf(value));
+      const parts=meta?.kind===4?word.split(' '):[word];
+      if(meta?.spoken){
+        assert.ok(await options.first().isDisabled());
+        await page.tap('.listen');
+        if(width===1024){
+          assert.equal(await page.evaluate(()=>pending.text),meta.spoken);
+          assert.ok(await options.first().isDisabled());
+          await page.evaluate(()=>pending.onend());
+        }else{
+          assert.equal(await page.innerText('#question [lang="en-US"]'),meta.spoken);
+          meta.asReading=true;
+          if(period===0){
+            await page.reload();await ready(i);
+            assert.equal(await page.innerText('#question [lang="en-US"]'),meta.spoken);
+          }
+        }
+      }
       if(faults.includes(i)){
-        await page.keyboard.press(word[0]==='z'?'x':'z');
+        if(meta?.kind)await tile(meta.options.find(v=>v!==parts[0])).tap();
+        else await page.keyboard.press(word[0]==='z'?'x':'z');
         await page.tap('#help');await page.tap('#help');
       }
-      if((period===0&&i===1)||(period===1&&i===3)){
-        await page.keyboard.type(word[0]);
+      if((period===0&&i===0)||(period===1&&meta?.kind===4)){
+        if(meta)await tile(parts.shift()).tap();
+        else await page.keyboard.type(word[0]);
         const saved=await match();
-        assert.equal(saved.typed,word[0]);
+        assert.equal(saved.typed,meta?word.split(' ')[0]+' ':word[0]);
         assert.deepEqual(saved.draft,{wrong:faults.includes(i),hint:faults.includes(i)});
         const position=await page.evaluate(()=>[current,step,typed]);
         await page.reload();await ready(i);
         assert.deepEqual(await match(),saved);
         assert.deepEqual(await cards(),hand);
         assert.deepEqual(await page.evaluate(()=>[current,step,typed]),position);
-        await page.keyboard.press('Backspace');
-        assert.equal((await match()).typed,'');
+        if(!meta){
+          await page.keyboard.press('Backspace');
+          assert.equal((await match()).typed,'');
+        }else assert.ok(await tile(word.split(' ')[0]).isDisabled());
       }
-      await page.keyboard.type(word);
+      if(meta?.contextGap){
+        const [cue,line]=hand[i][0].split('\n');
+        assert.equal(await page.innerText('#action'),'Впиши пропущенное слово');
+        assert.equal(await page.innerText('.gapContext'),cue);
+        assert.equal(await page.innerText('.gapSentence'),line);
+        assert.equal(await page.locator('#answer .flap').count(),word.length);
+        if(faults.includes(i))assert.equal(await page.innerText('#feedback'),'Набери: '+word);
+        await page.keyboard.type(word[0]);
+        const partial=await match();
+        assert.equal(partial.done,i);assert.equal(partial.typed,word[0]);
+        if(!period){
+          await page.reload();await ready(i);
+          assert.deepEqual(await match(),partial);
+          assert.equal(await page.locator('#answer .filled').count(),1);
+          assert.equal(await page.innerText('.gapMark'),'___');
+        }
+        await page.keyboard.type(word.slice(1));
+        assert.equal(await page.innerText('.gapSentence'),line.replace('___',word));
+        assert.equal((await match()).done,i+1);
+      }else if(meta?.kind){for(const part of parts)await tile(part).tap()}
+      else await page.keyboard.type(word);
       // A refresh during a shot or the final save must see the completed answer.
       if((period===1&&i===2)||(period===2&&i===4)){
         const saved=await match();
@@ -75,7 +123,7 @@ async function check(browser,width,height,verdict,rounds){
     const final=period===2;
     await page.waitForSelector(final?'#cupReplay:visible':'#cupContinue:visible');
     const saved=await match();
-    assert.deepEqual(saved.ids,ids);assert.deepEqual(saved.rest,rest);
+    assert.deepEqual(saved.themes,themes);assert.deepEqual(saved.plan,plan);
     assert.deepEqual(saved.past,past);assert.deepEqual(saved.faults,faults);
     assert.equal(saved.done,5);assert.equal(await score(),total);
     assert.equal(await club(),original);
@@ -106,10 +154,18 @@ async function check(browser,width,height,verdict,rounds){
     assert.deepEqual((await match()).past,past);assert.equal((await match()).done,0);
   }
   await page.tap('#cupReplay');
-  assert.equal(await score(),'0:0');assert.deepEqual(new Set((await match()).ids),new Set(rest.slice(0,15)));
+  assert.equal(await score(),'0:0');assert.ok((await match()).themes.every(i=>!themes.includes(i)));
   await page.tap('#cupExit');await page.reload();
   assert.equal(await page.isVisible('#cupBar'),false);
   assert.deepEqual(await cards(),practice);
+
+  // A 15-word save still resumes by index, including the partial word.
+  const old={ids:Array.from({length:15},(_,i)=>i),past:[[3]],done:1,typed:'je',faults:[]};
+  await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});
+  await page.tap('#cupEnter');await ready(1);
+  assert.deepEqual(await page.evaluate(()=>[queue[current][1],typed]),['jersey','je']);
+  assert.equal(await score(),'1:1');
+  await page.tap('#cupExit');
 
   // Old games have no past, rest, draft or ticket. Keep their five-card finish
   // and their original outcome instead of turning them into an intermission.
@@ -126,7 +182,7 @@ async function check(browser,width,height,verdict,rounds){
   assert.equal(await score(),expected);
   await page.reload();await page.tap('#cupEnter');
   assert.equal(await score(),expected);assert.deepEqual((await match()).faults,faults);
-  await page.tap('#cupReplay');assert.equal((await match()).ids.length,15);
+  await page.tap('#cupReplay');assert.equal((await match()).plan.length,15);
   await page.tap('#cupExit');
   assert.deepEqual(await cards(),practice);assert.equal(await club(),original);
   assert.equal(await page.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('iceWords.course.'))),false);

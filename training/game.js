@@ -36,8 +36,8 @@ window.Activities=(()=>{
     if(!replacement)return card;
     return [...replacement.slice(0,3),{...card[3],kind:card[3]?.kind||0,pronoun:true}];
   }
-  function topicCard(card,i){
-    if(topic===0)return gapCard(card,i%2===1);
+  function topicCard(card,i,theme=topic){
+    if(theme===0)return gapCard(card,i%2===1);
     const [prompt,answer,hint]=card;
     if(i%3===0)return card;
     if(answer.includes(' ')){
@@ -45,7 +45,7 @@ window.Activities=(()=>{
       if(options.join(' ')===answer)options.push(options.shift());
       return [prompt,answer,hint,{kind:4,options}];
     }
-    const pool=topics[topic].items.map(t=>t[1]);
+    const pool=topics[theme].items.map(t=>t[1]);
     const wrong=shuffle([...new Set(pool)].filter(a=>a!==answer&&!a.includes(' '))).slice(0,2);
     return wrong.length?[prompt,answer,hint,{kind:1,options:shuffle([answer,...wrong])}]:card;
   }
@@ -197,7 +197,7 @@ window.Activities=(()=>{
     const [context,phrase,extra]=prompt.split('\n');
     if(!context||!phrase||extra!==undefined)return;
     const [before,after,other]=phrase.split('___');
-    if(!after||other!==undefined)return;
+    if(after===undefined||other!==undefined)return;
     const cue=document.createElement('span');
     cue.className='gapContext';cue.lang=m.review?'en':'ru';
     const at=m.focus?context.indexOf(m.focus):-1;
@@ -230,7 +230,7 @@ window.Activities=(()=>{
   }
   function show(){
     clear();const card=queue[current],m=meta();
-    if(m?.pronoun)showGap(card[0],m);
+    if(m?.pronoun||m?.contextGap)showGap(card[0],m);
     const kind=m?.kind||0;
     $('keys').hidden=demo||!!kind;
     $('rail').dataset.kind=kind;
@@ -393,5 +393,5 @@ function dragTile(b,word){
     if(e.type==='pointerup'&&inside(e))check(word,b);
   };
 }
-  return {solution,practicedWords,updateReview,restoreVocabulary,restoreWordStart,orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
+  return {topicCard,solution,practicedWords,updateReview,restoreVocabulary,restoreWordStart,orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
 })();
