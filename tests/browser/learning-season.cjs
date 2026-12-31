@@ -1,21 +1,17 @@
 // node tools/season.cjs && node tests/browser/learning-season.cjs
 const {chromium,webkit}=require('playwright');
+const {mockVoice,playTrack}=require('./preparation.cjs');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 const url=pathToFileURL(require.resolve('../../season.local.html')).href;
-async function check(browser,width,height,withVoice){
+async function check(browser,width,height,withAudio){
   const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
   p.setDefaultTimeout(6000);
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.addInitScript(voice=>{
-    // Test the playback protocol only, not the quality of the voice on an iPad.
-    Object.defineProperty(window,'speechSynthesis',{value:{
-      getVoices:()=>voice?[{lang:'en-US',localService:true}]:[],
-      speak:msg=>msg.onend(),cancel(){}
-    }});
-    window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
+  await p.addInitScript(mockVoice,withAudio);
+  await p.addInitScript(()=>{
     const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/100,...args);
-  },withVoice);
+  });
   await p.goto(url);
   const ledger=()=>p.evaluate(()=>[club.stars,club.records,club.wallet]);
   const progress=()=>p.evaluate(()=>[topic,current,typed,queue,club.icePeriod,$('cupScore').textContent]);
@@ -60,13 +56,13 @@ async function check(browser,width,height,withVoice){
         assert.equal(await p.evaluate(()=>topic),before.topic);
         quotaChecked=true;
         // A restored reading fallback is already unlocked and cannot be replayed.
-        if(meta.spoken&&await p.locator('#question button').isEnabled())await p.tap('#question button');
+        if(meta.spoken&&await p.locator('#question button').isEnabled())await playTrack(p,meta.spoken);
         await control.tap();
       }
       if(meta.spoken){
         assert.equal(await p.locator('#activities button:enabled').count(),0);
-        await p.tap('#question button');
-        if(withVoice)await p.tap('#question button');
+        await playTrack(p,meta.spoken);
+        if(withAudio)await playTrack(p,meta.spoken);
         else assert((await p.locator('#question').innerText()).includes(meta.spoken));
       }
       if(faults.includes(i)){
@@ -131,7 +127,7 @@ async function check(browser,width,height,withVoice){
   assert.equal(await games(),5);
   assert.equal(await p.evaluate(()=>topics[topic].phase),'retry');
   const result=await p.evaluate(()=>club.season.results[4]);
-  assert.equal(result.clean,11);assert.equal(result.reading,withVoice?0:2);
+  assert.equal(result.clean,11);assert.equal(result.reading,withAudio?0:2);
   assert.equal(result.review.filter(q=>q.wrong&&q.hint).length,3);
   assert.equal(result.review.filter(q=>!q.wrong&&q.hint).length,1);
   assert.equal(await play(),4);
@@ -161,7 +157,7 @@ async function check(browser,width,height,withVoice){
   });
   assert.deepEqual(route,[19,40,59,78,97,118,139,160,179,203]);
   assert.deepEqual(errors,[]);
-  console.log(browser.browserType().name(),width,height,withVoice?'mock voice':'reading','3:1 (11/15), 3:3 (12/15), practice, reload OK');
+  console.log(browser.browserType().name(),width,height,withAudio?'mock audio':'reading','3:1 (11/15), 3:3 (12/15), practice, reload OK');
   await p.close();
 }
 async function resumeEnglish(browser){

@@ -47,6 +47,10 @@ test('Pages stages only public assets and invalidates all entry points together'
     }
     assert.ok(html(site,'animations.html').includes('id="assetIndex"'));
     for(let n=1;n<=5;n++)assert.equal(fs.existsSync(path.join(site,`training/${n}.mp3`)),false);
+    const media=JSON.parse(html(site,'training/tracks.js').split('/* tracks */')[1]);
+    const soundFiles=new Set(fs.readdirSync(path.join(site,'training/audio')).map(name=>'training/audio/'+name));
+    assert.deepEqual(soundFiles,new Set(Object.values(media)));
+    assert.ok(!html(site,'training/tracks.js').includes('tools/course-audio'));
     assert.deepEqual(fs.readdirSync(path.join(site,'tools')),['season-engine.js']);
     for(const name of ['rewards.js','pictures.js','layout.css'])assert.ok(index.includes(name+'?v='+sha));
     assert.ok(html(site,'animations.html').includes('animations.js?v='+sha));

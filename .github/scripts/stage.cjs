@@ -16,7 +16,7 @@ const files=`
   hok-slide.js hok-triangle.js hok-open-corner.js hok-cycle.js hok-board-duel.js
   hok-save.js hok-press.js hok-breakaway.js
   hok-dribble.js hok-slap.js hok-pass-motion.js hok-wrap.js hok-two-on-one.js hok-flow.js hok-lines.js hok-skating.js hok-reclaim.js hok-defence-turn.js hok-stops-turn.js hok-deck.js hok-match.js hok-match.css hok-watch.js hok-watch.css
-  cup-flow.js cup-ice.js coach-period.js tools/season-engine.js training/lesson.js
+  cup-flow.js cup-ice.js coach-period.js tools/season-engine.js training/tracks.js training/lesson.js
   training/lesson.css training/first-topic.js training/animals.js training/week.js training/game.js training/tasks.js
   training/free-listening.js training/listening.js training/book.js training/catalog.js training/catalog.css
   training/units/u03.js training/units/u04.js training/units/u05.js training/units/u06.js
@@ -27,7 +27,11 @@ const files=`
 function stage(site,sha){
   if(!/^[0-9a-f]{40}$/.test(sha))throw Error('Expected full release SHA');
   fs.mkdirSync(site); // refuse a stale site, including any unlisted files
-  for(const name of files){
+  // Only recorded lines from the public manifest. No course audio, demos or models.
+  const manifest=fs.readFileSync(path.join(root,'training/tracks.js'),'utf8');
+  const tracks=new Set(Object.values(JSON.parse(manifest.split('/* tracks */')[1])));
+  for(const file of tracks)if(!/^training\/audio\/[a-f0-9]{16}\.mp3$/.test(file))throw Error('Invalid listening track: '+file);
+  for(const name of [...files,...tracks]){
     const source=path.join(root,name),target=path.join(site,name);
     if(!fs.statSync(source).size)throw Error('Empty asset: '+name);
     if(name.endsWith('.js'))new Script(fs.readFileSync(source,'utf8'),{filename:name});

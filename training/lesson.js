@@ -11,24 +11,37 @@ const LessonCards=(()=>{
       return [prompt,answer,hint,m];
     });
   }
-  let turn=0,timeout,voiceLine;
+  let turn=0,stopTrack;
   function silence(){
     turn++;
-    clearTimeout(timeout);
-    if(voiceLine){voiceLine=null;window.speechSynthesis?.cancel?.()}
+    stopTrack?.();
   }
-  // Free picture prompts, the coach and local courses use the same on-device voice.
-  function speak(text,done){
-    const finish=failed=>{clearTimeout(timeout);voiceLine=null;done(failed)};
+  // Call play in the tap itself (iPad). Only one recording owns the controls.
+  // A late ended/error or a rejected play promise must not affect the next card.
+  function playTrack(text,done){
+    stopTrack?.();
+    const src=window.ListeningTracks?.[text];
+    if(typeof src!=='string'){done(true);return}
+    let audio,timer;
+    function stop(){
+      clearTimeout(timer);
+      stopTrack=undefined;
+      if(audio){
+        audio.onended=audio.onerror=null;
+        audio.pause();
+      }
+    }
+    function finish(failed){
+      if(stopTrack!==stop)return;
+      stop();done(failed);
+    }
+    stopTrack=stop;
     try{
-      const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^en[-_]US(?:[-_]|$)/i.test(v.lang));
-      if(!voice){finish(true);return}
-      const msg=new SpeechSynthesisUtterance(text);msg.voice=voice;msg.lang='en-US';msg.rate=.85;
-      voiceLine=msg;
-      msg.onend=()=>{if(voiceLine===msg)finish(false)};
-      msg.onerror=()=>{if(voiceLine===msg)finish(true)};
-      timeout=setTimeout(()=>{if(voiceLine===msg){finish(true);window.speechSynthesis?.cancel?.()}},30000);
-      speechSynthesis.speak(msg);
+      audio=new Audio(src);
+      audio.onended=()=>finish(false);
+      audio.onerror=()=>finish(true);
+      timer=setTimeout(()=>finish(true),30000);
+      audio.play()?.catch(()=>finish(true));
     }catch{finish(true)}
   }
   function showSound(meta,allowReading,spoken=meta.spoken){
@@ -40,16 +53,16 @@ const LessonCards=(()=>{
     $('action').textContent='Послушай и выбери ответ';
     const finish=failed=>{
       if(run!==turn)return;
-      listen.disabled=failed;
-      if(!failed)listen.textContent='▶ Ещё раз';
+      listen.disabled=false;
+      listen.textContent='▶ Ещё раз';
       buttons.forEach(b=>b.disabled=false);
-      if(failed){
-        listen.textContent='Режим чтения';
+      if(!failed&&$('feedback').textContent==='Нет звука. Прочитай фразу.')$('feedback').textContent='';
+      if(failed&&!$('question').querySelector('[lang="en-US"]')){
         $('action').textContent='Прочитай и выбери ответ';
         const line=document.createElement('div');line.lang='en-US';line.textContent=spoken;
         $('question').append(line);
         $('feedback').textContent='Нет звука. Прочитай фразу.';
-        // A missing voice changes the assessed skill, not the child's accuracy.
+        // Even a successful retry cannot un-reveal the text or restore listening credit.
         // On restore ask() already writes the draft after presenting this card.
         const restored=allowReading&&meta.asReading;
         if(allowReading)meta.asReading=true;
@@ -57,12 +70,12 @@ const LessonCards=(()=>{
         if(!restored)saveMatch();
       }
     };
-    if(allowReading&&meta.asReading){finish(true);return}
     listen.onclick=()=>{
       if(run!==turn||busy)return;
       listen.disabled=true;listen.textContent='Звучит…';
-      speak(spoken,finish);
+      playTrack(spoken,finish);
     };
+    if(allowReading&&meta.asReading)finish(true);
   }
   function iceCue(icon){
     // Keep the rink's projected centre and scale, shared with free practice.
@@ -96,5 +109,5 @@ const LessonCards=(()=>{
     delete $('challenge').dataset.course;
     $('challenge').classList.remove('withCue');
   }
-  return {prepare,present,showSound,speak,silence,clear};
+  return {prepare,present,showSound,silence,clear};
 })();

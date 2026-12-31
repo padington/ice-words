@@ -19,7 +19,7 @@
 
 ## Разработка
 
-- `training/tasks.js` и `training/game.js`: упражнения и управление форматами в общей арене. `training/lesson.js` озвучивает задания тренера и микса местным голосом `en-US`. Если он недоступен, игра показывает фразу для чтения.
+- `training/tasks.js` и `training/game.js`: упражнения и управление форматами в общей арене. `training/lesson.js` воспроизводит [готовые записи en-US](wiki/education.md) по кнопке «Послушать». Если файл недоступен, игра показывает фразу для чтения.
 
 [Мастерская движений](https://padington.github.io/ice-words/animations.html) · [Как заменить рисунок игрока](docs/ice-animations.md)
 

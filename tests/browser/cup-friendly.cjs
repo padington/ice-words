@@ -1,6 +1,7 @@
 // node tests/browser/cup-friendly.cjs [URL]
 // Play from the public square on a fresh profile, then upgrade a CUP-01 save.
 const {chromium,webkit}=require('playwright');
+const {mockVoice,playTrack}=require('./preparation.cjs');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 const url=process.argv[2]||pathToFileURL(require.resolve('../../index.html')).href;
@@ -20,12 +21,7 @@ async function check(browser,width,height,verdict,rounds){
   const score=()=>page.innerText('#cupScore');
   const ready=i=>page.waitForFunction(i=>cup&&current===i&&!busy,i);
   const cards=()=>page.evaluate(()=>JSON.parse(JSON.stringify(queue)));
-  await page.addInitScript(voice=>{
-    window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
-    Object.defineProperty(window,'speechSynthesis',{value:{
-      getVoices:()=>voice?[{localService:true,lang:'en-US'}]:[],speak:msg=>window.pending=msg,cancel(){}
-    }});
-  },width===1024);
+  await page.addInitScript(mockVoice,'manual');
   await page.goto(url);
   assert.equal(await match(),null);
   await page.tap('#plaza [data-id="0"]');
@@ -56,12 +52,12 @@ async function check(browser,width,height,verdict,rounds){
       const parts=meta?.kind===4?word.split(' '):[word];
       if(meta?.spoken){
         assert.ok(await options.first().isDisabled());
-        await page.tap('.listen');
+        await playTrack(page,meta.spoken);
+        assert.ok(await options.first().isDisabled());
         if(width===1024){
-          assert.equal(await page.evaluate(()=>pending.text),meta.spoken);
-          assert.ok(await options.first().isDisabled());
-          await page.evaluate(()=>pending.onend());
+          await page.evaluate(()=>pending.onended());
         }else{
+          await page.evaluate(()=>pending.onerror());
           assert.equal(await page.innerText('#question [lang="en-US"]'),meta.spoken);
           meta.asReading=true;
           if(period===0){

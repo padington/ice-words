@@ -1,6 +1,7 @@
 // node tests/browser/listening.cjs [staged or live URL] [optional screenshot directory]
 const assert=require('node:assert/strict');
 const {webkit,chromium}=require('playwright');
+const {mockVoice,playTrack}=require('./preparation.cjs');
 const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 
 // Isolated, disposable page. Measure actual training cards and free draws in both
@@ -19,9 +20,10 @@ function inspect(){
       Activities.show();LessonCards.present(queue[0],true);
       const play=$('question').querySelector('.listen');
       if(!reading){
+        const count=playedTracks.length;
         play.click();
-        if(pending.text!==meta.spoken||pending.voice.lang!=='en-US'||!pending.voice.localService)throw Error(meta.taskId);
-        pending.onend();
+        if(playedTracks.length!==count+1||playedTracks[count]!==meta.spoken)throw Error(`${meta.taskId}: expected track for ${meta.spoken}`);
+        pending.onended();
       }
       if($('question').textContent.includes(meta.spoken)!==reading)throw Error('transcript '+meta.taskId);
       const buttons=[...$('activities').children];
@@ -59,23 +61,17 @@ async function check(browser,width,height){
   const name=browser.browserType().name();
   const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);
+  await p.addInitScript(mockVoice,'manual');
   await p.addInitScript(()=>{
     const old=setTimeout;
     window.setTimeout=(f,t,...args)=>old(f,t>=30000?t:t/35,...args);
-    window.spoken=[];window.cancels=0;
-    Object.defineProperty(window,'speechSynthesis',{value:{
-      getVoices:()=>[{lang:'en-GB',localService:true},{lang:'en-US',localService:false},{lang:'en-US',localService:true}],
-      speak(msg){window.pending=msg;spoken.push([msg.text,msg.lang,msg.voice.lang,msg.voice.localService])},
-      cancel(){cancels++}
-    }});
-    window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
   });
   const ready=i=>p.waitForFunction(n=>!busy&&current===n&&queue.length&&!$('coach').open,i);
   const shot=async tag=>{if(process.argv[3])await p.screenshot({path:`${process.argv[3]}/${name}-${width}-${tag}.png`})};
   const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem(saveKey)));
   const options=p.locator('#activities button:enabled');
   const tap=word=>options.getByText(word,{exact:true}).first().tap();
-  const play=()=>p.tap('#question .listen');
+  const play=()=>playTrack(p);
   const answer=async i=>{
     await ready(i);
     const [,key,,m]=await p.evaluate(()=>queue[current]);
@@ -95,10 +91,11 @@ async function check(browser,width,height){
     const before=await read();
     await p.keyboard.press('1');await play();
     assert.equal(await options.count(),0);
-    assert.deepEqual(await p.evaluate(()=>spoken),[[m.spoken,'en-US','en-US',true]]);
-    await p.evaluate(()=>pending.onend());
+    assert.deepEqual(await p.evaluate(()=>playedTracks),[m.spoken]);
+    await p.evaluate(()=>pending.onended());
     assert.match(await p.innerText('#question .listen'),/Ещё раз/);
-    await play();await p.evaluate(()=>pending.onend());
+    await play();await p.evaluate(()=>pending.onended());
+    assert.deepEqual(await p.evaluate(()=>playedTracks),[m.spoken,m.spoken]);
     assert.equal(await p.innerText('#feedback'),'');
     assert.deepEqual(await read(),before);
     assert(!(await p.innerText('#question')).includes(m.spoken));
@@ -106,11 +103,16 @@ async function check(browser,width,height){
     assert.equal(await p.innerText('#feedback'),hint);
     const mark=(await read()).matches['junior:0:0'];
     assert.deepEqual(mark.misses,[2]);assert.equal(mark.score.stats.answers,2);
-    await p.tap('#coachBack');await p.tap('#coachGo');await ready(2);await p.reload();await ready(2);
+    await play();await p.tap('#coachBack');
+    assert.equal(await p.evaluate(()=>cancels),1);
+    await p.tap('#coachGo');await ready(2);
+    await p.evaluate(()=>{pending.onended();pending.onerror()});
+    assert.equal(await options.count(),0);
+    await p.reload();await ready(2);
     assert.deepEqual((await read()).matches['junior:0:0'],mark);
     assert.equal(await options.count(),0);
-    await play();await p.evaluate(()=>pending.onend());await play();await tap(key);await ready(3);
-    await p.evaluate(()=>{pending.onerror();pending.onend()});
+    await play();await p.evaluate(()=>pending.onended());await play();await tap(key);await ready(3);
+    await p.evaluate(()=>{pending.onerror();pending.onended()});
     assert.deepEqual(await p.evaluate(()=>[cancels,current,step,scoring.summary().answers,scoring.summary().hinted]),[1,3,3,3,1]);
     await p.tap('#coachBack');await p.tap('#coachFree');
     await p.getByRole('button',{name:'Вратарь',exact:true}).tap();await p.selectOption('#topic','6');
@@ -126,6 +128,10 @@ async function check(browser,width,height){
     assert.equal(reading.queue[2][3].asReading,true);assert.deepEqual(reading.misses,[]);
     await p.reload();await ready(2);
     assert.equal(await options.count(),3);assert((await p.innerText('#question')).includes(line));
+    await play();await p.evaluate(()=>pending.onended());
+    assert.equal(await p.evaluate(()=>queue[2][3].asReading),true);
+    assert.deepEqual((await read()).matches['5:6'],reading);
+    assert((await p.innerText('#question')).includes(line));
     await answer(2);await ready(3);assert.deepEqual((await read()).practicedWords,practiced);
     await answer(3);await answer(4);await p.waitForSelector('#summary[open]');
     assert.equal((await read()).records['5:6'],1);
@@ -135,7 +141,7 @@ async function check(browser,width,height){
     await p.evaluate(()=>{topic=topics.length-1;decks.mixSound=5;start(5,false,true)});
     await answer(0);await answer(1);await ready(2);
     assert.equal(await p.evaluate(()=>queue[2][3].taskId),'ear:free:15:0');
-    await play();await p.evaluate(()=>pending.onend());await answer(2);await ready(3);
+    await play();await p.evaluate(()=>pending.onended());await answer(2);await ready(3);
     assert.equal(await p.evaluate(()=>scoring.summary().answers),3);
     // The reported screen: seven steps, 5/7 clean, next topic City and transportation.
     await p.getByRole('button',{name:'Атака',exact:true}).tap();
@@ -152,7 +158,7 @@ async function check(browser,width,height){
         await p.keyboard.press(wrong);
       }
       if(i===2){
-        await shot('weather');await play();await p.evaluate(()=>pending.onend());
+        await shot('weather');await play();await p.evaluate(()=>pending.onended());
       }
       await answer(i);
     }
@@ -167,7 +173,7 @@ async function check(browser,width,height){
     assert.equal(await p.inputValue('#topic'),'12');
     assert.deepEqual(await p.evaluate(inspect),{count:151,bad:[]}); // 54 + 6 legacy + 91 free
     assert.deepEqual(errors,[]);
-    console.log(name,width,'training → replay → restore → free → mix; 151 layouts × voice/reading OK');
+    console.log(name,width,'training → replay → restore → free → mix; 151 layouts × audio/reading OK');
   }finally{await p.close()}
 }
 (async()=>{

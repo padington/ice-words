@@ -363,7 +363,8 @@ window.Activities=(()=>{
     const buttons=m.kind===5?$('passTargets').children:$('activities').children;
     const b=m.kind===3 ? buttons[m.order.indexOf(rounds[m.lesson][3][4].indexOf(value))]
       : [...buttons].find(b=>!b.disabled&&b.textContent.toLowerCase()===value.toLowerCase());
-    if(m.kind===3)LessonCards.speak(rounds[m.lesson][3][5],failed=>move(failed?1800:450,()=>check(value,b,true)));
+    // The silent demo already shows the transcript. Only a tap may start audio.
+    if(m.kind===3)move(1800,()=>check(value,b,true));
     else check(value,b,true);
   }
 function dragTile(b,word){

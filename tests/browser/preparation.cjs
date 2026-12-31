@@ -22,15 +22,50 @@ function checkQueue(cards,size,original){
   }
   return ids;
 }
+// Self-contained for addInitScript. Booleans finish synchronously; 'manual' lets
+// a test answer, leave or send a late event after play() has already resolved.
 function mockVoice(voice){
-  Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>voice?[{lang:'en-US',localService:true}]:[],
-    speak:msg=>{window.lastSpoken=msg.text;msg.onend()},cancel(){}}});
-  window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
+  function fail(message){
+    const error=new Error(message);
+    window.reportError?.(error); // Also surface violations caught by the game's reading fallback.
+    throw error;
+  }
+  for(const name of ['speechSynthesis','SpeechSynthesisUtterance']){
+    Object.defineProperty(window,name,{get(){fail('Unexpected Web Speech access: '+name)}});
+  }
+  window.playedTracks=[];window.cancels=0;
+  window.Audio=class{
+    constructor(src){this.src=src}
+    play(){
+      const text=Object.keys(window.ListeningTracks||{}).find(line=>window.ListeningTracks[line]===this.src);
+      if(!text||!/^(?:training\/audio|tools\/course-audio)\/[a-f0-9]{16}\.mp3$/.test(this.src)){
+        fail('Unknown local listening track: '+this.src);
+      }
+      // Capture the original listeners even if the player detaches them on pause.
+      const ended=this.onended.bind(this),error=this.onerror.bind(this);
+      window.playedTracks.push(text);
+      this.paused=false;
+      window.pending={audio:this,onended:()=>{this.paused=true;ended()},onerror:()=>{this.paused=true;error()}};
+      if(voice===true){window.lastSpoken=text;window.pending.onended()}
+      else if(voice===false)window.pending.onerror();
+      return Promise.resolve();
+    }
+    pause(){if(!this.paused)window.cancels++;this.paused=true}
+  };
+}
+async function playTrack(p,text){
+  const [line,count]=await p.evaluate(expected=>{
+    const line=expected??queue[current][3].spoken;
+    if(!window.ListeningTracks?.[line])throw Error('Missing ListeningTracks entry: '+line);
+    return [line,window.playedTracks.length];
+  },text);
+  await p.tap('#question .listen');
+  assert.deepEqual(await p.evaluate(n=>window.playedTracks.slice(n),count),[line]);
 }
 async function listen(p,meta,voice){
   assert.match(await p.innerText('#action'),/Послушай и выбери/);
   assert.equal(await p.locator('#activities button:enabled').count(),0);
-  await p.tap('#question button');await p.waitForSelector('#activities button:enabled');
+  await playTrack(p,meta.spoken);await p.waitForSelector('#activities button:enabled');
   if(voice){
     assert.equal(await p.evaluate(()=>window.lastSpoken),meta.spoken);
     assert.match(await p.innerText('#question button'),/Ещё раз/);
@@ -40,7 +75,7 @@ async function listen(p,meta,voice){
     assert.match(await p.innerText('#action'),/Прочитай/);
   }
 }
-module.exports={juniorIds,checkQueue,mockVoice,listen};
+module.exports={juniorIds,checkQueue,mockVoice,playTrack,listen};
 
 async function enter(p){
   await p.goto(url);await p.tap('#plaza [data-id="0"]');await p.tap('#coachGo');
@@ -53,6 +88,7 @@ async function atomic(browser){
     const old=setTimeout;window.setTimeout=(f,t,...args)=>old(f,t/40,...args);
   });
   const p=await c.newPage();
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));
   try{
     await enter(p);await ready(p,0);
     await pick(p,'I’m nine.').tap();await p.tap('#help');await p.tap('#help');
@@ -77,10 +113,10 @@ async function atomic(browser){
     const other=await c.newPage();await enter(other);await ready(other,last);
     await p.bringToFront();
     // Repeat the last tap, then reload in the same event turn before the shot lands.
-    await p.evaluate(()=>{
+    await Promise.all([p.waitForEvent('load'),p.evaluate(()=>{
       const b=[...$('activities').children].find(b=>b.textContent==='is');b.click();b.click();
       $('preview').click();location.reload();
-    });
+    })]);
     await p.waitForFunction(()=>$('coach').open&&$('coachTrack').getAttribute('aria-label')?.includes('1/4'));
     const after=await read(p);assert.equal(after.junior.step,1);assert.deepEqual(after.matches,{});
     assert.deepEqual(after.records,{'junior:0:0':1});assert(after.stars>0);
@@ -88,6 +124,7 @@ async function atomic(browser){
     await other.bringToFront();await pick(other,'is').tap();await other.waitForSelector('#coach[open]');
     assert.match(await other.innerText('#coachNote'),/другой вкладке/);
     assert.deepEqual(await read(other),after);
+    assert.deepEqual(errors,[]);
     console.log(browser.browserType().name(),'quota, two tabs, reload at last answer OK');
   }finally{await c.close()}
 }

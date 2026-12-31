@@ -1,5 +1,6 @@
 // node tests/browser/us-english.cjs [staged or live URL] [optional screenshot directory]
 const {webkit,chromium}=require('playwright');
+const {mockVoice,playTrack}=require('./preparation.cjs');
 const assert=require('node:assert/strict');
 const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 // Resume all five picture prompts in the existing mixed-practice save format.
@@ -25,26 +26,22 @@ async function mix(p,width,engine){
     const choices=p.locator('#activities button:enabled');
     assert.equal(await choices.count(),0);
     const reading=width===390||(width===768&&i===2);
-    if(width!==390)await p.evaluate(()=>{
-      voices.push({lang:'en-US',localService:true});
-      speechSynthesis.speak=msg=>{window.pending=msg};
-    });
-    await p.tap('#question .listen');
-    if(width!==390){
-      assert.deepEqual(await p.evaluate(()=>[pending.voice.lang,pending.voice.localService,pending.text]),['en-US',true,line]);
-      await p.keyboard.press(String(correct+1));assert.equal(await choices.count(),0);
-      await p.evaluate(failed=>failed?pending.onerror():pending.onend(),reading);
-    }
+    await playTrack(p,line);
+    await p.keyboard.press(String(correct+1));assert.equal(await choices.count(),0);
+    await p.evaluate(failed=>failed?pending.onerror():pending.onended(),reading);
     if(reading){
-      assert.deepEqual(await p.evaluate(()=>spoken),[]);
-      if(i===2){await p.reload();await p.waitForSelector('#activities button:enabled')}
+      assert.equal(await p.evaluate(()=>queue[current][3].asReading),true);
+      if(i===2){
+        await p.reload();await p.waitForSelector('#activities button:enabled');
+        assert.deepEqual(await p.evaluate(()=>playedTracks),[]);
+      }
       assert.match(await p.innerText('#action'),/Прочитай/);
       assert.ok((await p.innerText('#question')).includes(line));
     }else{
       assert.ok(!(await p.innerText('#question')).includes(line));
-      await p.evaluate(()=>{window.first=pending});await p.tap('#question .listen');
-      assert.equal(await p.evaluate(()=>pending!==first),true);
-      if(i!==0)await p.evaluate(()=>pending.onend());
+      await p.evaluate(()=>{window.first=pending.audio});await playTrack(p,line);
+      assert.equal(await p.evaluate(()=>pending.audio!==first),true);
+      if(i!==0)await p.evaluate(()=>pending.onended());
     }
     assert.ok(await choices.count());
     assert.deepEqual(await p.evaluate(()=>[current,[...misses],scoring.summary().hinted]),[i,[],0]);
@@ -54,7 +51,7 @@ async function mix(p,width,engine){
       // Answer during replay. Late events must not unlock the next question.
       await p.waitForFunction(()=>!busy&&current===1);
       assert.equal(await p.evaluate(()=>cancels),1);
-      await p.evaluate(()=>{pending.onend();pending.onerror()});
+      await p.evaluate(()=>{pending.onended();pending.onerror()});
       assert.equal(await choices.count(),0);
     }
   }
@@ -65,17 +62,13 @@ async function check(browser,width,height){
   const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
   const engine=browser.browserType().name(),errors=[];
   p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));
-  p.on('request',r=>{if(/\.mp3(\?|$)/i.test(r.url()))errors.push('Legacy audio requested')});
+  const audioRoot=new URL('training/audio/',url).href;
+  p.on('request',r=>{if(/\.mp3(\?|$)/i.test(r.url())&&!r.url().startsWith(audioRoot))errors.push('Non-local MP3 requested')});
   const ready=i=>p.waitForFunction(n=>!busy&&current===n&&!$('coach').open&&queue.length,i);
   const type=async word=>{for(const c of word.toUpperCase())await p.tap('#key'+c)};
   const pick=text=>p.locator('#activities button:enabled').getByText(text,{exact:true}).first().tap();
   const club=()=>p.evaluate(()=>JSON.parse(localStorage.getItem(saveKey)));
-  await p.addInitScript(()=>{
-    window.cancels=0;window.spoken=[];window.voices=[{lang:'en-GB',localService:true},{lang:'en-US',localService:false}];
-    Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>voices,cancel(){cancels++},
-      speak:m=>{spoken.push([m.lang,m.voice.lang,m.voice.localService,m.text]);m.onend()}}});
-    window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
-  });
+  await p.addInitScript(mockVoice,'manual');
   await p.goto(url+'?play');
   // Old family practice, coach, review and friendly snapshots use the same word differently.
   await p.evaluate(()=>{
@@ -115,20 +108,20 @@ async function check(browser,width,height){
   await p.tap('#coachGuide .coach-return');
   await p.tap('#coachGo');await ready(0);await type('friday');await ready(1);await pick('шахматы');
   await ready(2);await pick('on');await ready(3);
-  // A GB voice or a remote US voice is not a substitute for a local US voice.
-  if(width!==390)await p.evaluate(lang=>voices.push({lang,localService:true}),width===768?'en_US':'en-US');
-  await p.tap('#question button');await p.waitForSelector('#activities button:enabled');
   const line=await p.evaluate(()=>queue[current][3].spoken);
+  await playTrack(p,line);
+  await p.evaluate(failed=>failed?pending.onerror():pending.onended(),width===390);
+  await p.waitForSelector('#activities button:enabled');
   if(width===390){
-    assert.deepEqual(await p.evaluate(()=>spoken),[]);assert.ok((await p.innerText('#question')).includes(line));
+    assert.deepEqual(await p.evaluate(()=>playedTracks),[line]);assert.ok((await p.innerText('#question')).includes(line));
     assert.equal(await p.evaluate(()=>queue[current][3].asReading),true);
   }else{
-    await p.tap('#question button');const heard=['en-US',width===768?'en_US':'en-US',true,line];
-    assert.deepEqual(await p.evaluate(()=>spoken),[heard,heard]);assert.ok(!(await p.innerText('#question')).includes(line));
+    await playTrack(p,line);await p.evaluate(()=>pending.onended());
+    assert.deepEqual(await p.evaluate(()=>playedTracks),[line,line]);assert.ok(!(await p.innerText('#question')).includes(line));
   }
   await pick('в шесть');await ready(4);
   await mix(p,width,engine);assert.deepEqual(errors,[]);
-  console.log(engine,width,'family, friendly, coach, schedule, all 5 mixed prompts,',width===390?'reading':'mock US voice',await p.locator('meta[name=release]').count()?await p.getAttribute('meta[name=release]','content'):'local');
+  console.log(engine,width,'family, friendly, coach, schedule, all 5 mixed prompts,',width===390?'reading':'mock local audio',await p.locator('meta[name=release]').count()?await p.getAttribute('meta[name=release]','content'):'local');
   await p.close();
 }
 (async()=>{for(const engine of [webkit,chromium]){
