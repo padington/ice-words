@@ -11,17 +11,36 @@ window.SlapShot=(()=>{
 
   // Preserve the actual dressed player and restore it intact on exit, even
   // when the workshop replaces the scene halfway through the backswing.
-  function rig(actor){
-    const original=actor.querySelector('.iw-stride'),stride=original.cloneNode(true);
+  function rig(actor,live=false){
+    const original=actor.querySelector('.iw-stride'),stride=live?original:original.cloneNode(true);
     const r={actor,original,stride};
     for(const k of ['body','head','core','foot','lead','stick','shaft','blade','glove','grip','legs','jersey','number'])
       r[k]=stride.querySelector('.iw-'+k);
+    r.restArms=r.stick.querySelectorAll(':scope > path,:scope > circle');
+    if(live){
+      // Keep all existing player and joint identities. Only the temporary
+      // sleeves, neck and thighs belong to this playhead.
+      const attrs=[];
+      for(const node of [stride,r.body,r.head,r.core,r.foot,r.lead,r.stick,r.shaft,r.blade,
+        r.glove,r.grip,r.legs,r.jersey,r.number,...r.restArms]){
+        for(const key of ['style','transform'])attrs.push([node,key,node.getAttribute(key)]);
+      }
+      const next=r.head.nextSibling;
+      r.restore=()=>{
+        r.core.insertBefore(r.head,next);
+        for(const node of [r.thigh,r.neck,...r.sleeves])node.remove();
+        stride.classList.remove('iw-slap');
+        for(const [node,key,value] of attrs){
+          if(node.getAttribute(key)===value)continue;
+          if(value==null)node.removeAttribute(key);else node.setAttribute(key,value);
+        }
+      };
+    }
     stride.style.transition='none';stride.style.transform='';
     stride.classList.add('iw-slap');
     r.toe=r.blade.querySelector('.iw-custom').childElementCount?51:47;
     r.stick.style.transform='';
     for(const node of [r.blade,r.shaft,r.glove,r.grip])node.style.transformOrigin='0 0';
-    r.restArms=r.stick.querySelectorAll(':scope > path,:scope > circle');
     r.thigh=svg('path');r.thigh.setAttribute('stroke-width',13);r.thigh.setAttribute('fill','none');r.foot.before(r.thigh);
     r.sleeves=[0,1].map(()=>{
       const g=svg('g');g.setAttribute('fill','none');
@@ -30,7 +49,7 @@ window.SlapShot=(()=>{
       return g;
     });
     r.neck=svg('g');r.neck.append(r.head);r.stick.before(...r.sleeves,r.neck);
-    original.replaceWith(stride);
+    if(!live)original.replaceWith(stride);
     return r;
   }
 
@@ -54,7 +73,7 @@ window.SlapShot=(()=>{
     const width=1-.30*Math.min(1,Math.abs(twist));
     const chest=new DOMMatrix().translate(4*twist,-21).skewY(9*twist).scale(width,1).translate(0,21);
     r.core.style.transform=`rotate(${tilt}deg)`;
-    set(r.jersey,matrix(chest));set(r.number,matrix(chest.translate(8*twist,0)));
+    set(r.jersey,matrix(chest));set(r.number,matrix(chest.translate(8*twist,0).scale(r.dir??1,1)));
     set(r.neck,`rotate(${tilt} 0 -18)`);
     r.head.style.transform=`translate(${6-4*twist}px,-55px) rotate(${-tilt*.88}deg)`;
     set(r.legs,`translate(${press*2} 0) skewY(${press*6})`);
@@ -91,7 +110,7 @@ window.SlapShot=(()=>{
     const dip=10*crouch+extra,tilt=-18*wind+21*transfer+twist*4;
     const blend=ease((f-8)/45)*hold;
     const gap=24*blend,rise=7*blend;
-    set(r.stride,`translate(${-gap} ${-rise})`);
+    set(r.stride,`translate(${-gap*(r.dir??1)} ${-rise})`);
     r.body.style.transform=`translate(${hips}px,${dip}px)`;
     stance(r,skate,hips,extra,lift,press,push);
     const x=1-9*w+8*t,y=-31+14*w-t;
@@ -120,6 +139,16 @@ window.SlapShot=(()=>{
     const low=m.transformPoint({x:16-grip+slide,y:-9+1.6*grip+.6*slide});
     set(r.shaft,matrix(m));set(r.blade,matrix(m));
     upper(r,twist,tilt,press,[high.x,high.y],[low.x,low.y],w,t,grip);
+  }
+  // A seekable v05 without an autonomous clock. The actor can be mirrored,
+  // but the rendered puck is not: mirror the rear edge in puck coordinates.
+  function bind(actor,disk,dir,power){
+    const r=rig(actor,true);
+    r.power=power;r.dir=dir;
+    const target=new DOMPoint(-13*dir,-2).matrixTransform(
+      actor.getScreenCTM().inverse().multiply(disk.getScreenCTM()));
+    r.restX=dir*target.x;r.restY=target.y;
+    return {sample:f=>pose(r,f),restore:r.restore};
   }
   function reset(){
     if(!active)return;
@@ -163,5 +192,5 @@ window.SlapShot=(()=>{
     }
     r.frame=requestAnimationFrame(recover);
   }
-  return {start,contact,reset,running:()=>!!active};
+  return {start,contact,reset,bind,running:()=>!!active};
 })();

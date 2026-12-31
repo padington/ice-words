@@ -127,7 +127,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     actors.set(id,{g,keeper,ring,joints,home,y:0});
   }
 
-  let soloGrip;
+  let soloGrip,slap;
   function contact(puck) {
     if (puck.owner == null) return [puck.x,puck.y];
     const actor=actors.get(puck.owner),joint=actor.joints[puck.anchor];
@@ -218,7 +218,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       from.puck.anchor==='mitt' && to.puck.anchor==='blade' && (to.kind==='outlet'||to.kind==='pass');
   }
   function windup(from,to){
-    if(!fullTeam||reduced.matches||from===to||to.launch||!from.puck.owner||from.puck.anchor!=='blade')return false;
+    if(!fullTeam||(reduced.matches&&!to.slap)||from===to||to.launch||!from.puck.owner||from.puck.anchor!=='blade')return false;
     return to.kind==='shot'||to.kind==='block'||(to.kind==='pass'&&to.puck.owner!==from.puck.owner);
   }
   // Cross the stick in front of the skates before passing back into the slot.
@@ -360,6 +360,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         RinkTurn.faceDefender(g,flipped?!home:home);
         actor.reversed=flipped;
       }
+      if(slap&&had){slap.sample(t);continue}
       const parts = stride(a,b,progress,id,flipped?!home:home);
       if(side>0&&side<1){
         const transfer=Math.min(side,1-side)*2;
@@ -426,8 +427,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       }else if(contest&&!reduced.matches)HokPassMotion.contest(parts,contest,id,t);
       else if(has && fromMitt(from,to))HokPassMotion.pose(parts,t,'receiver');
       else if(windup(from,to)&&(had||has)){
-        if(to.slap)HokSlap.pose(parts,t,'sender');
-        else if((to.kind==='shot'||to.kind==='block')&&!to.oneTouch)HokPassMotion.shot(parts,t);
+        if((to.kind==='shot'||to.kind==='block')&&!to.oneTouch)HokPassMotion.shot(parts,t);
         else HokPassMotion.pose(parts,t,had?'sender':'receiver');
       } else if (had && !has && !reduced.matches) parts.stick += ` rotate(${-12*Math.sin(Math.PI*t)}deg)`;
       for (const key in parts) joints[key].style.transform = parts[key];
@@ -483,7 +483,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     // puck flies straight to this contact, not after a still-moving receiver.
     const release=to.slap?HokSlap.release:.26,arrival=contest?.meet??(to.slap||kind==='block'?1:.86);
     let launch=start;
-    if(swing||outlet||contest?.pass){
+    if((swing&&!to.slap)||outlet||contest?.pass){
       pose(from,to,release,0,null,contest);
       launch=contact(from.puck);
     }
@@ -491,12 +491,16 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     else pose(from,to,(catching||pad) ? .62 : (swing||outlet)?arrival:1,1);
     const end = contact(impact);
     pose(from,to,0,0);
+    if(swing&&to.slap){
+      const actor=actors.get(from.puck.owner);
+      slap=HokSlap.bind(actor.g,$('dribble').querySelector('use'),actor.home?1:-1,short);
+    }
     const bounce=pad&&job.frames[job.index]?.kind==='rebound'
       ? blend(end,contact(job.frames[job.index].puck),.38) : null;
     const same = from.puck.owner != null && from.puck.owner === to.puck.owner;
     const dribble=fullTeam&&!short?HokDribble.plan(from,to,duration):null;
     const carry = same && kind === 'carry';
-    const showContact=contest?.pass || swing && (kind==='block'||(kind==='shot' && !to.slap && !from.solo));
+    const showContact=contest?.pass || swing && (kind==='block'||(kind==='shot' && !from.solo));
     const started = performance.now();
     let arrived = false,released=false,received=false;
     function tick(now) {
@@ -507,7 +511,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       // No extra time, and never rewind a shot after a suspended tab.
       if(showContact && !released && t>=release){
         released=true;
-        if(t<arrival)t=release;
+        if(t<(slap?.limit??arrival))t=release;
       }
       // Show the extended hook before it gives under the arriving puck.
       if((outlet||contest) && !received && t>=arrival){
@@ -515,6 +519,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         if(t<.94||(contest?.points&&elapsed<duration+pause-16))t=arrival;
       }
       if (!arrived) {
+        if(slap&&t===1){slap.restore();slap=null}
         const touch = dribble ? HokDribble.sample(dribble,t) : carry && !wrapping && !short ? PuckMoves.long(t) : null;
         const flight=(swing||outlet||contest?.pass)?Math.max(0,Math.min(1,(t-release)/(arrival-release))):t;
         const reach=contest&&!contest.pass?Math.min(1,t/arrival):catching||pad?Math.min(1,t/.62):flight;
@@ -631,6 +636,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
   function cancel() {
     if (cancelled) return;
     cancelled = true;
+    slap?.restore();slap=null;
     queue.length = 0;
     cancelAnimationFrame(previewRaf);
     cancelAnimationFrame(raf);

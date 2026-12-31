@@ -19,7 +19,9 @@ function watch(sender){
     for(const id of [4,9,sender]){
       const part=k=>player(id).querySelector('.iw-'+k);
       const tip=new DOMPoint(36,3).matrixTransform(part('blade').getScreenCTM());
-      actors[id]={gap:Math.hypot(tip.x-p.e,tip.y-p.f),foot:angle(part('foot')),core:angle(part('core')),stick:angle(part('stick'))};
+      const m=part('body').getScreenCTM().inverse().multiply(part('blade').getScreenCTM());
+      const toe=new DOMPoint(47,-1).matrixTransform(disk.querySelector('use').getScreenCTM().inverse().multiply(part('blade').getScreenCTM()));
+      actors[id]={edge:Math.hypot(toe.x-13,toe.y+2),blade:Math.atan2(m.b,m.a)*180/Math.PI,gap:Math.hypot(tip.x-p.e,tip.y-p.f),foot:angle(part('foot')),core:angle(part('core')),stick:angle(part('stick'))};
     }
     frames.push({phase:PuckEngine.snapshot().phase,kind:ice.dataset.play,actors});
     raf=requestAnimationFrame(tick);
@@ -69,12 +71,16 @@ async function check(browser,reduced,seed,mask,blocker){
         assert.ok(at.gap<4&&at.foot<-45&&at.core>16,`#${blocker} did not brace at contact: ${JSON.stringify(at)}`);
         const other=blocker===9?4:9;
         assert.ok(frames.every(f=>f.actors[other].foot>-35),'another player kneels');
-        if(!reduced){
-          const angles=frames.map(f=>f.actors[sender].stick),peak=Math.max(...angles);
-          assert.ok(seed===36?peak>125:peak>23&&peak<55,'wrong wind-up '+peak);
-          assert.ok(Math.min(...angles)<-33,'no follow-through');
+        if(reduced&&seed===36){
           const release=frames.find(f=>f.phase==='shot');
-          assert.ok(release&&release.actors[sender].gap<.1,'lost release');
+          assert.ok(release&&release.actors[sender].edge<.03,'lost reduced slap');
+        }
+        if(!reduced){
+          const angles=frames.map(f=>f.actors[sender][seed===36?'blade':'stick']),peak=Math.max(...angles);
+          assert.ok(seed===36?peak>125:peak>23&&peak<55,'wrong wind-up '+peak);
+          assert.ok(seed===36?frames.some(f=>f.phase==='shot'&&f.actors[sender].blade< -18):Math.min(...angles)<-33,'no follow-through');
+          const release=frames.find(f=>f.phase==='shot');
+          assert.ok(release&&(seed===36?release.actors[sender].edge<.03:release.actors[sender].gap<.1),'lost release');
         }
       }else{
         assert.ok(!hit&&frames.some(f=>f.kind==='save'));
