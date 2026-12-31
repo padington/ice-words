@@ -608,6 +608,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
         parts.core+=' rotate('+(9*load)+'deg)';
         parts.foot+=' rotate('+(-14*load)+'deg)';
       }
+      if(fullTeam&&!reduced.matches&&(to.kind==='pin'||from.kind==='pin'))HokPassMotion.pin(parts,from,to,id,t);
       if(id===shooter){
         const firing=to.oneTouch&&!from.oneTouch;
         if(!reduced.matches)HokPassMotion.oneTouch(parts,firing?t:1,to.oneTouch?0:smooth(t));

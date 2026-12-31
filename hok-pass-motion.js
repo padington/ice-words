@@ -9,7 +9,7 @@ window.HokPassMotion = (() => {
   function reception(phase){
     const reach=ramp(phase,.61,.84)*(1-ramp(phase,arrival,.94));
     const give=ramp(phase,arrival,.94)*(1-ramp(phase,.94,1));
-    return {sweep:-8*reach+7*give,lean:4*reach-4*give,shift:4*reach-3*give};
+    return {sweep:-8*reach+7*give,lean:5*reach-6*give,shift:4*reach-3*give};
   }
   // Once the skates have arrived only the receiving stick moves. Rotate
   // the same (36,3) blade point around its (0,-18) pivot without DOM reads.
@@ -22,12 +22,13 @@ window.HokPassMotion = (() => {
     if (!(phase>0 && phase<1)) return;
     const ease=(a,b)=>ramp(phase,a,b);
     let sweep,lean;
-    if (role==='sender' && phase<.64) {
-      // Load against the rear leg, sweep through contact at .26, then follow through.
-      const load = ease(0,.15)*(1-ease(.15,release));
-      const drive = ease(.15,.35)*(1-ease(.35,.61));
+    if (role==='sender' && phase<.48) {
+      // Wrist flick: halve the sweep window around .26. Same 55% of
+      // the drive at release, so the launch point stays on the old lane.
+      const load = ease(.06,.18)*(1-ease(.18,release));
+      const drive = ease(.205,.305)*(1-ease(.305,.48));
       sweep = 14*load-19*drive;
-      lean = -7*load+9*ease(.13,.31)*(1-ease(.31,.64));
+      lean = -7*load+9*ease(.18,.3)*(1-ease(.3,.48));
       parts.foot += ` rotate(${6*load-11*drive}deg)`;
       parts.stick += ` translate(${-7*load+4*drive}px,${-6*load+5*drive}px)`;
     } else if (role==='receiver' && phase>.61) {
@@ -39,6 +40,22 @@ window.HokPassMotion = (() => {
     parts.stick += ` rotate(${sweep}deg)`;
     parts.core += ` rotate(${lean}deg)`;
     parts.head += ` rotate(${-lean*.7}deg)`;
+  }
+  // A pin has two beats on separate answers. Plant both skates as the
+  // gap closes, then spring apart when the puck comes loose. Leave the
+  // grip and the puck path alone, including any tackle instead of a pin.
+  function pin(parts,from,to,id,t){
+    const closing=from.kind==='shield'&&to.kind==='pin';
+    if(!closing&&!(from.kind==='pin'&&to.kind==='loose'))return;
+    const carrier=from.puck.owner;
+    if(t<=0||t>=1||(id!==carrier&&id!==(carrier===9?8:5)))return;
+    const press=closing?ramp(t,.26,.64)*(1-ramp(t,.78,1)):0;
+    const kick=closing?0:ramp(t,0,.24)*(1-ramp(t,.24,.88));
+    const lean=(id===carrier?13:17)*press-14*kick;
+    parts.core+=` translateY(${7*press-3*kick}px) rotate(${lean}deg)`;
+    parts.head+=` rotate(${-lean*.65}deg)`;
+    parts.foot+=` translateX(${-8*press}px) rotate(${-22*press+10*kick}deg)`;
+    parts.lead+=` rotate(${12*press-8*kick}deg)`;
   }
   // Move the whole grip, compensating the rotation about (0,-18) so the
   // contact point (36,3) follows the intended sweep instead of lifting.
@@ -97,7 +114,11 @@ window.HokPassMotion = (() => {
   function shot(parts,t) {
     // Retain the pilot's release (.26) and leave room to settle before the next segment.
     wrist??=visuals.swingKeys(155,.85,true);
-    const ms=t<.26 ? 155*t/.26 : 155+435*(t-.26);
+    // Ease into the loaded key, strike on the original clock, then let
+    // the raised stick linger through the flight before settling.
+    const peak=release*.62;
+    const ms=t<peak ? 155*.62*ramp(t,0,peak) : t<release ? 155*t/release :
+      t<release+65/435 ? 155+435*(t-release) : 220+170*ramp(t,.46,.94);
     sample(wrist,ms,(joint,x,y,angle)=>{
       parts[joint]+=` rotate(${angle}deg)`;
     });
@@ -125,5 +146,5 @@ window.HokPassMotion = (() => {
       joints[joint].style.transform=x||y||r ? `translate(${x}px,${y}px) rotate(${r}deg)` : '';
     });
   }
-  return Object.freeze({release,arrival,receivePoint,pose,shot,outlet,attempt,contest,oneTouch});
+  return Object.freeze({release,arrival,receivePoint,pose,shot,outlet,attempt,contest,oneTouch,pin});
 })();
