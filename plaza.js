@@ -665,7 +665,14 @@ selector.onchange=()=>{
   }
 };
 paintSky(seconds);
+// Pointer activity can raise the browser's frame rate. Keep the square at
+// the tested cadence, counting skipped time in the next painted frame.
+const minFrameMs=32;
 function tick(now){
+  if(previous!==null&&now-previous<minFrameMs){
+    frame=requestAnimationFrame(tick);
+    return;
+  }
   const dt=previous===null?0:Math.max(0,now-previous)/1000;
   previous=now;
   elapsed+=Math.min(.1,dt);

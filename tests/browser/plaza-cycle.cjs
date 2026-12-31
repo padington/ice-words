@@ -73,6 +73,18 @@ async function check(browser,width,height){
     near(await state(),midnight);
     await p.clock.fastForward(1000);
     assert.ok(Math.abs((await state()).moon[0]-midnight.moon[0])>30);
+    // A burst of pointer events must not push plaza paints up to display rate.
+    const drift=()=>p.locator('#plaza #drift2').getAttribute('transform');
+    await p.clock.runFor(32);
+    let last=await drift(),paints=0;
+    for(let i=0;i<12;i++){
+      await p.mouse.move(width*(i+1)/14,height/2);
+      await p.clock.runFor(16);
+      const next=await drift();
+      if(next!==last)paints++;
+      last=next;
+    }
+    assert.ok(paints>=4&&paints<=6,'expected 4–6 plaza paints over 12 frames, got '+paints);
     await p.emulateMedia({reducedMotion:'reduce'});
     await p.waitForSelector('#plazaPause[aria-pressed=true]',{state:'attached'});
     const still=await state();
