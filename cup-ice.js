@@ -478,6 +478,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
         const edge=smooth(t<contest.meet?t/contest.meet:(1-t)/(1-contest.meet));
         x+=contest.dx*edge;y+=contest.dy*edge;
       }
+      if(from.kind==='miss'&&to.kind==='rebound')actor.x=x;
       actor.y = y;
       visuals.place(g,x,y,scale);
       const had = from.puck.owner === id, has = to.puck.owner === id;
@@ -634,6 +635,45 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
     }
   }
 
+  // A seek can start on the pending away shot, without its previous owner.
+  // The cross-slot pass identifies the wing; a straight shot uses its lane.
+  let shooter=initial.kind==='shot' ? ((initial.slide || initial.puck.y-140)<0 ? 8 : 5) : null;
+  let reaction;
+  function outcome(direction,kind){
+    const attack=direction>0?[9,4]:[8,5], defence=direction>0?[8,5]:[9,4];
+    const author=shooter??attack[0], partner=attack.find(id=>id!==author);
+    // Individual rotations compose with the sampled stride. No displacement
+    // of skates, possession rings or contacts, even during a live miss.
+    function lean(id,amount,body,stick=0){
+      const {x,y,joints:{core,stick:shaft}}=actors.get(id);
+      if(kind==='miss'&&amount){
+        // Fade out before a torso enters the live puck's screening lane.
+        const gap=Math.max(Math.abs(x-puck[0])-65, y-puck[1]-88, puck[1]-y-10);
+        amount*=clock(gap,0,32);
+      }
+      core.style.rotate=amount?`${body*amount}deg`:'';
+      if(stick)shaft.style.rotate=amount?`${stick*amount}deg`:'';
+    }
+    return ms=>{
+      const pulse=(start,peak,hold,end)=>clock(ms,start,peak)*(1-clock(ms,hold,end));
+      if(kind==='goal'){
+        lean(author,pulse(0,190,520,880),-15,-86);
+        lean(partner,pulse(95,310,570,920),-10,-67);
+        defence.forEach((id,i)=>lean(id,pulse(70+i*70,370,580,940),17));
+      }else if(kind==='save'){
+        // Short salute to the mitt, shoulders down on the shooting side.
+        lean(author,pulse(0,150,215,405),15);
+        lean(partner,pulse(40,180,230,410),9);
+        defence.forEach((id,i)=>lean(id,pulse(i*45,145,190,400),-6,-32));
+      }else{
+        // Wide: recoil, then turn into the chase. Keep all blades low.
+        lean(author,pulse(0,100,135,320),-17);
+        lean(partner,pulse(30,130,160,340),-9);
+        defence.forEach((id,i)=>lean(id,pulse(i*35,135,180,360),11));
+      }
+    };
+  }
+
   let current = initial, raf, cancelled = false;
   pose(initial,initial,1,1);
   ice.dataset.play=initial.kind;
@@ -674,6 +714,13 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
     const lamp = kind === 'goal' ? $(to.direction > 0 ? 'awayGoal' : 'homeGoal') : null;
     const attempt=lamp && fullTeam && !short
       ? HokPassMotion.attempt(actors.get(to.direction>0?31:1).joints,duration) : null;
+    if(fullTeam&&kind==='shot')shooter=from.puck.owner;
+    const wide=kind==='rebound'&&from.kind==='miss';
+    if(fullTeam&&!short){
+      if(lamp)reaction=outcome(to.direction,'goal');
+      else if(catching)reaction=outcome(-to.direction,'save');
+      else if(wide)reaction=outcome(from.direction,'miss');
+    }
     const start = puck;
     // Sample the receiving pose synchronously and restore before paint. A released
     // puck flies straight to this contact, not after a still-moving receiver.
@@ -815,6 +862,14 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
           onArrival(source);
         }
       }
+      if(reaction&&(wide||arrived)){
+        // Goal and catch spend only their existing holds. A miss has no
+        // hold: sample over the following rebound, never the pad rebound.
+        // Before a period whistle the rebound has no final reading hold.
+        const ms=wide?elapsed*360/Math.min(360,duration+pause):elapsed-duration;
+        reaction(reduced.matches||elapsed>=duration+pause?0:ms);
+        if(elapsed>=duration+pause)reaction=null;
+      }
       if(attempt)attempt(reduced.matches ? Infinity : elapsed);
       if (lamp && arrived) visuals.signalAt(lamp,(elapsed-duration)*1550/pause);
       if (elapsed < duration+pause) raf = requestAnimationFrame(tick);
@@ -886,6 +941,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
     if (cancelled) return;
     cancelled = true;
     if(playback)playback.resume=null;
+    reaction?.(0);reaction=null;
     crossHands?.restore();crossHands=null;
     slap?.restore();slap=null;
     for(const actor of actors.values())actor.turnGrip?.restore();
