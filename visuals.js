@@ -1154,7 +1154,51 @@
     }
     animate(joint('spray'),{opacity:[0,.92,0],transform:['translateX(0)','translateX(-12px)']},245,release*.74);
   }
-  function action({mode,step,total,power=.5,actors,slap=false,blocked=false,carryOnly=false,routed=false,flight=Math.round(460-240*power)}) {
+  // V3: approach with the hips behind the stick. Translate independently
+  // of glide's transforms so the receiver keeps skating through the catch.
+  const receptionClips=new Set();
+  function stopReception(){
+    for(const clip of receptionClips)clip.cancel();
+    receptionClips.clear();
+  }
+  function receive(g,dir,power,impact,tail){
+    // Do not squeeze a second impulse into a one-touch or slap-shot setup.
+    const firm=power>=.7;
+    const giveTime=Math.min(184,tail);
+    const frames=[];
+    for(let ms=-160;ms<=184;ms+=4){
+      const pre=Math.min(1,(ms+160)/160),post=Math.max(0,ms/184);
+      const lag=ms<0?8*pre*pre*(3-2*pre)+(16*160/184)*pre*pre*(1-pre):8*(1-post)**2;
+      const load=ms<0?Math.sin(Math.PI*pre)**2:0;
+      const give=dir*(firm?10:4)*Math.sin(Math.PI*post)**2;
+      const offset=(160+(ms<0?ms:post*giveTime))/(160+giveTime);
+      frames.push({offset,lag,load,give});
+    }
+    function track(node,sample){
+      const clip=animate(node,frames.map(f=>({offset:f.offset,...sample(f)})),160+giveTime,impact-160);
+      if(clip){
+        receptionClips.add(clip);
+        const remove=()=>receptionClips.delete(clip);
+        clip.addEventListener('finish',remove);clip.addEventListener('cancel',remove);
+      }
+    }
+    const joint=name=>g.querySelector('.iw-'+name);
+    track(joint('stride'),({lag})=>({translate:-lag+'px'}));
+    track(joint('stick'),({lag,give,load})=>({translate:
+      (lag+give-dir*(firm?6:3)*load)+'px '+(-load*(firm?9:4))+'px'}));
+    if(firm)track(joint('core'),({lag,give,load})=>({
+      translate:(lag*.4+give*.45)+'px '+Math.abs(give)*.35+'px',
+      rotate:dir*(-5*load+Math.abs(give)*.7)+'deg'
+    }));
+    // The rubber is nested in the projected disk. Only the local give
+    // moves it; leave the engine's flight, layer and rest point intact.
+    // Both billboards scale with depth. The ratio for the (44,11) blade
+    // anchor is constant because depth is linear in projected screen Y.
+    const ratio=depth(140)/depth(contact(400,140,44,11,playerScale)[1]);
+    track(id('dribble'),({give})=>({translate:give*ratio+'px'}));
+  }
+  function action({mode,step,total,power=.5,actors,reception,slap=false,blocked=false,carryOnly=false,routed=false,flight=Math.round(460-240*power)}) {
+    stopReception();
     const shot=step===total,release=shot?155:95;
     const gripY=mode<4?settleCarry(carryOnly?0:release,routed):0;
     if(mode!==4||reduced())clearStride();
@@ -1194,7 +1238,13 @@
       if (!shot) {
         for (const [key,g] of Object.entries(actors)) if (key.startsWith('blue-') && g!==sender&&!g.dataset.wrap) glide(g,Math.min(390,flight),95,step%2?1:-1);
         const receiver = at(step);
-        if(receiver?.dataset.wrap)return;
+        if(!receiver||!sender||receiver.dataset.wrap)return;
+        const tail=reception?.tail??184;
+        if(!routed||reception?.tail>=120){
+          const dx=reception?.dx??(position(receiver).x-position(sender).x);
+          receive(receiver,Math.sign(dx)||1,power,release+flight,tail);
+          return;
+        }
         turn(receiver,'stick',[0,-17,0,10+power*12,0],280,95+flight-140);
         turn(receiver,'core',[0,-9,0],185,95+flight-20);
       }
@@ -1235,6 +1285,7 @@
     saveBurst(puck.m41,puck.m42);
   }
   function reset() {
+    stopReception();
     const mitt=team.rival?.querySelector('.iw-mitt');
     if(mitt)mitt.style.transform='';
     window.PuckEngine?.reset();

@@ -27,8 +27,18 @@ function createPlaySequence({clock=globalThis,timers=[],visuals,rewards,prepare,
     // A whole-answer self-pass owns the rink clock in both practice and cup.
     const flight=carryMs||Math.round(460-240*power);
     prepare(flight,attack?0:visuals.motionMs(flight),visuals.motionMs(Math.min(390,flight)));
-    const carryOnly=attack?.turns[step-1].carry;
-    if(!carryOnly||attack.wrap)visuals.action({mode,step,total,power,actors,order,flight,carryOnly,routed:!!attack,slap:attack?.k===3});
+    const event=attack?.turns[step-1],carryOnly=event?.carry;
+    if(!carryOnly||attack.wrap){
+      const action={mode,step,total,power,actors,order,flight,carryOnly,routed:!!attack,slap:attack?.k===3};
+      if(event?.to!=null&&!event.shot&&!carryOnly){
+        action.reception={dx:event.q[0]-event.p[0],tail:(attack.holds[step]-event.b)*1000/visuals.motionMs(1)};
+      }else if(!attack&&mode<4&&step<total&&visuals.motionMs(1)>1){
+        // The old combination may reopen input at impact. Bound the tail
+        // in real time; the workshop has no prompt and keeps the full clip.
+        action.reception={tail:144/visuals.motionMs(1)};
+      }
+      visuals.action(action);
+    }
     // Attack owns the entire route (including a carry or rebound). Other modes
     // schedule the blade release from render, before any result at the same time.
     const routeMs=render(power,outcome);

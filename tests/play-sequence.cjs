@@ -139,3 +139,15 @@ test('a long bank drives practice and cup until reception, not the shot clock',(
   until(1720+2*(420+340)-1);assert.equal(events.at(-1)[1],'started');
   until(1720+2*(420+340));assert.equal(events.at(-1)[1],'victory');
 });
+
+test('reception uses only the available glide, never delays a prompt',()=>{
+  const {seq,events,until}=rink({scale:2,routeMs:900});
+  const attack={turns:[{to:1,p:[430,100],q:[290,160],b:1}],holds:[0,1.5]};
+  seq.play({...turn,attack},{});
+  assert.deepEqual(events.find(e=>e[1]==='action')[2].reception,{dx:-140,tail:250});
+  until(1960);assert.deepEqual(events.at(-1),[1960,'ready',false]);
+  events.length=0;
+  seq.play(turn,{});
+  assert.deepEqual(events.find(e=>e[1]==='action')[2].reception,{tail:72});
+  until(2830);assert.deepEqual(events.at(-1),[2830,'ready',false]);
+});
