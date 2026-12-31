@@ -48,3 +48,21 @@ test('two on one: closing the lane changes the shooter, never the score; block o
     assert.equal(flow.task(go(t.next,true).next),'Отрази бросок');
   }
 });
+
+test('wrap: separate the backswing from the flick without moving release or follow-through',()=>{
+  const window={};
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../hok-pass-motion.js'),'utf8'),{window});
+  const {pose,release}=window.HokPassMotion;
+  function sample(t,back){
+    const parts={foot:'',stick:'',core:'',head:''};
+    pose(parts,t,'sender',back);
+    return parts;
+  }
+  const angle=t=>Number(sample(t,true).stick.match(/rotate\(([-.\d]+)deg\)/)?.[1]||0);
+  const sweep=Array.from({length:481},(_,i)=>angle(i/1000));
+  const high=Math.max(...sweep),low=Math.min(...sweep);
+  const ms=(sweep.indexOf(low)-sweep.indexOf(high))*.655;
+  assert.ok(high>=12&&low<=-17&&ms>=55&&ms<=110);
+  assert.ok(angle(.18)<high,'the grip must already be unloading before the drive');
+  for(const t of [release,.28,.305,.4,.48,.86,1])assert.deepEqual(sample(t,true),sample(t,false));
+});

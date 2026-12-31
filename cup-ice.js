@@ -617,7 +617,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
       else if(has && fromMitt(from,to))HokPassMotion.pose(parts,t,'receiver');
       else if(windup(from,to)&&(had||has)){
         if((to.kind==='shot'||to.kind==='block')&&!to.oneTouch)HokPassMotion.shot(parts,t);
-        else HokPassMotion.pose(parts,t,had?'sender':'receiver');
+        else HokPassMotion.pose(parts,t,had?'sender':'receiver',follow);
       } else if (had && !has && !exchange && !reduced.matches) parts.stick += ` rotate(${-12*Math.sin(Math.PI*t)}deg)`;
       if(had && (to.hand||from.hand)){
         const strength=to.hand?1:1-clock(t,0,HokPassMotion.release);

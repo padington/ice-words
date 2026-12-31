@@ -18,14 +18,17 @@ window.HokPassMotion = (() => {
     return visuals.contact(x,y,dir*(shift+36*Math.cos(a)-21*Math.sin(a)),
       shift+36*Math.sin(a)+21*Math.cos(a)-18,scale);
   }
-  function pose(parts,phase,role) {
+  function pose(parts,phase,role,returnPass=false) {
     if (!(phase>0 && phase<1)) return;
     const ease=(a,b)=>ramp(phase,a,b);
     let sweep,lean;
     if (role==='sender' && phase<.48) {
       // Wrist flick: halve the sweep window around .26. Same 55% of
       // the drive at release, so the launch point stays on the old lane.
-      const load = ease(.06,.18)*(1-ease(.18,release));
+      // Unload the reversed grip earlier so its translation and rotation
+      // do not both peak during the flick. Keep the same release pose.
+      const peak = returnPass ? .15 : .18;
+      const load = ease(returnPass ? .03 : .06,peak)*(1-ease(peak,release));
       const drive = ease(.205,.305)*(1-ease(.305,.48));
       sweep = 14*load-19*drive;
       lean = -7*load+9*ease(.18,.3)*(1-ease(.3,.48));
