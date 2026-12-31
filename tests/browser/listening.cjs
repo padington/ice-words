@@ -88,6 +88,7 @@ async function check(browser,width,height){
     await p.tap('#coachTips');assert.match(await p.innerText('#coachWords'),/8 заданий/);await p.tap('#coachGuide .coach-return');
     await p.tap('#coachGo');await answer(0);await answer(1);await ready(2);
     assert.equal(await p.innerText('#action'),'Послушай и выбери ответ');
+    assert.equal(await p.innerText('#feedback'),'');
     const [question,key,hint,m]=await p.evaluate(()=>queue[current]);
     assert.equal(m.taskId,'ear:welcome:0:0');assert.equal(await options.count(),0);
     assert.ok((await p.innerText('#question')).includes(question));await shot('coach');
@@ -95,7 +96,10 @@ async function check(browser,width,height){
     await p.keyboard.press('1');await play();
     assert.equal(await options.count(),0);
     assert.deepEqual(await p.evaluate(()=>spoken),[[m.spoken,'en-US','en-US',true]]);
-    await p.evaluate(()=>pending.onend());await play();await p.evaluate(()=>pending.onend());
+    await p.evaluate(()=>pending.onend());
+    assert.match(await p.innerText('#question .listen'),/Ещё раз/);
+    await play();await p.evaluate(()=>pending.onend());
+    assert.equal(await p.innerText('#feedback'),'');
     assert.deepEqual(await read(),before);
     assert(!(await p.innerText('#question')).includes(m.spoken));
     await tap(m.options.find(w=>w!==key));await p.tap('#help');await p.tap('#help');
@@ -116,6 +120,7 @@ async function check(browser,width,height){
     await play();await p.evaluate(()=>pending.onerror());await shot('reading');
     const line=await p.evaluate(()=>queue[2][3].spoken);
     assert.match(await p.innerText('#action'),/Прочитай/);
+    assert.equal(await p.innerText('#feedback'),'Нет звука. Прочитай фразу.');
     assert((await p.innerText('#question')).includes(line));
     const reading=(await read()).matches['5:6'];
     assert.equal(reading.queue[2][3].asReading,true);assert.deepEqual(reading.misses,[]);

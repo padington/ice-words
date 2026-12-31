@@ -38,7 +38,6 @@ const LessonCards=(()=>{
     const buttons=[...$('activities').children];
     buttons.forEach(b=>b.disabled=true);
     $('action').textContent='Послушай и выбери ответ';
-    $('feedback').textContent='Повтор звука бесплатный.';
     const finish=failed=>{
       if(run!==turn)return;
       listen.disabled=failed;
