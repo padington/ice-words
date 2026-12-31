@@ -65,15 +65,9 @@ const LessonCards=(()=>{
     };
   }
   function iceCue(icon){
-    // Choose free ice using the actual positions for this play, not the correct answer.
-    const places=Object.values(actors).map(el=>el.style.transform.match(/-?[0-9.]+/g)).filter(Boolean);
-    let best=-1,x=400,y=140;
-    for(const cy of [146,80,205])for(const cx of [400,302,498,204,596,106]){
-      const score=Math.min(145,...places.map(([px,py])=>Math.hypot(cx-px,cy-py+26)))-Math.abs(cx-400)*.035;
-      if(score>best){best=score;x=cx;y=cy}
-    }
-    const size=Math.max(46,Math.min(88,best*.72));
-    $('print').style.visibility='visible';$('print').setAttribute('transform','translate('+x+' '+y+')');
+    // Keep the rink's projected centre and scale, shared with free practice.
+    const size=86;
+    $('print').style.visibility='visible';
     $('symbol').removeAttribute('href');$('picture').textContent=icon;
     $('picture').setAttribute('font-size',size);$('picture').setAttribute('y',size*.34);
   }

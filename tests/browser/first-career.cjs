@@ -65,6 +65,15 @@ async function check(browser,width,height,rematch){
           }
         }
       }
+      if(meta.taskId==='wolf-face'||meta.taskId==='spell-wolf'){
+        assert.equal(await p.textContent('#picture'),'🐺');
+        const offset=await p.evaluate(()=>{
+          const dot=document.querySelector('.iw-inner-ring').previousElementSibling.getBoundingClientRect();
+          const anchor=new DOMPoint(0,0).matrixTransform(document.querySelector('#print').getScreenCTM());
+          return Math.hypot(anchor.x-dot.x-dot.width/2,anchor.y-dot.y-dot.height/2);
+        });
+        assert(offset<1,meta.taskId+' off centre by '+offset+' CSS px');
+      }
       if(i<faults){await p.tap('#help');await p.tap('#help')}
       if(meta.taskId==='welcome-l2-5'){
         assert.equal(await p.textContent('#picture'),'');assert.equal(await p.textContent('.groupCue'),'🍎🍎🍎');
