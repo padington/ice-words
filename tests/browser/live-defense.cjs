@@ -24,7 +24,10 @@ async function check(b,width,height){
   const partial=await snapshot();assert.equal(partial[3],initial[3]);
   await p.reload();assert.deepEqual(await snapshot(),partial);
   await p.keyboard.type(answer.slice(1));await p.waitForFunction(()=>busy);
-  await p.waitForTimeout(2200);
+  await p.waitForSelector('.defense-win');
+  assert.ok(await p.evaluate(()=>document.querySelector('.defense-win text').textContent===defense.label));
+  await p.waitForSelector('.defense-win',{state:'detached'});
+  await p.waitForTimeout(1100);
   assert.notEqual((await snapshot())[3],partial[3]);
   assert.deepEqual(await p.evaluate(()=>[busy,current,$('banner').textContent]),[true,0,'']);
   await select('Вратарь');

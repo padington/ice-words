@@ -397,6 +397,37 @@ window.showDefenseDemo=function(scene,live){
     pose.stick=`translate(${36*(yaw-plane)-hips+.8*yaw}px,${4*edge-dip}px) scaleX(${plane})`;
     return pose;
   }
+  // A ripple under the winning skates and a shield on the empty far wing.
+  // Both follow the scene clock, never a timer that can outlive the play.
+  let pulse;
+  function celebrate(t,pos){
+    const {contact,player,label}=live.win;
+    const age=t-contact;
+    if(age<0||age>=1.05||reduce.matches){pulse?.remove();pulse=null;return}
+    if(!pulse){
+      pulse=document.createElementNS('http://www.w3.org/2000/svg','g');
+      pulse.setAttribute('class','defense-win');
+      pulse.setAttribute('aria-hidden','true');
+      pulse.setAttribute('pointer-events','none');
+      pulse.innerHTML=`<ellipse fill="#37ebbe" fill-opacity=".28" stroke="#008d83" stroke-width="4"/>
+        <g><rect x="-107" y="-23" width="214" height="46" rx="22" fill="#103251" stroke="#70f5d2" stroke-width="3"/>
+        <path d="M-87 -12 L-72 -17 -57 -12 V-1 Q-58 11 -72 17 Q-86 11 -87 -1Z" fill="#70f5d2"/>
+        <path d="M-79 -1 l5 5 10 -10" fill="none" stroke="#103251" stroke-width="4" stroke-linecap="round"/>
+        <text x="20" y="8" fill="white" text-anchor="middle" style="font:bold 23px system-ui"></text></g>`;
+      pulse.querySelector('text').textContent=label;
+      $('layer').append(pulse);
+      $('feedback').textContent=label;
+    }
+    const [ring,badge]=pulse.children;
+    const [x,y]=visuals.project(...pos[player]);
+    const spread=ease(ramp(age,0,.65));
+    ring.setAttribute('transform',`translate(${x} ${y})`);
+    ring.setAttribute('rx',23+43*spread);ring.setAttribute('ry',7+16*spread);
+    ring.setAttribute('opacity',1-spread);
+    const pop=ease(ramp(age,0,.18));
+    badge.setAttribute('transform',`translate(640 ${64-12*pop}) scale(${.75+.25*pop})`);
+    badge.setAttribute('opacity',pop*(1-ease(ramp(age,.8,1.05))));
+  }
   function render(t,goal=0){
     const pos=positions(t);
     actors.forEach(({g,parts},i)=>{
@@ -433,6 +464,7 @@ window.showDefenseDemo=function(scene,live){
       }
       for(const name in pose)parts[name].style.transform=pose[name];
     });
+    if(live?.win)celebrate(t,pos);
     if(live?.order)live.order(new Map(actors.map(({g},i)=>[g,pos[i][1]])));
     // Batch transform reads after all joint updates. No layout reads between actors.
     const inverse=$('ice').getCTM().inverse();
@@ -479,7 +511,7 @@ window.showDefenseDemo=function(scene,live){
     if($('count').textContent!==counter)$('count').textContent=counter;
     timeline.value=t;
   }
-  if(live)return {render,end,players:actors.map(a=>a.g)};
+  if(live)return {render,end,clear:()=>pulse?.remove(),players:actors.map(a=>a.g)};
   const controls=$('sceneControls');
   const pause=document.createElement('button'),timeline=document.createElement('input');
   timeline.type='range';timeline.min=0;timeline.max=end;timeline.step=.01;
@@ -550,9 +582,19 @@ window.Defense=(()=>{
     ['two-on-one','Спаси ворота',4.5,'save'],
     ['keeper-saves','Выйди навстречу',3,'challenge']
   ];
+  // Contact, winning actor, feedback, start of the breakout after recovery.
+  const wins={
+    'cross-pass':[3.1,1,'Перехват!',3.1],cut:[4,1,'Перехват!',4],
+    chase:[5.3,0,'Отбор!',6.3],save:[5.9,4,'Сейв!',6.6],
+    'poke-check':[2.8,1,'Отбор!',4.2],'board-battle':[4.2,1,'Отбор!',4.2],
+    block:[2.9,1,'Блок!',4.7],'defense-demo':[8.2,4,'Сейв!',9.5],
+    'keeper-saves':[3.9,4,'Сейв!',5.1]
+  };
   function open(seed,index,dress,{free=false,order}={}){
     const [scene,title,limit,variant]=plays[(seed+index)%plays.length];
-    const view=window.showDefenseDemo('#'+scene,{variant,dress,order});
+    const [contact,player,label,exit]=wins[scene==='keeper-saves'?scene:variant||scene];
+    const win=free?{contact,player,label}:null;
+    const view=window.showDefenseDemo('#'+scene,{variant,dress,order,win});
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const ice=document.getElementById('ice');
     visuals.signalAt(document.getElementById('homeGoal'),-1);
@@ -567,7 +609,10 @@ window.Defense=(()=>{
       function tick(now){
         const dt=Math.max(0,Math.min(.05,(now-last)/1000));
         last=Math.max(now,last);
-        time=Math.min(target,time+dt);
+        // Exit routes cover much more ice per key than the approach. Slow
+        // the entire unit (including the puck) over the first half second.
+        const blend=Math.min(1,Math.max(0,(time-exit)/.5));
+        time=Math.min(target,time+dt*(1-.4*blend));
         view.render(time);
         if(time<target)raf=requestAnimationFrame(tick);
         else done();
@@ -612,9 +657,9 @@ window.Defense=(()=>{
       }
       frame(start);
     }
-    function cancel(){cancelAnimationFrame(raf);delete ice.dataset.defense}
+    function cancel(){cancelAnimationFrame(raf);view.clear?.();delete ice.dataset.defense}
     function result(conceded){view.render(conceded?limit:view.end,conceded?1:0)}
-    return {title,approach:free?approach:null,progress,finish,cancel,result,players:view.players};
+    return {title,label,approach:free?approach:null,progress,finish,cancel,result,players:view.players};
   }
   return {open};
 })();

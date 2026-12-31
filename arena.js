@@ -439,7 +439,10 @@ function finishDefense(conceded,done){
   if(play.approach)$('print').style.visibility='hidden';
   play.finish(conceded,()=>{
     if(play!==defense)return;
-    $('banner').textContent=conceded?(cup?.opponent?'ГОЛ СОПЕРНИКА!':'ГОЛ ВОЛКОВ!'):'ОТБИТО!';
+    if(play.approach){
+      $('feedback').textContent=play.label;
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)$('banner').textContent=play.label;
+    }else $('banner').textContent=conceded?(cup?.opponent?'ГОЛ СОПЕРНИКА!':'ГОЛ ВОЛКОВ!'):'ОТБИТО!';
     $('progress').children[current]?.classList.add('hit');
     move(matchMedia('(prefers-reduced-motion: reduce)').matches?(read?950:450):320,()=>{
       $('banner').textContent='';done();
