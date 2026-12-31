@@ -175,19 +175,56 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
     return PuckEngine.fullRink(pose,skaters,scale);
   }
 
+  // Only the local joints of free skaters. Never adjust the route, the
+  // owner's contact or the timing of a scripted contest to hide a shared glide.
+  const supportBeats=[[.07,.84,.93],[.33,1,.7],[.14,.94,.54],[.49,1,.32],[.23,.91,.35]];
+  const markingBeats=[[0,.74,1],[.205,.95,.84],[.415,1,.61],[.04,.91,.46],[.28,.984,.26]];
+  let stridePlan;
+  function strideRoles(from,to){
+    if(stridePlan?.from===from&&stridePlan.to===to)return stridePlan.roles;
+    const owner=to.puck.owner??from.puck.owner;
+    const [x,y]=to.players[owner]||[400,140],roles={};
+    for(const home of [true,false]){
+      const group=HokLines.ids.filter(i=>HokLines.isHome(i)===home&&
+        ![1,31,from.puck.owner,to.puck.owner,from.blocker,to.blocker].includes(i));
+      // Short support/pressure, second wave, then quiet edges on the far side.
+      const beats=home===HokLines.isHome(owner)?supportBeats:markingBeats;
+      const cost=i=>{const [u,v]=to.players[i];return Math.hypot(x-u,y-v)+.4*Math.abs(y-v)};
+      group.sort((a,b)=>cost(a)-cost(b));
+      group.forEach((i,j)=>{roles[i]=beats[j]});
+    }
+    stridePlan={from,to,roles};
+    return roles;
+  }
   // Phase follows distance travelled. Both blades settle at the checkpoint,
   // including after a reload, without a trailing step during the question.
-  function stride(a,b,progress,id,home,grip=null,gripSide=0) {
+  function stride(a,b,progress,id,home,grip=null,gripSide=0,beat=null,time=0) {
     const distance = Math.hypot(b[0]-a[0],b[1]-a[1]);
-    const count = Math.max(1,Math.round(distance/82));
-    const phase = progress*count, u = phase%1;
-    const side = (Math.floor(phase)+(id===4||id===8?1:0))%2 ? -1 : 1;
-    const power = reduced.matches ? 0 : Math.min(1,distance/55);
-    const ramp = (a,b) => smooth(Math.min(1,Math.max(0,(u-a)/(b-a))));
-    const pulse = (a,b,c,d) => power*ramp(a,b)*(1-ramp(c,d));
-    const load = pulse(0,.17,.23,.49), push = pulse(.15,.43,.49,.74);
-    const lift = pulse(.44,.59,.63,.83), weight = pulse(.08,.38,.57,.90);
-    const dip = 5*load, hips = 2.5*side*weight;
+    let side,load,push,lift,weight;
+    if(beat){
+      const [start,end,drive]=beat;
+      // A long recovery needs a committed push too. Keep it broad instead
+      // of squeezing multiple steps into the short flight of one pass.
+      const long=clock(distance,105,210);
+      const begin=start*(1-.55*long),finish=mix(end,1,.5*long);
+      const u=Math.max(0,Math.min(1,(time-begin)/(finish-begin)));
+      const strength=Math.min(1,Math.max(0,(distance-10)/54))*mix(drive,.65+.35*drive,long);
+      const wave=(p,q,r)=>strength*(u<q?clock(u,p,q):1-clock(u,q,r));
+      side=(Math.sign(b[1]-a[1])||Math.sign(b[1]-140)||1)*(home?1:-1);
+      load=wave(0,.28,.72)*.77;
+      push=wave(.10,.51,.89);
+      lift=wave(.4,.71,1)*.83;
+      weight=wave(.04,.45,.97);
+    }else{
+      const count=Math.max(1,Math.round(distance/82));
+      const phase=progress*count,u=phase%1;
+      side=(Math.floor(phase)+(id===4||id===8?1:0))%2?-1:1;
+      const power=reduced.matches?0:Math.min(1,distance/55);
+      const pulse=(a,b,c,d)=>power*clock(u,a,b)*(1-clock(u,c,d));
+      load=pulse(0,.17,.23,.49);push=pulse(.15,.43,.49,.74);
+      lift=pulse(.44,.59,.63,.83);weight=pulse(.08,.38,.57,.90);
+    }
+    const dip=5*load,hips=2.5*side*weight;
     const parts = visuals.skatePose({side,contact:0,lift:0,crouch:0,dip,
       sway:hips/2,lean:.55*load+.25*push,rise:.5,turn:0});
     const forward = Math.sign(b[0]-a[0])*(home?1:-1);
@@ -403,6 +440,8 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
       soloGrip.owner=finish?from.puck.owner:to.puck.owner;
       soloParts=visuals.soloPose(soloGrip);
     }
+    const beats=fullTeam&&!reduced.matches&&!to.launch&&!contest&&!to.stage&&!from.stage&&
+      t>0&&t<1&&['carry','pass','chase','fake','commit','deke','faceoff'].includes(to.kind)?strideRoles(from,to):null;
     for (const [id,actor] of actors) {
       const {g,keeper,ring,joints,home} = actor;
       const a = from.players[id], b = to.players[id];
@@ -483,7 +522,11 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
       }else if(actor.turnGrip){
         actor.turnGrip.restore();actor.turnGrip=null;
       }
-      const parts = stride(a,b,phase,id,flipped?!home:home,across?actor.turnGrip:null,side);
+      // For passes only, invert most of the easing in the active lane.
+      // Other touches keep one broad impulse independent of the puck's cuts.
+      const beat=beats?.[id];
+      const time=beat&&to.kind==='pass'?Math.acos(1-2*phase)/Math.PI:t;
+      const parts = stride(a,b,phase,id,flipped?!home:home,across?actor.turnGrip:null,side,beat,time);
       if(!across&&side>0&&side<1){
         const transfer=Math.min(side,1-side)*2;
         actor.turnGrip?.sample(1-transfer,14*transfer);
