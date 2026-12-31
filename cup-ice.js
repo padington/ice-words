@@ -6,7 +6,21 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
   const $ = id => document.getElementById(id);
   const ice = $('ice'), figures = $('figures'), disk = $('disk');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const expand = frame => fullTeam ? reboundView(HokLines.expand(reduced.matches?frame:HokSlide.track(frame))) : frame;
+  const expand = frame => fullTeam ? coverView(reboundView(HokLines.expand(reduced.matches?frame:HokSlide.track(frame)))) : frame;
+  // Old breakaway plans and the return after a second chance retain the
+  // original support line. Project only the marker, never the saved plan.
+  function coverView(frame){
+    const {players,puck,kind}=frame,owner=puck.owner;
+    // Clear the upper rebound before either team has won the puck.
+    if(kind==='rebound'&&puck.x===194&&puck.y===74&&players[8][0]===202&&
+        players[8][1]===140&&players[9][0]===270)
+      return {...frame,players:{...players,8:[232,140]}};
+    if(!['pickup','deke'].includes(kind)||![5,8].includes(owner))return frame;
+    const marker=owner===5?4:9,[x,y]=players[owner];
+    if(x!==202||y!==140||players[marker][0]!==270)return frame;
+    return {...frame,retryMarker:kind==='pickup'?marker:null,
+      players:{...players,[marker]:marker===4?[135,180]:[135,80]}};
+  }
   // All phases are selected from the current checkpoint alone. A saved shot
   // has no owner. The first finish follows a pass (slide is present, even
   // when zero); a second finish after a pickup does not.
@@ -167,9 +181,34 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
   }
 
   // A partial word and its completion sample one arc, never a chord across the net.
+  function lowCut(frame){
+    return fullTeam&&frame.kind==='deke'&&frame.solo?.direction<0&&frame.puck.owner===5;
+  }
+  function cutMarker(frame,id){
+    return fullTeam&&frame.kind==='deke'&&frame.solo?.direction<0&&
+      (id===9||(id===4&&frame.puck.owner===5));
+  }
   function travel(from,to,id,t){
     if(fullTeam&&to.triangle&&!to.launch&&from!==to)return HokTriangle.path(from,to,id,t);
     const a=from.players[id],b=to.players[id],rim=to.rim;
+    // Give the high marker a wider arc. The low marker clears the toe
+    // before the last cut. Both sample the same curve throughout typing.
+    if(cutMarker(to,id)&&!to.launch&&from!==to){
+      const u=mix(from.preview||0,1,t),start=from.launch?.[id]||a;
+      if(id===4)return blend(start,b,smooth(Math.min(1,u/.68)));
+      const p=blend(start,b,smooth(u));
+      p[1]-=6*Math.sin(Math.PI*u);
+      return p;
+    }
+    if(id===4&&(lowCut(from)||from.retryMarker===4)&&to.kind==='shot'){
+      const near=[152,169],wide=[177,191];
+      return t<.16?blend(a,near,t/.16):t<.38?blend(near,wide,(t-.16)/.22):blend(wide,b,(t-.38)/.62);
+    }
+    // On recovery the direct line would cut through the shooter.
+    if(from.kind==='block'&&from.blockAngle===70&&from.blocker===id&&to.kind==='rebound'){
+      const gate=[156,76];
+      return t<.28?blend(a,gate,t/.28):blend(gate,b,(t-.28)/.72);
+    }
     if(to.launch || !fullTeam || !rim || !rim.k || to.kind!=='carry' || (id!==8&&id!==9))return blend(a,b,t);
     const offset=from.preview||0;
     return HokWrap.path(from.launch?.[id]||a,b,rim.dir,rim.k,mix(offset,1,t));
@@ -240,7 +279,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
   function pose(from,to,t,progress,touch=null,contest=null) {
     skaters.length = 0;
     soloGrip=null;
-    const finish=fullTeam&&from.solo?.index===2&&to.kind==='shot'&&!to.launch;
+    const finish=fullTeam&&from.solo?.index===2&&(to.kind==='shot'||to.kind==='block')&&!to.launch;
     const segment=finish?from.solo:to.solo;
     // Open corner has exactly one of the two attacking forwards on the
     // receiving wing. The same pose must be reconstructible without an owner.
@@ -248,7 +287,9 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const shooter=corner&&(from.puck.owner??(corner.direction>0?[9,4]:[8,5]).find(id=>
       Math.sign(corner.players[id][1]-140)===corner.slide));
     let soloParts;
-    if(fullTeam&&!reduced.matches&&segment){
+    // Reduced motion keeps the terminal grip but skips the cuts and wrist roll.
+    const terminal=segment?.index===2&&segment.direction<0&&(finish||t===1);
+    if(fullTeam&&segment&&(!reduced.matches||terminal)){
       const u=finish?1:to.launch?to.soloU:from===to?1:mix(from.preview||0,1,t);
       soloGrip=HokBreakaway.sample(segment,u);
       soloGrip.owner=finish?from.puck.owner:to.puck.owner;
@@ -258,10 +299,13 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       const {g,keeper,ring,joints,home} = actor;
       const a = from.players[id], b = to.players[id];
       let [x,y] = soloGrip?.owner===id?soloGrip.feet:
-        (fullTeam&&!reduced.matches&&HokSlide.path(from,to,id,t))||travel(from,to,id,progress);
+        (fullTeam&&!reduced.matches&&HokSlide.path(from,to,id,t))||travel(from,to,id,cutMarker(to,id)?t:progress);
       if(!to.stage&&!to.launch&&((from.stage==='goal'&&to.kind==='faceoff')||
           (['exit','lower','outlet','escape'].includes(from.stage)&&['carry','loose'].includes(to.kind)))){
         [x,y]=exitPath(a,b,id,t,from.stage);
+      }else if(to.retryMarker===id&&!to.launch&&from!==to){
+        // The low guard must clear the falling puck before cushioning.
+        [x,y]=blend(a,b,smooth(Math.min(1,t/(id===4?.79:1))));
       }else if((id===9&&to.stage==='secondBlock')||(id===4&&contest?.tuck)){
         // Start the long closing stride on the wind-up. The covering skater
         // stays wide until both sticks have passed the inside rebound.
@@ -326,6 +370,9 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         parts.core+=' rotate('+(-14*bank)+'deg)';
         parts.lead+=' rotate('+(19*bank)+'deg)';
       }
+      if(id===4&&from.retryMarker===4&&to.kind==='shot'){
+        parts.core+=` translateY(${-9*Math.sin(Math.PI*progress)}px)`;
+      }
       if(touch?.owner===id)HokDribble.pose(parts,touch);
       // The field player absorbs the hit and recovers during the loose rebound.
       // A pad save has no field blocker. Keep the separate training choreography.
@@ -336,8 +383,22 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         parts.body += ` translateY(${brace*12}px)`;
         parts.foot += ` translateY(${-brace*12}px) rotate(${-brace*48}deg)`;
         parts.lead += ` translateY(${-brace*12}px)`;
-        parts.core += ` rotate(${brace*18}deg)`;
+        const angle=(blocks(to)?to:from).blockAngle;
+        parts.core += ` rotate(${brace*(angle===-80?-24:18)}deg)`;
         parts.stick += ` translateY(${-brace*12}px)`;
+        if(angle)parts.stick+=` rotate(${angle*brace}deg)`;
+      }
+      // Lean away from the low shooting lane. The stick stays planted;
+      // the same loaded pose is derivable from a restored pickup alone.
+      if(fullTeam&&id===4){
+        const cover=f=>f.kind==='pickup'&&f.puck.owner===5&&(f.launch||f.players)[5][0]===191&&(f.launch||f.players)[5][1]===168;
+        const lean=mix(+cover(from),+cover(to),smooth(Math.min(1,t*(cover(to)?4:1))));
+        if(lean)parts.core+=` translateX(${-10*lean}px) rotate(${-25*lean}deg)`;
+      }
+      // Duck under the outgoing rebound without moving the support lane.
+      if(id===5&&from.blockAngle===70&&to.kind==='rebound'){
+        const dip=11*smooth(Math.min(1,t*2.5,(1-t)*7));
+        parts.core+=` translateY(${dip}px)`;
       }
       if(id===9&&brace&&(from.stage==='secondBlock'||to.stage==='secondBlock'))
         parts.stick+=` rotate(${100*brace}deg)`;
@@ -348,7 +409,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       if(soloGrip?.owner===id){
         // No second wind-up. Keep the sampled release through contact;
         // only the follow-through begins once the shot is in flight.
-        if(finish&&progress>0)soloParts.stick+=' rotate('+(-24*Math.sin(Math.PI*progress))+'deg)';
+        if(finish&&!reduced.matches&&progress>0)soloParts.stick+=' rotate('+(-24*Math.sin(Math.PI*progress))+'deg)';
         for(const key of ['body','core','head','foot','lead','stick'])joints[key].style.transform=soloParts[key];
         continue;
       }
@@ -407,7 +468,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     const wrapping=fullTeam&&kind==='carry'&&to.rim;
     const outlet=fromMitt(from,to);
     const contest=contestPlan(from,to,puck);
-    const swing=windup(from,to);
+    const swing=windup(from,to)||!!to.blockAngle;
     const catching=fullTeam&&!short&&kind==='save'&&to.puck.anchor==='mitt';
     const duration = short ? 55 : fullTeam&&kind==='save'?490 : fullTeam&&kind==='fake'?600 : swing && kind!=='block' ? (to.oneTouch?275:to.slap?840:kind==='shot'?435:655) : tackle ? 720 : wrapping ? 740 : timings[kind] || 360;
     const pad=fullTeam&&!short&&kind==='save'&&to.puck.owner===null;
@@ -522,9 +583,13 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     if(cancelled||busy||reduced.matches)return;
     cancelAnimationFrame(previewRaf);
     to=expand(to);
-    if(origin.stage||to.stage)return;
+    if(origin.stage||to.stage||origin.retryMarker||to.retryMarker)return;
     const from=current, start=performance.now(), target={};
     for(const id of actors.keys())target[id]=travel(origin,to,id,fraction*.48);
+    // The blocker and cover only commit after the answer, not on a prefix.
+    if(to.blockAngle||origin.solo?.index===2){
+      for(const id of actors.keys())target[id]=origin.players[id];
+    }
     if(fullTeam&&origin.kind==='shot'&&origin.slide){
       const goalie=origin.direction===1?31:1;
       target[goalie]=origin.players[goalie];
@@ -541,6 +606,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       const t=Math.min(1,Math.max(0,(now-start)/140)),players={};
       for(const id of actors.keys())players[id]=blend(from.players[id],target[id],smooth(t));
       const preview=mix(from.preview||0,fraction*.48,smooth(t));
+      for(const id of [4,9])if(cutMarker(to,id))players[id]=travel(origin,to,id,preview);
       if(to.kind==='carry'&&to.rim){
         for(const id of [8,9])players[id]=travel(origin,to,id,preview);
       }

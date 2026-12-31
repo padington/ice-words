@@ -97,6 +97,9 @@ const HokBreakaway = (() => {
       // not a second animation moving the entire root after the puck.
       players[goalie]=[...start[goalie]];
       players[marker[owner]]=point([642,580,530][i],side<0?72:96);
+      // On the left, cover the lane during the deke, before we know
+      // whether the defender will block or the keeper must face a shot.
+      if(!home&&i===2)players[marker[owner]]=[135,side<0?80:180];
       players[mate[owner]]=point([502,496,490][i],side<0?-80:-68);
       players[marker[mate[owner]]]=point([620,578,552][i],side<0?-102:-72);
       if(!clear(previous,players,owner,solo))return null;

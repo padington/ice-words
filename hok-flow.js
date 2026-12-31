@@ -380,6 +380,31 @@ function hokFlow() {
     const end=play({...s,ice,seed,done,build:routes[route].length});
     return ['point','corner','solo'].includes(end)?end:'shoot';
   }
+  // Close-range leftward releases need a turned blade. The contact is
+  // on the shooting lane, goal-side of the live grip, not behind the wrist.
+  function blockLane(ice){
+    const {players,puck:{owner},kind}=ice;
+    const [x,y]=players[owner];
+    // A second chance at the same crease uses the same shooting lane.
+    // The saved pickup keeps the original support line for the next play.
+    const retry=kind==='pickup'&&x===202&&y===140&&players[marker[owner]][0]===270;
+    if(kind==='deke'||retry)return owner===8
+      ? {feet:[144.50,118.46],tip:[142,140],angle:70}
+      : {feet:[125.03,194.36],tip:[140,148],angle:-80};
+    // The two one-touch corner formations can persist through a rebound.
+    if(kind==='pickup'&&x===191){
+      if(owner===8&&y===112)return {feet:[138.24,96.67],tip:[139,119],angle:65};
+      if(owner===5&&y===168)return {feet:[125.03,210.79],tip:[140,165],angle:-80,cover:[82,250]};
+    }
+    return null;
+  }
+  // Once the shot has passed the defender, rejoin the original support
+  // line. Later advances and the loose puck use that line, not the brace.
+  function afterRelease(ice){
+    const id=marker[ice.puck.owner],players=ice.players;
+    if(ice.kind!=='deke'||players[id][0]!==135)return players;
+    return {...players,[id]:[270,players[id][1]<140?68:236]};
+  }
   function challenge(ice,seed) {
     if(ice.kind==='intercept')return true;
     // Sometimes the forecheck arrives at the same time as the pickup.
@@ -587,12 +612,19 @@ function hokFlow() {
         const low=players[id][1]<140;
         push('loose',loose(center+dir*12,low?246:62),dir,lines(center,(r>>>16)%19-9));
       } else if (action === 'threat' && !state.stolen) {
-        const [x,y] = players[marker[id]];
-        push('block',loose(x+30,y+3),-1);
+        const recovery=afterRelease(ice);
+        const [x,y] = recovery[marker[id]];
+        const lane=blockLane(ice);
+        if(lane){
+          const impact={...players,[marker[id]]:lane.feet};
+          if(lane.cover)impact[3]=lane.cover;
+          push('block',loose(...lane.tip),-1,impact);
+          frames[0].blockAngle=lane.angle;
+        }else push('block',loose(x+30,y+3),-1);
         // Motion cues only on the transient impact, never on the saved rebound.
         frames[0].blocker=marker[id];
         if(slap(state))frames[0].slap=true;
-        push('rebound',loose(x+68,y<140?160:120),1);
+        push('rebound',loose(x+68,y<140?160:120),1,recovery);
       } else {
         immune = clean;
         const dir=clean?1:-1;
@@ -655,7 +687,7 @@ function hokFlow() {
       push('shot',loose(654,140+(id === 9 ? -15 : 15)),1);
       finish(true);
     } else if (action === 'threat') {
-      push('shot',loose(146,140+(id === 8 ? -15 : 15)),-1);
+      push('shot',loose(146,140+(id === 8 ? -15 : 15)),-1,afterRelease(ice));
     } else {
       build = recoveredWing?0:state.build+1;
       const dir = clean ? 1 : -1;
