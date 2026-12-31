@@ -11,13 +11,17 @@ async function check(b,width,height){
   await p.addInitScript(require('./preparation.cjs').mockVoice,true);
   await p.goto(url);await p.selectOption('#topic','2');await select('Защита');
   assert.equal(await p.locator('#figures .iw-mitt').count(),2);
+  // The cut has a 6.7 s breakout after the last input checkpoint.
+  await p.evaluate(()=>{defenseSeed=7;prepareDefense()});
   const initial=await snapshot();
   await p.waitForTimeout(350);assert.deepEqual(await snapshot(),initial);
   const answer=await p.evaluate(()=>queue[0][1]);
-  await p.keyboard.type(answer[0]);await p.waitForTimeout(250);
+  await p.keyboard.type(answer[0]);await p.waitForTimeout(1500);
   const partial=await snapshot();assert.notEqual(partial[3],initial[3]);
   await p.reload();assert.deepEqual(await snapshot(),partial);
   await p.keyboard.type(answer.slice(1));await p.waitForFunction(()=>busy);
+  await p.waitForTimeout(2200);
+  assert.deepEqual(await p.evaluate(()=>[busy,current,$('banner').textContent]),[true,0,'']);
   await select('Вратарь');
   assert.equal(await p.locator('.iw-threads').count(),2);
   assert.equal(await p.evaluate(()=>$('disk').parentNode.hasAttribute('mask')),false);

@@ -433,6 +433,7 @@ window.showDefenseDemo=function(scene,live){
       }
       for(const name in pose)parts[name].style.transform=pose[name];
     });
+    if(live?.order)live.order(new Map(actors.map(({g},i)=>[g,pos[i][1]])));
     // Batch transform reads after all joint updates. No layout reads between actors.
     const inverse=$('ice').getCTM().inverse();
     const tips=actors.map(({parts},i)=>{
@@ -549,9 +550,9 @@ window.Defense=(()=>{
     ['two-on-one','Спаси ворота',4.5,'save'],
     ['keeper-saves','Выйди навстречу',3,'challenge']
   ];
-  function open(seed,index,dress){
+  function open(seed,index,dress,{free=false,order}={}){
     const [scene,title,limit,variant]=plays[(seed+index)%plays.length];
-    const view=window.showDefenseDemo('#'+scene,{variant,dress});
+    const view=window.showDefenseDemo('#'+scene,{variant,dress,order});
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const ice=document.getElementById('ice');
     visuals.signalAt(document.getElementById('homeGoal'),-1);
@@ -559,20 +560,47 @@ window.Defense=(()=>{
     // The long workshop sequence opens in attack. In defence begin at the turnover.
     const startTime=scene==='defense-demo'?3:0;
     let raf,time=startTime;
+    // Free practice follows one moving target, even if another key arrives
+    // before the next paint. Never compress the outlet to a card deadline.
+    let target=time,last=null,rate=0;
+    function glide(to,done){
+      target=to;
+      last??=performance.now();
+      function tick(now){
+        const dt=Math.max(0,Math.min(.05,(now-last)/1000));
+        last=Math.max(now,last);
+        const gap=target-time;
+        // Catch up only on approach; settle to workshop speed before contact.
+        const approach=Math.min(1,Math.max(0,(limit-time-.12)/.55));
+        const speed=Math.min(1+approach,Math.sqrt(24*Math.abs(gap)));
+        const desired=Math.sign(gap)*speed;
+        rate+=Math.max(-12*dt,Math.min(12*dt,desired-rate));
+        // Erasing a letter reverses the target. Don't run past it on inertia.
+        if(rate*gap<0)rate=0;
+        const delta=rate*dt;
+        time=Math.abs(delta)>=Math.abs(gap)?target:time+delta;
+        view.render(time);
+        if(time!==target){raf=requestAnimationFrame(tick);return}
+        last=null;rate=0;done?.();
+      }
+      raf=requestAnimationFrame(tick);
+    }
     function progress(fraction,instant=false){
       cancelAnimationFrame(raf);
-      const target=startTime+(limit-startTime)*fraction;
-      if(instant||reduce.matches){time=target;view.render(time);return}
+      const next=startTime+(limit-startTime)*fraction;
+      if(instant||reduce.matches){last=null;rate=0;time=next;view.render(time);return}
+      if(free)return glide(next);
       const from=time,start=performance.now();
       function slide(now){
         const u=Math.min(1,Math.max(0,(now-start)/145));
-        time=from+(target-from)*u;view.render(time);
+        time=from+(next-from)*u;view.render(time);
         if(u<1)raf=requestAnimationFrame(slide);
       }
       raf=requestAnimationFrame(slide);
     }
     function finish(conceded,done){
       cancelAnimationFrame(raf);
+      if(free&&!conceded&&!reduce.matches)return glide(view.end,done);
       const from=time,start=performance.now();
       const duration=reduce.matches?0:conceded?1050:1900;
       function frame(now){

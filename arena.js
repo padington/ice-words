@@ -422,7 +422,7 @@ function prepareDefense(finished=false){
       g.classList.add('club-skater');g.dataset.player=keeper?'keeper':number;
       Equipment.dress(g,club.wallet,g.dataset.player,!cup);
     }else if(!keeper)visuals.fitUniform(g,rivalKit.field);
-  });
+  },mode===6&&!cup?{free:true,order:orderSkaters}:undefined);
   actors=Object.fromEntries(defense.players.map((g,i)=>['player'+i,g]));
   if(finished){defense.result(misses.has(4));return}
   defenseProgress(true);
