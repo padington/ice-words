@@ -138,7 +138,7 @@ function openHokPilot(){
     if(progress===previewProgress)return;
     previewProgress=progress;
     const preview=resolve(game.state,input);
-    if(preview?.frames.length)rink.prepare(preview.frames[0],progress);
+    if(preview?.frames.length)rink.prepare(preview.frames[0],progress,input.typed.length);
   }
   function remaining(){return deadline?Math.max(0,Math.min(limit,deadline-performance.now())):game.draft.left}
   function stop(){cancelAnimationFrame(raf);deadline=0;meter.hidden=true}

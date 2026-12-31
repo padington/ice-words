@@ -352,7 +352,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
   function plainRoute(from,to,carry=false){
     const allowed=k=>plainKeys.has(k)||(carry&&k==='skating');
     return Object.keys(to).every(allowed)&&
-      Object.keys(from).every(k=>allowed(k)||k==='launch'||k==='preview');
+      Object.keys(from).every(k=>allowed(k)||k==='launch'||k==='preview'||k==='hand');
   }
   // Anchor alternating pushes to rink bands, not the number of answers.
   // A restored checkpoint has the same leading skate as a live one.
@@ -618,6 +618,10 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
         if((to.kind==='shot'||to.kind==='block')&&!to.oneTouch)HokPassMotion.shot(parts,t);
         else HokPassMotion.pose(parts,t,had?'sender':'receiver');
       } else if (had && !has && !exchange && !reduced.matches) parts.stick += ` rotate(${-12*Math.sin(Math.PI*t)}deg)`;
+      if(had && (to.hand||from.hand)){
+        const strength=to.hand?1:1-clock(t,0,HokPassMotion.release);
+        if(strength)HokDribble.handlePose(parts,to.hand||from.hand,strength);
+      }
       for (const key in parts) joints[key].style.transform = parts[key];
     }
     if (fullTeam) {
@@ -701,7 +705,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
       (wrapping||dribble&&(plainRoute(from,to,true)||from.rim&&from.kind==='intercept'&&!to.stage));
     const track=rolling?carryTrack(from,to):null;
     const plan=fullTeam&&!short&&!contest&&!outlet&&swing&&ordinary(from,to)?planPass(from,to,start,launch,end):null;
-    const showContact=contest?.pass || swing && (kind==='block'||(kind==='shot' && !from.solo));
+    const showContact=contest?.pass || swing && (from.hand||kind==='block'||(kind==='shot' && !from.solo));
     // Only the spectator can stop or scale this playhead. The player clock is unchanged.
     const started = playback ? playback.now() : performance.now();
     // A scripted pass has real skating after the catch. Spend the existing
@@ -761,7 +765,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
         if(contest){
           if(t>=arrival)puck=placePuck(PuckEngine.anchor(contact(to.puck),t===1?kind:'receive'));
           else if(contest.points)puck=placePuck(PuckEngine.anchor(start,'pickup'));
-          else if(contest.pass&&t<release)puck=placePuck(PuckEngine.anchor(blend(start,launch,smooth(t/release))));
+          else if(contest.pass&&t<release)puck=placePuck(PuckEngine.anchor(from.hand?contact(from.puck):blend(start,launch,smooth(t/release))));
           else puck=placePuck(PuckEngine.sample(launch,end,contest.pass?flight:progress,contest.pass?'pass':kind));
         } else if(pad){
           puck=placePuck(t<.62?PuckEngine.sample(start,end,reach,'block'):
@@ -773,9 +777,9 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
           else if(t>=arrival)puck=placePuck(PuckEngine.anchor(contact(to.puck),'receive'));
           else puck=placePuck(PuckEngine.sample(launch,end,flight,'pass'));
         } else if(swing){
-          // The stick winds up away from a stationary puck; the puck is never
-          // lifted by that backswing. Give on reception follows the live blade.
-          if(t<release)puck=placePuck(PuckEngine.anchor(soloGrip||to.skating?contact(from.puck):blend(start,launch,smooth(t/release))));
+          // A typed grip keeps the live blade through release. Other wind-ups
+          // leave the puck on the ice and meet it at the launch point.
+          if(t<release)puck=placePuck(PuckEngine.anchor(soloGrip||to.skating||from.hand?contact(from.puck):blend(start,launch,smooth(t/release))));
           else if(t>=arrival&&kind==='pass')puck=placePuck(PuckEngine.anchor(contact(to.puck),'receive'));
           else puck=placePuck(PuckEngine.sample(launch,end,flight,segments[kind]||kind));
         } else if(fullTeam&&kind==='fake'&&!to.solo){
@@ -822,7 +826,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
   }
   // In drills, lean into the move without releasing a pass or awarding a pickup.
   let origin=initial,previewRaf;
-  function prepare(to,fraction){
+  function prepare(to,fraction,count){
     if(cancelled||busy||reduced.matches)return;
     cancelAnimationFrame(previewRaf);
     to=expand(to);
@@ -846,6 +850,9 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
       const [x,y]=target[owner];
       target[owner]=[x+((fullTeam?HokLines.isHome(owner):[4,9].includes(owner))?-12:12)*fraction,y+4*fraction];
     }
+    const handling=fullTeam && !playback && count!=null && origin.puck.anchor==='blade' &&
+      !origin.solo && !to.solo && !origin.oneTouch && !to.oneTouch && !to.slap &&
+      HokDribble.handling(from,target,fraction,count,checking,start);
     function tick(now){
       const t=Math.min(1,Math.max(0,(now-start)/140)),players={};
       for(const id of actors.keys())players[id]=blend(from.players[id],target[id],smooth(t));
@@ -856,6 +863,7 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
         for(const id of [8,9])players[id]=travel(origin,to,id,preview);
       }
       current={...origin,players,launch:origin.players,preview};
+      if(handling)current.hand=handling(t);
       if(fullTeam&&to.solo){
         current.solo=to.solo;current.soloU=preview;
       }else if(origin.solo)current.soloU=1;

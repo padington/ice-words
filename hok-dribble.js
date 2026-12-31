@@ -13,6 +13,13 @@ window.HokDribble = (() => {
     const players = from.launch || from.players;
     const [x,y] = players[owner], [tx,ty] = to.players[owner];
     const speed = Math.hypot(tx-x,ty-y)*1000/duration;
+    const {distance,side}=space(players,owner,ty);
+    const kind = PuckMoves.choose({pressure,distance,fast:speed>=fastSpeed});
+    return {kind,owner,side};
+  }
+
+  function space(players,owner,ty) {
+    const [x,y]=players[owner];
     let distance = Infinity, side = y<140 ? 1 : -1;
     for (const id of HokLines.ids) {
       if (HokLines.isHome(id)===HokLines.isHome(owner)) continue;
@@ -26,8 +33,44 @@ window.HokDribble = (() => {
     // Keep the lateral touch inside the boards even when pinned on a wing.
     if (Math.min(y,ty)<55) side=1;
     if (Math.max(y,ty)>245) side=-1;
-    const kind = PuckMoves.choose({pressure,distance,fast:speed>=fastSpeed});
-    return {kind,owner,side};
+    return {distance,side};
+  }
+
+  // One weight transfer across the word, shorter wrist beats on each letter.
+  // A new beat starts at the last painted grip, even mid-sweep or on erase.
+  function handling(from,target,fraction,count,pressure,now) {
+    const owner=from.puck.owner,prev=from.hand;
+    const {distance,side}=space(from.players,owner,target[owner][1]);
+    const fast=prev && now-prev.at<120;
+    const kind=PuckMoves.choose({distance,pressure,fast});
+    const shield=kind==='cross',beat=count%2?1:-1;
+    // A slight forward load also gives two-letter words a distinct stance.
+    const weight=Math.sin(2*Math.PI*fraction)+.3*Math.sin(Math.PI*fraction);
+    const roll=fraction ? (shield?side*(7+3*beat):beat*7) : 0;
+    const reach=shield?-6:beat*PuckMoves[kind](.5).reach;
+    const lane=shield?side*10:beat*3;
+    return t=>{
+      const u=t*t*(3-2*t);
+      // Load the wrists first, then sweep out and back to the launch lane.
+      const v=Math.max(0,1-Math.abs(t-.58)/.42);
+      const arc=fraction?v*v*(3-2*v):0;
+      const move=(key,end)=>(prev?.[key]||0)*(1-u)+end*u;
+      const sweep=(key,peak)=>move(key,0)*(1-arc)+peak*arc;
+      return {at:now,weight:move('weight',weight),roll:move('roll',roll),
+        x:sweep('x',reach),y:sweep('y',lane)};
+    };
+  }
+
+  function handlePose(parts,hand,strength) {
+    const shift=4*hand.weight*strength,dip=Math.abs(shift)*.75;
+    const angle=hand.roll*strength;
+    parts.body+=` translate(${shift}px,${dip}px)`;
+    for(const leg of ['foot','lead'])parts[leg]+=` translate(${-shift}px,${-dip}px)`;
+    parts.core+=` rotate(${shift*2}deg)`;
+    parts.head+=` rotate(${-shift*1.4}deg)`;
+    // Turn both hands around blade contact (36,3), relative to pivot (0,-18).
+    const offset=`translate(${hand.x*strength-shift}px,${hand.y*strength-dip}px)`;
+    parts.stick=`${offset} translate(36px,21px) rotate(${angle}deg) translate(-36px,-21px) `+parts.stick;
   }
 
   function sample(plan,phase) {
@@ -86,5 +129,5 @@ window.HokDribble = (() => {
     puck.y += touch.lane;
     return puck;
   }
-  return Object.freeze({plan,sample,pose,crossGrip,contact});
+  return Object.freeze({plan,sample,pose,crossGrip,contact,handling,handlePose});
 })();

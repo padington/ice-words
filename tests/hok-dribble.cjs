@@ -86,3 +86,23 @@ test('seekable mirrored contacts use the visible start, glide forward and settle
     }
   }
 });
+
+test('partial words reuse the visible grip, shelter away from pressure and stay bounded',()=>{
+  for(const dir of [-1,1]){
+    const [from,to]=carry(dir,130);
+    const beat=(i,pressure=false)=>d.handling(from,to.players,i/20,i,pressure,50*i);
+    from.hand=beat(1)(.58);
+    assert.equal(from.hand.x,4);
+    const quick=beat(2);
+    for(const key of ['x','y','roll','weight'])assert.equal(quick(0)[key],from.hand[key]);
+    assert.equal(quick(.58).x,-10);
+    const shield=beat(2,true);
+    assert.equal(shield(.58).x,-6);assert.equal(shield(.58).y,-10);
+    for(let i=2;i<20;i++){
+      from.hand=beat(i,true)(.32);
+      assert.ok(from.hand.x>=-6&&Math.abs(from.hand.y)<=10);
+    }
+    const erase=beat(0)(1);
+    for(const key of ['x','y','roll','weight'])assert.equal(Math.abs(erase[key]),0);
+  }
+});
