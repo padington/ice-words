@@ -6,7 +6,76 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
   const $ = id => document.getElementById(id);
   const ice = $('ice'), figures = $('figures'), disk = $('disk');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const expand = frame => fullTeam ? HokLines.expand(reduced.matches?frame:HokSlide.track(frame)) : frame;
+  const expand = frame => fullTeam ? reboundView(HokLines.expand(reduced.matches?frame:HokSlide.track(frame))) : frame;
+  // All phases are selected from the current checkpoint alone. A saved shot
+  // has no owner. The first finish follows a pass (slide is present, even
+  // when zero); a second finish after a pickup does not.
+  function reboundView(frame){
+    const {kind,players,puck,direction}=frame;
+    const wrap=HokWrap.step(frame,4,-1).players;
+    const at=(x,y)=>puck.owner===null&&puck.x===x&&puck.y===y;
+    if(!HokLines.ids.every(id=>id===1||players[id].every((v,i)=>v===wrap[id][i])))return frame;
+    const [gx,gy]=players[1];
+    if(gx!==94||![134,150,168].includes(gy))return frame;
+    const view=(stage,pose)=>({...frame,stage,players:{...players,...pose}});
+    const high={4:[101,72],5:[273,174],9:[162,119],8:[226,119]};
+    const low={4:[162,158],5:[226,158],9:[170,85],8:[232,85],2:[124,248],3:[273,247]};
+    const crease={...low,4:[154,121],5:[252,170],9:[204,68],8:[262,83]};
+    if(kind==='pass'&&direction===-1&&puck.owner===5&&gy===150&&frame.slide===0)
+      return view('slot',{4:[153,87],9:[145,204],8:[205,179],5:[273,174]});
+    // After the steal behind the net, stay below the keeper until the
+    // carrier has rounded the post. Do not borrow the high pickup route.
+    if(kind==='carry'&&direction===1&&puck.owner===9&&gy===150)
+      return view('escape',{4:[153,87],9:[145,204],8:[205,179],5:[273,174]});
+    if(kind==='block'&&frame.blocker===4&&at(197,177))
+      return view('screen',{4:[164.91,174.27],9:[234,169],8:[282,139],5:[316,192]});
+    // A second stop after the loose puck: 9 reaches across the crease
+    // instead of taking a straight line through the keeper.
+    if(kind==='block'&&frame.blocker===9&&at(125,207))
+      return view('secondBlock',{...high,9:[146.14,194.70],8:[226,134]});
+    if(kind==='shot'&&direction===-1&&gy===150){
+      if(at(146,125))return view('fired',{...high,9:[162,68],8:[220,103]});
+      if(at(146,155))return frame.slide===0
+        ?view('slotShot',{...high,9:[162,80],8:[226,100],5:[266,182]})
+        :view('repeat',{...low,4:[162,201],5:[228,179]});
+    }
+    if(kind==='save'&&direction===1&&(puck.owner===1||at(109,124)||at(109,156)))return view('save',crease);
+    if(direction===-1&&((kind==='post'&&(at(70,188)||at(70,92)))||
+        (kind==='miss'&&(at(42,64)||at(42,216)))||kind==='goal'))return view(kind,crease);
+    if(kind==='rebound'&&direction===1){
+      if(at(163,120))return view('inside',{...high,4:[88,68],9:[162,150],8:[222,146]});
+      if(at(235,120))return view('deflected',{4:[143,121],9:[218,142],8:[274,128],5:[294,182]});
+      if(at(194,74))return view('high',high);
+      if(at(194,206))return view('low',low);
+    }
+    if(kind==='pickup'){
+      if([9,8].includes(puck.owner))return view('exit',{...high,
+        9:[162,puck.owner===9?86:68],8:[226,puck.owner===8?86:68]});
+      if([4,5].includes(puck.owner))return view('lower',{...low,
+        4:[162,puck.owner===4?188:206],5:puck.owner===5?[226,188]:[241,192]});
+    }
+    if((kind==='outlet'||kind==='intercept')&&gy!==150)return view('outlet',low);
+    return frame;
+  }
+  function exitPath(a,b,id,t,stage){
+    // Clear the upper boards before 7 cuts across both centres.
+    if(stage==='goal'){
+      const turn={4:[206,176],9:[222,123],8:[274,145],5:[304,199],2:[120,240],3:[250,251],7:[325,69]};
+      const mid=turn[id]||a;
+      return t<.32?blend(a,mid,t/.32):blend(mid,b,(t-.32)/.68);
+    }
+
+    const gate=stage==='exit' ? {4:[165,139],9:[222,137],8:[279,137],5:[291,198],7:[300,69]} :
+      {4:[163,193],9:[208,138],8:[271,137],5:[291,198],7:[300,69],2:[124,248],3:[238,251]};
+    const lane={...gate,4:[163,180],7:[id===7?Math.max(126,b[0]):126,70],2:[88,236],3:[200,244]};
+    const g=gate[id]||a,h=lane[id]||g;
+    const open=stage==='escape'?.32:.25;
+    if(stage==='escape'&&t<open){
+      const mid={4:[150,152],9:[210,163],8:[259,136],5:[293,189],2:[145,251],3:[240,251],7:[308,71]};
+      return t<.20?blend(a,mid[id]||a,t/.20):blend(mid[id]||a,g,(t-.20)/.12);
+    }
+    return t<open?blend(a,g,t/open):t<.77?blend(g,h,(t-open)/(.77-open)):blend(h,b,(t-.77)/.23);
+  }
   initial=expand(initial);
   const scale = (visuals.playerScale ?? 1)*(fullTeam ? .88 : 1), transition = disk.style.transition;
   const mix = (a,b,t) => a + (b-a)*t;
@@ -123,7 +192,25 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
   // recoveries on their own paths. No new destination enters the journal.
   function contestPlan(from,to,start){
     const winner=to.puck.owner,sender=from.puck.owner;
-    if(!fullTeam||reduced.matches||to.puck.anchor!=='blade')return null;
+    if(!fullTeam||to.puck.anchor!=='blade')return null;
+    if(to.kind==='pickup'&&((['high','deflected','inside'].includes(from.stage)&&to.stage==='exit')||(from.stage==='low'&&to.stage==='lower'))){
+      const pair=from.stage==='low'?[4,5]:[9,8];
+      // Tuck the near stick ten local units to clear both keeper and rival.
+      const tuck=from.stage==='inside'?10:0;
+      const points={};
+      for(const id of pair){
+        const side=HokLines.isHome(id)?1:-1;
+        let [x,y]=start;
+        for(let i=0;i<4;i++){
+          const [u,v]=visuals.contact(x,y,(36-(id===9?tuck:0))*side,3,scale);
+          x+=start[0]-u;y+=start[1]-v;
+        }
+        points[id]=[x,y];
+      }
+      // A short approach after the field block leaves more time to pull away.
+      return {points,winner,tuck,meet:from.stage==='low'||from.stage==='high'?.68:.52,x:0,y:0,dx:0,dy:0};
+    }
+    if(reduced.matches)return null;
     if(to.kind==='draw')return {draw:true,winner,dotX:34/scale-36,meet:.42};
     const cut=to.kind==='intercept'&&from.possession==='away'&&from.puck.anchor==='blade'&&
       !from.challenged&&!to.challenged&&!to.episode&&!to.rim;
@@ -172,7 +259,18 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       const a = from.players[id], b = to.players[id];
       let [x,y] = soloGrip?.owner===id?soloGrip.feet:
         (fullTeam&&!reduced.matches&&HokSlide.path(from,to,id,t))||travel(from,to,id,progress);
-      if(contest?.winner===id&&!contest.draw){
+      if(!to.stage&&!to.launch&&((from.stage==='goal'&&to.kind==='faceoff')||
+          (['exit','lower','outlet','escape'].includes(from.stage)&&['carry','loose'].includes(to.kind)))){
+        [x,y]=exitPath(a,b,id,t,from.stage);
+      }else if((id===9&&to.stage==='secondBlock')||(id===4&&contest?.tuck)){
+        // Start the long closing stride on the wind-up. The covering skater
+        // stays wide until both sticks have passed the inside rebound.
+        [x,y]=blend(a,b,smooth(t));
+      }else if(contest?.points?.[id]){
+        const meet=contest.points[id];
+        const pull=(t-contest.meet)/(1-contest.meet);
+        [x,y]=t<contest.meet?blend(a,meet,progress):blend(meet,b,smooth(pull));
+      }else if(contest?.winner===id&&!contest.draw){
         const edge=smooth(t<contest.meet?t/contest.meet:(1-t)/(1-contest.meet));
         x+=contest.dx*edge;y+=contest.dy*edge;
       }
@@ -241,6 +339,12 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         parts.core += ` rotate(${brace*18}deg)`;
         parts.stick += ` translateY(${-brace*12}px)`;
       }
+      if(id===9&&brace&&(from.stage==='secondBlock'||to.stage==='secondBlock'))
+        parts.stick+=` rotate(${100*brace}deg)`;
+      if(id===9&&contest?.tuck){
+        const bend=smooth(t<contest.meet?t/contest.meet:(1-t)/(1-contest.meet));
+        parts.stick+=` translateX(${-contest.tuck*bend}px)`;
+      }
       if(soloGrip?.owner===id){
         // No second wind-up. Keep the sampled release through contact;
         // only the follow-through begins once the shot is in flight.
@@ -258,7 +362,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         const firing=to.oneTouch&&!from.oneTouch;
         if(!reduced.matches)HokPassMotion.oneTouch(parts,firing?t:1,to.oneTouch?0:smooth(t));
         else if(to.oneTouch ? !firing||t>=.26 : t<1)HokPassMotion.oneTouch(parts,1);
-      }else if(contest)HokPassMotion.contest(parts,contest,id,t);
+      }else if(contest&&!reduced.matches)HokPassMotion.contest(parts,contest,id,t);
       else if(has && fromMitt(from,to))HokPassMotion.pose(parts,t,'receiver');
       else if(windup(from,to)&&(had||has)){
         if(to.slap)HokSlap.pose(parts,t,'sender');
@@ -347,7 +451,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
       // Show the extended hook before it gives under the arriving puck.
       if((outlet||contest) && !received && t>=arrival){
         received=true;
-        if(t<.94)t=arrival;
+        if(t<.94||(contest?.points&&elapsed<duration+pause-16))t=arrival;
       }
       if (!arrived) {
         const touch = dribble ? HokDribble.sample(dribble,t) : carry && !wrapping && !short ? PuckMoves.long(t) : null;
@@ -357,6 +461,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
         pose(from,to,t,contest?.draw?smooth(t):progress,dribble?touch:null,contest);
         if(contest){
           if(t>=arrival)puck=placePuck(PuckEngine.anchor(contact(to.puck),t===1?kind:'receive'));
+          else if(contest.points)puck=placePuck(PuckEngine.anchor(start,'pickup'));
           else if(contest.pass&&t<release)puck=placePuck(PuckEngine.anchor(blend(start,launch,smooth(t/release))));
           else puck=placePuck(PuckEngine.sample(launch,end,contest.pass?flight:progress,contest.pass?'pass':kind));
         } else if(pad){
@@ -382,6 +487,10 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
           const blade=contact(from.puck),stick=contact(to.puck);
           const reach=smooth(Math.max(0,(t-.92)/.08));
           puck=placePuck(PuckEngine.anchor(blend(blade,stick,reach),kind));
+        } else if(['exit','lower','outlet','escape'].includes(from.stage)&&carry){
+          // The route bends around the checking pair. A chord between the
+          // two endpoint hooks would cut across the inside of the turn.
+          puck=placePuck(PuckEngine.anchor(contact(to.puck),'carry'));
         } else if (kind === 'whistle' || (same && !touch)) {
           puck = placePuck(PuckEngine.anchor(contact(to.puck),kind === 'whistle' ? from.kind : kind));
         } else if (touch) {
@@ -413,6 +522,7 @@ function coachIce(initial,onArrival,{fullTeam=false}={}) {
     if(cancelled||busy||reduced.matches)return;
     cancelAnimationFrame(previewRaf);
     to=expand(to);
+    if(origin.stage||to.stage)return;
     const from=current, start=performance.now(), target={};
     for(const id of actors.keys())target[id]=travel(origin,to,id,fraction*.48);
     if(fullTeam&&origin.kind==='shot'&&origin.slide){
