@@ -55,8 +55,8 @@ async function check(browser){
   await p.reload();
   assert.equal(await p.innerText('#points'),'★ 1029');
   assert.equal(await p.innerText('#question'),'Собака');
-  const results=await p.evaluate(()=>[buyItem('visors',0),buyItem('visors',0),
-    saveEquipment(Equipment.wear(club.wallet,'visors',0,'1'))]);
+  const results=await p.evaluate(()=>[clubActions.purchase('visors',0),clubActions.purchase('visors',0),
+    clubActions.equip({kind:'visors',index:0,player:'1'})]);
   assert.equal(results[0],'');assert.ok(results[1]);assert.equal(results[2],'');
   const paid=await read(p);
   assert.deepEqual(paid.wallet,{...legacy.wallet,owned:[...legacy.wallet.owned,'visors:0'],

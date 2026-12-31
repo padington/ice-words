@@ -34,6 +34,7 @@ let career;
 const recordKey=()=>career?.training||`${mode}:${topic}`;
 const clubStore=openClubStore({storage:lessonCatalog?()=>({getItem:()=>null}):gameStorage,equipment:Wardrobe,activities:Activities,course,
   modeCount:modes.length,topicCount:topics.length,nextPractice});
+const clubActions=createClubActions(clubStore,persistClub);
 const {club,saveKey,playedGames,starBalance}=clubStore;
 let {mode,topic,records}=club;
 let {revision,storageProblem}=clubStore;
@@ -112,20 +113,6 @@ function saveMatch(next=false){
   if(completed&&career?.training)career.onSaved();
   if(next||storageProblem)showClub();
   return saved;
-}
-function buyItem(kind,index){
-  const next=Equipment.purchase(club.wallet,starBalance(),kind,index);
-  if(!next)return 'Проверь баланс и покупки.';
-  if(!persistClub({...club,wallet:next})){showClub();return storageProblem}
-  showClub();
-  return '';
-}
-function saveEquipment(wallet){
-  if(!wallet)return 'Проверь уровень клуба и баланс.';
-  if(!persistClub({...club,wallet})){showClub();return storageProblem}
-  Equipment.apply(wallet,$('ice'),!cup);
-  showClub();
-  return '';
 }
 let clubOpenedAt=0;
 function openClub(){

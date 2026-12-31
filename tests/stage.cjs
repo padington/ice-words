@@ -42,7 +42,7 @@ test('Pages stages only public assets and invalidates all entry points together'
     for(const page of ['index.html','animations.html']){
       const scripts=tags(html(site,page)).map(src=>src.split('?')[0]);
       const chain=['catalogue.js','wardrobe.js','equipment.js','collection.js'];
-      if(page==='index.html')chain.push('club-store.js','play-sequence.js','arena.js');
+      if(page==='index.html')chain.push('club-store.js','club.js','play-sequence.js','arena.js');
       assert.deepEqual(scripts.filter(name=>chain.includes(name)),chain,page);
     }
     assert.ok(html(site,'animations.html').includes('id="assetIndex"'));
