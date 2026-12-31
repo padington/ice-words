@@ -6,13 +6,13 @@ const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'../..');
 const pages=['index.html','animations.html','skating.html','puck-lab.html','season.html'];
 const files=`
-  arena.css layout.css shop.css shop-interiors.css
-  views/coach.js views/shop.js views/locker.js
+  arena.css layout.css club/locker/locker.css club/shop/shop.css club/shop/shop-interiors.css
+  views/coach.js club/shop/view.js club/locker/locker.js
   puck-engine.js puck-lab.js supporters.js stadium-art.js league.js career.js slap-shot.js puck-moves.js
   skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js
   turn.js attack.js defense.js solo-sampler.js solo.js goalie.js visuals.js scoring.js
-  training/practice-deck.js training/exercise.js club/club-store.js club/club.js play-sequence.js arena.js cup.js plaza.js
-  club/catalogue.js club/wardrobe.js equipment-art.js equipment.js arena-art.js home-arena.js shop.js split-flap.js rewards.js
+  training/practice-deck.js training/exercise.js club/core/club-store.js club/core/club.js play-sequence.js arena.js cup.js plaza.js
+  club/core/catalogue.js club/core/wardrobe.js club/art/equipment-art.js equipment.js club/art/arena-art.js club/arena/home-arena.js club/shop/shop.js split-flap.js rewards.js
   hok-slide.js hok-triangle.js hok-open-corner.js hok-cycle.js hok-board-duel.js
   hok-idle.css
   hok-save.js hok-press.js hok-breakaway.js

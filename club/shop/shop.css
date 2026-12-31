@@ -77,31 +77,6 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
   #fitting.keeper-fit>div{flex-wrap:wrap;justify-content:center}
   #fitting.keeper-fit strong{flex-basis:100%;font-size:14px}
 }
-/* Club locker room */
-#profile :is(#arenaLocker,#clubLocker,#purchaseLocker){margin:8px auto;background:#ffdc94;color:#352527;max-width:440px;display:block}
-#locker{text-align:center;max-width:1000px;margin:auto;display:grid;grid-template-columns:42% minmax(0,1fr);gap:14px;align-items:center}
-.roomScene,#roomGear>div{background:repeating-linear-gradient(90deg,#462734 0 3px,#713c2b 3px 16px,#844931 16px 21px);padding:10px;border-radius:14px;box-shadow:inset 0 2px #d99152,inset 0 -4px #351e22,0 5px 12px #03112570}
-.roomScene{position:sticky;top:0;align-self:start}
-.roomMirror{background:#102438;border-radius:9px;overflow:hidden}
-#shop .roomMirror svg{display:block;width:100%;height:auto;stroke:none;fill:initial}
-#roomKit{padding:8px;color:#bcfbee;font-size:14px}
-#roomGear{display:grid;gap:12px}
-#roomGear>div{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding-bottom:14px}
-#roomGear strong{width:100%;background:#362332;color:#ffe3af;border-radius:6px;padding:3px 15px;margin-bottom:4px;font-size:14px;letter-spacing:.3px;box-shadow:0 1px #e7a468}
-#profile #roomGear button{flex:1 1 min(90px,30%);max-width:155px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0;padding:6px 2px 4px;border:0;border-radius:4px;border-bottom:7px solid #cf8247;color:white;background:radial-gradient(ellipse at 50% 0,#ffc66b9e,transparent 66%),linear-gradient(#180e1c99,#311920b5);box-shadow:inset 0 0 9px #1e0b16,0 2px #653121;font-size:13px}
-#roomGear button:before{content:'';position:absolute;top:2px;width:46%;height:3px;border-radius:6px;background:#fff2c0;box-shadow:0 1px 7px 2px #ffc472}
-#roomGear img{display:block;width:100%;height:clamp(78px,12vh,120px);object-fit:contain;filter:drop-shadow(1px 5px 3px #130c18aa)}
-#roomGear span{display:grid;place-items:center;width:97%;min-height:2.6em;line-height:1.15;background:#152338;border-radius:5px;overflow-wrap:anywhere;white-space:normal}
-#profile #roomGear button[aria-pressed=true]{background:radial-gradient(ellipse at top,#37beaf,#102539);border-bottom-color:#8af6d4;box-shadow:inset 0 0 0 2px #8af6d4}
-#roomGear button[aria-pressed=true]:after{content:'✓';position:absolute;top:6px;right:5px;border-radius:50%;background:#99ffe0;color:#0a3741;font:bold 16px/22px system-ui;width:22px}
-#roomGear button:is(:hover,:focus-visible){outline:2px solid #fff4b9;z-index:1}
-.roomActions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
-#profile .roomActions button{width:auto;min-height:44px}
-#profile #roomBack{background:#193651;color:#ebf7ff;border:1px solid #527088}
-#profile #roomStatus{margin:10px 0;font-size:14px}
-#roomBag{display:none}
-#locker:has(#roomGear:empty):has(#roomSamples[hidden]) #roomBag{display:block;width:min(72%,220px);height:auto;margin:auto}
-@media(max-width:700px){#locker{grid-template-columns:minmax(0,1fr);gap:6px}.roomScene{position:static;width:min(100%,355px);margin:auto;padding:7px}#locker:has(#roomGear:empty):has(#roomSamples[hidden]) #roomBag{width:132px}#profile #roomGear button{font-size:12px}}
 /* The keeper's bench: lit product study, rink and controls stay in one row. */
 #shop #fitting.keeper-fit{display:grid;grid-template-columns:22fr 51fr 27fr;gap:8px;background:linear-gradient(130deg,#193045,#0a172a);box-shadow:inset 0 0 0 1px #53708a}
 #shop #fitting.keeper-fit svg{width:100%}
@@ -127,65 +102,6 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 .magnified .keeper-loupe:after{content:'−'}
 .magnified .keeper-detail{height:min(42dvh,370px)}
 @media(max-width:760px){#shop #fitting.magnified{grid-template-columns:1fr}.magnified .keeper-detail{height:min(32dvh,70vw)}}
-/* One continuous rail, rubber separators and a red skate-safe trough. */
-#roomSquad{display:flex;justify-content:center;gap:3px;margin-bottom:8px}
-#profile #roomSquad button{width:16%;max-width:62px;padding:2px;min-height:44px;background:#172237;border:1px solid #aa7b53;border-radius:6px}
-#profile #roomSquad button[aria-pressed=true]{background:#ffe8ad;border-color:#fff9d1;box-shadow:0 0 7px #ffcf5a}
-#roomSquad svg{display:block;width:100%;height:auto;stroke:none}
-#roomGear>.stickStand{display:grid;grid-template-columns:1fr;gap:9px;background:linear-gradient(90deg,#465565,#c2d1d8 1%,#15283a 2% 98%,#c2d1d8 99%,#465565);padding:5px 0 0;border-radius:8px;box-shadow:0 5px 10px #04152b}
-.stickRail{display:flex;isolation:isolate;justify-content:center;position:relative;margin:auto 2%;background:linear-gradient(90deg,#09152666,transparent 10% 90%,#09152666),repeating-linear-gradient(#e6e5d9 0 32%,#193662 32% 41%,#4682af 41% 43%,#d7d9d0 43% 100%);border-bottom:8px solid #9b282c;border-radius:3px}
-.stickRail:before,.stickRail:after{content:'';position:absolute;left:0;right:0;z-index:-1}
-.stickRail:before{top:19%;height:10%;background:linear-gradient(#384453,#172434 32%,#101622);box-shadow:0 4px 3px #0d182752}
-.stickRail:after{bottom:0;height:20%;background:linear-gradient(#8c1929 0 14%,#c84540 15% 28%,#243343 29%,#101621);border-inline:5px solid #bb2e35}
-#profile #roomGear .stickRail button,#profile #roomGear .stickRail button[aria-pressed=true]{position:relative;display:block;flex:0 1 14%;min-width:0;max-width:86px;padding:0;background:transparent;box-shadow:none;border:0;border-radius:3px}
-#profile #roomGear .stickRail button:before{top:19%;left:16%;width:34%;height:10%;background:transparent;border:solid #f8b532;border-width:0 4px 4px;box-shadow:0 3px 2px #0a102855;border-radius:0 0 4px 4px;z-index:1}
-#roomGear .stickRail img{width:100%;height:auto;aspect-ratio:68/180;filter:drop-shadow(3px 3px 1px #09102169)}
-#roomGear .stickRail span{position:absolute;top:48%;left:3%;width:64%;min-height:1.5em;transform:rotate(-6deg);background:#ffedd0;color:#102537;border-radius:2px;font:bold clamp(11px,1.4vw,15px) monospace;box-shadow:1px 2px 2px #1a151a88}
-#roomGear .stickRail [aria-pressed=true] span{background:#80ffe2;outline:2px solid #125e57}
-#roomGear .stickRail button[aria-pressed=true]:after{top:4%;right:0;background:#153451;color:#90ffdf}
-#profile #roomStatus button{width:auto;min-height:44px;margin:4px}
-/* Locker B: lit bench below the mirror; only the opened section fills the cabinet. */
-#roomStage{position:relative}
-#roomStage button:after{content:'';position:absolute;top:4%;right:2%;width:7px;height:7px;background:#9cfff0;border-radius:50%;box-shadow:0 0 0 1px #13404f,0 0 6px 2px #77fddd}
-#roomStage button[data-part=helmets]:after{right:14%;top:14%}
-#roomStage button[data-part=gloves]:after{right:auto;left:20%;top:27%}
-#roomStage button[data-part=skates]:after{top:auto;bottom:25%;right:16%}
-#roomStage button[data-part=sticks]:after{top:55%;right:46%}
-#roomStage button[data-part=pucks]:after{top:20%;right:17%}
-#profile #roomStage button{position:absolute;min-height:0;padding:0;background:transparent;border:none;border-radius:50%;box-shadow:none;cursor:pointer}
-#profile #roomStage button:is(:hover,:focus-visible){box-shadow:0 0 13px #ffeab7,inset 0 0 10px #fff7cb;outline:1px solid #fff4b4}
-#profile #roomStage [data-part=helmets]{left:38%;top:16%;width:23%;height:27%}
-#profile #roomStage [data-part=gloves]{left:29%;top:46%;width:20%;height:22%}
-#profile #roomStage [data-part=skates]{left:32%;top:68%;width:27%;height:19%}
-#profile #roomStage [data-part=sticks]{left:59%;top:60%;width:16%;height:19%}
-#profile #roomStage [data-part=pucks]{left:64%;top:79%;width:17%;height:20%}
-#roomBench,#roomSamples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:repeating-linear-gradient(#532f26 0 12px,#291817 13px,#70452c 14px);border-radius:7px;overflow:hidden}
-#roomBench{margin-top:7px}
-#roomSamples:has(:nth-child(8)){grid-template-columns:repeat(4,minmax(0,1fr))}
-#profile #locker :is(#roomBench,#roomSamples) button{--shine:#ffcd74;position:relative;display:grid;justify-items:center;align-content:end;width:100%;min-width:0;padding:5px 0 4px;border:0;border-radius:0;color:#fff8e4;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--shine) 47%,transparent),transparent 68%),linear-gradient(transparent 65%,#bf7f4b 66%,#f0b86e 70%,#673c26 73%,#311c18 100%);box-shadow:inset 0 0 12px #180b0996,inset 0 -2px #b26c3f}
-#profile #locker :is(#roomBench,#roomSamples) button:is([aria-pressed=true],:hover,:focus-visible){--shine:#8dfce9;color:#b4fff1;box-shadow:inset 0 -3px #8dfce9,inset 0 0 18px #10e7c866;outline-offset:-3px}
-:is(#roomBench,#roomSamples) button:before{content:'';position:absolute;top:1px;left:28%;width:44%;height:3px;background:#fff6ca;border-radius:3px;box-shadow:0 0 8px 2px var(--shine)}
-:is(#roomBench,#roomSamples) img{width:96%;object-fit:contain;filter:drop-shadow(2px 3px 2px #190e118c)}
-#roomBench img{height:clamp(48px,9dvh,82px)}
-#roomBench [data-bay=sticks] img{transform:rotate(58deg) scale(1.19)}
-:is(#roomBench,#roomSamples) span{display:grid;align-items:center;font:700 13px/1.1 system-ui;letter-spacing:0;z-index:1;min-height:22px;max-width:100%;overflow-wrap:anywhere}
-#roomSamples img{height:clamp(85px,19dvh,185px)}
-#roomSamples span{min-height:32px;padding:1px 3px}
-#roomSection{margin:0;color:#ffe1a5;font-size:19px}
-.roomInventory{min-width:0}
-#roomGear .teamPucks img{height:clamp(52px,10dvh,104px)}
-#profile #roomGear .teamPucks button{flex-basis:18%;max-width:32%}
-#roomGear .teamPucks span{font-size:clamp(10px,1.15vw,13px)}
-@media(max-width:700px){
-  #locker{gap:8px}.roomScene{width:100%;max-width:468px;padding:5px}
-  #roomSquad{margin-bottom:3px}#profile #roomSquad button{max-width:50px}
-  #roomStage{width:min(100%,27dvh);margin:auto}#roomKit{padding:3px;font-size:13px}
-  #roomBench{margin-top:4px}#roomBench img{height:clamp(32px,5dvh,48px)}
-  #roomBench span,#roomSamples span{font-size:11px}#roomBench span{min-height:15px}
-  #roomSamples img{height:clamp(44px,8dvh,78px)}#roomSamples span{min-height:26px}
-  #roomSection{font-size:15px}#profile #roomStatus{margin:3px 0;font-size:12px}.roomActions{margin-top:5px}
-  #roomGear .teamPucks img{height:clamp(36px,6dvh,64px)}#roomGear .teamPucks span{min-height:25px}
-}
 /* A purchase arrives on the bench. Only the locker can change the match kit. */
 #shopStars{display:inline-flex;align-items:center;gap:4px;letter-spacing:0;font:800 16px system-ui;color:#ffdf82}
 #shop svg.goldStar,.deliveryFlight svg.goldStar{display:inline-block;width:1.35em;height:1.35em;flex:none}
@@ -207,22 +123,8 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #profile #checkout button:disabled,.shelfTag .shortfall{color:#472300;background:linear-gradient(#ffe2a0,#ffb647);opacity:1}
 .shelfTag .shortfall{display:block;border-radius:4px;white-space:nowrap;margin:2px -3px -3px;padding:2px 3px;font-size:clamp(11px,1.5vw,14px)}
 .shelfTag .shortfall .goldStar{width:1.1em;height:1.1em}
-#profile #roomStatus button+button{color:#c8e3ff;background:#1c3958}
-#profile #locker .delivered{outline:3px solid #ffda75;outline-offset:-3px}
 .deliveryFlight{position:fixed;z-index:15;pointer-events:none;object-fit:contain;filter:drop-shadow(0 0 12px #ffdc70)}
-#roomBench .unfilled:after{content:'';height:clamp(32px,7dvh,60px);width:55%;grid-row:1;border:2px dashed #ffddab66;border-radius:9px;align-self:center}
-#roomBench .unfilled span{color:#f3d2ad}
 @media(max-width:700px){#roomBench .unfilled:after{height:28px}#shopStars{font-size:13px}#profile #shop .line{flex-wrap:wrap}#profile #roomStatus button{padding:4px 8px;font-size:13px}}
-/* The hanging jersey opens the team's practice rail, not a purchasable inventory slot. */
-#profile #roomStage #practiceHook{left:3%;top:17%;width:24%;height:45%;border-radius:6px;background:transparent;color:#fff0bf;box-shadow:none;border:0}
-#practiceHook span{position:absolute;bottom:-4%;left:0;width:100%;font:700 clamp(11px,1.3vw,14px) system-ui;background:#101f32eb;border:1px solid #d6ae6b;border-radius:4px}
-#practiceHook[aria-pressed=true] span{color:#92ffe8;border-color:currentColor}
-#profile #roomStage #practiceHook:focus-visible{outline:2px solid #ffd689}
-#roomSamples.trainingRail img{height:clamp(65px,13dvh,135px);filter:drop-shadow(1px 4px 3px #1f080fcc)}
-#roomSamples.trainingRail span{min-height:30px}
-#profile #locker #roomSamples.trainingRail button{padding-top:9px;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--shine) 48%,transparent),transparent 75%),linear-gradient(#29141c44 78%,#301c1c 79%)}
-#roomSamples.trainingRail button:before{height:8px;top:3px;left:34%;width:32%;border-radius:50% 50% 0 0;border:2px solid #dfb278;background:none;box-shadow:none}
-@media(max-width:700px){#roomSamples.trainingRail img{height:clamp(37px,6.5dvh,65px)}#roomSamples.trainingRail span{min-height:24px;font-size:10px}}
 
 /* Arrival at the arena: the square itself is the opening screen. */
 #profile:has(#plaza[arrival])::backdrop {background:radial-gradient(ellipse at 50% 30%,#24476b,#06162d 76%)}
@@ -261,9 +163,6 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #collection[data-kind=visors] .product:before{left:13%;width:74%;background:#d0fdff;box-shadow:0 0 8px #8deaff,0 5px 22px #64daff}
 #collection[data-kind=visors] .product:after{background:linear-gradient(#537b94,#dcfaff 50%,#82dffc 60%,#39556d 68%,#192536);box-shadow:0 -2px 14px #7dddfa66}
 #collection[data-kind=visors] .shelfTag{background:linear-gradient(#233c54,#0b1b2c);border-bottom:2px solid #7299b1}
-#shop #roomStage #visorMirror{position:absolute;top:6%;right:3%;width:31%;border:2px solid #b4f8ff;border-radius:50%;background:radial-gradient(#edfeff,#75aac4);box-shadow:0 3px 10px #041226;stroke:#10203c;pointer-events:none}
-#shop #roomStage #visorMirror[hidden]{display:none}
-#roomBench:has([data-bay=visors]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
 /* The inspection bench stays in place. Selecting a lens never slides Buy under a finger. */
 #shopShelf:has(#visorViews){
   --mirror:clamp(116px,min(17dvh,20vw),180px);
@@ -375,8 +274,6 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #shopShelf.homeArena #collection[data-kind=mascot]{--columns:6;--height:clamp(87px,16dvh,164px);border-color:#784432}
 #collection[data-kind=mascot] .product{background:radial-gradient(ellipse at top,#ffe9ab8a,transparent 80%),repeating-linear-gradient(90deg,#572232 0,#aa1830 9%,#5f2334 18%)}
 #collection[data-kind=mascot] .product img{height:86%;bottom:6%}
-#roomStage.bearRoom #lockerPuck{display:none}
-#roomBench:has([data-bay=mascot]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(min-width:701px) and (max-height:850px){#shopShelf.homeArena #collection[data-kind=mascot]{--height:clamp(64px,9dvh,82px)}}
 @media(max-width:640px){#profile #homeZoom{padding:9px;background:transparent;border:0;box-shadow:none;bottom:0;left:0}
   #homeZoom svg{display:block;background:#0a2039;border:1px solid #b1eedf;border-radius:50%;padding:6px;box-sizing:border-box;width:34px;height:34px;margin:-1px -4px -7px}}
@@ -389,11 +286,8 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #shopShelf.homeArena #collection[data-kind=terrace]{--columns:6;--height:clamp(57px,9dvh,100px)}
 #shopShelf.homeArena:has([data-kind=terrace]) .homeFrame{width:min(100%,max(320px,77dvh))}
 #collection[data-kind=terrace] .product{background:radial-gradient(ellipse at top,#ffc86c66,transparent 76%),repeating-linear-gradient(90deg,#10233d 0,#1a4561 12%,#10233d 24%)}
-#roomBench:has([data-bay=terrace]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:820px){#shopShelf.homeArena #collection[data-kind=terrace]{--columns:3;--height:clamp(55px,8dvh,82px)}}
 @media(max-width:620px){#profile #fanStand{font-size:12px;white-space:nowrap;padding:1px 5px}#fanStand img{width:43px}#profile #shopNote:has(#fanStand){font-size:11px;gap:6px}}
 
 #shopShelf.homeArena:has(#collection:is([data-kind=rink],[data-kind=arena])) .homeFrame{width:min(100%,max(340px,76dvh))}
-#roomBench:has(:is([data-bay=rink],[data-bay=arena]):not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
-#shop #roomPlayer svg[data-rink]{width:200px;height:68px}
 #profile #collection:is([data-kind=rink],[data-kind=arena]) .shelfTag :is(strong,small){width:98%}

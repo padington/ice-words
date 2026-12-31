@@ -8,7 +8,7 @@
 
 **Читать:** [design](../wiki/design.md) · [economy](../wiki/economy.md).
 
-**Источники:** [equipment-art.js](../equipment-art.js) · [collection.js](../collection.js) · [plaza.js](../plaza.js) · [docs/shop-art.md](../docs/shop-art.md).
+**Источники:** [club/art/equipment-art.js](../club/art/equipment-art.js) · [collection.js](../collection.js) · [plaza.js](../plaza.js) · [docs/shop-art.md](../docs/shop-art.md).
 
 **Проверка.** Проверь контраст, масштаб, ориентацию и совпадение предмета в витрине и игровой сцене.
 

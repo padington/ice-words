@@ -4,10 +4,10 @@ const {readFileSync}=require('node:fs');
 const {createContext,runInContext,runInNewContext}=require('node:vm');
 
 const script=name=>readFileSync(require.resolve('../'+name+'.js'),'utf8');
-const catalogue=script('club/catalogue');
+const catalogue=script('club/core/catalogue');
 function load(data=catalogue){
   const window={},context=createContext({window});
-  for(const source of [data,script('club/wardrobe'),script('equipment'),script('collection')])runInContext(source,context);
+  for(const source of [data,script('club/core/wardrobe'),script('equipment'),script('collection')])runInContext(source,context);
   return window;
 }
 
@@ -104,8 +104,8 @@ function checkKeys(E,shelves,product=E.product){
 }
 
 test('standalone catalogue and wardrobe honour all 86 keys, names, prices and assignments',()=>{
-  const data=require('../club/catalogue.js');
-  checkKeys(require('../club/wardrobe.js'),data.shelves,data.product);
+  const data=require('../club/core/catalogue.js');
+  checkKeys(require('../club/core/wardrobe.js'),data.shelves,data.product);
 });
 
 test('all 86 wallets, prices, slots and assignments survive reversed shelves',()=>{

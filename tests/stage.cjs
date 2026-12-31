@@ -32,18 +32,25 @@ test('Pages stages only public assets and invalidates all entry points together'
     assert.ok(index.includes(`<meta name="release" content="${sha}">`));
     assert.ok(index.includes(` / 02 · ${sha.slice(0,7)}</small>`));
     assert.ok(index.includes('season.html?v='+sha));
-    assert.deepEqual(fs.readdirSync(path.join(site,'views')).sort(),['coach.js','locker.js','shop.js']);
-    assert.deepEqual(fs.readdirSync(path.join(site,'club')).sort(),['catalogue.js','club-store.js','club.js','wardrobe.js']);
+    assert.deepEqual(fs.readdirSync(path.join(site,'views')),['coach.js']);
+    const club={
+      arena:['home-arena.js'],art:['arena-art.js','equipment-art.js'],
+      core:['catalogue.js','club-store.js','club.js','wardrobe.js'],
+      locker:['locker.css','locker.js'],shop:['shop-interiors.css','shop.css','shop.js','view.js']
+    };
+    assert.deepEqual(fs.readdirSync(path.join(site,'club')).sort(),Object.keys(club).sort());
+    for(const [dir,files] of Object.entries(club)){
+      assert.deepEqual(fs.readdirSync(path.join(site,'club',dir)).sort(),files,dir);
+    }
     const order=tags(index).map(src=>src.split('?')[0]);
-    for(const [view,before] of [['coach','career.js'],['shop','views/locker.js'],['locker','arena.js']]){
-      const name='views/'+view+'.js';
+    for(const [name,before] of [['views/coach.js','career.js'],['club/shop/view.js','club/locker/locker.js'],['club/locker/locker.js','arena.js']]){
       assert.equal(order.filter(src=>src===name).length,1,name);
       assert.ok(order.indexOf(name)<order.indexOf(before),name+' before '+before);
     }
     for(const page of ['index.html','animations.html']){
       const scripts=tags(html(site,page)).map(src=>src.split('?')[0]);
-      const chain=['club/catalogue.js','club/wardrobe.js','equipment.js','collection.js'];
-      if(page==='index.html')chain.push('club/club-store.js','club/club.js','play-sequence.js','arena.js');
+      const chain=['club/core/catalogue.js','club/core/wardrobe.js','equipment.js','collection.js'];
+      if(page==='index.html')chain.push('club/core/club-store.js','club/core/club.js','play-sequence.js','arena.js');
       assert.deepEqual(scripts.filter(name=>chain.includes(name)),chain,page);
     }
     assert.ok(html(site,'animations.html').includes('id="assetIndex"'));

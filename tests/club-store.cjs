@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {runInNewContext}=require('node:vm');
-const openClubStore=require('../club/club-store.js');
+const openClubStore=require('../club/core/club-store.js');
 
 // Exercise the real wallet, score and review rules without a page or an arena.
 const game={Audio:class {},performance:{now:()=>0}};
@@ -10,7 +10,7 @@ game.window=game;
 for(const file of ['scoring.js','topics.js','training/tasks.js','training/game.js']){
   runInNewContext(readFileSync(require.resolve('../'+file),'utf8'),game);
 }
-const Equipment=require('../club/wardrobe.js');
+const Equipment=require('../club/core/wardrobe.js');
 const {Scoring,Activities,topics}=game;
 const key='iceWords.club.v1';
 const profile=fields=>({stars:70,mode:5,topic:6,records:{'5:6':1},best:{},matches:{},...fields});

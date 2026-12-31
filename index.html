@@ -1,8 +1,9 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Локо · Хоккей на английском</title>
 <link rel="stylesheet" href="arena.css?v=dev">
-<link rel="stylesheet" href="shop.css?v=dev">
+<link rel="stylesheet" href="club/locker/locker.css?v=dev">
+<link rel="stylesheet" href="club/shop/shop.css?v=dev">
 <link rel="stylesheet" href="layout.css?v=dev">
-<link rel="stylesheet" href="shop-interiors.css?v=dev"></head>
+<link rel="stylesheet" href="club/shop/shop-interiors.css?v=dev"></head>
 <body><main hidden>
 <header><div class="score-lane"><div id="points" title="Всего звёзд клуба" aria-live="polite">★ 0</div></div><strong>❄ ЛОКО <small> / 02</small></strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
 <button id="coachBack" hidden>▤ Доска тренера</button>
@@ -101,8 +102,8 @@
 <p id="saveStatus"></p><button id="clubLocker">Раздевалка</button><button data-shop>Магазин клуба</button><form method="dialog"><button>На лёд</button></form></div>
 <div id="shop" hidden></div>
 </dialog>
-<script src="views/shop.js?v=dev"></script>
-<script src="views/locker.js?v=dev"></script>
+<script src="club/shop/view.js?v=dev"></script>
+<script src="club/locker/locker.js?v=dev"></script>
 <script src="puck-engine.js?v=dev"></script>
 <dialog id="arenaDetail" aria-labelledby="detailTitle">
   <h2 id="detailTitle"></h2><img alt=""><button type="button" autofocus>← К арене</button>
@@ -121,9 +122,9 @@
 <script src="split-flap.js?v=dev"></script>
 <script src="rewards.js?v=dev"></script>
 <script src="pictures.js?v=dev"></script>
-<script src="equipment-art.js?v=dev"></script>
-<script src="club/catalogue.js?v=dev"></script>
-<script src="club/wardrobe.js?v=dev"></script>
+<script src="club/art/equipment-art.js?v=dev"></script>
+<script src="club/core/catalogue.js?v=dev"></script>
+<script src="club/core/wardrobe.js?v=dev"></script>
 <script src="stadium-art.js?v=dev"></script>
 <script src="equipment.js?v=dev"></script>
 <script src="training/tasks.js?v=dev"></script>
@@ -132,8 +133,8 @@
 <script src="training/game.js?v=dev"></script>
 <script src="collection.js?v=dev"></script>
 <script src="defense.js?v=dev"></script>
-<script src="club/club-store.js?v=dev"></script>
-<script src="club/club.js?v=dev"></script>
+<script src="club/core/club-store.js?v=dev"></script>
+<script src="club/core/club.js?v=dev"></script>
 <script src="play-sequence.js?v=dev"></script>
 <link rel="stylesheet" href="training/drills.css?v=dev">
 <script src="training/drills.js?v=dev"></script>
@@ -141,7 +142,7 @@
 <script src="cup.js?v=dev"></script>
 <script src="plaza.js?v=dev"></script>
 <script src="supporters.js?v=dev"></script>
-<script src="arena-art.js?v=dev"></script>
-<script src="home-arena.js?v=dev"></script>
-<script src="shop.js?v=dev"></script>
+<script src="club/art/arena-art.js?v=dev"></script>
+<script src="club/arena/home-arena.js?v=dev"></script>
+<script src="club/shop/shop.js?v=dev"></script>
 </body></html>

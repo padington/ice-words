@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const window={};
-const Catalogue=require('../club/catalogue.js');
+const Catalogue=require('../club/core/catalogue.js');
 require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../collection.js'),'utf8'),{window,Catalogue});
 const {items}=window.Collection;
 test('Season preview: issues 3–12, price bands and unique artwork',()=>{

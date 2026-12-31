@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {runInNewContext}=require('node:vm');
 const window={};
-const context={window,Catalogue:require('../club/catalogue.js'),Wardrobe:require('../club/wardrobe.js')};
+const context={window,Catalogue:require('../club/core/catalogue.js'),Wardrobe:require('../club/core/wardrobe.js')};
 runInNewContext(readFileSync(require.resolve('../equipment.js'),'utf8'),context);
 test('completed matches unlock levels at 1, 3, 6, 10 … 190, capped at 20',()=>{
   assert.deepEqual([0,1,2,3,5,6,10,45,105,189,190,500].map(window.Equipment.levelFor),[1,2,2,3,3,4,5,10,15,19,20,20]);
@@ -138,10 +138,10 @@ test('both entry points load the data and rules before their adapters and consum
       for(const name of [a,b])assert.equal(scripts.filter(s=>s===name).length,1,page+': '+name);
       assert.ok(scripts.indexOf(a)<scripts.indexOf(b),page+': '+a+' before '+b);
     }
-    before('club/catalogue','club/wardrobe');before('club/wardrobe','equipment');before('club/catalogue','collection');
+    before('club/core/catalogue','club/core/wardrobe');before('club/core/wardrobe','equipment');before('club/core/catalogue','collection');
     before('equipment',page==='index.html'?'arena':'animations');
     before('collection',page==='index.html'?'arena':'asset-gallery');
-    if(page==='index.html'){before('club/catalogue','home-arena');before('home-arena','shop')}
+    if(page==='index.html'){before('club/core/catalogue','club/arena/home-arena');before('club/arena/home-arena','club/shop/shop')}
   }
 });
 
