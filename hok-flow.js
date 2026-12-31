@@ -179,24 +179,52 @@ function hokFlow() {
     const step=route==='outlet'?145:seed&0x20000?100:120;
     return lines(Math.max(200,Math.min(600,x+step*dir)),(seed>>>24)%25-12);
   }
-  function receiver(ice,seed,route) {
-    const id=ice.puck.owner, [x,y]=ice.players[id];
-    const positions=team.expand(ice).players;
-    const options=(home(id)?[7,3,2]:[14,12,6]).filter(n=>{
-      // The blade, not just the skates, must be clear of the keeper's mask.
-      const [u,v]=positions[n],tip=u+(home(id)?32:-32);
-      return [1,31].every(g=>Math.abs(tip-positions[g][0])>54||v>positions[g][1]+10||v<positions[g][1]-105);
-    }).map(n=>{
-      const [u,v]=positions[n];
-      const lateral=Math.abs(v-y);
-      const distance=Math.hypot(u-x,v-y);
-      return {n,cost:distance+(route==='switch'?-2:1)*lateral+mix(seed,n+0x5041)%140};
-    });
-    if(route==='switch') {
-      const opposite=options.filter(({n})=>(positions[n][1]<140)!==(y<140));
-      if(opposite.length)return opposite.sort((a,b)=>a.cost-b.cost)[0].n;
+  // Space at the receiving blade, not the distance between shirt centres.
+  function space(players,id){
+    const [x,y]=players[id],tip=x+(home(id)?32:-32);
+    return Math.min(...team.ids.filter(n=>home(n)!==home(id)).map(n=>{
+      const [u,v]=players[n];return Math.hypot(tip-u,y+3-v);
+    }));
+  }
+  function visibleBlade(players,id){
+    const [x,y]=players[id],tip=x+(home(id)?32:-32);
+    return [1,31].every(g=>Math.abs(tip-players[g][0])>54||y>players[g][1]+10||y<players[g][1]-105);
+  }
+  function supportPass(state,seed,route,dir){
+    const ice=team.expand(state.ice),{players}=ice,id=ice.puck.owner,[x,y]=players[id];
+    const saved=state.skate?.frames[state.build];
+    const target=route==='wall'?id:partner[id];
+    const end=team.expand(frame('pass',advanceLine(ice,roll(seed),dir,route),held(target),dir));
+    // Reset deeper after a switch or a recovery against the press;
+    // avoid feeding the same short wall twice in succession.
+    const deep=route==='wall'&&['switch','press','wall'].includes(state.recent[0]);
+    const options=[];
+    for(const n of dir===1?[7,3,2]:[14,12,6]){
+      if(!visibleBlade(players,n))continue;
+      const [u,v]=players[n],opposite=(v<140)!==(y<140);
+      let pass=frame('pass',players,held(n),dir);
+      if(saved&&skating.matches(saved,ice,pass))return pass;
+      let lane=defence.clear(ice,pass);
+      // On a deep switch, the near skater can cut up the boards early
+      // to free the diagonal. Neither centre advances on the support beat.
+      if(route==='switch'&&opposite&&(n===2||n===6)&&!lane){
+        const near=dir===1?3:12;
+        const cut=[players[near][0]+dir*54,v<140?68:254];
+        const open=frame('pass',{...players,[near]:cut},held(n),dir);
+        if(defence.clear(ice,open)&&defence.clear(open,end)){
+          if(saved&&skating.matches(saved,ice,open))return open;
+          pass=open;lane=true;
+        }
+      }
+      const lateral=Math.abs(v-y),distance=Math.hypot(u-x,v-y);
+      const clear=lane&&defence.clear(pass,end);
+      const cost=distance+(route==='switch'?-2:1)*lateral-space(players,n)*(deep&&clear?2:0.5);
+      options.push({pass,opposite,inside:u>=70&&u<=730,cost,clear});
     }
-    return options.sort((a,b)=>a.cost-b.cost)[0]?.n??partner[id];
+    options.sort((a,b)=>Number(b.inside)-Number(a.inside)||Number(b.clear)-Number(a.clear)||
+      a.cost-b.cost);
+    const cross=route==='switch'&&options.find(o=>o.opposite);
+    return (cross||options[0])?.pass??frame('pass',players,held(partner[id]),dir);
   }
   function defender(id){return marker[id]??marker[wings[id]]}
 
@@ -303,6 +331,7 @@ function hokFlow() {
       return routes[state.route][state.build];
     }
     if(exit)return 'carry';
+    if(state.route==='cycle'&&state.back&&wings[id])return 'return';
     if(home(id)&&Object.hasOwn(cycleEnds,state.route)){
       // The chosen ending is already encoded by the route. Never replace
       // it with a new point/corner play after the extra skating step.
@@ -474,7 +503,10 @@ function hokFlow() {
     }
     if(state.ice.kind==='loose')return 'Подбери у борта';
     if(state.ice.kind==='rebound'&&state.ice.direction<0)return episodes[9].steps[1].task;
-    if(action==='pass')return 'Пас №'+partner[state.ice.puck.owner]+' в атаку';
+    if(action==='pass'){
+      const target=landmark(state,action,roll(state.seed),ordinaryRoute(state,action),1).puck.owner;
+      return 'Пас №'+target+' в атаку';
+    }
     if(action==='support')return {switch:'Переведи на другой борт',wall:'Сыграй в стенку',outlet:'Пас на поддержку'}[choose(state)];
     if(action==='return')return state.route==='wall'?'Верни шайбу партнёру':'Верни в центр';
     if(action==='shoot' && state.ice.kind==='pickup')return 'Добивай шайбу';
@@ -485,9 +517,25 @@ function hokFlow() {
 
   // One set of landmarks, used both to check that a whole source fits
   // and to put the real players on the ice. No answers or outcomes here.
-  function landmark(ice,action,seed,route,back,dir){
-    const id=ice.puck.owner;
-    if(action==='support')return frame('pass',team.expand(ice).players,held(receiver(ice,seed,route)),dir);
+  function landmark(state,action,seed,route,dir){
+    const {ice,back,build}=state,id=ice.puck.owner;
+    const saved=state.skate?.frames[build]?.puck.owner;
+    if(action==='support')return supportPass(state,seed,route,dir);
+    // A two-pass exchange can bypass the marked partner. Keep the same
+    // advancing line and final owner; both passing lanes must be open.
+    if(action==='pass'&&route==='cycle'&&!build&&state.done<=limit-(dir===1?3:4)){
+      const centre=frame('pass',advanceLine(ice,seed,dir,route),held(partner[id]),dir);
+      const {players}=team.expand(centre);
+      const end=team.expand(frame('pass',advanceLine(centre,roll(seed),dir,route),held(id),dir));
+      const choices=(dir===1?[7,3,2]:[14,12,6]).filter(n=>visibleBlade(players,n)&&space(players,n)>space(players,partner[id]));
+      choices.sort((a,b)=>space(players,b)-space(players,a));
+      for(const n of choices){
+        if(saved&&saved!==n)continue;
+        const move=frame('pass',players,held(n),dir);
+        if(defence.clear(team.expand(ice),move)&&defence.clear(move,end))return move;
+      }
+      return centre;
+    }
     const owner=action==='return'?back||wings[id]:action==='pass'?partner[id]:id;
     return frame(action==='return'?'pass':action,advanceLine(ice,seed,dir,route),held(owner),dir);
   }
@@ -507,9 +555,10 @@ function hokFlow() {
     while(['pass','carry','support','return'].includes(action)){
       if(beats.length===4||at.done>=limit-1)return;
       const seed=roll(at.seed),owner=at.ice.puck.owner;
-      const move=landmark(at.ice,action,seed,route,at.back,dir);
+      const move=landmark(at,action,seed,route,dir);
       beats.push(team.expand(move));
-      const back=action==='support'?(route==='wall'?owner:partner[owner]):null;
+      const back=action==='support'?(route==='wall'?owner:partner[owner]):
+        route==='cycle'&&wings[move.puck.owner]?owner:null;
       at={...at,ice:move,seed,done:at.done+1,route,recent,back,build:beats.length};
       if(dir===1&&beats.length===1&&['rush','cross','wall','switch'].includes(route))at.finishRoute=ending(at);
       action=play(at);
@@ -717,7 +766,7 @@ function hokFlow() {
     } else if (action === 'support') {
       build = state.build+1;
       back = route==='wall'?id:partner[id];
-      frames.push(landmark(ice,action,seed,route,state.back,clean?1:-1));
+      frames.push(landmark(state,action,seed,route,clean?1:-1));
     } else if (action === 'shoot') {
       push('shot',loose(654,140+(id === 9 ? -15 : 15)),1);
       finish(true);
@@ -725,7 +774,8 @@ function hokFlow() {
       push('shot',loose(146,140+(id === 8 ? -15 : 15)),-1,afterRelease(ice));
     } else {
       build = recoveredWing?0:state.build+1;
-      frames.push(landmark(ice,action,seed,route,state.back,clean?1:-1));
+      frames.push(landmark(state,action,seed,route,clean?1:-1));
+      if(route==='cycle'&&wings[frames[0].puck.owner])back=id;
     }
     const lostAttack=ice.possession==='home'&&!['draw','intercept','pickup'].includes(ice.kind);
     if(frames[0].possession==='away'&&(action==='forecheck'||ice.kind==='rebound'||lostAttack)){
@@ -769,6 +819,11 @@ function hokFlow() {
       if(!s.build&&s.skate.route!==ordinaryRoute(s,play(s)))return false;
     }
     const known=r=>r==='defend'||r==='triangle'||r==='corner'||r==='point'||r==='duel'||r==='solo'||r==='press'||r==='pair'||r==='wrap'||Object.prototype.hasOwnProperty.call(routes,r);
+    if(s.route==='cycle'&&team.isSupport(s.ice?.puck?.owner)){
+      const id=s.ice.puck.owner;
+      if(s.build!==1||s.ice.kind!=='pass'||!s.back||s.done+(home(id)?2:3)>limit||
+         (s.skate&&s.skate.frames[1]?.puck.owner!==s.back))return false;
+    }
     if(s.finishRoute){
       const cost={shoot:1,point:5,solo:4,corner:3}[s.finishRoute];
       if(s.build===1&&['wall','switch'].includes(s.route)&&
