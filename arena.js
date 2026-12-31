@@ -281,45 +281,10 @@ function shuffle(list){
   }
   return list;
 }
-function newDeck(items,previous){
-  const ids=items.map((_,i)=>i);
-  if(topic!==topics.length-1){
-    // Keep short answers ahead of phrases, but vary their order.
-    const first=shuffle(ids.slice(0,7)),later=shuffle(ids.slice(7));
-    if(!previous.length)return [...first,...later];
-    // A full 7+7 series can span the shuffle. Preserve spacing across that boundary.
-    const next=previous.slice();
-    for(let i=0;i<next.length;i++){
-      const j=i+Math.floor(Math.random()*Math.min(next.length-i,items.length-13));
-      [next[i],next[j]]=[next[j],next[i]];
-    }
-    return next;
-  }
-  // Mixed topic: shuffle within difficulty bands, retaining the 3:1 ratio.
-  const deck=[];
-  for(let i=0;i<ids.length;i+=48){
-    const band=ids.slice(i,i+48);
-    const everyday=shuffle(band.filter(n=>n%4!==2));
-    const rink=shuffle(band.filter(n=>n%4===2));
-    while(rink.length)deck.push(everyday.pop(),everyday.pop(),rink.pop(),everyday.pop());
-  }
-  return deck;
-}
 function deal(size){
-  const items=topics[topic].items;
-  let state=decks[topic];
-  if(!state||state.length!==items.length)state=decks[topic]={length:items.length,remaining:[],previous:[]};
-  const hand=[];
-  while(hand.length<size){
-    if(!state.remaining.length){
-      state.remaining=newDeck(items,state.previous);
-      state.previous=state.remaining.slice();
-    }
-    hand.push(state.remaining.shift());
-  }
-
+  const hand=PracticeDeck.draw(topics[topic].items,topic===topics.length-1,decks,topic,size,shuffle);
   saveDecks();
-  return hand.map(i=>items[i]);
+  return hand;
 }
 // Only live passing rounds have an inactivity clock. A turnover never
 // consumes a word or changes the route of the next pass.

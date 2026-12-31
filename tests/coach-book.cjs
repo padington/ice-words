@@ -92,6 +92,8 @@ for(const [n,themes] of coach.sections){
         const draw=coach.draw(theme,mix);
         assert.equal(draw.length,3*size);assert.equal(new Set(draw).size,draw.length);
         const picked=draw.map(k=>all[k]);
+        const tasks=picked.map(([q,a,,m])=>JSON.stringify([q,a,m.kind,m.spoken]));
+        assert.equal(new Set(tasks).size,picked.length,theme.name);
         assert.deepEqual(new Set(picked.map(c=>c[3].skill)),new Set(skills));
         for(let offset=0;offset<draw.length;offset+=size){
           const period=picked.slice(offset,offset+size);

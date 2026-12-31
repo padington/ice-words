@@ -90,21 +90,35 @@ function friendlyPlan(selected,practiced,previous){
     return index<0?Infinity:index;
   };
   const recent=i=>Math.min(...topics[i].items.map(([,answer])=>rank(answer)));
-  const used=new Set(previous?.plan?.map(card=>card[0])||[]);
-  const fresh=items=>shuffle(items.slice()).sort((a,b)=>used.has(a[0])-used.has(b[0]));
-  // Mix follows the vocabulary sections of the practice mix, not its flattened rows.
+  // A gap adds a second line; a practised pronoun can change its entire cue.
+  // Match the source instead of comparing the displayed question verbatim.
+  const key=([prompt,,,m])=>m?.lessonId||m?.id||prompt.split('\n')[0];
+  const used=new Map(previous?.plan?.map(card=>[key(card),card[3]?.kind||0]));
+  const freshness=(a,b)=>Number(used.has(key(a)))-Number(used.has(key(b)));
+  // Finish a cycle of vocabulary themes even if the same six are always
+  // first in the practice history. Older fixtures only know their last three.
   const vocabulary=topics.map((_,i)=>i).filter(i=>i<mix&&i!==0&&i!==4&&i!==5);
+  const last=previous?.themes||[];
+  const history=Array.isArray(previous?.mixSeen)?previous.mixSeen:new Set(last).size===3?last:[];
+  const seen=vocabulary.filter(i=>history.includes(i));
+  if(seen.length>vocabulary.length-3)seen.length=0;
   const themes=selected===mix ? shuffle(vocabulary)
-    .sort((a,b)=>Number(!!previous?.themes?.includes(a))-Number(!!previous?.themes?.includes(b))||recent(a)-recent(b))
+    .sort((a,b)=>Number(seen.includes(a))-Number(seen.includes(b))||
+      Number(last.includes(a))-Number(last.includes(b))||recent(a)-recent(b))
     .slice(0,3) : [selected,selected,selected];
   const bags=new Map();
+  // Take unseen material first. Once exhausted, prefer a different response
+  // for the same source: recall vs recognition, gap vs assembly.
+  function take(bag,kind){
+    const index=bag.findIndex(card=>used.get(key(card))!==kind);
+    return bag.splice(Math.max(0,index),1)[0];
+  }
   function reserve(i){
     const items=topics[i].items;
     const words=shuffle(items.filter(([,answer])=>!answer.includes(' ')))
-      .sort((a,b)=>used.has(a[0])-used.has(b[0])||rank(a[1])-rank(b[1])||Number(a[1].length>4)-Number(b[1].length>4));
-    const phrases=fresh(items.filter(([,answer])=>answer.includes(' ')));
-    if(phrases.length===2)phrases.push(phrases[1],phrases[0]);
-    const audio=fresh(FreeListening[i].map(([,prompt],index)=>[prompt,index]));
+      .sort((a,b)=>freshness(a,b)||rank(a[1])-rank(b[1])||Number(a[1].length>4)-Number(b[1].length>4));
+    const phrases=shuffle(items.filter(([,answer])=>answer.includes(' '))).sort(freshness);
+    const audio=shuffle(FreeListening[i].map(([,prompt],index)=>[prompt,index])).sort(freshness);
     return {words,phrases,audio};
   }
   // Keep the original Russian cue and English context together. In to be
@@ -119,23 +133,36 @@ function friendlyPlan(selected,practiced,previous){
     const end=goal==='phrase'?'':goal==='question'?'?':prompt.endsWith('!')?'!':'.';
     return [`${prompt}\n${parts.join(' ')}${end}`,answer.toLowerCase(),'',{kind:0,contextGap:true}];
   }
+  const prior=previous?.plan?.slice(0,5).findIndex(card=>card[3]?.spoken)??-1;
   const plan=themes.flatMap((i,period)=>{
     if(!bags.has(i))bags.set(i,reserve(i));
-    const {words,phrases,audio}=bags.get(i);
+    const bag=bags.get(i),{words,phrases,audio}=bag;
     const choose=card=>Activities.topicCard(card,1,i);
     const listen=Listening.free(i,audio.shift()[1],shuffle);
-    if(i===0)return [Activities.topicCard(words.shift(),0,i),choose(words.shift()),listen,
-      Activities.topicCard(words.shift(),0,i),choose(words.shift())];
-    if(i===4||i===5)return [gap(phrases.shift(),i),choose(phrases.shift()),listen,
-      gap(phrases.shift(),i),choose(phrases.shift())];
-    const type=words.shift(),pick=choose(words.shift());
-    // Small themes have only two phrases. Revisit each in a different
-    // format, then use a fresh pair of words instead of repeating the tiles.
-    const order=phrases.length?choose(phrases.shift()):choose(words.shift());
-    const fill=phrases.length?gap(phrases.shift(),i):words.shift();
-    return [[type,pick,order,fill,listen],[type,listen,pick,order,fill],[type,order,fill,listen,pick]][period];
+    let hand;
+    if(i===0||i===4||i===5){
+      const pair=()=>i===0?[Activities.topicCard(take(words,0),0,i),choose(take(words,1))]:
+        [gap(take(phrases,0),i),choose(take(phrases,4))];
+      hand=[...pair(),...pair()];
+      if(period===1)hand.reverse();
+    }else{
+      const type=take(words,0),pick=choose(take(words,1));
+      if(phrases.length||bag.revisit){
+        const [order,fill]=bag.revisit||[take(phrases,4),take(phrases,0)];
+        // Two-phrase topics revisit both in the opposite format, then
+        // switch to fresh words. Do not re-sort this deliberate second pair.
+        bag.revisit=period===0&&!phrases.length?[fill,order]:null;
+        hand=[type,pick,choose(order),gap(fill,i)];
+      }else hand=[type,pick,take(words,0),choose(take(words,1))];
+      if(period===1)hand=[hand[1],hand[0],hand[2],hand[3]];
+      if(period===2)hand=[hand[2],hand[3],hand[0],hand[1]];
+    }
+    // Keep the opening recall pair and move listening across the three
+    // periods and replays, independently of the generated attack.
+    hand.splice(2+((prior<2?0:prior-1)+period)%3,0,listen);
+    return hand;
   });
-  return {themes,plan};
+  return selected===mix?{themes,plan,mixSeen:[...seen,...themes]}:{themes,plan};
 }
 
 function validFriendlyPlan({themes,plan}){
@@ -180,8 +207,8 @@ else if(!window.courseRun&&!coachSandbox) (() => {
     remember(!!saved.plan||saved.ids.length===15);
     playFriendly(saved);
   }
-  function playFriendly({ids,rest,plan,themes,past=[],...saved}) {
-    const fixture=plan?{plan,themes}:{ids,rest};
+  function playFriendly({ids,rest,plan,themes,mixSeen,past=[],...saved}) {
+    const fixture=plan?{plan,themes,mixSeen}:{ids,rest};
     const offset = past.length * 5;
     const cards = plan?plan.slice(offset,offset+5):ids.slice(offset,offset+5).map(i=>pool[i]);
     const theme=plan?topics[themes[past.length]].name:null;

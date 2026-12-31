@@ -43,6 +43,8 @@ test('season: every roster covers its drills and vocabulary/grammar, with full s
         if(s.period===1){
           if(s.cup)cups++;else{regular++;assert(drills>=3&&drills<=5);drills=0}
           const {ids}=state.match;assert.equal(new Set(ids).size,s.size*3);
+          const tasks=ids.map(id=>cards[id]).map(([q,a,,m])=>JSON.stringify([q,a,m.kind,m.spoken]));
+          assert.equal(new Set(tasks).size,ids.length,s.group);
           for(const block of s.blocks)assert(block.some(id=>ids.includes(id)),s.group);
           const meta=ids.map(id=>cards[id][3]);
           assert(meta.filter(m=>m.kind===0).length>=2);

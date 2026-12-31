@@ -11,7 +11,7 @@ const files=`
   puck-engine.js puck-lab.js supporters.js stadium-art.js league.js career.js slap-shot.js puck-moves.js
   skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js
   turn.js attack.js defense.js solo-sampler.js solo.js goalie.js visuals.js scoring.js
-  training/exercise.js club/club-store.js club/club.js play-sequence.js arena.js cup.js plaza.js
+  training/practice-deck.js training/exercise.js club/club-store.js club/club.js play-sequence.js arena.js cup.js plaza.js
   club/catalogue.js club/wardrobe.js equipment-art.js equipment.js arena-art.js home-arena.js shop.js split-flap.js rewards.js
   hok-slide.js hok-triangle.js hok-open-corner.js hok-cycle.js hok-board-duel.js
   hok-idle.css

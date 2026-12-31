@@ -23,6 +23,13 @@ function learningSeason(pack){
     const current=shuffle(s.eligible.slice()),old=priority(shuffle(s.prior.slice()),state,now);
     const chosen=new Set(),count=k=>[...chosen].filter(id=>mode(id)===k).length;
     const targets=id=>cards[id][3].target;
+    // A review ID can be another copy of a lesson question. Deduplicate
+    // only the fixture; training, scheduled reviews and saved IDs stand.
+    const used=new Set();
+    function exercise(id){
+      const [prompt,answer,,meta]=cards[id];
+      return JSON.stringify([prompt,answer,meta.kind,meta.spoken]);
+    }
     const wanted={sentence:3,type:3,audio:2,gap:3,choice:3,phrase:1};
     // Cover knowledge before filling quotas. Never use a noun phrase as a sentence.
     function pick(ids){
@@ -30,8 +37,8 @@ function learningSeason(pack){
         (count(mode(id))<wanted[mode(id)]?3:0)+
         (mode(id)==='type'&&count('type')<3?6:0)+
         (mode(id)==='sentence'&&count('sentence')<3?4:0);
-      const best=ids.filter(id=>!chosen.has(id)).sort((a,b)=>value(b)-value(a))[0];
-      if(best)chosen.add(best);
+      const best=ids.filter(id=>!used.has(exercise(id))).sort((a,b)=>value(b)-value(a))[0];
+      if(best){chosen.add(best);used.add(exercise(best))}
       return best;
     }
     if(s.cup){

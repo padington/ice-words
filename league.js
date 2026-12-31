@@ -67,8 +67,13 @@
     return home===away && home===duel.level && [duel.n,duel.x,duel.y].every(i=>Number.isSafeInteger(i)&&i>=0)
       && duel.x<=Math.ceil(duel.n/2) && duel.y<=Math.floor(duel.n/2);
   }
+  // Reset standings, not vocabulary. A new tournament continues the
+  // unspent deck, even when the final was played by two other teams.
+  function newSeason(previous){
+    return previous.deck?{rounds:[],deck:previous.deck}:{rounds:[]};
+  }
   if (typeof module!=='undefined') {
-    module.exports={table,next,finish,periodEnd,shot,valid};
+    module.exports={table,next,finish,periodEnd,shot,valid,newSeason};
     return;
   }
   if (window.courseRun) return;
@@ -311,7 +316,7 @@
     if (action==='back') return close();
     if (action==='play') return play();
     if (action==='watch' && next(s)[0] && !s.final) save(finish(s,[2,1]));
-    else if (action==='new' && s.final) save({rounds:[]});
+    else if (action==='new' && s.final) save(newSeason(s));
     else if (word && s.m?.duel) save(shot(s,pool[s.deck.ids[s.m.duel.n%15]][1]===word));
     else return;
     render();

@@ -125,48 +125,70 @@ window.Activities=(()=>{
       return hand.map((card,i)=>card===revisit||card===audio?.card?card:topicCard(card,i));
     }
     const sequence=decks.lessonTurn||0;
+    // Debug drills preview the same fixed prefix without consuming audio turns.
+    const plan=planMix(size,sequence,rounds.length,listening?decks:null,mode>=7);
     if(!demo)decks.lessonTurn=sequence+1;
-    const lesson=sequence%rounds.length;
-    // -1 draws from the original deck. A player command must precede a real pass.
-    const layouts=[[-1,1,4],[0,3,-1],[-1,5,2]];
-    // A solo player never receives a named pass. Rotate the other exercises.
-    const soloLayouts=[[-1,2,3,4],[-1,4,1,2],[-1,1,4,3],[-1,3,2,1]];
-    const layout=mode>=7?[-1,2,3,1,4].slice(0,size):mode===4?soloLayouts[sequence%soloLayouts.length].slice(0,size):size===3?layouts[sequence%3]:size===4?[-1,3,5,4]:
-      size===7?[0,1,-1,2,3,5,4]:mode<4?[-1,1,3,5,4]:[-1,2,3,1,4];
-    if(attack){
-      // A named pass only makes sense before an actual receiver, never on a rebound.
-      while(layout.length<size)layout.push(layout.length%2?1:-1);
-      layout.length=size;
-      if(listening&&size===2){
-        decks.shortMix=!decks.shortMix;
-        if(decks.shortMix)layout[1]=3;
+    Object.assign(decks,plan.next);
+    const original=deal(plan.slots.filter(slot=>slot.kind===-1).length);
+    return plan.slots.map((slot,i)=>{
+      if(slot.kind===-1)return original.shift();
+      if(slot.command!==undefined){
+        const card=passCard(slot.command,i,size,attack);
+        if(card)return card;
       }
-      layout.forEach((kind,i)=>{if(kind===5&&attack.turns[i].shot)layout[i]=2});
-    }
-    // Count actual listening slots, not visits: some short layouts have none.
-    let sound=lesson;
-    if(listening&&layout.includes(3)){
-      sound=Number.isInteger(decks.mixSound)&&decks.mixSound>=0&&decks.mixSound<=rounds.length?decks.mixSound:0;
-      decks.mixSound=(sound+1)%(rounds.length+1);
-    }
-    const original=deal(layout.filter(k=>k===-1).length);
-    return layout.map((kind,i)=>{
-      if(kind===-1)return original.shift();
-      if(kind===3&&sound===rounds.length)return Listening.free(topic,0,shuffle);
-      const source=kind===3?sound:lesson;
-      const [prompt,,answer,hint,options,transcript]=rounds[source][kind];
-      if(kind===5){
-        const receiver=passes.carriers[size][i+1];
-        const pool=['Max','Anna','Leo','Sofia'];
-        const names=pool.slice(0,attack?.paths.length??modes[mode][2]);
-        if(!names.includes(answer))names[receiver]=answer;
-        const target=names.indexOf(answer);
-        [names[receiver],names[target]]=[names[target],names[receiver]];
-        return [`Pass to ${answer}!`,answer,`Отдай пас: ${answer}.`,{kind,names}];
-      }
-      const target=kind===3?transcript.replace(/\.$/,''):kind===0?answer.toLowerCase():answer;
-      return [prompt,target,hint,{kind,lesson:source,order:options?shuffle(options.map((_,j)=>j)):[]}];
+      return lessonCard(slot.kind,slot.lesson);
     });
+  }
+
+  // Pure syllabus: -1 reserves a deck card. An optional command always has
+  // its own preplanned alternative, even when another choice is already due.
+  function planMix(size,sequence,count,audio,fixedPreview=false){
+    const lesson=sequence%count, next={};
+    const short=[[-1,1,4],[0,3,-1],[-1,5,2]];
+    const layouts=[[],[-1],[-1,1],short[sequence%3],[-1,3,5,sequence%2?1:4],
+      [-1,1,3,5,4],[-1,1,3,5,4,0],[0,1,-1,2,3,5,4],[0,1,-1,2,3,5,4,1]];
+    const layout=fixedPreview?[-1,2,3,1,4].slice(0,size):layouts[size];
+    if(audio&&size===2){
+      next.shortMix=!audio.shortMix;
+      if(next.shortMix)layout[1]=3;
+    }
+    const used=new Set();
+    const slots=layout.map(kind=>{
+      if(kind===-1)return {kind};
+      if(kind===3&&audio){
+        const sound=Number.isInteger(audio.mixSound)&&audio.mixSound>=0&&audio.mixSound<=count?audio.mixSound:0;
+        next.mixSound=(sound+1)%(count+1);
+        return {kind,lesson:sound};
+      }
+      const command=kind===5;
+      if(command)kind=2;
+      // Move repeated formats to another lesson. Offset two also separates
+      // the first two picture questions, both of which have the answer 'two'.
+      const source=used.has(kind)?(lesson+2)%count:lesson;
+      used.add(kind);
+      return command?{kind,lesson:source,command:lesson}:{kind,lesson:source};
+    });
+    return {slots,next};
+  }
+
+  function lessonCard(kind,lesson){
+    if(kind===3&&lesson===rounds.length)return Listening.free(topic,0,shuffle);
+    const [prompt,,answer,hint,options,transcript]=rounds[lesson][kind];
+    const target=kind===3?transcript.replace(/\.$/,''):kind===0?answer.toLowerCase():answer;
+    return [prompt,target,hint,{kind,lesson,order:options?shuffle(options.map((_,j)=>j)):[]}];
+  }
+
+  // Only this adapter knows whether a command has a real recipient.
+  function passCard(lesson,i,size,attack){
+    if(mode>=4||i+1>=size||attack?.turns[i].shot||attack?.turns[i].carry)return null;
+    const receiver=attack?attack.turns[i].to:passes.carriers[size][i+1];
+    if(!Number.isInteger(receiver))return null;
+    const answer=rounds[lesson][5][2];
+    const names=['Max','Anna','Leo','Sofia'].slice(0,attack?.paths.length??modes[mode][2]);
+    if(!names.includes(answer))names[receiver]=answer;
+    const target=names.indexOf(answer);
+    [names[receiver],names[target]]=[names[target],names[receiver]];
+    return [`Pass to ${answer}!`,answer,`Отдай пас: ${answer}.`,{kind:5,names}];
   }
   function release(){
     $('ice').querySelector('#passTargets')?.remove();
@@ -394,5 +416,5 @@ function dragTile(b,word){
     if(e.type==='pointerup'&&inside(e))check(word,b);
   };
 }
-  return {topicCard,solution,practicedWords,updateReview,restoreVocabulary,restoreWordStart,orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
+  return {planMix,topicCard,solution,practicedWords,updateReview,restoreVocabulary,restoreWordStart,orderGoal,markGap,completeGap,recordPractice,restorePronoun,interactive,chooseByKey,dealSeries,show,auto,release,clear};
 })();

@@ -85,19 +85,30 @@ function hokExercises(theme, practicedWords, seed) {
     return [prompt, answer, '', {kind: 4, options}];
   }
 
-  // Two independent bags let every prompt appear in both formats. If the only
-  // remaining key was just used, defer it by one turn rather than discard it.
+  // Track each prompt in both formats. Keep a short answer cooldown even
+  // across periods; only tiny custom dictionaries need a shorter interval.
+  function practicePool(items) {
+    const pool = items.map(card => ({card, key: card[1].toLowerCase(), counts: [0, 0]}));
+    const gap = Math.min(2, new Set(pool.map(row => row.key)).size - 1);
+    const recent = [];
+    return format => {
+      let best;
+      for (const row of pool) {
+        if (recent.includes(row.key)) continue;
+        if (!best || row.counts[format] < best.counts[format] ||
+            (row.counts[format] === best.counts[format] && row.counts[1-format] < best.counts[1-format])) best = row;
+      }
+      best.counts[format]++;
+      recent.push(best.key);
+      if (recent.length > gap) recent.shift();
+      // Preserve the priority order for first encounters, vary ties on review.
+      if (pool.every(row => row.counts[0] || row.counts[1])) shuffle(pool);
+      return best.card;
+    };
+  }
   function alternate(items, render) {
-    const bags = [[], []];
-    let last;
-    return Array.from({length: 60}, (_, i) => {
-      const bag = bags[i % 2];
-      const different = ([, answer]) => answer !== last;
-      if (!bag.some(different)) bag.push(...shuffle(items.slice()));
-      const [next] = bag.splice(Math.max(0, bag.findIndex(different)), 1);
-      last = next[1];
-      return render(next, i % 2);
-    });
+    const next = practicePool(shuffle(items.slice()));
+    return Array.from({length: 60}, (_, i) => render(next(i % 2), i % 2));
   }
 
   // A subject starts the English line; a possessive fills a gap inside it.
@@ -129,6 +140,7 @@ function hokExercises(theme, practicedWords, seed) {
   }
   const vocabulary = new Set(words.map(([, word]) => word));
   const canChoose = vocabulary.size >= 3;
+  const nextWord = practicePool(words.slice(0, vocabulary.size));
   const prompts = new Map(theme.items.map(([prompt, answer]) => [answer, prompt]));
 
   // The first shift introduces all three controls. Pairs keep runs below three
@@ -148,7 +160,7 @@ function hokExercises(theme, practicedWords, seed) {
         cards.push(assemble(round[phraseIndex++ % round.length]));
         continue;
       }
-      const [clue, word] = words[used];
+      const [clue, word] = canChoose ? nextWord(order[used]) : words[used];
       const card = [prompts.get(word) || clue, word];
       if (canChoose && order[used]) card.push('', {kind: 1, options: choices(word, vocabulary)});
       cards.push(card);

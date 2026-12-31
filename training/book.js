@@ -43,9 +43,11 @@ const CoachBook=(()=>{
   function draw(theme,shuffle){
     const groups=theme.cup?sections.get(theme.section).filter(t=>!t.cup):[theme];
     const pool=[];
-    for(const group of groups)for(const lesson of group.lessons)for(const [,,,meta] of lesson.cards){
+    for(const group of groups)for(const lesson of group.lessons)for(const [prompt,answer,,meta] of lesson.cards){
       const skill=meta.target?.startsWith('lex.')?'phrase':meta.skill;
-      pool.push({index:pool.length,lesson,group,skill});
+      // Two lessons can teach the same exercise under different IDs.
+      const key=JSON.stringify([prompt,answer,meta.kind,meta.spoken]);
+      pool.push({index:pool.length,lesson,group,skill,key});
     }
     const remaining=shuffle(pool),chosen=[],seen=new Set();
     const size=theme.cup?7:5;
@@ -54,6 +56,7 @@ const CoachBook=(()=>{
       if(i<0)i=remaining.findIndex(filter);
       if(i<0)throw Error('Неполная подготовка: '+theme.name);
       const [c]=remaining.splice(i,1);
+      for(let j=remaining.length-1;j>=0;j--)if(remaining[j].key===c.key)remaining.splice(j,1);
       chosen.push(c);seen.add(c.lesson);
     }
     if(theme.cup)for(const group of groups){
