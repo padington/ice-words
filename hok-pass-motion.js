@@ -1,28 +1,40 @@
 // Local joints only: RinkTurn already mirrors the whole stride for the other team.
 window.HokPassMotion = (() => {
   'use strict';
+  const release=.26,arrival=.86;
+  function ramp(phase,a,b){
+    const t = Math.min(1,Math.max(0,(phase-a)/(b-a)));
+    return t*t*(3-2*t);
+  }
+  function reception(phase){
+    const reach=ramp(phase,.61,.84)*(1-ramp(phase,arrival,.94));
+    const give=ramp(phase,arrival,.94)*(1-ramp(phase,.94,1));
+    return {sweep:-8*reach+7*give,lean:4*reach-4*give,shift:4*reach-3*give};
+  }
+  // Once the skates have arrived only the receiving stick moves. Rotate
+  // the same (36,3) blade point around its (0,-18) pivot without DOM reads.
+  function receivePoint(phase,x,y,dir,scale){
+    const {sweep,shift}=reception(phase),a=sweep*Math.PI/180;
+    return visuals.contact(x,y,dir*(shift+36*Math.cos(a)-21*Math.sin(a)),
+      shift+36*Math.sin(a)+21*Math.cos(a)-18,scale);
+  }
   function pose(parts,phase,role) {
     if (!(phase>0 && phase<1)) return;
-    const ramp = (a,b) => {
-      const t = Math.min(1,Math.max(0,(phase-a)/(b-a)));
-      return t*t*(3-2*t);
-    };
+    const ease=(a,b)=>ramp(phase,a,b);
     let sweep,lean;
     if (role==='sender' && phase<.64) {
       // Load against the rear leg, sweep through contact at .26, then follow through.
-      const load = ramp(0,.15)*(1-ramp(.15,.26));
-      const drive = ramp(.15,.35)*(1-ramp(.35,.61));
+      const load = ease(0,.15)*(1-ease(.15,release));
+      const drive = ease(.15,.35)*(1-ease(.35,.61));
       sweep = 14*load-19*drive;
-      lean = -7*load+9*ramp(.13,.31)*(1-ramp(.31,.64));
+      lean = -7*load+9*ease(.13,.31)*(1-ease(.31,.64));
       parts.foot += ` rotate(${6*load-11*drive}deg)`;
       parts.stick += ` translate(${-7*load+4*drive}px,${-6*load+5*drive}px)`;
     } else if (role==='receiver' && phase>.61) {
       // Offer the blade, then yield under the puck after .86 instead of snapping to rest.
-      const reach = ramp(.61,.84)*(1-ramp(.86,.94));
-      const give = ramp(.86,.94)*(1-ramp(.94,1));
-      sweep = -8*reach+7*give;
-      lean = 4*reach-4*give;
-      parts.stick += ` translate(${4*reach-3*give}px,${4*reach-3*give}px)`;
+      const hand=reception(phase);
+      sweep=hand.sweep;lean=hand.lean;
+      parts.stick += ` translate(${hand.shift}px,${hand.shift}px)`;
     } else return;
     parts.stick += ` rotate(${sweep}deg)`;
     parts.core += ` rotate(${lean}deg)`;
@@ -113,5 +125,5 @@ window.HokPassMotion = (() => {
       joints[joint].style.transform=x||y||r ? `translate(${x}px,${y}px) rotate(${r}deg)` : '';
     });
   }
-  return Object.freeze({pose,shot,outlet,attempt,contest,oneTouch});
+  return Object.freeze({release,arrival,receivePoint,pose,shot,outlet,attempt,contest,oneTouch});
 })();

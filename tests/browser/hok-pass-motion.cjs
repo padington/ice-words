@@ -29,13 +29,27 @@ const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('..
           const rest=send(0),load=send(.15)-rest,release=send(.26)-rest,follow=send(.35)-rest;
           send(1);take(0);
           const reach=take(.86)-rest,give=take(.94)-rest;
+          // Check the corridor predictor against the mounted stick through
+          // the entire give, not just its two identical rest endpoints.
+          const m=inv.multiply(g.getCTM()),[x,y]=visuals.unproject(m.e,m.f);
+          const scale=Math.hypot(m.a,m.b)/visuals.depth(y);
+          let worst=0;
+          for(let k=0;k<=28;k++){
+            const t=HokPassMotion.arrival+(1-HokPassMotion.arrival)*k/28;
+            take(t);
+            const pt=new DOMPoint(36,3).matrixTransform(inv.multiply(blade.getCTM()));
+            const [u,v]=visuals.unproject(pt.x,pt.y);
+            const [a,b]=HokPassMotion.receivePoint(t,x,y,dir,scale);
+            worst=Math.max(worst,Math.hypot(u-a,v-b));
+          }
           take(1);
           if(!blade.isConnected||team.some(el=>!el.isConnected))throw Error('rig replaced');
-          return {id,load,release,follow,reach,give};
+          return {id,load,release,follow,reach,give,worst};
         });
       });
       console.log(engine.name(),results);
       for(const r of results){
+        assert.ok(r.worst<.001,'predicted give left the blade');
         assert.ok(r.load < -8 && r.release>0 && r.follow>r.release,'load → release → follow');
         assert.ok(r.reach>4 && r.give < -3,'reach → cushion');
       }
