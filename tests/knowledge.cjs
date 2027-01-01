@@ -59,3 +59,64 @@ test('broken links, path escapes, duplicate roles and truncated records fail', (
   assert.throws(() => roles('roles:' + entry + entry), /duplicate role/);
   assert.throws(() => roles('roles:\n  - id: main'), /complete role/);
 });
+
+const {modules,owner,check,audit}=require('../tools/module-memory.cjs');
+test('each module has instructions, indexed knowledge, evidence and working links',()=>{
+  const map=read('wiki/modules.md');
+  for(const id of Object.keys(modules)){
+    const index=`${id}/wiki/index.md`, rules=`${id}/AGENTS.md`;
+    for(const file of [index,rules])assert.ok(map.includes(`(../${file})`),file);
+    checkLinks(rules,read(rules));
+    assert.ok(read(rules).includes('(wiki/index.md)'));
+    const page=read(index);
+    for(const section of ['Границы','Требование и решение','Грабли','Проверка'])
+      assert.ok(page.includes('## '+section+'\n\n'),`${id}: ${section}`);
+    assert.match(page,/\(\.\.\/\.\.\/tests\//);
+    assert.match(page,/github\.com\/padington\/ice-words\/issues\/\d+/);
+    for(const name of modules[id])assert.ok(page.includes(`(../../wiki/${name}.md)`),`${id}: ${name}`);
+    for(const file of markdown(`${id}/wiki`)){
+      if(file!=='index.md')assert.ok(page.includes(`(${file})`),`${id}: ${file}`);
+      checkLinks(`${id}/wiki/${file}`,read(`${id}/wiki/${file}`));
+    }
+  }
+});
+
+test('all current public scripts and styles have an owner before and after modularization',()=>{
+  for(const file of fs.readdirSync(root).filter(f=>/\.html$/.test(f)&&!f.endsWith('.local.html'))){
+    if(!fs.statSync(path.join(root,file)).isFile())continue;
+    for(const [,asset] of read(file).matchAll(/(?:src|href)="([^"?]+\.(?:js|css))\?v=dev"/g))
+      assert.ok(owner(asset),asset);
+  }
+  assert.equal(owner('hok-flow.js'),'hockey');
+  assert.equal(owner('hockey/match/hok-flow.js'),'hockey');
+  assert.throws(()=>owner('unmapped.js'),/маршрут/);
+});
+
+test('a different module, unrelated page or placeholder cannot cover a change',()=>{
+  const files=['defense.js','rewards.js'];
+  assert.throws(()=>check(files,[],'Wiki: без изменений — … — …'),/hockey/);
+  assert.throws(()=>check(files,['wiki/log.md'],'Wiki: без изменений — причина'),/hockey/);
+  assert.throws(()=>check(files,['hockey/wiki/index.md'],''),/shared/);
+  assert.throws(()=>check(files,[],'Wiki[shared]: без изменений — только комментарии внутри функций'),/hockey/);
+  assert.equal(check(files,['wiki/motion.md'],'Wiki[shared]: без изменений — только комментарии внутри функций').length,2);
+  assert.equal(check(files,[],'Wiki: без изменений — только форматирование исходного кода').length,2);
+  assert.deepEqual(check(['tests/example.cjs','club/AGENTS.md'],[],''),[]);
+});
+
+test('Git gate checks each commit, not a combined diff or a whitespace change',t=>{
+  const {execFileSync}=require('node:child_process');
+  const cwd=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'ice-memory-'));
+  t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+  const git=(...args)=>execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.invalid',
+    '-c','core.hooksPath=/dev/null',...args],{cwd,env:{PATH:process.env.PATH,HOME:cwd,GIT_CONFIG_NOSYSTEM:'1'},stdio:'pipe'});
+  function commit(message){git('add','--all');git('commit','-m','test','-m',message)}
+  const write=(name,s)=>fs.writeFileSync(path.join(cwd,name),s);
+  git('init','-b','main');fs.mkdirSync(path.join(cwd,'wiki'));
+  write('wiki/motion.md','rule\n');commit('start');
+  write('defense.js','first');write('wiki/motion.md','rule   \n');commit('Wiki: wiki/motion.md');
+  write('defense.js','second');write('wiki/motion.md','changed rule\n');commit('updated');
+  assert.throws(()=>audit('HEAD~2','HEAD',cwd),/hockey/);
+  audit('HEAD~1','HEAD',cwd);
+  git('mv','defense.js','rewards.js');commit('Wiki[hockey]: без изменений — перенос без смены поведения');
+  assert.throws(()=>audit('HEAD~1','HEAD',cwd),/shared/);
+});

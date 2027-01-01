@@ -12,6 +12,7 @@ function revision(){
 }
 function accept(){
   const sha=revision();
+  require('./module-memory.cjs').audit('origin/main',sha);
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ice-accept-'));
   const site=path.join(dir,'site');
   console.log('Acceptance:',sha,dir);

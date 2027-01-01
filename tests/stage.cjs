@@ -64,6 +64,9 @@ test('Pages stages only public assets and invalidates all entry points together'
     assert.ok(html(site,'animations.html').includes('animations.js?v='+sha));
     for(const file of ['courses','wiki','season.local.html','course.local.html','tests','node_modules','.git'])
       assert.equal(fs.existsSync(path.join(site,file)),false,file);
+    for(const id of Object.keys(require('../tools/module-memory.cjs').modules)){
+      for(const item of ['AGENTS.md','wiki'])assert.ok(!fs.existsSync(path.join(site,id,item)),id+'/'+item);
+    }
     assert.throws(()=>stage(site,sha),/EEXIST/);
   }
   assert.throws(()=>stage(path.join(dir,'bad'),'HEAD'),/SHA/);

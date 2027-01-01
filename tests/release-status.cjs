@@ -13,11 +13,17 @@ test('release status is local, revocable and pinned to a clean task SHA',t=>{
   const name='task/test/one';
   git('init','-b','release/integration');git('commit','--allow-empty','-m','start');git('branch',name);
   assert.equal(fs.realpathSync(git('rev-parse','--show-toplevel')),fs.realpathSync(cwd));
-  const sha=git('rev-parse','HEAD');
+  const sha=git('rev-parse','HEAD');git('update-ref','refs/remotes/origin/main',sha);
   assert.equal(status('ask',sha,name),'ask');git('switch',name);assert.equal(status(),'ask');
   assert.throws(()=>status('ready','bad'));
   assert.equal(status('ready',sha),'ready');assert.equal(status('hold',sha),'hold');
   fs.writeFileSync(path.join(cwd,'new'),'test');assert.throws(()=>status('ready',sha));
   git('add','new');git('commit','-m','next');assert.equal(status(),'new');
   assert.throws(()=>status('ready',sha));assert.equal(status('ready',git('rev-parse','HEAD')),'ready');
+  fs.writeFileSync(path.join(cwd,'arena.js'),'// comment');git('add','arena.js');git('commit','-m','code');
+  const missing=git('rev-parse','HEAD');
+  assert.throws(()=>status('ready',missing),/app\/wiki/);
+  assert.equal(status(),'new');assert.equal(status('hold',missing),'hold');
+  git('commit','--amend','-m','code','-m','Wiki[app]: без изменений — добавлен только комментарий');
+  assert.equal(status('ready',git('rev-parse','HEAD')),'ready');
 });

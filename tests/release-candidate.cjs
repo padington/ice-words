@@ -9,7 +9,7 @@ test('release checks the latest ready SHA against a moving base, without checkou
   const run=(cmd,...args)=>execFileSync(cmd,args,{cwd,env,encoding:'utf8',stdio:'pipe'}).trim();
   const git=(...args)=>run('git','-c','user.name=Test','-c','user.email=test@example.invalid','-c','core.hooksPath=/dev/null',...args);
   const commit=(file,text,title='fix(test): '+text)=>{
-    fs.writeFileSync(path.join(cwd,file),text+'\n');git('add',file);git('commit','-m',title);return git('rev-parse','HEAD');
+    fs.writeFileSync(path.join(cwd,file),text+'\n');git('add',file);git('commit','-m',title,'-m','Wiki: без изменений — проверка очереди без изменения игры');return git('rev-parse','HEAD');
   };
   const mark=(action,sha)=>run(process.execPath,require.resolve('../tools/release-status.cjs'),action,sha);
   const call=(...args)=>JSON.parse(run(process.execPath,require.resolve('../tools/release-candidate.cjs'),...args));

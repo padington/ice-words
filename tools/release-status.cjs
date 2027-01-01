@@ -18,6 +18,8 @@ function handoff([action='status',expected,requested],run=git){
   if(!modes.includes(action)||!expected||expected!==sha)throw Error('Укажи действие и актуальный полный SHA');
   if(action==='ask'&&state!=='new')return {branch,sha,state};
   if(action==='ready'&&run('status','--porcelain'))throw Error('Есть несохранённые изменения');
+  // Preserve JSON stdout and allow hold even if the documentation is incomplete.
+  if(action==='ready')require('./module-memory.cjs').audit('origin/main',sha,process.cwd(),()=>{});
   const commands=['start',`verify ${ref} ${sha}`,`update ${mark(action)} ${sha}`];
   if(action!=='ask')commands.push(`delete ${mark(action==='ready'?'hold':'ready')}`);
   commands.push('prepare','commit','');
