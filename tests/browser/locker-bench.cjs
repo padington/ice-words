@@ -18,7 +18,9 @@ const assert=require('node:assert/strict');
         }),`${engine.name()} ${width}: ${await p.innerText('#roomSection')}`);
         assert.ok(!await p.isVisible('#locker'));
         assert.ok(await p.isVisible('#plaza'));
-        await p.tap('.place[data-id="0"]');assert.ok(!await p.isVisible('#arenaLocker'));
+        await p.tap('.place[data-id="0"]');
+        await p.waitForSelector('#plaza',{state:'hidden'});
+        assert.ok(!await p.isVisible('#arenaLocker'));
         assert.equal(initial,await wallet());
         await p.evaluate(()=>{
           club.wallet={...Equipment.empty(),owned:['sticks','pucks'].flatMap(k=>Equipment.stock[k].names.map((_,i)=>k+':'+i)),sticks:0};
