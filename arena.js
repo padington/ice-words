@@ -122,14 +122,22 @@ function openClub(){
   showClub();$('profile').showModal();
 }
 $('club').onclick=openClub;
+// Dialog close events run in a later task. Mount the coach before the
+// browser can paint an empty page between the square and the arena.
+function showArrival(){
+  try{history.replaceState({...history.state,onIce:true},'')}catch{}
+  document.querySelector('main').hidden=false;
+  const board=$('coach');
+  board.classList.add('fromPlaza');
+  board.addEventListener('close',()=>board.classList.remove('fromPlaza'),{once:true});
+  career.show();
+}
 $('profile').addEventListener('close',()=>{
   if($('profile').open)return;
   const now=performance.now();
   if(arriving){
     arriving=false;
-    try{history.replaceState({...history.state,onIce:true},'')}catch{}
-    document.querySelector('main').hidden=false;
-    career.show();
+    if(!$('coach').open)showArrival(); // Escape / native dialog dismissal
     return;
   }
   scoring.excludeBreak(clubOpenedAt,now);

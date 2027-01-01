@@ -19,7 +19,7 @@
     };
   }
   let recipient='1';
-  let plaza,celebrate=false;
+  let plaza,celebrate=false,entrance=null;
   function ensurePlaza(){
     plaza??=createPlaza($('plaza'),enter,$('plazaPause'));
   }
@@ -76,16 +76,26 @@
       {clipPath:'circle(155% at '+x+'px 0)',filter:'brightness(1)'}],
       {id:'openShelf',duration:320,easing:'ease-out'});
   }
+  function finishEntrance(){
+    if(!arriving||!panel.open)return;
+    panel.close();
+    showArrival();
+  }
   function enter(i,door,section,returnToRoom){
+    if(entrance)return;
     if(arriving&&i===0){
       const city=$('plaza');
-      if(!city.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){panel.close();return}
-      if(city.hasAttribute('entering'))return;
+      if(!city.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){finishEntrance();return}
+      // Hold the current light, snow and crowd. Only the doors and camera move.
+      plaza.hide();
+      $('shop').inert=true;
       city.setAttribute('entering','');
-      city.animate([{transform:'scale(1)'},{transform:'scale(1.18)',opacity:1,offset:.5},
-        {transform:'scale(2.4)',opacity:0}],{duration:470,easing:'ease-in'}).onfinish=()=>{
-          if(arriving&&panel.open)panel.close();
-        };
+      entrance=city.animate([
+        {transform:'scale(1)',opacity:1},
+        {transform:'scale(1.82)',opacity:1,offset:.82},
+        {transform:'scale(2)',opacity:.18}
+      ],{duration:960,easing:'cubic-bezier(.42,0,.46,1)',fill:'forwards'});
+      entrance.onfinish=finishEntrance;
       return;
     }
     plaza?.hide();
@@ -699,6 +709,11 @@
   panel.addEventListener('close',()=>{
     if(panel.open)return;
     plaza?.hide();
+    if(entrance){
+      entrance.onfinish=null;
+      entrance.cancel();entrance=null;
+      $('shop').inert=false;
+    }
     plaza?.arrival(false);
     room.hidden=true;
     preview=null;

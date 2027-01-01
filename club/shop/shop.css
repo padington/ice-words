@@ -135,7 +135,8 @@ header [data-shop]{min-height:38px;padding:6px 12px;color:#ffe09a}
 #shop:has(#plaza[arrival]:not([hidden])) .line {margin:0 12px 12px;gap:12px}
 #shop:has(#plaza[arrival]:not([hidden])) form {display:none}
 #plaza[arrival] {transform-origin:50% 42%}
-#plaza[entering] {pointer-events:none}
+#plaza[entering] {pointer-events:none;will-change:transform,opacity}
+#shop:has(#plaza[entering]) .line {opacity:0;transition:opacity .18s}
 #profile #shop #plaza[arrival] {width:100%;box-shadow:0 16px 54px #0005}
 #shop:has(#plaza[arrival]:not([hidden])) #shopTitle {
   font:1000 italic clamp(24px,3.6vw,38px)/1 system-ui;letter-spacing:.02em;color:white;

@@ -17,9 +17,9 @@ select{position:absolute;bottom:6px;left:6px;max-width:30%;padding:5px;border:1p
 }
 :host([arrival]) button[data-id="0"]:focus-visible span {background:#ffdf86;color:#142745}
 @media(prefers-reduced-motion:no-preference){
-  :host([entering]) .gateLeft {transform:translateX(-28px);transition:transform .22s ease-out}
-  :host([entering]) .gateRight {transform:translateX(28px);transition:transform .22s ease-out}
-  :host([entering]) button {opacity:0;transition:opacity .12s}
+  :host([entering]) .gateLeft {transform:translateX(-28px);transition:transform .36s ease-in-out}
+  :host([entering]) .gateRight {transform:translateX(28px);transition:transform .36s ease-in-out}
+  :host([entering]) :is(button,select) {opacity:0;transition:opacity .18s}
 }
 </style>
 <svg aria-hidden="true" pointer-events="none" viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%"><defs><linearGradient id="glazing" x2="0" y2="1"><stop stop-color="#3bd7fa"/><stop offset=".35" stop-color="#276fa4"/><stop offset=".66" stop-color="#193d6b"/><stop offset="1" stop-color="#ffb562"/></linearGradient>

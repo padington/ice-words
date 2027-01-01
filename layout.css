@@ -392,6 +392,10 @@ main.sceneDemo #ice{max-height:68dvh}
 #coach button{width:100%;min-height:48px;margin-top:8px;white-space:normal}
 #coachGo{color:#102835;background:#ffda74;font-size:19px}
 @media(prefers-reduced-motion:no-preference){#coach[open]{animation:board-in .22s ease-out}@keyframes board-in{from{transform:translateY(35px) rotate(-3deg);opacity:0}}}
+@media(prefers-reduced-motion:no-preference){
+  #coach[open].fromPlaza {animation:board-arrival .22s ease-out}
+  @keyframes board-arrival {from{transform:translateY(8px);opacity:.75}}
+}
 #coachWords{border-block:1px dashed #95b6af;padding:10px 0;color:#daf8ea;line-height:1.45;font-size:17px}
 @media(max-height:600px){#coach{padding-block:16px}#coach .clip{display:none}#coach p{margin:5px 0;font-size:15px}}
 
