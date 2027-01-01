@@ -207,6 +207,7 @@ async function run(page, base, dir, report, row) {
       await page.evaluate(prepareFriendly, periodsDone);
       await tap('#cupEnter');
       await page.waitForSelector('#cupBar');
+      assert.equal(await page.locator('#figures > g').count(),12,'two full teams and two keepers');
     }
     await enter(0);
     await capture('match');
@@ -220,7 +221,7 @@ async function run(page, base, dir, report, row) {
     await page.waitForSelector('#cupContinue');
     await capture('pause');
     await tap('#cupContinue');
-    await page.waitForFunction(() => document.querySelector('#count').innerText.includes('2 из 3') && !busy);
+    await page.waitForFunction(() => document.querySelector('#count').innerText.includes('2/3') && !busy);
     await tap('#cupExit');
     await enter(3);
     await page.waitForSelector('#cupReplay');

@@ -106,25 +106,66 @@ async function run(engine,width,height) {
     await p.waitForFunction(()=>!busy&&queue.length);
     assert.deepEqual(await training(),before);
     await p.tap('#coachBack');
-    // A legacy game resumes its third period, including a partial word.
-    await p.evaluate(()=>{
-      const pool=friendlyPool(topics),ids=pool.map((_,i)=>i).filter(i=>pool[i][1].length>1).slice(0,15);
-      const m={past:[[],[]],done:1,faults:[],typed:pool[ids[11]][1][0],draft:{wrong:false,hint:false}};
-      localStorage.setItem('iceWords.league.v1',JSON.stringify({rounds:[],deck:{ids},m}));
-    });
-    await p.reload();await enter();await action('play');await ready(1);
-    assert.equal(await p.evaluate(()=>!!cup.continuous),false);
-    assert.equal(await p.evaluate(()=>typed.length),1);
-    for(let i=1;i<5;i++){
-      await ready(i);
-      await p.keyboard.type(await p.evaluate(()=>queue[current][1].slice(typed.length)));
-    }
-    await p.waitForSelector('#league[open]');
-    assert.equal((await state()).rounds[0][0].x,3);
-    await action('play');await ready(0);
-    assert.equal(await p.evaluate(()=>cup.continuous),true);
-    await p.tap('#cupExit');
+    // The short fixture keeps the original draw, history and active word across migration.
     const league=require('../../championship/league/league.js');
+    const legacy=await p.evaluate(rounds=>{
+      const pool=friendlyPool(topics),ids=pool.map((_,i)=>i).filter(i=>pool[i][1].length>1).slice(0,15).reverse();
+      const m={past:[[0]],done:1,faults:[0,1],typed:pool[ids[6]][1][0],draft:{wrong:true,hint:false}};
+      const saved={rounds,deck:{ids},m};
+      localStorage.setItem('iceWords.league.v1',JSON.stringify(saved));
+      return saved;
+    },league.finish({rounds:[]},[2,0]).rounds);
+    await p.reload();await enter();
+    assert.match(await p.innerText('#league .coach'),/Период 2 · задание 2 из 5/);
+    await p.evaluate(()=>{
+      const set=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(k,v){
+        if(k==='iceWords.league.v1'){
+          Storage.prototype.setItem=set;
+          throw new Error('quota');
+        }
+        return set.call(this,k,v);
+      };
+    });
+    await action('play');
+    assert.match(await p.innerText('#league'),/Не удалось сохранить/);
+    assert.deepEqual(await state(),legacy);
+    // Another tab advances the old snapshot before the retry. Never overwrite it.
+    const newer={...legacy,m:{...legacy.m,typed:''}};
+    await p.evaluate(s=>localStorage.setItem('iceWords.league.v1',JSON.stringify(s)),newer);
+    await action('play');
+    await p.waitForSelector('#league[open] [role="alert"]');
+    assert.deepEqual(await state(),newer);
+    await p.evaluate(s=>localStorage.setItem('iceWords.league.v1',JSON.stringify(s)),legacy);
+    for(let attempt=0;attempt<2;attempt++){
+      await p.reload();await enter();
+      await action('play');await ready(1);
+      assert.equal(await p.innerText('#cupScore'),'1:0');
+      assert.equal(await p.innerText('#count'),'Период 2/3');
+      assert.equal(await p.innerText('#number'),'2 / 5');
+      assert.deepEqual(await p.evaluate(()=>[cup.continuous,$('figures').children.length,typed,[...misses],queue.map(c=>c[3].taskId)]),
+        [true,12,legacy.m.typed,[0,1],legacy.deck.ids.slice(5,10)]);
+      const {rounds,deck,m}=await state();
+      assert.deepEqual(rounds,legacy.rounds);
+      assert.deepEqual(deck,legacy.deck);
+      assert.equal(m.fixture,1);
+      assert.deepEqual(m.answers.map(a=>a.wrong),[1,0,0,0,0,1]);
+      assert.equal(m.draft.wrong,1);
+      if(!attempt)await p.tap('#cupExit');
+    }
+    for(let period=2;period<=3;period++){
+      if(period===3){await action('play');await ready(0)}
+      assert.deepEqual(await p.evaluate(()=>queue.map(c=>c[3].taskId)),legacy.deck.ids.slice((period-1)*5,period*5));
+      for(let i=period===2?1:0;i<5;i++){
+        await ready(i);
+        await p.keyboard.type(await p.evaluate(()=>queue[current][1].slice(typed.length)));
+      }
+      await p.waitForSelector('#league[open]');
+    }
+    assert.equal((await state()).rounds.length,2);
+    await action('play');await ready(0);
+    assert.deepEqual(await p.evaluate(()=>[cup.continuous,queue.length]),[true,20]);
+    await p.tap('#cupExit');
     let out={rounds:[]};
     for(let i=0;i<3;i++) out=league.finish(out,[0,3]);
     await p.evaluate(s=>localStorage.setItem('iceWords.league.v1',JSON.stringify(s)),out);

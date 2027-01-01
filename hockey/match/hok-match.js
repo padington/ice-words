@@ -1,5 +1,29 @@
 'use strict';
 function freshHokDraft(){return {typed:'',high:0,wrong:0,hint:false,left:5000}}
+// Old games recorded mistakes and the score, not continuous skating positions.
+// Resume at a faceoff. Replaying those answers through new physics would change goals.
+function migrateCupGame(saved,seed,cards){
+  const {past=[],done,faults,draft:old}=saved;
+  const prior=friendlyPrior(past),score=cupScore(done,new Set(faults));
+  const state=hokFlow(5).open(past.length+1,{home:prior.home+score.home,away:prior.away+score.away},seed);
+  state.done=done;
+  const answers=[];
+  for(const [period,errors] of [...past,faults].entries()){
+    const count=period===past.length?done:5;
+    for(let i=0;i<count;i++)answers.push({wrong:Number(errors.includes(i)),hint:false});
+  }
+  const draft=freshHokDraft();
+  draft.hint=!!old?.hint;
+  draft.wrong=Number(!!old?.wrong||(!draft.hint&&faults.includes(done)));
+  draft.typed=typeof saved.typed==='string'?saved.typed:'';
+  const card=cards?.[answers.length];
+  if(card)Activities.restoreWordStart(draft,card[1]);
+  draft.high=draft.typed.length;
+  if(card&&!validHokProgress(card,draft)){
+    draft.typed='';draft.high=0;
+  }
+  return {seed,state,answers,losses:0,draft};
+}
 function nextHokPeriod(game,flow){
   const s=game.state;
   const state=flow.open(s.period+1,s.score,(game.seed+s.period)>>>0);
@@ -25,7 +49,7 @@ function validHokMatch(snapshot,flow,length,cards){
   }
 
 // One live rink per period. The caller owns the journal and the intermission.
-function playHokPeriod({game,flow,length,cards,opponent,checkpoint,onBreak,onPause}){
+function playHokPeriod({game,flow,length,cards,opponent,theme,periods=3,checkpoint,onBreak,onPause}){
   const limit=5000,help=$('help');
   const who=opponent?.short||'Волки',whose=opponent?.genitive||'волков';
   let rink,raf,deadline=0,failed=false,paused=false;
@@ -54,12 +78,12 @@ function playHokPeriod({game,flow,length,cards,opponent,checkpoint,onBreak,onPau
     previewProgress=0;
     ask({typed:game.draft.typed,draft:game.draft});
     if(failed)return;
-    $('feedback').textContent=resume&&game.draft.typed?'Продолжаем с места остановки!':game.state.stolen?who+' отобрали шайбу. Продолжай то же задание!':game.lastPlay||'';
+    $('feedback').textContent=resume&&game.draft.typed?'Продолжаем с места остановки!':game.state.stolen?who+' отобрали шайбу. Продолжай то же задание!':game.lastPlay||(!game.state.done?'Выиграй вбрасывание!':'Продолжай игру!');
     arm();
   }
   function prompt(){
     const {state:s}=game, ours=s.ice.possession==='home';
-    $('cupScore').textContent=scoreText();$('count').textContent=`Период ${s.period}/3`;
+    $('cupScore').textContent=scoreText();$('count').textContent=`${theme?theme+' · ':'Период '}${s.period}/${periods}`;
     $('title').textContent=ours?'Шайба у Локо':s.ice.possession==='away'?'Шайба у '+whose:'Шайба свободна';
     $('status').textContent=flow.task(s);
     $('railLabel').textContent=ours?'Атака':s.ice.possession==='away'?'Оборона':'Борьба';
@@ -188,7 +212,11 @@ function playHokPeriod({game,flow,length,cards,opponent,checkpoint,onBreak,onPau
     window.removeEventListener('pagehide',onPause);
   }
   function visibility(){
-    if(document.hidden)onPause();
+    if(document.hidden){
+      onPause();
+      // A friendly keeps its controller on screen; freeze its saved clock too.
+      if(cup===controller)stop();
+    }
     else if(cup===controller&&!busy&&!failed&&!paused&&!deadline)arm();
   }
   document.addEventListener('visibilitychange',visibility);

@@ -28,13 +28,22 @@ async function check(browser,width,height){
   const before=await club();
   assert.deepEqual(JSON.parse(before).practicedWords,training.slice().reverse());
   await require('../helpers/friendly-entry.cjs')(p);const game=await words();
-  const fixture=await p.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.cup.friendly.v1')));
+  const match=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.cup.friendly.v1')));
+  const fixture=await match();
+  assert.equal(fixture.game.state.period,1);
+  assert.equal(fixture.game.answers.length,0);
   assert.deepEqual(fixture.themes,[6,6,6]);
   assert.deepEqual(game.slice(0,2),training.slice().reverse().slice(0,2));
   assert.ok(training.every(w=>fixture.plan.some(c=>c[1]===w)));
   await p.keyboard.type(game[0]);await p.waitForFunction(()=>current===1&&!busy);
+  const played=await match();
+  assert.equal(played.game.answers.length,1);
   assert.equal(await club(),before);
   await p.reload();await require('../helpers/friendly-entry.cjs')(p);assert.deepEqual(await words(),game);
+  const resumed=await match();
+  assert.deepEqual(resumed.plan,fixture.plan);
+  assert.deepEqual(resumed.game.state,played.game.state);
+  assert.deepEqual(resumed.game.answers,played.game.answers);
   assert.deepEqual(errors,[]);console.log(browser.browserType().name(),width,'5 practiced words, reload OK');await p.close();
 }
 (async()=>{for(const engine of [chromium,webkit]){

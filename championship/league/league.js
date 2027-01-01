@@ -28,13 +28,6 @@
     const other={a:u,b:v,x:p,y:q,shots:false};
     return {...s,m:null,rounds:[...s.rounds,[game,other]]};
   }
-  function periodEnd(s,faults,{home,away}) {
-    const past=[...s.m.past,faults];
-    if (past.length===3 && home!==away) return finish(s,[home,away]);
-    const m={past,done:0,faults:[]};
-    if (past.length===3) m.duel={n:0,x:0,y:0,level:home};
-    return {...s,m};
-  }
   // Only the current fixture can commit. The third whistle and both results
   // share one revision, even if the page closes during the goal animation.
   function checkpoint(s,m) {
@@ -96,7 +89,7 @@
     return previous.deck?{rounds:[],deck:previous.deck}:{rounds:[]};
   }
   if (typeof module!=='undefined') {
-    module.exports={table,next,finish,periodEnd,checkpoint,shot,valid,newSeason};
+    module.exports={table,next,finish,checkpoint,shot,valid,newSeason};
     return;
   }
   if (window.courseRun) return;
@@ -210,7 +203,7 @@
    const qualifies=score=>table(finish(s,score)).slice(0,2).some(t=>!t.id);
    return qualifies([0,3*periodLength])?'Мы уже в финале! Сыграй за лучшее место в группе.':qualifies([1,0])?'Выиграй в основное время — и мы в финале!':qualifies([3,0])?'Бей точно! Победа 3:0 выводит Локо в финал.':'Последний тур! Борись за место повыше — важна каждая шайба.';
   }
-  function save(state) {
+  function save(state,requireWrite=false) {
     if (conflict) return;
     try {
       if (localStorage.getItem(key)!==revision) {
@@ -222,9 +215,16 @@
       localStorage.setItem(key,data);
       revision=data;
       warning='';
-    } catch { warning='Кубок не сохранён. Не закрывай страницу.'; }
+    } catch {
+      if(requireWrite){
+        warning='Не удалось сохранить продолжение матча. Попробуй ещё раз.';
+        return;
+      }
+      warning='Кубок не сохранён. Не закрывай страницу.';
+    }
     s=state;
     if (cup) $('cupSave').textContent=warning;
+    return true;
   }
   function deal(ids) {
     return ids.map(taskId=>{
@@ -288,9 +288,18 @@
       const state=hokFlow(periodLength).open(1,undefined,seed);
       save({...s,deck,m:{fixture:s.rounds.length,length:periodLength,seed,state,
         answers:[],draft:freshHokDraft(),losses:0}});
+    } else if (!s.m.state) {
+      // Replace the legacy snapshot once, before any live input or timers.
+      const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
+      const m={fixture:s.rounds.length,length:5,...migrateCupGame(s.m,seed,deal(s.deck.ids))};
+      if (!validMatch(m,s.deck.ids)) {
+        warning='Не удалось восстановить продолжение матча.';
+        return render();
+      }
+      if (!save({...s,m},true)) return render();
     }
     if (conflict) return render();
-    const saved=s.m, id=next(s)[1];
+    const id=next(s)[1];
     const opponent={name:clubs[id],kit:Collection.items.kits[[0,1,4,2][id]]};
     const exitLabel=$('cupExit').textContent;
     $('cupExit').textContent='← К календарю';
@@ -304,22 +313,7 @@
       $('cupExit').textContent=exitLabel;
       render();
     }
-    if(saved.state)return playFullTeam({...opponent,short:short[id],genitive:['','волков','лис','тигров'][id]},leave);
-    // Finish previously started three-attack/two-save fixtures without migration.
-    const offset=saved.past.length*5, cards=deal(s.deck.ids.slice(offset,offset+5));
-    playCupPeriod({cards,saved,opponent,period:saved.past.length+1,prior:friendlyPrior(saved.past),
-      exit:leave,onBreak:leave,
-      checkpoint(snapshot,score) {
-        if (!active || s.m!==saved || snapshot.done<saved.done) return;
-        if (snapshot.done===5) save(periodEnd(s,snapshot.faults,score));
-        else {
-          Object.assign(saved,snapshot);
-          save(s);
-        }
-        // Let the rink finish this synchronous input before cancelling its timers.
-        if (conflict) queueMicrotask(leave);
-      }
-    });
+    playFullTeam({...opponent,short:short[id],genitive:['','волков','лис','тигров'][id]},leave);
   }
   const button=(action,label)=>`<button class="go" data-action="${action}">${label}</button>`;
   function shootout(d,b) {
@@ -364,7 +358,7 @@
     return `<div class="tag">${r===3?'Плей-офф · финал':`Группа · тур ${r+1} из 3`}</div>
       ${teams(a,b,score)}${rink(a,b)}<div class="goal">${objective(r,rank)}</div>
       <div class="coach"><strong>${info}</strong><p>${a?'Финал без Локо':
-        m&&!m.state?'Два чистых ответа из трёх — гол. Затем отбей два броска!':'5 на 5 · Продвигайся в ответе, чтобы не потерять шайбу за 5 секунд.'}</p></div>
+        '5 на 5 · Продвигайся в ответе, чтобы не потерять шайбу за 5 секунд.'}</p></div>
       ${button(a?'watch':'play',label)}`;
   }
   function render() {

@@ -47,6 +47,7 @@ async function check(engine){
     assert.ok(await p.isDisabled('#leagueEnter'));
     assert.match(await p.innerText('#leagueEnter'),/Заверши/);
     await p.tap('#cupEnter');await p.waitForSelector('#cupBar');
+    assert.deepEqual(await p.evaluate(()=>[cup.continuous,$('figures').children.length,queue.length]),[true,12,5]);
     await p.tap('#cupExit');await p.tap('#matchBack');
     await door(6).tap();
     await p.waitForSelector('#modes button');

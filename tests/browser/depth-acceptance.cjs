@@ -14,7 +14,7 @@ const base = /^(https?|file):/.test(root) ? new URL(root) : pathToFileURL(path.r
 if (base.username || base.password || base.search || base.hash) throw Error('Expected a site directory');
 if (!base.pathname.endsWith('/')) base.pathname += '/';
 const ticket = {version: 2, seed: 19844, force: -1, last: -1, previous: 0, finisher: 0};
-const key = 'iceWords.cup.friendly.v1';
+const key = 'test.lesson.depth';
 const screen = 'url(#iw-screen)';
 
 // Playwright drives timers and RAF, not the browser's independent Web Animations
@@ -264,13 +264,13 @@ async function run(browser, width, rate, skin) {
     }
   }
 
-  async function friendly(blocked) {
+  async function lessonPeriod(blocked) {
     // Third answer: shoot right. Fourth: save or concede at the other end.
     await page.evaluate(({ticket, key, blocked}) => {
       localStorage.setItem(key, JSON.stringify({ticket, ids: Array.from({length: 15}, (_, i) => i),
         done: 2, faults: blocked ? [0, 1] : []}));
-      $('cupEnter').click();
     }, {ticket: {...ticket, seed: 14}, key, blocked});
+    await page.evaluate(require('../helpers/scenario-period.cjs'),key);
     const score = blocked ? '0:0' : '1:0';
     const data = () => page.evaluate(key => [JSON.parse(localStorage.getItem(key)).done, $('cupScore').textContent], key);
     const at = await timeline();
@@ -344,8 +344,8 @@ async function run(browser, width, rate, skin) {
     await go('index.html?play');
     await page.evaluate(rate => visuals.setRate(rate), rate);
     const before = await club();
-    for (const blocked of [false, true]) await friendly(blocked);
-    assert.equal(await club(), before, 'friendly does not change the club');
+    for (const blocked of [false, true]) await lessonPeriod(blocked);
+    assert.equal(await club(), before, 'fixture does not change the club');
     assert.deepEqual(errors, []);
     console.log(name, 'six passes, both nets, goals, saves, reset OK');
   } catch (error) {

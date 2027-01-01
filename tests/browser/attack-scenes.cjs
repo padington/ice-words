@@ -19,7 +19,7 @@ const {pathToFileURL}=require('node:url');
     await page.click('#sceneReplay');
     assert.equal(await page.evaluate(()=>localStorage.getItem(saveKey)),null);
     await page.goto(base+'?play');
-    const key='iceWords.cup.friendly.v1';
+    const key='test.lesson.attack';
     const club=()=>page.evaluate(()=>localStorage.getItem(saveKey));
     const before=await club();
     for(const k of [7,8,4,6,3]){
@@ -32,7 +32,7 @@ const {pathToFileURL}=require('node:url');
         }
         throw Error('no seed for '+k);
       },{key,k});
-      await require('../helpers/friendly-entry.cjs')(page);
+      await page.evaluate(require('../helpers/scenario-period.cjs'),key);
       assert.equal(await page.evaluate(()=>attack.k),k);
       for(let i=0;i<5;i++){
         await page.evaluate(miss=>{
@@ -41,12 +41,12 @@ const {pathToFileURL}=require('node:url');
         },k===8&&(i===0||i===1||i===4));
         await page.waitForFunction(i=>current===i+1,i);
         if(i===1&&k===7){
-          await page.reload();await require('../helpers/friendly-entry.cjs')(page);
+          await page.reload();await page.evaluate(require('../helpers/scenario-period.cjs'),key);
           assert.deepEqual(await page.evaluate(()=>[attack.k,current,step,actors['blue-0'].dataset.facing]),[7,2,2,'left']);
           assert.equal(await page.locator('#disk ~ use[href="#iw-turn-hook"]').count(),1);
         }
         if(i===0&&k===7){
-          await page.reload();await require('../helpers/friendly-entry.cjs')(page);
+          await page.reload();await page.evaluate(require('../helpers/scenario-period.cjs'),key);
           assert.deepEqual(await page.evaluate(()=>[attack.k,current,step]),[7,1,1]);
         }
       }

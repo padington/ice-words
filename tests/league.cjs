@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {next,table,finish,shot,periodEnd,valid}=require('../championship/league/league.js');
+const {next,table,finish,shot,valid}=require('../championship/league/league.js');
 const rules=require('../championship/cup/cup.js');
 const start=()=>({rounds:[],deck:{ids:Array.from({length:15},(_,i)=>i)},m:{past:[],done:0,faults:[]}});
 const good=s=>valid(JSON.parse(JSON.stringify(s)),124,rules);
@@ -39,12 +39,10 @@ test('League: second place hosts final, eliminated team watches, tie-breaks use 
 });
 
 function tied(){
-  let s=start();
-  for(let i=1;i<=3;i++) {
-    s=periodEnd(s,[3],{home:i,away:i});
-    assert.equal(s.rounds.length,0);
-    assert.ok(good(s));
-  }
+  const s=start();
+  s.m.past=[[3],[3],[3]];
+  s.m.duel={n:0,x:0,y:0,level:3};
+  assert.ok(good(s));
   return s;
 }
 test('League: shootout ends after a complete pair, one deciding goal, 2/1 points',()=>{
@@ -127,4 +125,23 @@ test('League 5×5: atomic fixture including parallel game, stale whistle ignored
   assert.deepEqual(table(s),standings);
   assert.equal(checkpoint(s,m),s);
   assert.ok(good(s));
+});
+
+test('League: short migrated fixture commits only once at the fifth answer, even on a tie',()=>{
+  const s=finish(start(),[2,1]);
+  const end=away=>({fixture:1,length:5,state:{period:3,done:5,score:{home:2,away}}});
+  for(const away of [1,2]){
+    const m=end(away);
+    const result=checkpoint(s,m);
+    assert.equal(checkpoint(result,m),result);
+    assert.deepEqual(result.rounds[0],s.rounds[0]);
+    assert.equal(result.deck,s.deck);
+    if(away===2){
+      assert.equal(result.m.duel.level,2);
+      assert.equal(result.rounds.length,1);
+    }else{
+      assert.equal(result.rounds[1].length,2);
+      assert.equal(result.m,null);
+    }
+  }
 });
