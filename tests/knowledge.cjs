@@ -60,7 +60,7 @@ test('broken links, path escapes, duplicate roles and truncated records fail', (
   assert.throws(() => roles('roles:\n  - id: main'), /complete role/);
 });
 
-const {modules,owner,check,audit}=require('../tools/module-memory.cjs');
+const {modules,owner,check}=require('../tools/module-memory.cjs');
 test('each module has instructions, indexed knowledge, evidence and working links',()=>{
   const map=read('wiki/modules.md');
   for(const id of Object.keys(modules)){
@@ -107,16 +107,21 @@ test('Git gate checks each commit, not a combined diff or a whitespace change',t
   const {execFileSync}=require('node:child_process');
   const cwd=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'ice-memory-'));
   t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+  // pre-push exports the release repository. Isolate both setup and the audit's Git reads.
+  const env={PATH:process.env.PATH,HOME:cwd,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null'};
+  const audit=base=>execFileSync(process.execPath,['-e',
+    "require(process.argv[1]).audit(process.argv[2],'HEAD',process.cwd())",
+    require.resolve('../tools/module-memory.cjs'),base],{cwd,env,stdio:'pipe'});
   const git=(...args)=>execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.invalid',
-    '-c','core.hooksPath=/dev/null',...args],{cwd,env:{PATH:process.env.PATH,HOME:cwd,GIT_CONFIG_NOSYSTEM:'1'},stdio:'pipe'});
+    '-c','core.hooksPath=/dev/null',...args],{cwd,env,stdio:'pipe'});
   function commit(message){git('add','--all');git('commit','-m','test','-m',message)}
   const write=(name,s)=>fs.writeFileSync(path.join(cwd,name),s);
   git('init','-b','main');fs.mkdirSync(path.join(cwd,'wiki'));
   write('wiki/motion.md','rule\n');commit('start');
   write('defense.js','first');write('wiki/motion.md','rule   \n');commit('Wiki: wiki/motion.md');
   write('defense.js','second');write('wiki/motion.md','changed rule\n');commit('updated');
-  assert.throws(()=>audit('HEAD~2','HEAD',cwd),/hockey/);
-  audit('HEAD~1','HEAD',cwd);
+  assert.throws(()=>audit('HEAD~2'),/hockey/);
+  audit('HEAD~1');
   git('mv','defense.js','rewards.js');commit('Wiki[hockey]: без изменений — перенос без смены поведения');
-  assert.throws(()=>audit('HEAD~1','HEAD',cwd),/shared/);
+  assert.throws(()=>audit('HEAD~1'),/shared/);
 });
