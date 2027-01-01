@@ -6,7 +6,7 @@
 
 **Границы.** Не списывай средства за просмотр. Не меняй начисление награды без согласования.
 
-**Читать:** [economy](../wiki/economy.md) · [storage](../wiki/storage.md).
+**Читать:** [приёмка товара](../wiki/shop.md) · [economy](../wiki/economy.md) · [storage](../wiki/storage.md).
 
 **Источники:** [club/shop/shop.js](../club/shop/shop.js) · [equipment.js](../equipment.js) · [collection.js](../collection.js) · [tests/equipment.cjs](../tests/equipment.cjs).
 

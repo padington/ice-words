@@ -6,7 +6,7 @@
 
 **Границы.** Не меняй цену, покупаемость или баланс при правках графики. Используй разрешённые материалы.
 
-**Читать:** [design](../wiki/design.md) · [economy](../wiki/economy.md).
+**Читать:** [приёмка товара](../wiki/shop.md) · [design](../wiki/design.md) · [economy](../wiki/economy.md).
 
 **Источники:** [club/art/equipment-art.js](../club/art/equipment-art.js) · [collection.js](../collection.js) · [plaza.js](../plaza.js) · [docs/shop-art.md](../docs/shop-art.md).
 
