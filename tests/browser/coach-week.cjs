@@ -27,9 +27,9 @@ async function check(browser,width,height,retry){
  assert.match(await p.innerText('#coachGo'),/Дни недели/);await p.tap('#coachGo');await board();
  await p.reload();await board();assert.deepEqual((await state()).firstCup,award);
  const checkpoint=await state();
- await p.route('**/training/week.js*',route=>route.abort());await p.reload();await board();
+ await p.route('**/training/lessons/week.js*',route=>route.abort());await p.reload();await board();
  assert.match(await p.innerText('#coachTitle'),/Не загрузились/);assert.deepEqual(await state(),checkpoint);
- await p.unroute('**/training/week.js*');await p.tap('#coachGo');await board();
+ await p.unroute('**/training/lessons/week.js*');await p.tap('#coachGo');await board();
  await p.waitForFunction(()=>document.querySelector('#coachTitle').textContent.includes('Дни недели'));
  await shot('start');await p.keyboard.press('Escape');await p.tap('#coachBack');await board();
  let restored=false;
