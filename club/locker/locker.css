@@ -1,5 +1,5 @@
 /* Club locker room */
-#profile :is(#arenaLocker,#clubLocker,#purchaseLocker){margin:8px auto;background:#ffdc94;color:#352527;max-width:440px;display:block}
+#profile :is(#arenaLocker,#clubLocker){margin:8px auto;background:#ffdc94;color:#352527;max-width:440px;display:block}
 #locker{text-align:center;max-width:1000px;margin:auto;display:grid;grid-template-columns:42% minmax(0,1fr);gap:14px;align-items:center}
 .roomScene,#roomGear>div{background:repeating-linear-gradient(90deg,#462734 0 3px,#713c2b 3px 16px,#844931 16px 21px);padding:10px;border-radius:14px;box-shadow:inset 0 2px #d99152,inset 0 -4px #351e22,0 5px 12px #03112570}
 .roomScene{position:sticky;top:0;align-self:start}
