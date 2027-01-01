@@ -117,6 +117,8 @@ main #summary[open] {display:block}
 @media(min-width:760px) and (max-width:1150px){header{flex-wrap:nowrap}header button,header strong{white-space:nowrap}header #topic{flex-basis:90px}}
 @media(min-width:760px) and (max-width:820px){
  header button,header #club,header [data-shop]{padding-inline:4px}
+ header{gap:4px}
+ header .score-lane{flex-shrink:1;min-width:140px}
  header #topic{min-width:76px}
  header strong{font-size:15px}
 }
