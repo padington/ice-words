@@ -53,7 +53,7 @@ const HokDefenceTurn=(()=>{
   }
 
   function adapt(ice,episode,shift){
-    const drills=typeof module!=='undefined'?require('./training/drills.js'):IceDrills;
+    const drills=typeof module!=='undefined'?require('../../training/exercises/drills.js'):IceDrills;
     const drill=drills.list[episode-1],carrier=ice.puck.owner;
     const origin=ice.players[carrier][0]+shift;
     const first=drill.steps[0].frames[0].players;

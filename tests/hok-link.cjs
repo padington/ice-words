@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const flow=require('../hok-flow').hokFlow();
+const flow=require('../hockey/match/hok-flow').hokFlow();
 const answer=(s,wrong=false)=>flow.complete(s,{period:s.period,index:s.done,wrong,hint:false,corrected:true});
 const restore=s=>JSON.parse(JSON.stringify(s));
 function check(s,name){

@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {createPlaySequence}=require('../play-sequence.js');
+const {createPlaySequence}=require('../app/session/play-sequence.js');
 
 // No DOM, game globals or real time. The independent queue preserves order for
 // two timers with the same deadline, including a mode's own contact callback.

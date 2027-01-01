@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {watchGame}=require('../hok-watch'),{expand}=require('../hok-lines');
-const {clear}=require('../hok-defence-turn'),flow=require('../hok-flow').hokFlow();
+const {watchGame}=require('../hockey/match/hok-watch'),{expand}=require('../hockey/match/hok-lines');
+const {clear}=require('../hockey/match/hok-defence-turn'),flow=require('../hockey/match/hok-flow').hokFlow();
 const reload=s=>JSON.parse(JSON.stringify(s));
 
 for(const [seed,move,route,order] of [

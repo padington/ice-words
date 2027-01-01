@@ -4,7 +4,7 @@ const {runInNewContext}=require('node:vm');
 const fs=require('node:fs');
 const ctx={Math:Object.create(Math)};
 ctx.window=ctx;
-for(const name of ['visuals','passes']){
+for(const name of ['graphics/rink/visuals','hockey/modes/passes']){
   runInNewContext(fs.readFileSync(require.resolve('../'+name+'.js'),'utf8'),ctx);
 }
 const {project}=ctx.visuals;

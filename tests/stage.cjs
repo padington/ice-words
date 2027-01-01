@@ -32,7 +32,7 @@ test('Pages stages only public assets and invalidates all entry points together'
     assert.ok(index.includes(`<meta name="release" content="${sha}">`));
     assert.ok(index.includes(` / 02 · ${sha.slice(0,7)}</small>`));
     assert.ok(index.includes('season.html?v='+sha));
-    assert.deepEqual(fs.readdirSync(path.join(site,'views')),['coach.js']);
+    assert.deepEqual(fs.readdirSync(path.join(site,'app','scenes')),['coach.js']);
     const club={
       arena:['home-arena.js'],art:['arena-art.js','equipment-art.js'],
       core:['catalogue.js','club-store.js','club.js','wardrobe.js'],
@@ -43,25 +43,25 @@ test('Pages stages only public assets and invalidates all entry points together'
       assert.deepEqual(fs.readdirSync(path.join(site,'club',dir)).sort(),files,dir);
     }
     const order=tags(index).map(src=>src.split('?')[0]);
-    for(const [name,before] of [['views/coach.js','career.js'],['club/shop/view.js','club/locker/locker.js'],['club/locker/locker.js','arena.js']]){
+    for(const [name,before] of [['app/scenes/coach.js','championship/career/career.js'],['club/shop/view.js','club/locker/locker.js'],['club/locker/locker.js','app/session/arena.js']]){
       assert.equal(order.filter(src=>src===name).length,1,name);
       assert.ok(order.indexOf(name)<order.indexOf(before),name+' before '+before);
     }
     for(const page of ['index.html','animations.html']){
       const scripts=tags(html(site,page)).map(src=>src.split('?')[0]);
-      const chain=['club/core/catalogue.js','club/core/wardrobe.js','equipment.js','collection.js'];
-      if(page==='index.html')chain.push('club/core/club-store.js','club/core/club.js','play-sequence.js','arena.js');
+      const chain=['club/core/catalogue.js','club/core/wardrobe.js','graphics/players/equipment.js','graphics/players/collection.js'];
+      if(page==='index.html')chain.push('club/core/club-store.js','club/core/club.js','app/session/play-sequence.js','app/session/arena.js');
       assert.deepEqual(scripts.filter(name=>chain.includes(name)),chain,page);
     }
     assert.ok(html(site,'animations.html').includes('id="assetIndex"'));
     for(let n=1;n<=5;n++)assert.equal(fs.existsSync(path.join(site,`training/${n}.mp3`)),false);
-    const media=JSON.parse(html(site,'training/tracks.js').split('/* tracks */')[1]);
+    const media=JSON.parse(html(site,'training/listening/tracks.js').split('/* tracks */')[1]);
     const soundFiles=new Set(fs.readdirSync(path.join(site,'training/audio')).map(name=>'training/audio/'+name));
     assert.deepEqual(soundFiles,new Set(Object.values(media)));
-    assert.ok(!html(site,'training/tracks.js').includes('tools/course-audio'));
+    assert.ok(!html(site,'training/listening/tracks.js').includes('tools/course-audio'));
     assert.deepEqual(fs.readdirSync(path.join(site,'tools')),['season-engine.js']);
-    for(const name of ['rewards.js','pictures.js','layout.css'])assert.ok(index.includes(name+'?v='+sha));
-    assert.ok(html(site,'animations.html').includes('animations.js?v='+sha));
+    for(const name of ['shared/ui/rewards.js','training/vocabulary/pictures.js','shared/ui/layout.css'])assert.ok(index.includes(name+'?v='+sha));
+    assert.ok(html(site,'animations.html').includes('graphics/lab/animations.js?v='+sha));
     for(const file of ['courses','wiki','season.local.html','course.local.html','tests','node_modules','.git'])
       assert.equal(fs.existsSync(path.join(site,file)),false,file);
     for(const id of Object.keys(require('../tools/module-memory.cjs').modules)){

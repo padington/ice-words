@@ -3,11 +3,11 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {runInNewContext}=require('node:vm');
 const {compile}=require('../tools/course.cjs');
-const animals=require('../training/animals.js');
-const first=require('../training/first-topic.js');
-const {friendlyPool}=require('../cup.js');
+const animals=require('../training/lessons/animals.js');
+const first=require('../training/lessons/first-topic.js');
+const {friendlyPool}=require('../championship/cup/cup.js');
 const game={};game.window=game;
-for(const file of ['topics.js','pictures.js','training/week.js','training/tasks.js'])
+for(const file of ['training/vocabulary/topics.js','training/vocabulary/pictures.js','training/lessons/week.js','training/exercises/tasks.js'])
   runInNewContext(readFileSync(require.resolve('../'+file),'utf8'),game);
 
 // Check teaching text, not source-book names or immutable IDs used by saved progress.

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const f=require('../hok-flow.js').hokFlow();
+const f=require('../hockey/match/hok-flow.js').hokFlow();
 const answer=(s,wrong)=>f.complete(s,{period:1,index:s.done,wrong,hint:false,corrected:true});
 test('original attacks: one action per answer, three different receivers, open corner on the far side',()=>{
   const seen=new Set();

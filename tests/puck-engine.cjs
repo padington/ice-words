@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {runInNewContext}=require('node:vm');
 const scope={};scope.window=scope;
-for(const file of ['attack','puck-engine'])runInNewContext(readFileSync(require.resolve(`../${file}.js`),'utf8'),scope);
+for(const file of ['hockey/modes/attack','hockey/engine/puck-engine'])runInNewContext(readFileSync(require.resolve(`../${file}.js`),'utf8'),scope);
 const {sample}=scope.PuckEngine;
 test('free puck: identical rink distances regardless of frame rate, no reversal at either boundary',()=>{
   for(const [kind,phase] of Object.entries({pass:'receive',shot:'goal',block:'save',rebound:'receive'})){
@@ -66,7 +66,7 @@ test('live defence reaches the exact goal phase on the last frame, not one frame
       matchMedia:()=>({matches:reduced}),performance:{now:()=>0},cancelAnimationFrame(){},
       requestAnimationFrame(fn){frame=fn}};
     clock.window=clock;
-    runInNewContext(readFileSync(require.resolve('../defense.js'),'utf8'),clock);
+    runInNewContext(readFileSync(require.resolve('../hockey/modes/defense.js'),'utf8'),clock);
     clock.showDefenseDemo=()=>({render(t,u){phases.push(sample([265,155],[46,109],u,'shot').phase)}});
     const play=clock.Defense.open(0,0);
     play.finish(true,()=>finished++);

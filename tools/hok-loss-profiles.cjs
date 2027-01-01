@@ -4,7 +4,7 @@
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'..'));
-const {hokFlow}=require(path.join(root,'hok-flow.js'));
+const {hokFlow}=require(path.join(root,'hockey/match/hok-flow.js'));
 const profiles=[['clean',0,0],['mixed25',.25,.25],['mixed50',.5,.25],['everyTimeout',0,1],['everyWrong',1,0]];
 
 function run(name,errorRate,timeoutRate) {
@@ -18,7 +18,7 @@ function run(name,errorRate,timeoutRate) {
     let state;
     const before=totals.awayShots;
     for(let period=1;period<=3;period++) {
-      // hok-match.js carries the score and recent routes, not the previous
+      // hockey/match/hok-match.js carries the score and recent routes, not the previous
       // period's rolled seed. The profile's RNG continues across periods.
       const previous=state;
       state=flow.open(period,previous?.score,(seed+period-1)>>>0);

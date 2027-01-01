@@ -7,7 +7,7 @@ function game(){
     modes:[[0,0,2],[0,0,3],[0,0,4],[0,0,4],[0,0,1],[0,0,1]],
     deal:n=>g.topics[g.topic].items.slice(0,n)};
   g.window=g;
-  for(const file of ['topics.js','passes.js','training/tasks.js','training/game.js','scoring.js'])
+  for(const file of ['training/vocabulary/topics.js','hockey/modes/passes.js','training/exercises/tasks.js','training/exercises/game.js','hockey/scoring/scoring.js'])
     runInNewContext(fs.readFileSync(require.resolve('../'+file),'utf8'),g);
   g.topic=g.topics.length-1;return g;
 }

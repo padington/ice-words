@@ -139,7 +139,7 @@ const HokTriangle=(()=>{
     if(![9,8].includes(owner)||ice.kind!=='draw'||ice.puck.anchor!=='blade'||
        ice.possession!==(owner===9?'home':'away')||!Number.isSafeInteger(seed)||
        !lines.ids.every(id=>{const p=ice.players?.[id];return Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)}))return null;
-    const attack=typeof module!=='undefined'?require('./attack.js'):window.Attack;
+    const attack=typeof module!=='undefined'?require('../modes/attack.js'):window.Attack;
     // drawPlay is cheap: only run the geometry solver for three passes.
     // Reject a give-and-go, a low-wing start or a point as the finisher.
     const key=JSON.stringify([seed,owner,...lines.ids.map(id=>ice.players[id])]);

@@ -4,7 +4,7 @@ const {runInNewContext}=require('node:vm');
 const fs=require('node:fs');
 const ctx={};
 ctx.window=ctx;
-for(const file of ['visuals.js','passes.js','puck-moves.js','solo-sampler.js','solo.js','goalie.js']){
+for(const file of ['graphics/rink/visuals.js','hockey/modes/passes.js','hockey/motion/puck-moves.js','hockey/motion/solo-sampler.js','hockey/modes/solo.js','hockey/modes/goalie.js']){
   runInNewContext(fs.readFileSync(require.resolve('../'+file),'utf8'),ctx);
 }
 const {project}=ctx.visuals;

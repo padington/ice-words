@@ -8,7 +8,7 @@
 
 **Читать:** перед изменением катания, разворота, ведения или паса — [разбор ошибок и проверка фаз](../wiki/motion.md); [design](../wiki/design.md) · [gameplay](../wiki/gameplay.md).
 
-**Источники:** [visuals.js](../visuals.js) · [skating.js](../skating.js) · [animations.js](../animations.js) · [docs/ice-animations.md](../docs/ice-animations.md).
+**Источники:** [graphics/rink/visuals.js](../graphics/rink/visuals.js) · [graphics/lab/skating.js](../graphics/lab/skating.js) · [graphics/lab/animations.js](../graphics/lab/animations.js) · [docs/ice-animations.md](../docs/ice-animations.md).
 
 **Проверка.** Сверь стенд с игрой, быстрый ввод, выход посреди анимации и повторный старт.
 

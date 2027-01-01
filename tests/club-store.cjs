@@ -7,7 +7,7 @@ const openClubStore=require('../club/core/club-store.js');
 // Exercise the real wallet, score and review rules without a page or an arena.
 const game={Audio:class {},performance:{now:()=>0}};
 game.window=game;
-for(const file of ['scoring.js','topics.js','training/tasks.js','training/game.js']){
+for(const file of ['hockey/scoring/scoring.js','training/vocabulary/topics.js','training/exercises/tasks.js','training/exercises/game.js']){
   runInNewContext(readFileSync(require.resolve('../'+file),'utf8'),game);
 }
 const Equipment=require('../club/core/wardrobe.js');

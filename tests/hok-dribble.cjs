@@ -2,10 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {runInNewContext} = require('node:vm');
-const HokLines = require('../hok-lines.js');
+const HokLines = require('../hockey/match/hok-lines.js');
 const scope = {HokLines};
 scope.window = scope;
-for (const file of ['puck-moves','puck-engine','hok-dribble']) {
+for (const file of ['hockey/motion/puck-moves','hockey/engine/puck-engine','hockey/match/hok-dribble']) {
   runInNewContext(readFileSync(require.resolve(`../${file}.js`),'utf8'),scope);
 }
 const {HokDribble:d,PuckMoves} = scope;

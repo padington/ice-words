@@ -12,7 +12,7 @@
 
 ## Интерфейс для витрины
 
-[Арена](../arena.js) связывает `createClubActions(store, persist)` с хранилищем. [Магазин](shop/shop.js) использует полученный `clubActions`:
+[Арена](../app/session/arena.js) связывает `createClubActions(store, persist)` с хранилищем. [Магазин](shop/shop.js) использует полученный `clubActions`:
 
 - `getBalance()` — доступные звёзды, `getInventory()` — отдельный список вещей, `getEquipment()` — замороженный снимок кошелька.
 - `purchase(kind, index)` покупает товар по его постоянному ID, не по позиции на полке.

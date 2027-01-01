@@ -83,7 +83,7 @@ async function run(engine,width,height) {
     }
     assert.equal((await state()).final.x,3);
     assert.equal(await club(),initial);
-    const league=require('../../league.js');
+    const league=require('../../championship/league/league.js');
     let out={rounds:[]};
     for(let i=0;i<3;i++) out=league.finish(out,[0,3]);
     await p.evaluate(s=>localStorage.setItem('iceWords.league.v1',JSON.stringify(s)),out);

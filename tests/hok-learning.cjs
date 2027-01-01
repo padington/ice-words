@@ -6,9 +6,9 @@ const vm = require('node:vm');
 const source = name => fs.readFileSync(require.resolve(`../${name}.js`), 'utf8');
 const data = {};
 data.window = data;
-vm.runInNewContext(source('topics'), data);
+vm.runInNewContext(source('training/vocabulary/topics'), data);
 const {topics} = data;
-const deckSource = source('hok-deck');
+const deckSource = source('hockey/match/hok-deck');
 // The planner has no rink, global topic list, clock, storage or unseeded randomness.
 function planner() {
   const context = {Date: undefined};

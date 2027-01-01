@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const flow=require('../hok-flow').hokFlow();
+const flow=require('../hockey/match/hok-flow').hokFlow();
 const go=s=>flow.complete(s,{period:1,index:s.done,corrected:true,wrong:false,hint:false});
 const copy=s=>JSON.parse(JSON.stringify(s));
 test('same centre loss can start a full attack or an immediate check, without consuming the card',()=>{

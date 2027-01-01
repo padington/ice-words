@@ -1,7 +1,7 @@
 // node tests/browser/word-hint.cjs [staged URL]
 const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
-const {mask}=require('../../training/word-hint.js');
+const {mask}=require('../../training/exercises/word-hint.js');
 const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 (async()=>{
   for(const engine of [chromium,webkit]){

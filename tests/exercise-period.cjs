@@ -3,14 +3,14 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const {openExercise}=require('../training/exercise.js');
-const {coachFlow}=require('../cup-flow.js');
+const {openExercise}=require('../training/exercises/exercise.js');
+const {coachFlow}=require('../championship/cup/cup-flow.js');
 
 // At 1:0 the fifth task is a save in both modes. In the continuous match,
 // two previous mistakes have put a shot on goal. Hold the animation open.
 const periods=[
-  {file:'cup',play:'playCupPeriod',faults:[]},
-  {file:'coach-period',play:'playCoachPeriod',faults:[2,3]}
+  {file:'championship/cup/cup',play:'playCupPeriod',faults:[]},
+  {file:'championship/career/coach-period',play:'playCoachPeriod',faults:[2,3]}
 ];
 const typing=['Лёд','ice','',{kind:0,taskId:'ice'}];
 const choice=['Лёд','ice','',{kind:1,taskId:'gap',options:['ice','car']}];

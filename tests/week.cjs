@@ -1,7 +1,7 @@
 const test=require('node:test'), assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const ctx={window:{}};
-vm.runInNewContext(fs.readFileSync(require.resolve('../training/week.js'),'utf8'),ctx);
+vm.runInNewContext(fs.readFileSync(require.resolve('../training/lessons/week.js'),'utf8'),ctx);
 const plan=ctx.window.WeekPlan,lessons=plan.flatMap(t=>t.lessons),skills=['type','choose','gap','listen','order'];
 test('week: public cards are playable, uniquely identified and staged with the coach',()=>{
   assert.deepEqual(Array.from(plan,t=>t.lessons.length),[3,3,5,5]);

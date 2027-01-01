@@ -3,7 +3,7 @@
 const soloSamplerLibrary=(()=>{
 'use strict';
 const PuckMoves=typeof module!=='undefined'?require('./puck-moves.js'):window.PuckMoves;
-const visuals=typeof module!=='undefined'?require('./visuals.js'):window.visuals;
+const visuals=typeof module!=='undefined'?require('../../graphics/rink/visuals.js'):window.visuals;
 const startX=126,shotX=574;
 const bankStep=total=>Math.ceil((total-1)/2);
 const point=(x,y)=>`translate(${x}px,${y}px)`;

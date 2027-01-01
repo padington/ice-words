@@ -1,7 +1,7 @@
 // node tests/browser/hok-watch.cjs [index.html or URL]
 'use strict';
 const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
-const {webkit,chromium}=require('playwright'),{watchGame}=require('../../hok-watch.js');
+const {webkit,chromium}=require('playwright'),{watchGame}=require('../../hockey/match/hok-watch.js');
 const site=new URL(process.argv[2]||require.resolve('../../index.html'),pathToFileURL(process.cwd()+'/'));
 const game=watchGame(2);
 async function run(engine){

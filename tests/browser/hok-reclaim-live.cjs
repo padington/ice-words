@@ -7,7 +7,7 @@ const {chromium,webkit}=require('playwright');
 const input=require('../helpers/hok-input.cjs');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
-const flow=require(path.join(root,'hok-flow.js')).hokFlow();
+const flow=require(path.join(root,'hockey/match/hok-flow.js')).hokFlow();
 const distance=([x,y],[u,v])=>Math.hypot(x-u,y-v);
 const complete=(s,wrong=false)=>flow.complete(s,{period:s.period,index:s.done,wrong,hint:false,corrected:true}).next;
 

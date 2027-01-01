@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const flow=require('../hok-flow.js').hokFlow(),drills=require('../training/drills.js').list;
+const flow=require('../hockey/match/hok-flow.js').hokFlow(),drills=require('../training/exercises/drills.js').list;
 const go=s=>flow.complete(s,{period:s.period,index:s.done,wrong:false,hint:false,corrected:true});
 test('play the authored attack ending, including after a checkpoint, without a second outcome draw',()=>{
   const routes=new Set();

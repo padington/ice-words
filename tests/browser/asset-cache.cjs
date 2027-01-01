@@ -26,12 +26,12 @@ async function check(engine){
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     for(const sha of ['a'.repeat(40),'b'.repeat(40)]){
       site=path.join(dir,sha);stage(site,sha);
-      for(const view of ['coach','shop','locker']){
-        fs.appendFileSync(path.join(site,'views',view+'.js'),
+      for(const [view,src] of Object.entries({coach:'app/scenes/coach.js',shop:'club/shop/view.js',locker:'club/locker/locker.js'})){
+        fs.appendFileSync(path.join(site,src),
           `\ndocument.getElementById('${view}').dataset.build='${sha}';`);
       }
-      fs.appendFileSync(path.join(site,'arena.js'),`\nwindow.testBuild='${sha}';`);
-      fs.appendFileSync(path.join(site,'arena.css'),`\n:root{--test-build:${sha}}`);
+      fs.appendFileSync(path.join(site,'app/session/arena.js'),`\nwindow.testBuild='${sha}';`);
+      fs.appendFileSync(path.join(site,'graphics/rink/arena.css'),`\n:root{--test-build:${sha}}`);
       await page.goto(base+'index.html?play');
       assert.deepEqual(await page.evaluate(()=>[document.querySelector('meta[name=release]').content,
         window.testBuild,getComputedStyle(document.documentElement).getPropertyValue('--test-build').trim()]),[sha,sha,sha]);

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const context = {};
 context.window = context;
-for (const script of ['topics', 'hok-deck']) {
+for (const script of ['training/vocabulary/topics', 'hockey/match/hok-deck']) {
   vm.runInNewContext(fs.readFileSync(require.resolve(`../${script}.js`), 'utf8'), context);
 }
 const {topics, hokDeck} = context;

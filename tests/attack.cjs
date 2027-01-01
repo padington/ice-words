@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs');
 const {runInNewContext}=require('node:vm');
 const g={Audio:class{},decks:{},demo:false,mode:0,shuffle:a=>a,deal:n=>Array.from({length:n},()=>['Пас','pass'])};
 g.window=g;
-for(const file of ['topics.js','passes.js','attack.js','training/tasks.js','training/game.js'])
+for(const file of ['training/vocabulary/topics.js','hockey/modes/passes.js','hockey/modes/attack.js','training/exercises/tasks.js','training/exercises/game.js'])
   runInNewContext(readFileSync(require.resolve('../'+file),'utf8'),g);
 g.topic=g.topics.length-1;
 const draw=(force,seed)=>g.Attack.generate(-1,{force,seed,previous:0,last:-1,finisher:0});
@@ -80,7 +80,7 @@ test('new draws raise the wraparound threshold without rerolling older saves',()
 });
 
 test('cup maps every attack to three restored prompts with a final shot',()=>{
-  const {cupPhases}=require('../cup.js');
+  const {cupPhases}=require('../championship/cup/cup.js');
   for(let i=0;i<54;i++){
     const play=draw(i%9,i*54321);
     const phases=cupPhases(play);

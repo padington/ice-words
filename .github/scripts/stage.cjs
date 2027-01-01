@@ -6,30 +6,30 @@ const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'../..');
 const pages=['index.html','animations.html','skating.html','puck-lab.html','season.html','reset.html'];
 const files=`
-  arena.css layout.css club/locker/locker.css club/shop/shop.css club/shop/shop-interiors.css
-  views/coach.js club/shop/view.js club/locker/locker.js
-  puck-engine.js puck-lab.js supporters.js stadium-art.js league.js career.js slap-shot.js puck-moves.js
-  skating.js collection.js asset-gallery.js animations.js pictures.js topics.js passes.js
-  turn.js attack.js defense.js solo-sampler.js solo.js goalie.js visuals.js scoring.js
-  training/practice-deck.js training/exercise.js club/core/club-store.js club/core/club.js play-sequence.js arena.js cup.js plaza.js
-  club/core/catalogue.js club/core/wardrobe.js club/art/equipment-art.js equipment.js club/art/arena-art.js club/arena/home-arena.js club/shop/shop.js split-flap.js rewards.js
-  hok-slide.js hok-triangle.js hok-open-corner.js hok-cycle.js hok-board-duel.js
-  hok-idle.css
-  hok-save.js hok-press.js hok-breakaway.js
-  hok-dribble.js hok-slap.js hok-pass-motion.js hok-wrap.js hok-two-on-one.js hok-flow.js hok-lines.js hok-skating.js hok-reclaim.js hok-defence-turn.js hok-stops-turn.js hok-deck.js hok-match.js hok-match.css hok-watch.js hok-watch.css
-  cup-flow.js cup-ice.js coach-period.js tools/season-engine.js training/tracks.js training/word-hint.js training/lesson.js
-  training/lesson.css training/first-topic.js training/animals.js training/week.js training/game.js training/tasks.js
-  training/free-listening.js training/listening.js training/book.js training/catalog.js training/catalog.css
+  graphics/rink/arena.css shared/ui/layout.css club/locker/locker.css club/shop/shop.css club/shop/shop-interiors.css
+  app/scenes/coach.js club/shop/view.js club/locker/locker.js
+  hockey/engine/puck-engine.js graphics/lab/puck-lab.js graphics/rink/supporters.js graphics/rink/stadium-art.js championship/league/league.js championship/career/career.js hockey/motion/slap-shot.js hockey/motion/puck-moves.js
+  graphics/lab/skating.js graphics/players/collection.js graphics/lab/asset-gallery.js graphics/lab/animations.js training/vocabulary/pictures.js training/vocabulary/topics.js hockey/modes/passes.js
+  hockey/motion/turn.js hockey/modes/attack.js hockey/modes/defense.js hockey/motion/solo-sampler.js hockey/modes/solo.js hockey/modes/goalie.js graphics/rink/visuals.js hockey/scoring/scoring.js
+  training/exercises/practice-deck.js training/exercises/exercise.js club/core/club-store.js club/core/club.js app/session/play-sequence.js app/session/arena.js championship/cup/cup.js app/navigation/plaza.js
+  club/core/catalogue.js club/core/wardrobe.js club/art/equipment-art.js graphics/players/equipment.js club/art/arena-art.js club/arena/home-arena.js club/shop/shop.js shared/ui/split-flap.js shared/ui/rewards.js
+  hockey/match/hok-slide.js hockey/match/hok-triangle.js hockey/match/hok-open-corner.js hockey/match/hok-cycle.js hockey/match/hok-board-duel.js
+  hockey/match/hok-idle.css
+  hockey/match/hok-save.js hockey/match/hok-press.js hockey/match/hok-breakaway.js
+  hockey/match/hok-dribble.js hockey/match/hok-slap.js hockey/match/hok-pass-motion.js hockey/match/hok-wrap.js hockey/match/hok-two-on-one.js hockey/match/hok-flow.js hockey/match/hok-lines.js hockey/match/hok-skating.js hockey/match/hok-reclaim.js hockey/match/hok-defence-turn.js hockey/match/hok-stops-turn.js hockey/match/hok-deck.js hockey/match/hok-match.js hockey/match/hok-match.css hockey/match/hok-watch.js hockey/match/hok-watch.css
+  championship/cup/cup-flow.js championship/cup/cup-ice.js championship/career/coach-period.js tools/season-engine.js training/listening/tracks.js training/exercises/word-hint.js training/lessons/lesson.js
+  training/lessons/lesson.css training/lessons/first-topic.js training/lessons/animals.js training/lessons/week.js training/exercises/game.js training/exercises/tasks.js
+  training/listening/free-listening.js training/listening/listening.js training/lessons/book.js training/catalog/catalog.js training/catalog/catalog.css
   training/units/u03.js training/units/u04.js training/units/u05.js training/units/u06.js
   training/units/u07.js training/units/u08.js training/units/u09.js training/units/u10.js
-  training/drills.js training/drills.css
+  training/exercises/drills.js training/exercises/drills.css
 `.trim().split(/\s+/);
 
 function stage(site,sha){
   if(!/^[0-9a-f]{40}$/.test(sha))throw Error('Expected full release SHA');
   fs.mkdirSync(site); // refuse a stale site, including any unlisted files
   // Only recorded lines from the public manifest. No course audio, demos or models.
-  const manifest=fs.readFileSync(path.join(root,'training/tracks.js'),'utf8');
+  const manifest=fs.readFileSync(path.join(root,'training/listening/tracks.js'),'utf8');
   const tracks=new Set(Object.values(JSON.parse(manifest.split('/* tracks */')[1])));
   for(const file of tracks)if(!/^training\/audio\/[a-f0-9]{16}\.mp3$/.test(file))throw Error('Invalid listening track: '+file);
   for(const name of [...files,...tracks]){

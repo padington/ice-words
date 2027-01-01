@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const flow=require('../hok-flow').hokFlow(),drills=require('../training/drills').list;
+const flow=require('../hockey/match/hok-flow').hokFlow(),drills=require('../training/exercises/drills').list;
 const restore=s=>JSON.parse(JSON.stringify(s));
 const go=(s,wrong=false)=>flow.complete(s,{index:s.done,period:s.period,wrong,hint:false,corrected:true});
 for(const [episode,seed,errors] of [[12,12,[]],[14,1,[5]],[20,92,[]],[21,36,[6,7,8,10,12]]]){

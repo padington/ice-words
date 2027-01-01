@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {openExercise}=require('../training/exercise.js');
-const {hokFlow}=require('../hok-flow.js');
+const {openExercise}=require('../training/exercises/exercise.js');
+const {hokFlow}=require('../hockey/match/hok-flow.js');
 
 const formats=[
   {card:['Кот','cat'],action:'key',steps:['C','a','T']},

@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const Attack=require('../attack'),lines=require('../hok-lines'),skating=require('../hok-skating');
-const {hokFlow}=require('../hok-flow'),{watchGame}=require('../hok-watch');
+const Attack=require('../hockey/modes/attack'),lines=require('../hockey/match/hok-lines'),skating=require('../hockey/match/hok-skating');
+const {hokFlow}=require('../hockey/match/hok-flow'),{watchGame}=require('../hockey/match/hok-watch');
 const f=hokFlow(),copy=s=>JSON.parse(JSON.stringify(s));
 const go=(s,wrong=false,flow=f)=>flow.complete(s,{period:s.period,index:s.done,wrong,hint:false});
 function measure(g){
@@ -9,7 +9,7 @@ function measure(g){
   return copy([g.k,g.n,g.carriers,g.turns,g.holds,g.goal,times.map(t=>[g.puck(t),...g.paths.map(p=>p(t)),...g.defense.map(p=>p(t))])]);
 }
 test('196: pure geometry agrees with practice for all nine tickets; no draw history or RNG side effects',()=>{
-  const code=fs.readFileSync(require.resolve('../attack'),'utf8');
+  const code=fs.readFileSync(require.resolve('../hockey/modes/attack'),'utf8');
   function make(){const ctx={window:{}};vm.runInNewContext('Math.random=()=>.173;'+code,ctx);return ctx.window.Attack}
   const ref=make(),live=make();
   for(let force=0;force<9;force++){

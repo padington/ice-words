@@ -45,8 +45,8 @@ const HokBreakaway = (() => {
   const stops=[1,1.31,1.59,2];
   function sample(segment,u) {
     const {index,direction,entry}=segment;
-    const sampler=typeof module!=='undefined'?require('./solo-sampler.js'):window.SoloSampler;
-    const moves=typeof module!=='undefined'?require('./puck-moves.js'):window.PuckMoves;
+    const sampler=typeof module!=='undefined'?require('../motion/solo-sampler.js'):window.SoloSampler;
+    const moves=typeof module!=='undefined'?require('../motion/puck-moves.js'):window.PuckMoves;
     const progress=moves.long(u).stride;
     const p=stops[index]+(stops[index+1]-stops[index])*progress;
     const f=sampler.sample('fake',p,{t:u,side:index===1?-1:1,shot:index===2});

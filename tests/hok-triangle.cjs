@@ -1,10 +1,10 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const attack=require('../attack.js');
-const triangle=require('../hok-triangle.js');
-const lines=require('../hok-lines.js');
-const flow=require('../hok-flow.js').hokFlow();
+const attack=require('../hockey/modes/attack.js');
+const triangle=require('../hockey/match/hok-triangle.js');
+const lines=require('../hockey/match/hok-lines.js');
+const flow=require('../hockey/match/hok-flow.js').hokFlow();
 const draw=(wrong,seed=1)=>lines.expand(flow.complete(flow.open(1,undefined,seed),
   {period:1,index:0,wrong,hint:false}).next.ice);
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);

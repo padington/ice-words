@@ -8,7 +8,7 @@
 
 **Читать:** [gameplay](../wiki/gameplay.md) · [decisions](../wiki/decisions.md) · [storage](../wiki/storage.md).
 
-**Источники:** [arena.js](../arena.js) · [index.html](../index.html).
+**Источники:** [app/session/arena.js](../app/session/arena.js) · [index.html](../index.html).
 
 **Проверка.** Проверь победу, ничью или буллиты по текущим правилам, поражение и возврат в тренировку без потерь.
 

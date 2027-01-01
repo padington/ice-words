@@ -105,7 +105,7 @@ async function check(browser,{width=768,rate=1,skin=4,scenario,practice=false}){
     assert.ok(frames.every(f=>f.painted>0&&!f.covered),'puck missing or covering skate or shaft');
     for(const part of ['skater','puck'])assert.ok(distance(before[part],frames[0][part])<.1,part+' jumped on the last letter');
     if(practice){
-      // passes.js waits for a timer. Just before it fires the puck has not
+      // hockey/modes/passes.js waits for a timer. Just before it fires the puck has not
       // moved, so the toe (47,-1) must still reach its 15-unit radius.
       assert.ok(distance(before.puck,release.puck)<.1,'stationary puck drifted');
       assert.ok(distance(release.contact,[47,-1])<15,'skater pulled away from stationary puck');

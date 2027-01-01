@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const flow=require('../hok-flow.js').hokFlow();
+const flow=require('../hockey/match/hok-flow.js').hokFlow();
 const go=(s,wrong=false)=>flow.complete(s,{period:s.period,index:s.done,wrong,hint:false,corrected:true});
 const reload=s=>JSON.parse(JSON.stringify(s));
 test('35: a recovered winger makes exactly one return, then play to 20/40/60',()=>{

@@ -85,7 +85,7 @@ function compile(doc){
   return {id:doc.id,revision:doc.revision,title:doc.title,sections};
 }
 function render(html,course){
-  const marker='<script src="arena.js?';
+  const marker='<script src="app/session/arena.js?';
   if(!html.includes(marker))throw Error('Не найдена точка входа арены');
   const data=JSON.stringify(course).replaceAll('<','\\u003c');
   return html.replace(marker,()=>`<link rel="stylesheet" href="tools/course.css"><script type="application/json" id="course-pack">${data}</script><script src="tools/course-tracks.js"></script><script src="tools/course-runtime.js"></script>${marker}`);

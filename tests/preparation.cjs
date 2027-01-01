@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const pack=require('../training/first-topic.js');
+const pack=require('../training/lessons/first-topic.js');
 const engine=require('../tools/season-engine.js')(pack);
 const first=require('../tools/season.cjs').build(require('../courses/academy-stars-2.json'));
 

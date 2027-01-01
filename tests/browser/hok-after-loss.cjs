@@ -6,7 +6,7 @@ const {pathToFileURL}=require('node:url');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const {answer,prefix}=require(path.join(root,'tests/helpers/hok-input.cjs'));
-const flow=require(path.join(root,'hok-flow.js')).hokFlow();
+const flow=require(path.join(root,'hockey/match/hok-flow.js')).hokFlow();
 const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
 
 // Use the model only to locate reachable deals. Expectations below describe

@@ -8,7 +8,7 @@
 
 **Читать:** [gameplay](../wiki/gameplay.md) · [economy](../wiki/economy.md).
 
-**Источники:** [arena.js](../arena.js) · [запись ответа](../club/core/club-store.js) · [контакт и таймеры](../play-sequence.js) · [passes.js](../passes.js) · [solo.js](../solo.js) · [goalie.js](../goalie.js) · [scoring.js](../scoring.js).
+**Источники:** [app/session/arena.js](../app/session/arena.js) · [запись ответа](../club/core/club-store.js) · [контакт и таймеры](../app/session/play-sequence.js) · [hockey/modes/passes.js](../hockey/modes/passes.js) · [hockey/modes/solo.js](../hockey/modes/solo.js) · [hockey/modes/goalie.js](../hockey/modes/goalie.js) · [hockey/scoring/scoring.js](../hockey/scoring/scoring.js).
 
 **Проверка.** Пройди чистый ответ, ошибку и подсказку, остановку ввода и перезапуск в каждом затронутом режиме.
 

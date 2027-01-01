@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {open,complete,steal,task}=require('../hok-flow.js').hokFlow();
+const {open,complete,steal,task}=require('../hockey/match/hok-flow.js').hokFlow();
 const answer=(s,wrong=false,hint=false)=>({index:s.done,period:s.period,wrong,hint});
 const go=(s,wrong=false)=>complete(s,answer(s,wrong));
 const copy=s=>JSON.parse(JSON.stringify(s));
@@ -65,7 +65,7 @@ test('HOK: no threat requiring a 21st answer; finish a shot already in flight at
   const end=go({...s,done:19},true);assert.equal(end.frames.some(f=>f.kind==='shot'),false);assert.equal(end.goal,null);
 });
 test('HOK: each of the ten skaters can take a pass and play the next move, including after reload',()=>{
-  const touched=new Set(),lines=require('../hok-lines.js');
+  const touched=new Set(),lines=require('../hockey/match/hok-lines.js');
   for(let seed=1;seed<=100;seed++)for(const wrong of [false,true]){
     let s=open(1,undefined,seed);
     for(let i=0;i<20;i++){
@@ -95,7 +95,7 @@ test('HOK: each of the ten skaters can take a pass and play the next move, inclu
   assert.deepEqual([...touched].sort((a,b)=>a-b),[2,3,4,5,6,7,8,9,12,14]);
 });
 test('HOK: different plays without jersey numbers, no reuse of last two routes, same plan after resume',()=>{
-  const flow=require('../hok-flow.js').hokFlow();
+  const flow=require('../hockey/match/hok-flow.js').hokFlow();
   for(const wrong of [false,true]) {
     const triples=new Set(), routes=new Set();
     for(let seed=1;seed<=64;seed++){
@@ -174,7 +174,7 @@ test('5×5: real press, deke and slap shot reachable, survive restore, one answe
           const recovered=go(copy(q));
           assert.deepEqual(recovered,go(q));assert.equal(recovered.frames.filter(f=>f.kind!=='whistle').length,1);
           assert.equal(recovered.frames[0].kind,kind);assert.equal(recovered.next.done,q.done+1);
-          assert.ok(require('../hok-flow').hokFlow().validRoute(recovered.next));
+          assert.ok(require('../hockey/match/hok-flow').hokFlow().validRoute(recovered.next));
           q=recovered.next;
         }
         assert.equal(q.ice.possession,'home');seen.add('press');

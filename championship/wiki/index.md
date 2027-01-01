@@ -4,7 +4,7 @@
 
 ## Границы
 
-career.js и coach-period.js ведут учебный маршрут. cup.js управляет товарищеской встречей; не смешивай их сохранения.
+championship/career/career.js и championship/career/coach-period.js ведут учебный маршрут. championship/cup/cup.js управляет товарищеской встречей; не смешивай их сохранения.
 
 ## Требование и решение
 

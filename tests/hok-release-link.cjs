@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const flow=require('../hok-flow').hokFlow();
+const flow=require('../hockey/match/hok-flow').hokFlow();
 const go=s=>flow.complete(s,{period:1,index:s.done,corrected:true,wrong:false,hint:false});
 test('timer → #14 outlet: distinct passes and unchanged plan after reload',()=>{
   let exits=0;

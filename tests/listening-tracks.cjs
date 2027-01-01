@@ -8,7 +8,7 @@ const publicLines=inventory(),publicSet=new Set(publicLines.map(x=>x.text));
 const extra=new Set(localLines().filter(x=>!publicSet.has(x)));
 const context={window:{}};
 for(const [file,folder,expected] of [
-  ['training/tracks.js','training/audio',publicSet],
+  ['training/listening/tracks.js','training/audio',publicSet],
   ['tools/course-tracks.js','tools/course-audio',extra]
 ]){
   test('pre-recorded speech: exact texts, content addresses, no stale or empty files: '+folder,()=>{
@@ -36,14 +36,14 @@ test('coverage includes old hands, all 10 sections, free play, mix and pictures'
   }
   assert.deepEqual(counts,{coach:252,legacy:6,free:91,pictures:5,words:393});
   const html=read('index.html');
-  assert.ok(html.indexOf('training/tracks.js?v=dev')>=0);
-  assert.ok(html.indexOf('training/tracks.js')<html.indexOf('training/lesson.js'));
+  assert.ok(html.indexOf('training/listening/tracks.js?v=dev')>=0);
+  assert.ok(html.indexOf('training/listening/tracks.js')<html.indexOf('training/lessons/lesson.js'));
   assert.doesNotMatch(html,/course-tracks|course-audio/);
-  assert.doesNotMatch(read('training/lesson.js')+read('training/game.js'),/speechSynthesis|SpeechSynthesisUtterance|LessonCards\.speak/);
+  assert.doesNotMatch(read('training/lessons/lesson.js')+read('training/exercises/game.js'),/speechSynthesis|SpeechSynthesisUtterance|LessonCards\.speak/);
 });
 
 test('word hints: never spell out the whole answer or read a fragment, command or listening solution',()=>{
-  const {word,mask}=require('../training/word-hint.js');
+  const {word,mask}=require('../training/exercises/word-hint.js');
   for(const [target,visible] of [['I','_'],['is','i_'],['cat','ca_'],['lion','li__'],['elephant','ele_____']]){
     assert.equal(mask(target),visible);
     assert.equal(word(['',target]),target.toLowerCase());

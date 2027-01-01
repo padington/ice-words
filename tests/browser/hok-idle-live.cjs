@@ -34,7 +34,7 @@ async function measure(page){
   await cdp.send('Performance.enable');
   const cpu=async()=>(await cdp.send('Performance.getMetrics')).metrics.find(m=>m.name==='TaskDuration').value;
   for(const enabled of [false,true]){
-    await page.evaluate(on=>document.querySelector('link[href*="hok-idle.css"]').disabled=!on,enabled);
+    await page.evaluate(on=>document.querySelector('link[href*="hockey/match/hok-idle.css"]').disabled=!on,enabled);
     await page.waitForTimeout(200);
     const before=await cpu();
     const frames=await page.evaluate(()=>new Promise(resolve=>{

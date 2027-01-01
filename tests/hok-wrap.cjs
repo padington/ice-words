@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const flow=require('../hok-flow').hokFlow(),wrap=require('../hok-wrap');
+const flow=require('../hockey/match/hok-flow').hokFlow(),wrap=require('../hockey/match/hok-wrap');
 const reload=s=>JSON.parse(JSON.stringify(s));
 const go=(s,wrong=false)=>flow.complete(s,{index:s.done,period:s.period,wrong,hint:false});
 for(const wrong of [false,true])test(`wrap ${wrong?'left':'right'}: live roles, spline clearance, saves, interruption and horn`,()=>{
@@ -51,7 +51,7 @@ test('two on one: closing the lane changes the shooter, never the score; block o
 
 test('wrap: separate the backswing from the flick without moving release or follow-through',()=>{
   const window={};
-  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../hok-pass-motion.js'),'utf8'),{window});
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../hockey/match/hok-pass-motion.js'),'utf8'),{window});
   const {pose,release}=window.HokPassMotion;
   function sample(t,back){
     const parts={foot:'',stick:'',core:'',head:''};

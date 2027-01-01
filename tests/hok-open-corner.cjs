@@ -1,10 +1,10 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const corner=require('../hok-open-corner.js');
-const lines=require('../hok-lines.js');
-const slide=require('../hok-slide.js');
-const flow=require('../hok-flow.js').hokFlow();
+const corner=require('../hockey/match/hok-open-corner.js');
+const lines=require('../hockey/match/hok-lines.js');
+const slide=require('../hockey/match/hok-slide.js');
+const flow=require('../hockey/match/hok-flow.js').hokFlow();
 
 // Enter from a real, completed rush, not from a diagram of the desired play.
 function* entries() {

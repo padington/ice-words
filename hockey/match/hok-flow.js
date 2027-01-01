@@ -12,7 +12,7 @@ function hokFlow() {
   const defence=typeof module!=='undefined'?require('./hok-defence-turn.js'):HokDefenceTurn;
   const stops=typeof module!=='undefined'?require('./hok-stops-turn.js'):HokStopsTurn;
   // Stable drill indices, the same append-only order used by free practice.
-  const episodes=(typeof module!=='undefined'?require('./training/drills.js'):IceDrills).list;
+  const episodes=(typeof module!=='undefined'?require('../../training/exercises/drills.js'):IceDrills).list;
   const attack={point:5,rush:6,flank:7,wrap:8,solo:9,triangle:23,corner:23};
   function finishStep(s){
     if(s.ice.kind==='pickup')return episodes[9].steps.at(-1);

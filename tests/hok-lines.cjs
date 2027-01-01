@@ -1,8 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const lines = require('../hok-lines.js');
-const {open,complete} = require('../cup-flow.js').coachFlow();
+const lines = require('../hockey/match/hok-lines.js');
+const {open,complete} = require('../championship/cup/cup-flow.js').coachFlow();
 const extras = lines.ids.filter(lines.isSupport);
 
 test('five skaters and a keeper each, without changing the model or the puck',()=>{
@@ -55,7 +55,7 @@ test('support stays on the rink and clear at stops across all five-card periods'
 });
 
 test('pilot: the faceoff, draw and immediate steal leave the centres visible',()=>{
-  const flow = require('../hok-flow.js').hokFlow();
+  const flow = require('../hockey/match/hok-flow.js').hokFlow();
   const start = flow.open(1);
   const draw = flow.complete(start,{period:1,index:0,wrong:false,hint:false}).next;
   for (const state of [start,draw,flow.steal(draw).next]) {
@@ -67,7 +67,7 @@ test('pilot: the faceoff, draw and immediate steal leave the centres visible',()
 });
 
 test('pilot: both flanks stay separated through passes, shots and resets',()=>{
-  const flow = require('../hok-flow.js').hokFlow();
+  const flow = require('../hockey/match/hok-flow.js').hokFlow();
   const kinds = new Set();
   for (let seed=1;seed<=32;seed++) {
     let state = flow.open(1,undefined,seed);

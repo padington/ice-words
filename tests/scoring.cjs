@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {runInNewContext} = require('node:vm');
-const source = readFileSync(require.resolve('../scoring.js'), 'utf8');
+const source = readFileSync(require.resolve('../hockey/scoring/scoring.js'), 'utf8');
 function run(text,interval=500,{error=false,hint=false}={}) {
   let now=0;
   const window={};

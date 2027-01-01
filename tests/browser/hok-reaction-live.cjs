@@ -3,7 +3,7 @@
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const site=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
-const original=process.env.BASE&&require('node:child_process').execFileSync('git',['show',process.env.BASE+':cup-ice.js'],{encoding:'utf8'});
+const original=process.env.BASE&&require('node:child_process').execFileSync('git',['show',process.env.BASE+':championship/cup/cup-ice.js'],{encoding:'utf8'});
 // Match, turn, outcome, shooter, peak sample (ms).
 const cases=[[2,8,'goal',4,1104],[9,26,'goal',8,640],[1,45,'save',9,1120],
   [2,34,'save',5,1120],[1,58,'miss',8,496],[2,17,'pad',9,960]];

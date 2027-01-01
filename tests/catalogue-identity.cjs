@@ -7,7 +7,7 @@ const script=name=>readFileSync(require.resolve('../'+name+'.js'),'utf8');
 const catalogue=script('club/core/catalogue');
 function load(data=catalogue){
   const window={},context=createContext({window});
-  for(const source of [data,script('club/core/wardrobe'),script('equipment'),script('collection')])runInContext(source,context);
+  for(const source of [data,script('club/core/wardrobe'),script('graphics/players/equipment'),script('graphics/players/collection')])runInContext(source,context);
   return window;
 }
 

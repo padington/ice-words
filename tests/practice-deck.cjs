@@ -1,9 +1,9 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {draw}=require('../training/practice-deck.js');
+const {draw}=require('../training/exercises/practice-deck.js');
 const context={};context.window=context;
-require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../topics.js'),'utf8'),context);
+require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../training/vocabulary/topics.js'),'utf8'),context);
 const topics=context.window.topics;
 
 test('practice: each refill changes order without bringing recent cards back into a hand',()=>{

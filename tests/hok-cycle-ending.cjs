@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const flow=require('../hok-flow').hokFlow();
+const flow=require('../hockey/match/hok-flow').hokFlow();
 const turn=s=>flow.complete(s,{period:1,index:s.done,corrected:true,hint:false,wrong:false});
 function trace(seed,delay=false){
   const steps=[];let s=flow.open(1,undefined,seed);

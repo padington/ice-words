@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const window={};
 const Catalogue=require('../club/core/catalogue.js');
-require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../collection.js'),'utf8'),{window,Catalogue});
+require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../graphics/players/collection.js'),'utf8'),{window,Catalogue});
 const {items}=window.Collection;
 test('Season preview: issues 3–12, price bands and unique artwork',()=>{
   const expected={visors:[6,10,0],gloves:[6,2,4],skates:[6,3,3],helmets:[8,4,3],goalie:[8,5,3],goals:[6,6,0],fans:[4,10,0],legends:[2,20,0]};

@@ -10,9 +10,9 @@ function load(files){
   return g;
 }
 function game(){
-  const g=load(['topics','training/tasks','training/free-listening','training/listening','training/game']);
+  const g=load(['training/vocabulary/topics','training/exercises/tasks','training/listening/free-listening','training/listening/listening','training/exercises/game']);
   g.topic=g.topics.length-1;g.demo=false;g.mode=0;g.decks={};
-  const {draw}=require('../training/practice-deck.js');
+  const {draw}=require('../training/exercises/practice-deck.js');
   g.shuffle=a=>a.reverse();g.deal=n=>draw(g.topics[g.topic].items,true,g.decks,g.topic,n,g.shuffle);
   return g;
 }
@@ -25,7 +25,7 @@ function unique(cards,size){
 }
 
 test('mix syllabus needs no rink, deck, clock or randomness and only proposes counter changes',()=>{
-  const {Activities:{planMix}}=load(['topics','training/tasks','training/game']);
+  const {Activities:{planMix}}=load(['training/vocabulary/topics','training/exercises/tasks','training/exercises/game']);
   const state=Object.freeze({mixSound:5,shortMix:false});
   for(let size=1;size<=8;size++)for(let sequence=0;sequence<30;sequence++){
     const plan=planMix(size,sequence,5,state);
@@ -64,7 +64,7 @@ test('only the optional command changes between a pass, a shot and a non-passing
 });
 
 test('real attack tickets: no duplicate tasks on long routes, including a shot before a rebound',()=>{
-  const g=game(),attack=require('../attack.js'),sizes=new Set();let rebound=0;
+  const g=game(),attack=require('../hockey/modes/attack.js'),sizes=new Set();let rebound=0;
   for(let i=0;i<500;i++){
     const a=attack.generate(-1,{version:2,force:i%9,seed:123456*i+7,previous:0,last:-1,finisher:0});
     const size=a.turns.length,cards=g.Activities.dealSeries(size,a);
@@ -81,7 +81,7 @@ test('real attack tickets: no duplicate tasks on long routes, including a shot b
 });
 
 test('all debug drills keep their fixed prefix and leave the free audio cycle alone',()=>{
-  const g=game(),{first,list}=require('../training/drills.js');
+  const g=game(),{first,list}=require('../training/exercises/drills.js');
   g.decks={mixSound:5,shortMix:true};
   for(const [index,{steps}] of list.entries()){
     g.mode=first+index;

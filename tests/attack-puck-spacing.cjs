@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {runInNewContext}=require('node:vm');
 const ctx={Math};ctx.window=ctx;
-for(const file of ['attack.js','visuals.js','puck-moves.js']){
+for(const file of ['hockey/modes/attack.js','graphics/rink/visuals.js','hockey/motion/puck-moves.js']){
   runInNewContext(readFileSync(require.resolve('../'+file),'utf8'),ctx,{filename:file});
 }
 const {Attack,visuals,PuckMoves}=ctx.window;

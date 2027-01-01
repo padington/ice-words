@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const flow=require('../hok-flow').hokFlow();
+const flow=require('../hockey/match/hok-flow').hokFlow();
 const copy=s=>JSON.parse(JSON.stringify(s));
 const go=(s,wrong=false)=>flow.complete(s,{period:1,index:s.done,wrong,hint:false,corrected:true});
 for(const [seed,kind,id] of [[2,'intercept',4],[44,'outlet',9],[462,'pickup',4],[54,'intercept',9],[475,'intercept',9]]){

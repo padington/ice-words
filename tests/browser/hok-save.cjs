@@ -14,7 +14,7 @@ async function check() {
     await page.waitForSelector('#figures .iw-mitt');
     // Also works on the isolated module before index.html wires it in.
     if (await page.evaluate(()=>typeof HokSave === 'undefined')) {
-      await page.addScriptTag({path:require.resolve('../../hok-save.js')});
+      await page.addScriptTag({path:require.resolve('../../hockey/match/hok-save.js')});
     }
     const results = await page.evaluate(()=>{
       const ice = document.querySelector('#ice');

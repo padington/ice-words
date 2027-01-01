@@ -13,7 +13,7 @@ const HokSkating=(()=>{
   function source(force,seed){
     const key=force+':'+seed;
     if(!library.has(key)){
-      const attack=typeof module!=='undefined'?require('./attack.js'):window.Attack;
+      const attack=typeof module!=='undefined'?require('../modes/attack.js'):window.Attack;
       library.set(key,attack.geometry({version:2,force,last:-1,previous:0,finisher:0,seed}));
     }
     return library.get(key);
@@ -139,7 +139,7 @@ const HokSkating=(()=>{
       for(const fn of g.defense)assign(fn,!home);
       roles[home?31:1]=t=>[0,orient(g.puck(Math.max(0,t-.22))[1])*.10];
     }else{
-      const solo=typeof module!=='undefined'?require('./solo-sampler.js'):window.SoloSampler;
+      const solo=typeof module!=='undefined'?require('../motion/solo-sampler.js'):window.SoloSampler;
       roles[first]=t=>{const {x,y}=solo.route(variant,t);return [dir*x,start[first][1]<160?y:320-y]};
     }
     const clocks=g?intervals(g,beats):beats.map((_,i)=>[i/beats.length,(i+1)/beats.length]);
@@ -262,7 +262,7 @@ const HokSkating=(()=>{
   // The existing press owns the landing positions and both possible exits.
   function chase(from,to){
     const carrier=from.puck.owner,near=carrier===8?9:4,cover=near===9?4:9;
-    const drill=(typeof module!=='undefined'?require('./training/drills.js'):IceDrills).list[12];
+    const drill=(typeof module!=='undefined'?require('../../training/exercises/drills.js'):IceDrills).list[12];
     const reach=id=>Math.abs(drill.steps[0].frames[0].players[id][1]-drill.initial.players[id][1]);
     const lead=reach(4)/(reach(4)+Math.abs(drill.steps[1].frames[0].players[9][1]-drill.initial.players[9][1]));
     // First pair pursues; the strong-side outlet and its cover follow.

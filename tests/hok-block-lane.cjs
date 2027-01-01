@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const f=require('../hok-flow').hokFlow();
+const f=require('../hockey/match/hok-flow').hokFlow();
 const go=(s,wrong)=>f.complete(s,{period:s.period,index:s.done,wrong,hint:false,corrected:true});
 const copy=s=>JSON.parse(JSON.stringify(s));
 for(const [seed,done,shooter,marker,angle,release,loose] of [

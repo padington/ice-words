@@ -2,17 +2,17 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {runInNewContext}=require('node:vm');
-const first=require('../training/first-topic.js');
-const animals=require('../training/animals.js');
+const first=require('../training/lessons/first-topic.js');
+const animals=require('../training/lessons/animals.js');
 const read=file=>readFileSync(require.resolve('../'+file),'utf8');
 
 function arena(){
   const g={document:{querySelector:()=>({})},$:()=>({}),club:{matches:{}},decks:{},
     mode:5,demo:false,shuffle:a=>a.reverse(),first,animals};
   g.window=g;
-  for(const src of ['topics.js','training/tasks.js','training/lesson.js','training/first-topic.js',
-    'training/animals.js','training/week.js','training/free-listening.js','training/listening.js',
-    'training/game.js','tools/season-engine.js','career.js'])runInNewContext(read(src),g);
+  for(const src of ['training/vocabulary/topics.js','training/exercises/tasks.js','training/lessons/lesson.js','training/lessons/first-topic.js',
+    'training/lessons/animals.js','training/lessons/week.js','training/listening/free-listening.js','training/listening/listening.js',
+    'training/exercises/game.js','tools/season-engine.js','championship/career/career.js'])runInNewContext(read(src),g);
   return g;
 }
 const id=c=>c[3]?.taskId;
@@ -152,11 +152,11 @@ test('mix: all five picture prompts plus a sixth choice in six actual audio slot
 });
 
 test('public game: no separate speaking board, microphone, or old assets',()=>{
-  const prod=['index.html','views/coach.js','career.js','arena.js','training/listening.js',
-    'training/free-listening.js','training/game.js','.github/scripts/stage.cjs'].map(read).join('\n');
+  const prod=['index.html','app/scenes/coach.js','championship/career/career.js','app/session/arena.js','training/listening/listening.js',
+    'training/listening/free-listening.js','training/exercises/game.js','.github/scripts/stage.cjs'].map(read).join('\n');
   assert.doesNotMatch(prod,/coachSpeak|freeSpeak|saySheet|Скажи вслух|VoiceBoard|voice-board|training\/speaking|SpeechRecognition|MediaRecorder|getUserMedia/);
   for(const bank of ['free-listening','listening']){
-    assert.ok(read('index.html').includes('training/'+bank+'.js?v=dev'));
-    assert.ok(read('.github/scripts/stage.cjs').includes('training/'+bank+'.js'));
+    assert.ok(read('index.html').includes('training/listening/'+bank+'.js?v=dev'));
+    assert.ok(read('.github/scripts/stage.cjs').includes('training/listening/'+bank+'.js'));
   }
 });

@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {next,table,finish,shot,periodEnd,valid}=require('../league.js');
-const rules=require('../cup.js');
+const {next,table,finish,shot,periodEnd,valid}=require('../championship/league/league.js');
+const rules=require('../championship/cup/cup.js');
 const start=()=>({rounds:[],deck:{ids:Array.from({length:15},(_,i)=>i)},m:{past:[],done:0,faults:[]}});
 const good=s=>valid(JSON.parse(JSON.stringify(s)),124,rules);
 

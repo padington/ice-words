@@ -9,7 +9,7 @@ test('free defence: pause at the decision and slow the breakout after recovery',
     matchMedia:()=>({matches:false}),performance:{now:()=>now},
     requestAnimationFrame(fn){assert.ok(!frame);frame=fn;return 1},cancelAnimationFrame(){frame=null}};
   clock.window=clock;
-  runInNewContext(readFileSync(require.resolve('../defense.js'),'utf8'),clock);
+  runInNewContext(readFileSync(require.resolve('../hockey/modes/defense.js'),'utf8'),clock);
   const tick=ms=>{now+=ms;const fn=frame;frame=null;fn(now)};
   const cues=[2.65,3,2.25,4.4,2.3,3,2.2,3.55,2.15,7.3,3,5.2,1.4];
   const exits=[3.1,5.1,4.2,6.3,4.7,5.1,4.2,4,5.1,9.5,5.1,6.6,5.1];

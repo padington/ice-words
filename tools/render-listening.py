@@ -60,7 +60,7 @@ def render(text):
 
 
 for section, folder, manifest in [
-    ('public', 'training/audio', 'training/tracks.js'),
+    ('public', 'training/audio', 'training/listening/tracks.js'),
     ('local', 'tools/course-audio', 'tools/course-tracks.js'),
 ]:
     directory = ROOT / folder

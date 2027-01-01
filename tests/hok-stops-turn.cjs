@@ -1,10 +1,10 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const flow=require('../hok-flow.js').hokFlow();
-const lines=require('../hok-lines.js');
-const {list}=require('../training/drills.js');
-const {options}=require('../hok-stops-turn.js');
+const flow=require('../hockey/match/hok-flow.js').hokFlow();
+const lines=require('../hockey/match/hok-lines.js');
+const {list}=require('../training/exercises/drills.js');
+const {options}=require('../hockey/match/hok-stops-turn.js');
 
 // Use the keyboard's corrected answer contract. A botched faceoff / pickup
 // has no prior home possession and really can leave the opponents in control.

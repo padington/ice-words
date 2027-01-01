@@ -4,7 +4,7 @@
 
 ## Границы
 
-plaza.js → arena.js; views/coach.js показывает доску, play-sequence.js управляет временем хода.
+app/navigation/plaza.js → app/session/arena.js; app/scenes/coach.js показывает доску, app/session/play-sequence.js управляет временем хода.
 
 ## Требование и решение
 

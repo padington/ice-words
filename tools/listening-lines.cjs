@@ -1,15 +1,15 @@
 // Inventory public prompts from the same authored modules as the arena.
 // Never export the private course, source pages or its local build.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const {word}=require('../training/word-hint.js');
+const {word}=require('../training/exercises/word-hint.js');
 function inventory(root=path.resolve(__dirname,'..')){
   const sandbox=vm.createContext({});
   sandbox.window=sandbox;
   const run=file=>vm.runInContext(fs.readFileSync(path.join(root,'training',file+'.js'),'utf8'),sandbox,{filename:file});
-  for(const file of ['tasks','listening','free-listening','animals','week','first-topic'])run(file);
+  for(const file of ['exercises/tasks','listening/listening','listening/free-listening','lessons/animals','lessons/week','lessons/first-topic'])run(file);
   const {IceLessons,FreeListening,Listening,FirstTopic,AnimalPlan,WeekPlan}=vm.runInContext(
     '({IceLessons,FreeListening,Listening,FirstTopic,AnimalPlan,WeekPlan})',sandbox);
-  run('../topics');
+  run('vocabulary/topics');
   const items=[],words=new Set();
   function hint(card){const text=word(card);if(text)words.add(text)}
   function add(section,id,text){
@@ -36,9 +36,9 @@ function inventory(root=path.resolve(__dirname,'..')){
   for(const [i,rows] of FreeListening.entries())for(const [j,[line]] of rows.entries())
     add('free','ear:free:'+i+':'+j,line);
   for(const [i,row] of IceLessons.rounds.entries())add('pictures','mix:'+i,row[3][5]);
-  const book=path.join(root,'training/book.js');
+  const book=path.join(root,'training/lessons/book.js');
   if(fs.existsSync(book)){
-    run('book');
+    run('lessons/book');
     const coach=vm.runInContext('CoachBook',sandbox);
     for(let n=3;n<=10;n++)run('units/u'+String(n).padStart(2,'0'));
     for(const themes of coach.sections.values())for(const t of themes)for(const l of t.lessons)cards('coach',l.cards);

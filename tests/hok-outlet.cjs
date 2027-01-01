@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const flow=require('../hok-flow').hokFlow(),defence=require('../hok-defence-turn');
+const flow=require('../hockey/match/hok-flow').hokFlow(),defence=require('../hockey/match/hok-defence-turn');
 const go=s=>flow.complete(s,{period:1,index:s.done,wrong:false,hint:false,corrected:true});
 const reload=s=>JSON.parse(JSON.stringify(s));
 for(const [seed,n,name,owners] of [[540,15,'outlet',[4,7,9]],[663,18,'exitZone',[4,9]]]){

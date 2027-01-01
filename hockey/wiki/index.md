@@ -4,7 +4,7 @@
 
 ## Границы
 
-attack.js, defense.js и solo.js ведут эпизоды. hok-*.js обслуживают 5×5; puck-moves.js отвечает за движение шайбы.
+hockey/modes/attack.js, hockey/modes/defense.js и hockey/modes/solo.js ведут эпизоды. hockey/match/hok-*.js обслуживают 5×5; hockey/motion/puck-moves.js отвечает за движение шайбы.
 
 ## Требование и решение
 

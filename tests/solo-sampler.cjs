@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const sampler=require('../solo-sampler.js');
+const sampler=require('../hockey/motion/solo-sampler.js');
 const near=(got,want)=>assert.ok(Math.abs(got-want)<1e-8,`${got} != ${want}`);
 
 // Numeric checkpoints from solo.frame in 9b07def, independent of the new
@@ -37,7 +37,7 @@ test('all four finishes retain the release contact and keeper reset',()=>{
     assert.deepEqual([x,y,px,py],[574,155,629,159]);
     near(weight,0);near(plant,0);
     assert.equal(keeper.body,'translate(0px,0px) rotate(0deg)');
-    const {project,depth}=require('../visuals.js');
+    const {project,depth}=require('../graphics/rink/visuals.js');
     const [u,v]=project(px,py),[a,b]=project(x,y);
     near(a+(tip.x+7)*depth(y),u);near(b+(tip.y+3)*depth(y),v);
   }

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {open,complete} = require('../cup-flow.js').coachFlow();
+const {open,complete} = require('../championship/cup/cup-flow.js').coachFlow();
 const answer = (s, dirty=false) => ({period:s.period,index:s.done,wrong:dirty,hint:false});
 const kinds = turn => turn.frames.map(f=>f.kind);
 
@@ -146,7 +146,7 @@ test('reject invalid boundaries and incomplete events',()=>{
 });
 
 test('3×7: play through the seventh answer, restore every outcome, no scripted shootout',()=>{
-  const long=require('../cup-flow.js').coachFlow(7);
+  const long=require('../championship/cup/cup-flow.js').coachFlow(7);
   for(let mask=0;mask<128;mask++){
     let {state}=long.open(3);
     for(let index=0;index<7;index++){

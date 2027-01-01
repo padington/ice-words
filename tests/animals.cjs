@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const animals=require('../training/animals.js');
-const first=require('../training/first-topic.js');
+const animals=require('../training/lessons/animals.js');
+const first=require('../training/lessons/first-topic.js');
 
 test('animals: spell from memory, not from the board, hint or another word in the question',()=>{
   const ids=new Set();

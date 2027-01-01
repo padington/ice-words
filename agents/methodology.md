@@ -8,7 +8,7 @@
 
 **Читать:** [education](../wiki/education.md) · [gameplay](../wiki/gameplay.md).
 
-**Источники:** [topics.js](../topics.js) · [training/tasks.js](../training/tasks.js) · [training/game.js](../training/game.js) · [tests/activities.cjs](../tests/activities.cjs).
+**Источники:** [training/vocabulary/topics.js](../training/vocabulary/topics.js) · [training/exercises/tasks.js](../training/exercises/tasks.js) · [training/exercises/game.js](../training/exercises/game.js) · [tests/activities.cjs](../tests/activities.cjs).
 
 **Проверка.** Проверь показ, ошибку, повтор аудио, подсказку и продолжение каждого нового типа задания.
 

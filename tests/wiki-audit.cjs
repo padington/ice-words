@@ -11,13 +11,13 @@ test('current contracts do not repeat known obsolete rules',()=>{
 
 test('find incoming links with anchors and related pages without a link',()=>{
   const docs=new Map([
-    ['wiki/a.md','[пример](../training/lesson.js#play)'],
+    ['wiki/a.md','[пример](../training/lessons/lesson.js#play)'],
     ['training/wiki/index.md','Аудирование в тренировке'],
     ['agents/test.md','Счётчик']
   ]);
-  const rows=related(docs,['./training/lesson.js']);
+  const rows=related(docs,['./training/lessons/lesson.js']);
   assert.deepEqual(rows.map(row=>row.file),['wiki/a.md','training/wiki/index.md']);
-  assert.deepEqual(rows[0].links,['training/lesson.js']);
+  assert.deepEqual(rows[0].links,['training/lessons/lesson.js']);
 });
 
 test('reject known stale statements without banning historical and legacy notes',()=>{
@@ -34,7 +34,7 @@ test('reject known stale statements without banning historical and legacy notes'
 
 test('documented release limits, catalogue rows and totals agree with the coach',()=>{
   const fs=require('node:fs'),vm=require('node:vm');
-  const source=fs.readFileSync(require.resolve('../training/book.js'),'utf8');
+  const source=fs.readFileSync(require.resolve('../training/lessons/book.js'),'utf8');
   const coach=vm.runInNewContext(source+'\nCoachBook');
   const page=corpus().get('wiki/program-check.md');
   const limits=page.match(/Обычный профиль: (\d+) раздел[а-я]*; предпросмотр: (\d+) раздел/);

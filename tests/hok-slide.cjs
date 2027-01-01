@@ -3,8 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const slide = require('../hok-slide.js');
-const {hokFlow} = require('../hok-flow.js');
+const slide = require('../hockey/match/hok-slide.js');
+const {hokFlow} = require('../hockey/match/hok-flow.js');
 
 function scene(direction,side) {
   const id=direction===1?31:1, x=id===1?94:706;
@@ -64,7 +64,7 @@ for(const direction of [-1,1]) for(const side of [-1,1]) {
 // as cup-ice. SVG joint coordinates are measured separately in hok-save-live.
 test('slide: projected glove and pad contacts stay in the mouth for both goals',()=>{
   const ctx={window:{}};
-  for(const file of ['visuals','puck-engine','hok-save']) {
+  for(const file of ['graphics/rink/visuals','hockey/engine/puck-engine','hockey/match/hok-save']) {
     vm.runInNewContext(fs.readFileSync(require.resolve(`../${file}.js`),'utf8'),ctx);
   }
   const {visuals,PuckEngine}=ctx.window;

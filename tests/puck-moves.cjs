@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {runInNewContext}=require('node:vm');
 const window={};
-runInNewContext(require('node:fs').readFileSync(require.resolve('../puck-moves.js'),'utf8'),{window});
+runInNewContext(require('node:fs').readFileSync(require.resolve('../hockey/motion/puck-moves.js'),'utf8'),{window});
 const moves=window.PuckMoves;
 
 test('five shootout stages and team choices are situational',()=>{

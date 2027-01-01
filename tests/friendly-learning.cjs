@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
-const league=require('../league.js'),rules=require('../cup.js');
+const league=require('../championship/league/league.js'),rules=require('../championship/cup/cup.js');
 function arena(){
   let seed=41;
   const g={module:{},decks:{},shuffle(list){
@@ -14,7 +14,7 @@ function arena(){
     return list;
   }};
   g.window=g;
-  for(const file of ['topics','training/tasks','training/free-listening','training/listening','training/game','cup']){
+  for(const file of ['training/vocabulary/topics','training/exercises/tasks','training/listening/free-listening','training/listening/listening','training/exercises/game','championship/cup/cup']){
     vm.runInNewContext(fs.readFileSync(require.resolve('../'+file+'.js'),'utf8'),g);
   }
   return g;

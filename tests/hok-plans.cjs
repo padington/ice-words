@@ -2,7 +2,7 @@
 // #153, comment 8233992096: + = clean, x = typo followed by a corrected word.
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {hokFlow}=require('../hok-flow.js');
+const {hokFlow}=require('../hockey/match/hok-flow.js');
 const restore=s=>JSON.parse(JSON.stringify(s));
 
 // Resume every answer in a fresh model. Compare the actual movement and the

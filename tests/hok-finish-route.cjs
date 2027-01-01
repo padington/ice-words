@@ -2,7 +2,7 @@
 // #160 (2–3): commit the continuation on entry, not just before the shot.
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {hokFlow}=require('../hok-flow.js');
+const {hokFlow}=require('../hockey/match/hok-flow.js');
 const flow=hokFlow();
 const phases={
   shoot:['shot'], solo:['fake','commit','deke','shot'],

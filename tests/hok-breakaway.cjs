@@ -1,9 +1,9 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const lines=require('../hok-lines.js');
-const flow=require('../hok-flow.js').hokFlow();
-const solo=require('../hok-breakaway.js');
+const lines=require('../hockey/match/hok-lines.js');
+const flow=require('../hockey/match/hok-flow.js').hokFlow();
+const solo=require('../hockey/match/hok-breakaway.js');
 
 // Walk real matches to find a clear shooting lane: some draws now take
 // the long way around the net or stop in a board battle instead.
@@ -37,7 +37,7 @@ for(const [seed,home,away] of [[1,9,8],[4,4,5]]) {
       assert.deepEqual(cut[owner],[wrong?202:598,140]);
       assert.deepEqual(load[goalie],ice.players[goalie]);
       assert.deepEqual(bite[goalie],ice.players[goalie]);
-      const sampler=require('../solo-sampler.js');
+      const sampler=require('../hockey/motion/solo-sampler.js');
       let previous=ice.players[owner];
       for(const f of frames){
         assert.deepEqual(solo.sample(f.solo,0).feet,previous);

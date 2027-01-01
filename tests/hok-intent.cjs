@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const f=require('../hok-flow.js').hokFlow();
+const f=require('../hockey/match/hok-flow.js').hokFlow();
 const turn=(s,wrong=false,hint=false)=>f.complete(s,{period:s.period,index:s.done,wrong,hint,corrected:true});
 test('completed word: no retrospective steal, even after a timeout or an earlier typo',()=>{
   for(let seed=1;seed<=120;seed++){

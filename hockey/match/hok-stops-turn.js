@@ -99,7 +99,7 @@ const HokStopsTurn = (() => {
          return Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&
            p[0]>=-50&&p[0]<=850&&p[1]>=68&&p[1]<=254;
        }))return [];
-    const {list}=typeof module!=='undefined'?require('./training/drills.js'):IceDrills;
+    const {list}=typeof module!=='undefined'?require('../../training/exercises/drills.js'):IceDrills;
     return [20,21].map(n=>plan(ice,ids,list,n)).filter(Boolean);
   }
   return {options};

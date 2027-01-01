@@ -1,9 +1,9 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const duel=require('../hok-board-duel.js');
-const lines=require('../hok-lines.js');
-const flow=require('../hok-flow.js').hokFlow();
+const duel=require('../hockey/match/hok-board-duel.js');
+const lines=require('../hockey/match/hok-lines.js');
+const flow=require('../hockey/match/hok-flow.js').hokFlow();
 const answer=(s,wrong)=>flow.complete(s,{period:s.period,index:s.done,wrong,hint:false}).next;
 const distance=([x,y],[u,v])=>Math.hypot(x-u,y-v);
 

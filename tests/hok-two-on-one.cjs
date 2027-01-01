@@ -1,9 +1,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {open,step} = require('../hok-two-on-one.js');
-const lines = require('../hok-lines.js');
-const flow = require('../hok-flow.js').hokFlow();
+const {open,step} = require('../hockey/match/hok-two-on-one.js');
+const lines = require('../hockey/match/hok-lines.js');
+const flow = require('../hockey/match/hok-flow.js').hokFlow();
 const draw = flow.complete(flow.open(1),{period:1,index:0,wrong:true,hint:false}).next;
 const ice = lines.expand(draw.ice);
 

@@ -96,7 +96,7 @@ async function check(browser,width,height,verdict,rounds){
         if(faults.includes(i)){
           assert.equal(await page.evaluate(()=>playedTracks.at(-1)),word.toLowerCase());
           await page.evaluate(()=>pending.onended());
-          assert.equal(await page.innerText('#feedback'),require('../../training/word-hint.js').mask(word)+' · Ещё раз — звук');
+          assert.equal(await page.innerText('#feedback'),require('../../training/exercises/word-hint.js').mask(word)+' · Ещё раз — звук');
         }
         await page.keyboard.type(word[0]);
         const partial=await match();

@@ -12,7 +12,7 @@ test('course: both lessons compile into the arena, without copying the reference
   assert.equal(pack.sections[0].items[0][1],'fox');
   assert.deepEqual([...new Set(pack.sections.flatMap(s=>s.items.map(c=>c[3].kind)))].sort(),[0,1,2,4]);
   assert.doesNotMatch(page,/docs\/learning-methodology/);
-  assert(page.indexOf('tools/course-runtime.js')<page.indexOf('src="arena.js?'));
+  assert(page.indexOf('tools/course-runtime.js')<page.indexOf('src="app/session/arena.js?'));
   assert.deepEqual(JSON.parse(page.match(/id="course-pack">(.*?)<\/script>/s)[1]),pack);
 });
 test('course: any lesson of 3–50 tasks splits into playable batches without loss or reordering',()=>{

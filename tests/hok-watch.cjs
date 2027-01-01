@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {watchGame}=require('../hok-watch.js');
-const f=require('../hok-flow.js').hokFlow();
+const {watchGame}=require('../hockey/match/hok-watch.js');
+const f=require('../hockey/match/hok-flow.js').hokFlow();
 test('spectator repeats mixed50 match with no changes to decisions, score or period budget',()=>{
   for(const seed of [1,2,17,20,187,0xffffffff]){
     const plays=watchGame(seed);assert.equal(plays.length,60);assert.deepEqual(plays,watchGame(seed));

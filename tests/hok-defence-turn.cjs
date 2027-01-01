@@ -3,12 +3,12 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {runInNewContext}=require('node:vm');
-const lines=require('../hok-lines.js');
-const drills=require('../training/drills.js');
-const defence=require('../hok-defence-turn.js');
-const flow=require('../hok-flow.js').hokFlow();
+const lines=require('../hockey/match/hok-lines.js');
+const drills=require('../training/exercises/drills.js');
+const defence=require('../hockey/match/hok-defence-turn.js');
+const flow=require('../hockey/match/hok-flow.js').hokFlow();
 const scope={HokLines:lines};scope.window=scope;
-for(const file of ['puck-moves','puck-engine','hok-dribble']){
+for(const file of ['hockey/motion/puck-moves','hockey/engine/puck-engine','hockey/match/hok-dribble']){
   runInNewContext(readFileSync(require.resolve(`../${file}.js`),'utf8'),scope);
 }
 const answer=s=>flow.complete(s,{period:1,index:s.done,wrong:false,hint:false,corrected:true}).next;

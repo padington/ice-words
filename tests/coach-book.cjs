@@ -2,13 +2,13 @@
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const fs=require('node:fs'),vm=require('node:vm');
-const {openExercise}=require('../training/exercise.js');
+const {openExercise}=require('../training/exercises/exercise.js');
 const {build}=require('../tools/season.cjs');
 const pack=build(require('../courses/academy-stars-2.json'));
 const source=n=>pack.sections.slice(0,pack.end).filter(s=>s.phase==='training'&&s.unit==='u'+String(n).padStart(2,'0'));
 const book=vm.createContext({});
 const run=file=>vm.runInContext(fs.readFileSync(require.resolve('../'+file),'utf8'),book,{filename:file});
-run('training/book.js');
+run('training/lessons/book.js');
 for(let n=3;n<=10;n++)run('training/units/u'+String(n).padStart(2,'0')+'.js');
 const coach=vm.runInContext('CoachBook',book);
 const routes=[[3,3,4,4],[3,3,4,4],[3,3,4,4],[3,3,5,5],[3,3,5,5],[3,3,5,5],[3,3,4,4],[3,3,3,4,5]];

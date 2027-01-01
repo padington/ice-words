@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {cupScore, validCup, friendlyPrior, friendlyDraw, friendlyPool} = require('../cup.js');
+const {cupScore, validCup, friendlyPrior, friendlyDraw, friendlyPool} = require('../championship/cup/cup.js');
 
 test('Friendly: two clean answers suffice, goal only after shot', () => {
   assert.equal(cupScore(2,new Set()).home,0);
@@ -70,7 +70,7 @@ test('15-card priority respects the old deck tail and skips the whole previous m
 
 test('friendly keeps original ids, deals the full vocabulary and avoids back-to-back repeats',()=>{
   const context={};context.window=context;
-  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../topics.js'),'utf8'),context);
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../training/vocabulary/topics.js'),'utf8'),context);
   const pool=friendlyPool(context.topics),answers=pool.map(c=>c[1]);
   assert.deepEqual(answers.slice(0,16),[...context.topics[2].items,...context.topics[3].items].filter(c=>!c[1].includes(' ')).map(c=>c[1]));
   assert.equal(new Set(answers).size,124);
@@ -114,7 +114,7 @@ test('Penalty: resume either card, checkpoint each answer once and break only af
       getBoundingClientRect(){},replaceChildren(){},querySelector(){}};
     let defended=0,breaks=0,goals=0,saved={done:4,faults:[3]},score;
     const cards=Array.from({length:7},(_,taskId)=>['','ice',null,{taskId}]);
-    const ctx={module:{},SoloSampler:require('../solo-sampler.js'),$,document:{querySelector:$,getElementById:$},cup:null,storageProblem:'',
+    const ctx={module:{},SoloSampler:require('../hockey/motion/solo-sampler.js'),$,document:{querySelector:$,getElementById:$},cup:null,storageProblem:'',
       queue:null,misses:null,current:0,rivalKit:null,actors:null,attack:null,mode:0,total:0,step:0,
       rush:null,order:null,typed:'',busy:false,flight:240,passes:{},oldOrders:{},Attack:{rink(){}},
       Collection:{items:{kits:[]}},Activities:{clear(){}},resetArena(){},showClub(){},
@@ -130,7 +130,7 @@ test('Penalty: resume either card, checkpoint each answer once and break only af
           player(){},puck:(x,y)=>path.push([x,y]),move:ctx.move,layer:$('layer')});
       }};
     ctx.window=ctx;vm.createContext(ctx);
-    for(const file of ['solo','cup'])vm.runInContext(fs.readFileSync(require.resolve(`../${file}.js`),'utf8'),ctx);
+    for(const file of ['hockey/modes/solo','championship/cup/cup'])vm.runInContext(fs.readFileSync(require.resolve(`../${file}.js`),'utf8'),ctx);
     function resume(){ctx.playCupPeriod({cards,saved,period:2,prior:{home:1,away:2},onBreak(){breaks++},
       checkpoint(state,result,answer){saved=state;score=result;if(answer)answers.push(answer)}})}
     resume();
@@ -157,7 +157,7 @@ test('Penalty: resume either card, checkpoint each answer once and break only af
 
 function friendlyArena(){
   const g={module:{},decks:{},shuffle:a=>a.reverse()};g.window=g;
-  for(const file of ['topics.js','training/tasks.js','training/free-listening.js','training/listening.js','training/game.js','cup.js'])
+  for(const file of ['training/vocabulary/topics.js','training/exercises/tasks.js','training/listening/free-listening.js','training/listening/listening.js','training/exercises/game.js','championship/cup/cup.js'])
     require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../'+file),'utf8'),g);
   return g;
 }

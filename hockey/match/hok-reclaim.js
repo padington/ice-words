@@ -49,7 +49,7 @@ const HokReclaim=(()=>{
     const from=ice.players;
     if(Object.keys(from||{}).length!==lines.ids.length||!lines.ids.every(id=>Array.isArray(from?.[id])&&from[id].length===2&&from[id].every(Number.isFinite)&&
         from[id][0]>=-50&&from[id][0]<=850))return [];
-    const drills=typeof module!=='undefined'?require('./training/drills.js'):IceDrills;
+    const drills=typeof module!=='undefined'?require('../../training/exercises/drills.js'):IceDrills;
     const x=from[sender][0],frames=[];
     // The support lines and keepers stay put. The four principal skaters
     // separate vertically, leaving room for the cut and the stick wind-up.

@@ -3,11 +3,11 @@
 // is loaded by the game. Run against the unmodified worktree base before QA.
 const assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 const {createRequire}=require('node:module'),{resolve}=require('node:path');
-const live=require('../hok-flow').hokFlow(),lines=require('../hok-lines');
+const live=require('../hockey/match/hok-flow').hokFlow(),lines=require('../hockey/match/hok-lines');
 const n=Number(process.argv[2]||256),rev=process.argv[3]||'ea00c0d';
 const exportsAt={};
-const file=resolve(__dirname,'../hok-flow.js');
-const source=execFileSync('git',['show',rev+':hok-flow.js'],{encoding:'utf8'});
+const file=resolve(__dirname,'../hockey/match/hok-flow.js');
+const source=execFileSync('git',['show',rev+':hockey/match/hok-flow.js'],{encoding:'utf8'});
 new Function('module','require',source)(exportsAt,createRequire(file));
 const base=exportsAt.exports.hokFlow();
 const strip=s=>{const {skate,ice,...fields}=s;return {...fields,ice:frame(ice)}};

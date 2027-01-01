@@ -1,10 +1,10 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const lines=require('../hok-lines.js');
-const reclaim=require('../hok-reclaim.js');
-const drills=require('../training/drills.js').list;
-const flow=require('../hok-flow.js').hokFlow();
+const lines=require('../hockey/match/hok-lines.js');
+const reclaim=require('../hockey/match/hok-reclaim.js');
+const drills=require('../training/exercises/drills.js').list;
+const flow=require('../hockey/match/hok-flow.js').hokFlow();
 const answer=(s,wrong=false)=>flow.complete(s,{period:1,index:s.done,wrong,hint:false,corrected:true}).next;
 const stolen=s=>lines.expand(flow.steal(s).next.ice);
 const distance=([x,y],[u,v])=>Math.hypot(x-u,y-v);

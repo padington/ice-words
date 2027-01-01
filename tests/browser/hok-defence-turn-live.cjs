@@ -7,8 +7,8 @@ const {chromium,webkit}=require('playwright');
 const {answer:input}=require('../helpers/hok-input.cjs');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
-const flow=require(path.join(root,'hok-flow.js')).hokFlow();
-const drills=require(path.join(root,'training/drills.js')).list;
+const flow=require(path.join(root,'hockey/match/hok-flow.js')).hokFlow();
+const drills=require(path.join(root,'training/exercises/drills.js')).list;
 const play=(state,wrong=false)=>flow.complete(state,{period:1,index:state.done,wrong,hint:false,corrected:true});
 
 // Probe ordinary clean prefixes. Only the rebound and post-goal draw are

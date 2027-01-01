@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const scene={};scene.window=scene;
-for(const file of ['puck-moves','visuals','solo-sampler','solo']){
+for(const file of ['hockey/motion/puck-moves','graphics/rink/visuals','hockey/motion/solo-sampler','hockey/modes/solo']){
   vm.runInNewContext(require('node:fs').readFileSync(require.resolve(`../${file}.js`),'utf8'),scene);
 }
 test('shootout advances across the rink during answers, not after the last one',()=>{

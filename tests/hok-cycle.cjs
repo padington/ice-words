@@ -1,9 +1,9 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const lines=require('../hok-lines.js');
-const cycle=require('../hok-cycle.js');
-const flow=require('../hok-flow.js').hokFlow();
+const lines=require('../hockey/match/hok-lines.js');
+const cycle=require('../hockey/match/hok-cycle.js');
+const flow=require('../hockey/match/hok-flow.js').hokFlow();
 
 // Natural attacking entries, before choosing the shooting variation.
 function* entries() {

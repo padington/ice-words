@@ -7,7 +7,7 @@ const {pathToFileURL}=require('node:url');
 const {webkit}=require('playwright');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..'));
 const site=pathToFileURL(path.join(root,'index.html')).href+'?play&debug&hok';
-const flow=require(path.join(root,'hok-flow.js')).hokFlow();
+const flow=require(path.join(root,'hockey/match/hok-flow.js')).hokFlow();
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 
 function witnesses(away){
