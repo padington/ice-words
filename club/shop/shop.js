@@ -92,15 +92,19 @@
     function arrive(){
       clearEntrance();
       if(!panel.open)return;
-      if(arriving&&i===0){panel.close();showArrival()}
-      else enter(i,door);
+      if(arriving&&[0,6,7].includes(i)){
+        panel.dataset.destination=String(i);
+        panel.close();showArrival();
+      }else enter(i,door);
     }
     if(!city.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){arrive();return}
     // Freeze the square before measuring the selected storefront. Keep the
     // pivot inside the picture so panning never exposes a blank edge.
     plaza.hide();
-    const scale=i===0?2:3.35;
-    if(i!==0){
+    const sport=i===6||i===7;
+    const scale=i===0||sport?2:3.35;
+    if(sport)city.style.transformOrigin=i===6?'39.5% 66%':'60.5% 66%';
+    else if(i!==0){
       const scene=city.getBoundingClientRect(),target=door.getBoundingClientRect();
       const pivot=t=>100*Math.max(0,Math.min(1,(scale*t-.5)/(scale-1)))+'%';
       const x=(target.left+target.width/2-scene.left)/scene.width;
@@ -736,6 +740,13 @@
 
     $('shop').hidden=true;
     $('clubInfo').hidden=false;
+  });
+  document.addEventListener('ice:square',event=>{
+    arriving=true;
+    document.querySelector('main').hidden=true;
+    try{history.replaceState({...history.state,onIce:false,junior:false},'')}catch{}
+    openSquare();
+    $('plaza').shadowRoot.querySelector('[data-id="'+event.detail+'"]').focus({preventScroll:true});
   });
   if(arriving)openSquare();
   if(location.hash==='#locker'){openClub();$('clubLocker').click()}

@@ -34,7 +34,7 @@ async function check(browser,width,height){
   await page.evaluate(()=>start(0,false,true));
   const checkBear=()=>page.evaluate(()=>decodeURIComponent($('clubMascot').getAttribute('href').split(',')[1])===Collection.mascot([0,1,3,4,5]));
   assert.ok(await checkBear());
-  await tap('#shop form button');await tap('#cupEnter');assert.ok(await checkBear());
+  await tap('#shop form button');await require('../helpers/friendly-entry.cjs')(page);assert.ok(await checkBear());
   assert.deepEqual(errors,[]);console.log(browser.browserType().name(),width,'OK');await page.close();
 }
 (async()=>{for(const engine of [chromium,webkit]){

@@ -16,7 +16,7 @@ function exact(actual, expected, label) {
 }
 
 function modes(labels, debug = true) {
-  const expected = ['Атака', 'Буллит', 'Вратарь', 'Защита', 'Товарищеский матч'];
+  const expected = ['Атака', 'Буллит', 'Вратарь', 'Защита'];
   if (debug) expected.push('Эпизоды');
   exact(labels, expected, 'free modes');
 }
@@ -99,7 +99,7 @@ function check(report, file, sha, engine) {
         modes(frame.labels, false);
         modes(frame.drills?.labels);
         assert(frame.drills.choices === 26 && frame.drills.resumed === 'Буллит', `${name}: incomplete drill return`);
-        for (const [targets, length] of [[frame.boxes, 5], [frame.drills.boxes, 6]]) {
+        for (const [targets, length] of [[frame.boxes, 4], [frame.drills.boxes, 5]]) {
           const controls = Object.keys(targets || {}).filter(k => k.startsWith('#modes button'));
           exact(controls, Array.from({length}, (_, i) => `#modes button[${i}]`), 'mode boxes');
           assert(controls.every(k => targets[k][2] >= 44 && targets[k][3] >= 44), `${name}: small mode target`);

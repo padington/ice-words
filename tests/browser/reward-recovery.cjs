@@ -178,7 +178,7 @@ async function check(browser,reduce){
   await p.tap('#preview');await p.clock.runFor(3800);
   assert.ok(await p.evaluate(()=>demo&&step>0));
   assert.deepEqual(await read(p),previous);
-  await p.tap('#preview');await p.tap('#cupEnter');
+  await p.tap('#preview');await require('../helpers/friendly-entry.cjs')(p);
   await p.keyboard.type(await p.evaluate(()=>queue[0][1]));
   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.cup.friendly.v1')).done),1);
   assert.deepEqual(await read(p),previous);

@@ -63,7 +63,7 @@ const {pathToFileURL}=require('node:url');
           Attack.generate=()=>generate(4);
         });
         for(const friendly of [false,true]){
-          if(friendly)await tap('#cupEnter');
+          if(friendly)await require('../helpers/friendly-entry.cjs')(page);
           else await page.evaluate(()=>start(0,false,true));
           await page.waitForSelector('#figures .club-skater[data-player="1"]',{state:'attached'});
           assert.ok(await page.evaluate(()=>{

@@ -68,20 +68,20 @@ function prepareFriendly(periodsDone) {
   localStorage.setItem('iceWords.cup.friendly.v1', JSON.stringify(fixture));
 }
 
-// A sixth button is not evidence that all five old actions still exist.
+// Check every drill by name, not just the number of controls.
 async function checkModes(page, debug = true) {
   const nav = page.getByRole('navigation', {name: 'Режим игры', exact: true});
   const buttons = page.locator('#modes button');
   const labels = (await buttons.allInnerTexts()).map(s => s.trim());
   verify.modes(labels, debug);
-  assert.equal(await nav.getByRole('button').count(), debug ? 6 : 5, 'Unexpected accessible modes');
+  assert.equal(await nav.getByRole('button').count(), debug ? 5 : 4, 'Unexpected accessible modes');
   for (const [i, name] of labels.entries()) {
     const action = nav.getByRole('button', {name, exact: true, disabled: false});
     assert.equal(await buttons.nth(i).and(action).count(), 1, `Unavailable mode: ${name}`);
   }
   if (!debug) assert.equal(await page.locator('#drillEntry,#drillBoard,#hokTicket,#hokBoard,#debugTools').count(), 0);
   else assert.equal((await buttons.and(page.locator('#drillEntry')).innerText()).trim(), 'Эпизоды');
-  assert.equal((await buttons.and(page.locator('#cupEnter')).innerText()).trim(), 'Товарищеский матч');
+  assert.equal(await page.locator('#modes #cupEnter').count(),0);
   return labels;
 }
 
@@ -171,7 +171,8 @@ async function run(page, base, dir, report, row) {
     await tap('#plaza [data-id="0"]');
     await page.waitForSelector('#coach[open]');
     const coach = await capture('coach');
-    for (const [button, state] of [['coachTips', 'coachGuide'], ['coachPlan', 'coachPlan']]) {
+    {
+      const button='coachPlan',state='coachPlan';
       await tap('#' + button);
       const sheet = await page.evaluate(inspect, {state, width, height});
       coach.errors.push(...sheet.errors.map(e => state + ': ' + e));
@@ -182,7 +183,7 @@ async function run(page, base, dir, report, row) {
     await ready(0);
     await capture('training');
     await tap('#coachBack');
-    await tap('#coachFree');
+    await page.keyboard.press('Escape');
     await ready(0);
     await page.evaluate(preparePractice);
     await page.reload();
@@ -199,6 +200,9 @@ async function run(page, base, dir, report, row) {
     await ready(0);
     await checkModes(page, false);
 
+    await page.goto(new URL('index.html',base).href);
+    await tap('#plaza [data-id="7"]');
+    await page.waitForSelector('#matchHall[open]');
     async function enter(periodsDone) {
       await page.evaluate(prepareFriendly, periodsDone);
       await tap('#cupEnter');
@@ -223,6 +227,8 @@ async function run(page, base, dir, report, row) {
     await capture('final');
     await tap('#cupExit');
 
+    await tap('#matchBack');
+    await tap('#plaza [data-id="6"]');
     // Two real answers open the full, non-demo score breakdown.
     for (const i of [0, 1]) {
       await ready(i);

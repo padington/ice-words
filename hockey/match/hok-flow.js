@@ -1,8 +1,8 @@
 'use strict';
 
 // A checkpoint is the last destination, never an animation in progress.
-function hokFlow() {
-  const limit = 20;
+function hokFlow(limit=20) {
+  if(![5,20].includes(limit))throw new RangeError('Invalid period length');
   const marker = {9:8, 8:9, 4:5, 5:4};
   const partner = {9:4, 4:9, 8:5, 5:8};
   const team = typeof module !== 'undefined' ? require('./hok-lines.js') : HokLines;

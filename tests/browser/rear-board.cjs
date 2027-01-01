@@ -60,20 +60,21 @@ async function battle(p){
         };
         const p=await open();
         await check(p,1000);
-        await p.tap('#cupEnter');await check(p);
+        await require('../helpers/friendly-entry.cjs')(p);await check(p);
         await p.tap('#cupExit');
         await p.getByRole('button',{name:'Вратарь',exact:true}).tap();await check(p,1000);
         // A friendly is not the championship. Pin a fresh tournament draw
         // in each orientation without mutating an existing match ticket.
         for(const [seed,expected] of [[2,1000],[9,1000]]){
           const league=await open();
-          await league.tap('#coachBack');await league.tap('#coachLeague');
+          await league.evaluate(()=>{club.records['0:0']=1;persistClub(club)});
+          await league.tap('#coachBack');await league.evaluate(()=>{$('coach').close();window.LokoLeague.open(career.show)});
           await league.evaluate(seed=>{
             const draw=Attack.generate;
             Attack.generate=()=>draw(-1,{version:2,seed,force:-1,last:-1,previous:0,finisher:0});
           },seed);
           await league.tap('#league [data-action="play"]');
-          await league.waitForFunction(()=>cup?.opponent);
+          await league.waitForFunction(()=>cup?.continuous);
           await check(league,expected);
           await league.close();
         }

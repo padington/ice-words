@@ -182,11 +182,10 @@ if (typeof module !== 'undefined') module.exports = {cupScore, validCup, cupPhas
 else if(!window.courseRun&&!coachSandbox) (() => {
   const key = 'iceWords.cup.friendly.v1';
   const pool = friendlyPool(topics);
-  const enter = document.createElement('button');
-  enter.id = 'cupEnter';
-  enter.textContent = 'Товарищеский матч';
-  $('modes').append(enter);
-  enter.onclick = () => openMatch(false);
+  $('cupEnter').onclick=()=>{
+    $('matchHall').close();
+    openMatch(false);
+  };
   $('cupReplay').onclick = () => { if (cup && !$('cupReplay').hidden) openMatch(true); };
   function remember(inFriendly) {
     try { history.replaceState({...history.state, inFriendly}, ''); } catch {}
@@ -205,6 +204,7 @@ else if(!window.courseRun&&!coachSandbox) (() => {
     }
     // Finish old games by index; only a replay adopts the new exercises.
     remember(!!saved.plan||saved.ids.length===15);
+    if(history.state?.squareDoor===7)$('cupExit').textContent='← К матчам';
     playFriendly(saved);
   }
   function playFriendly({ids,rest,plan,themes,mixSeen,past=[],...saved}) {
@@ -214,7 +214,11 @@ else if(!window.courseRun&&!coachSandbox) (() => {
     const theme=plan?topics[themes[past.length]].name:null;
     let last;
     playCupPeriod({cards,saved,theme,period:past.length+1,periods:(plan||ids).length/5,prior:friendlyPrior(past),
-      exit(){remember(false);start(club.mode)},
+      exit(){
+        remember(false);
+        if(history.state?.squareDoor===7){resetArena(0,true);Activities.clear();showMatchHall()}
+        else start(club.mode);
+      },
       onContinue(faults){
         playFriendly({...fixture,past:[...past,faults],done:0,faults:[]});
       },

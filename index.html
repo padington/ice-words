@@ -5,8 +5,8 @@
 <link rel="stylesheet" href="shared/ui/layout.css?v=dev">
 <link rel="stylesheet" href="club/shop/shop-interiors.css?v=dev"></head>
 <body><main hidden>
-<header><div class="score-lane"><div id="points" title="Всего звёзд клуба" aria-live="polite">★ 0</div></div><strong>❄ ЛОКО <small> / 02</small></strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
-<button id="coachBack" hidden>▤ Доска тренера</button>
+<div class="arenaTools"><header><button id="rinkSquare" hidden>← На площадь</button><div class="score-lane"><div id="points" title="Всего звёзд клуба" aria-live="polite">★ 0</div></div><strong>❄ ЛОКО <small> / 02</small></strong><select id="topic" aria-label="Тема английского"></select><button id="restart">↻ Новые слова</button><button id="preview">▷ Показать</button><button id="club">Клуб</button><button data-shop>Магазин</button></header>
+<button id="coachBack" hidden>▤ Доска тренера</button></div>
 <dialog id="coach" aria-labelledby="coachTitle"></dialog>
 <script src="app/scenes/coach.js?v=dev"></script>
 <script src="championship/cup/cup-flow.js?v=dev"></script>
@@ -96,6 +96,12 @@
 <a href="?play&debug&watch">Трибуна 5×5</a>
 <a href="puck-lab.html">Лаборатория шайбы</a> <a href="season.html?v=dev">Сезон 1 ↗</a>
 <a href="?play">Выйти из debug</a></details></template></footer></main>
+<dialog id="matchHall" aria-labelledby="matchTitle">
+  <button id="matchBack">← На площадь</button>
+  <h2 id="matchTitle">Матчи</h2>
+  <button id="cupEnter"><b>Товарищеский матч</b><span>Локо — Полярные волки · вне турнира</span></button>
+  <button id="leagueEnter"><b>Чемпионат 5×5</b><span>Три тура и финал за кубок</span></button>
+</dialog>
 <dialog id="profile">
 <div id="clubInfo"><h2>Мой клуб · Сезон 2</h2>
 <div id="profileLevel" class="club-level" hidden><b id="clubWallet"></b><span></span><progress aria-label="Прогресс уровня клуба" value="0" max="1"></progress></div><p class="line">Доступно звёзд <b id="clubStars"></b></p><p class="line">Завершено серий <b id="games"></b></p>

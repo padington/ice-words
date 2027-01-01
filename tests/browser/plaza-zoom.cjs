@@ -39,7 +39,7 @@ async function check(browser,portrait){
   for(const [i,f] of frames.entries())if(i){
     assert.ok(f.scale>=frames[i-1].scale-.001&&f.opacity<=frames[i-1].opacity+.001,'zoom flashed back');
   }
-  await p.tap('#coachFree');await p.click('header [data-shop]');await gate.waitFor();
+  await p.keyboard.press('Escape');await p.click('header [data-shop]');await gate.waitFor();
   assert.equal(await p.locator('#plazaPause').getAttribute('aria-pressed'),String(portrait));
   assert.ok(await gate.evaluate(btn=>!btn.closest('[inert]')&&getComputedStyle(btn).opacity==='1'));
   assert.equal(await p.locator('#coach').evaluate(el=>el.classList.contains('fromPlaza')),false);

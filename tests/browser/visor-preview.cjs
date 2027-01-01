@@ -143,7 +143,7 @@ async function check(browser,width,height){
     assert.deepEqual(issues,[]);
   }
   async function match(number,preview){
-    await tap('#shop form button');await tap('#cupEnter');
+    await tap('#shop form button');await require('../helpers/friendly-entry.cjs')(page);
     const player=page.locator(`#figures .club-skater[data-player="${number}"]`);
     assert.deepEqual(await player.evaluate(drawing),preview);
     assert.equal(await page.locator('#figures [data-tint="2"]').count(),1);

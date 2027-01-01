@@ -84,3 +84,47 @@ test('League: reject out-of-order or duplicate results, broken draws and impossi
   d.m.past[1]=[];
   assert.equal(good(d),false);
 });
+
+const {checkpoint}=require('../championship/league/league.js');
+const {hokFlow}=require('../hockey/match/hok-flow.js');
+test('League 5×5: parameter controls the whistle and the pilot still defaults to 20',()=>{
+  for(const length of [5,20]){
+    const flow=hokFlow(length),pilot=hokFlow();
+    let s=flow.open(1),p=pilot.open(1);
+    for(let index=0;index<length;index++){
+      const answer={period:1,index,wrong:false,hint:false,corrected:true};
+      s=flow.complete(s,answer).next;
+      p=pilot.complete(p,answer).next;
+      assert.ok(flow.validRoute(s));
+      assert.equal(s.ice.kind==='whistle',index===length-1);
+      assert.equal(p.ice.kind==='whistle',index===19);
+    }
+    assert.equal(flow.steal(s),null);
+    assert.equal(flow.complete(s,{period:1,index:length,wrong:false,hint:false}),null);
+  }
+});
+
+test('League 5×5: atomic fixture including parallel game, stale whistle ignored, shootout final',()=>{
+  const end=(fixture,home,away)=>({fixture,length:20,state:{period:3,done:20,score:{home,away}}});
+  let s={rounds:[]};
+  for(let r=0;r<3;r++){
+    const m=end(r,11,2);
+    s=checkpoint(s,m);
+    assert.equal(s.rounds.length,r+1);
+    assert.equal(s.rounds[r].length,2);
+    assert.equal(checkpoint(s,m),s);
+    assert.ok(good(s));
+  }
+  const standings=table(s),m=end(3,7,7);
+  s=checkpoint(s,m);
+  assert.equal(s.m.duel.level,7);
+  s=shot(s,true);
+  assert.equal(checkpoint(s,m),s);
+  for(let i=0;i<3;i++)s=shot(s,true);
+  assert.equal(s.final.x,8);
+  assert.equal(s.final.y,7);
+  assert.equal(s.final.shots,true);
+  assert.deepEqual(table(s),standings);
+  assert.equal(checkpoint(s,m),s);
+  assert.ok(good(s));
+});

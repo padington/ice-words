@@ -2,6 +2,7 @@
 // Кубок полярной ночи. The ordered log is the only source of standings;
 // a parallel game is a fixed part of its round, never a separate write.
 (() => {
+  const periodLength=20;
   const pairs = [[[0,1],[2,3]], [[0,2],[3,1]], [[0,3],[1,2]]];
   const parallel = [[2,1],[1,2],[3,1]];
   const points = g => g.x > g.y ? (g.shots ? 2 : 3) : (g.shots ? 1 : 0);
@@ -34,6 +35,17 @@
     if (past.length===3) m.duel={n:0,x:0,y:0,level:home};
     return {...s,m};
   }
+  // Only the current fixture can commit. The third whistle and both results
+  // share one revision, even if the page closes during the goal animation.
+  function checkpoint(s,m) {
+    if (s.final || s.m?.duel || m.fixture!==s.rounds.length || next(s)[0]) return s;
+    const {period,done,score:{home,away}}=m.state;
+    if (period===3 && done===m.length) {
+      if (home!==away) return finish(s,[home,away]);
+      m={...m,duel:{n:0,x:0,y:0,level:home}};
+    }
+    return {...s,m};
+  }
   function shot(s,ok) {
     const d=s.m?.duel;
     if (!d) return s;
@@ -49,22 +61,33 @@
     let check={rounds:[]};
     for (const round of [...s.rounds,...(s.final ? [[s.final]] : [])]) {
       const g=round?.[0];
-      if (!g || check.final || ![g.x,g.y].every(x=>Number.isInteger(x)&&x>=0&&x<=6) ||
+      if (!g || check.final || ![g.x,g.y].every(x=>Number.isInteger(x)&&x>=0&&x<=60) ||
           g.x===g.y || (g.shots && Math.abs(g.x-g.y)!==1)) return false;
       check=finish(check,[g.x,g.y],!!g.shots);
     }
     if (JSON.stringify(check.rounds)!==JSON.stringify(s.rounds) ||
         JSON.stringify(check.final)!==JSON.stringify(s.final)) return false;
-    if (s.deck && (s.deck.ids?.length!==15 ||
-        !rules.validCup({ids:s.deck.ids,done:0,faults:[]},size))) return false;
+    const ids=s.deck?.ids;
+    if (s.deck && (!Array.isArray(ids) || ![15,60].includes(ids.length) ||
+        new Set(ids).size!==ids.length || !ids.every(i=>Number.isInteger(i)&&i>=0&&i<size))) return false;
     if (!s.m) return true;
     const {past,done,duel}=s.m;
-    if (s.final || next(s)[0]!==0 || !Array.isArray(past) || !s.deck || done>=5 ||
+    if (s.final || next(s)[0]!==0 || !s.deck) return false;
+    if (s.m.state) {
+      const {length,fixture,state}=s.m;
+      if (fixture!==s.rounds.length || length!==ids.length/3 || !rules.validMatch(s.m,ids)) return false;
+      if (state.period!==3 || state.done!==length) return !duel;
+      return state.score.home===state.score.away && validDuel(duel,state.score.home);
+    }
+    if (!Array.isArray(past) || ids.length!==15 || done>=5 ||
         !rules.validCup({...s.m,ids:s.deck.ids,past:past.slice(0,2)},size)) return false;
     if (!duel) return past.length<=2;
     if (past.length!==3 || !rules.validCup({ids:s.deck.ids,done:0,faults:[],past:past.slice(2)},size)) return false;
     const {home,away}=rules.friendlyPrior(past);
-    return home===away && home===duel.level && [duel.n,duel.x,duel.y].every(i=>Number.isSafeInteger(i)&&i>=0)
+    return home===away && validDuel(duel,home);
+  }
+  function validDuel(duel,home) {
+    return home===duel?.level && [duel.n,duel.x,duel.y].every(i=>Number.isSafeInteger(i)&&i>=0)
       && duel.x<=Math.ceil(duel.n/2) && duel.y<=Math.floor(duel.n/2);
   }
   // Reset standings, not vocabulary. A new tournament continues the
@@ -73,7 +96,7 @@
     return previous.deck?{rounds:[],deck:previous.deck}:{rounds:[]};
   }
   if (typeof module!=='undefined') {
-    module.exports={table,next,finish,periodEnd,shot,valid,newSeason};
+    module.exports={table,next,finish,periodEnd,checkpoint,shot,valid,newSeason};
     return;
   }
   if (window.courseRun) return;
@@ -185,7 +208,7 @@
    if(r===3)return rank>2?'Локо на '+rank+'-м месте. Узнай, кто возьмёт кубок!':'Мы в финале! Одна победа до кубка. Очки группы уже не важны.';
    if(r===1)return rank<=2?'Мы в двойке! Победи, чтобы удержаться над чертой.':'Догони лидеров. Победа в основное время даст три очка!';
    const qualifies=score=>table(finish(s,score)).slice(0,2).some(t=>!t.id);
-   return qualifies([0,6])?'Мы уже в финале! Сыграй за лучшее место в группе.':qualifies([1,0])?'Выиграй в основное время — и мы в финале!':qualifies([3,0])?'Бей точно! Победа 3:0 выводит Локо в финал.':'Последний тур! Борись за место повыше — важна каждая шайба.';
+   return qualifies([0,3*periodLength])?'Мы уже в финале! Сыграй за лучшее место в группе.':qualifies([1,0])?'Выиграй в основное время — и мы в финале!':qualifies([3,0])?'Бей точно! Победа 3:0 выводит Локо в финал.':'Последний тур! Борись за место повыше — важна каждая шайба.';
   }
   function save(state) {
     if (conflict) return;
@@ -203,6 +226,55 @@
     s=state;
     if (cup) $('cupSave').textContent=warning;
   }
+  function deal(ids) {
+    return ids.map(taskId=>{
+      const [prompt,answer,hint]=pool[taskId];
+      return [prompt,answer,hint,{kind:0,taskId}];
+    });
+  }
+  function validMatch(m,ids) {
+    return validHokMatch(m,hokFlow(m.length),m.length,deal(ids));
+  }
+  function playFullTeam(opponent,leave) {
+    const {length}=s.m, flow=hokFlow(length);
+    const main=document.querySelector('main'), help=$('help');
+    const rival=$('cupScore').parentNode.lastChild;
+    const defaults={name:rival.nodeValue,help:help.textContent,label:help.getAttribute('aria-label'),
+      stars:$('cupStars').textContent,kit:rivalKit};
+    function exit(){
+      if(!active)return;
+      cup?.close();
+      main.classList.remove('inCup','hokPilot');$('cupBar').hidden=true;
+      $('cupExit').onclick=null;
+      rival.nodeValue=defaults.name;rivalKit=defaults.kit;
+      help.textContent=defaults.help;help.setAttribute('aria-label',defaults.label);
+      $('cupStars').textContent=defaults.stars;
+      leave();
+    }
+    function pause(){
+      if(!busy)saveMatch();
+      exit();
+    }
+    main.classList.add('inCup','hokPilot');
+    $('cupBar').hidden=false;$('cupReplay').hidden=true;
+    $('cupExit').onclick=pause;
+    $('cupStars').textContent='5 на 5';$('cupSave').textContent=warning;
+    rival.nodeValue=' '+opponent.name;
+    help.textContent='Подсказка';help.setAttribute('aria-label','Подсказка — ответ не будет самостоятельным');
+    const game=s.m.state.done===length?nextHokPeriod(s.m,flow):s.m;
+    playHokPeriod({game,flow,length,cards:deal(s.deck.ids),opponent,onBreak:exit,onPause:pause,
+      checkpoint(m){
+        if(!active)return false;
+        const updated=checkpoint(s,m);
+        if(updated!==s){
+          save(updated);
+          if(!conflict)return true;
+        }
+        queueMicrotask(exit);
+        return false;
+      }
+    });
+  }
   function play() {
     if (active || s.final || next(s)[0] || s.m?.duel) return;
     dialog.close();
@@ -211,18 +283,15 @@
       const priority=pool.map((_,i)=>i).filter(i=>practiced.has(pool[i][1]))
         .sort((a,b)=>practiced.get(pool[a][1])-practiced.get(pool[b][1]));
       priority.push(...shuffle(pool.flatMap(([,word],i)=>word.length<=4?[i]:[])));
-      const deck=friendlyDraw(pool.length,s.deck,shuffle,priority,15);
-      save({...s,deck,m:{past:[],done:0,faults:[]}});
+      const deck=friendlyDraw(pool.length,s.deck,shuffle,priority,3*periodLength);
+      const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
+      const state=hokFlow(periodLength).open(1,undefined,seed);
+      save({...s,deck,m:{fixture:s.rounds.length,length:periodLength,seed,state,
+        answers:[],draft:freshHokDraft(),losses:0}});
     }
     if (conflict) return render();
-    const saved=s.m, offset=saved.past.length*5, id=next(s)[1];
+    const saved=s.m, id=next(s)[1];
     const opponent={name:clubs[id],kit:Collection.items.kits[[0,1,4,2][id]]};
-    // onBreak uses the arena's typed-card protocol. IDs refer to this draw,
-    // not to lessons or their answer ledger.
-    const cards=s.deck.ids.slice(offset,offset+5).map(taskId=>{
-      const [prompt,answer,hint]=pool[taskId];
-      return [prompt,answer,hint,{kind:0,taskId}];
-    });
     const exitLabel=$('cupExit').textContent;
     $('cupExit').textContent='← К календарю';
     active=true;
@@ -235,6 +304,9 @@
       $('cupExit').textContent=exitLabel;
       render();
     }
+    if(saved.state)return playFullTeam({...opponent,short:short[id],genitive:['','волков','лис','тигров'][id]},leave);
+    // Finish previously started three-attack/two-save fixtures without migration.
+    const offset=saved.past.length*5, cards=deal(s.deck.ids.slice(offset,offset+5));
     playCupPeriod({cards,saved,opponent,period:saved.past.length+1,prior:friendlyPrior(saved.past),
       exit:leave,onBreak:leave,
       checkpoint(snapshot,score) {
@@ -253,10 +325,10 @@
   function shootout(d,b) {
     const defense=d.n%2===1;
     const cards=s.deck.ids.map(i=>pool[i]);
-    const [prompt,answer]=cards[d.n%15];
+    const [prompt,answer]=cards[d.n%cards.length];
     const other=[...new Set(cards.map(c=>c[1]).filter(w=>w!==answer))];
     const options=[other[d.n%other.length],other[(d.n+1)%other.length]];
-    options.splice((s.deck.ids[d.n%15]+d.n)%3,0,answer);
+    options.splice((s.deck.ids[d.n%cards.length]+d.n)%3,0,answer);
     const last=!d.n?'После трёх периодов — ничья':defense?(d.ok?'Гол Локо!':'Мимо!'):(d.ok?'Сейв!':'Соперник забил');
     return `<div class="tag">Буллиты · пара ${1+Math.floor(d.n/2)} · серия ${d.x}:${d.y}</div>
       ${teams(0,b,`${d.level}:${d.level}`)}${rink(0,b,defense)}<strong>${last}</strong>
@@ -275,9 +347,14 @@
     if (m?.duel) return shootout(m.duel,b);
     const g=s.rounds.at(-1)?.[0];
     let label=a?'Узнать итог финала':`На лёд · Локо — ${short[b]} →`;
-    let info=g?`Тур ${r} · Локо ${line(g)} ${short[g.b]} · +${points(g)} в таблицу`:'Локо в красном · 3 периода по 5 заданий';
+    let info=g?`Тур ${r} · Локо ${line(g)} ${short[g.b]} · +${points(g)} в таблицу`:`Локо в красном · 3 периода по ${periodLength} заданий`;
     let score='VS';
-    if (m) {
+    if (m?.state) {
+      const {period,done,score:result}=m.state, pause=done===m.length;
+      score=`${result.home}:${result.away}`;
+      label=pause?`Начать ${period+1}-й период →`:'Продолжить матч →';
+      info=pause?`Перерыв после ${period}-го периода`:`Период ${period} · задание ${done+1} из ${m.length}`;
+    } else if (m) {
       const prior=friendlyPrior(m.past), part=cupScore(m.done,new Set(m.faults));
       score=`${prior.home+part.home}:${prior.away+part.away}`;
       const period=m.past.length+1, pause=m.past.length&&!m.done&&!m.ticket;
@@ -287,18 +364,18 @@
     return `<div class="tag">${r===3?'Плей-офф · финал':`Группа · тур ${r+1} из 3`}</div>
       ${teams(a,b,score)}${rink(a,b)}<div class="goal">${objective(r,rank)}</div>
       <div class="coach"><strong>${info}</strong><p>${a?'Финал без Локо':
-        'Два чистых ответа из трёх — гол. Затем отбей два броска!'}</p></div>
+        m&&!m.state?'Два чистых ответа из трёх — гол. Затем отбей два броска!':'5 на 5 · Продвигайся в ответе, чтобы не потерять шайбу за 5 секунд.'}</p></div>
       ${button(a?'watch':'play',label)}`;
   }
   function render() {
     if (conflict) {
-      dialog.innerHTML=`<p role="alert">${warning}</p><button data-action="back">← К тренеру</button>`;
+      dialog.innerHTML=`<p role="alert">${warning}</p><button data-action="back">← ${returnLabel}</button>`;
       if (!dialog.open) dialog.showModal();
       return;
     }
     const list=table(s), rank=list.findIndex(t=>!t.id)+1, r=s.rounds.length;
     dialog.innerHTML=`<div class="heading"><h1 id="leagueTitle">Кубок полярной ночи</h1>
-      <button data-action="back">← К тренеру</button></div><strong role="status">${warning}</strong>
+      <button data-action="back">← ${returnLabel}</button></div><strong role="status">${warning}</strong>
       <div class="layout"><div class="stage" aria-live="polite">${stage(r,rank)}</div>
       <div class="sheet">${calendar(list,rank,r)}</div></div>`;
     if (!dialog.open) dialog.showModal();
@@ -317,12 +394,18 @@
     if (action==='play') return play();
     if (action==='watch' && next(s)[0] && !s.final) save(finish(s,[2,1]));
     else if (action==='new' && s.final) save(newSeason(s));
-    else if (word && s.m?.duel) save(shot(s,pool[s.deck.ids[s.m.duel.n%15]][1]===word));
+    else if (word && s.m?.duel) save(shot(s,pool[s.deck.ids[s.m.duel.n%s.deck.ids.length]][1]===word));
     else return;
     render();
   }
-  function open(callback) {
-    if (active || dialog?.open) return;
+  // Club records advance only on the last answer, never for a preview or a draft.
+  function unlocked(){
+    return playedGames()>0 || club.junior?.step>0 || club.junior?.unit>0;
+  }
+  let returnLabel='К тренеру';
+  function open(callback,fromSquare=false) {
+    if (!unlocked() || active || dialog?.open) return;
+    returnLabel=fromSquare?'К матчам':'К тренеру';
     back=callback;
     if (!dialog) {
       const style=document.createElement('style');
@@ -339,11 +422,11 @@
       try {
         revision=localStorage.getItem(key);
         const data=JSON.parse(revision);
-        if (valid(data,pool.length,{validCup,friendlyPrior})) s=data;
+        if (valid(data,pool.length,{validCup,friendlyPrior,validMatch})) s=data;
         else if (data) warning='Не удалось восстановить кубок.';
       } catch { warning='Не удалось прочитать сохранение кубка.'; }
     }
     render();
   }
-  window.LokoLeague={open};
+  window.LokoLeague={open,unlocked};
 })();

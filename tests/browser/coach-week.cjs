@@ -31,7 +31,7 @@ async function check(browser,width,height,retry){
  assert.match(await p.innerText('#coachTitle'),/Не загрузились/);assert.deepEqual(await state(),checkpoint);
  await p.unroute('**/training/week.js*');await p.tap('#coachGo');await board();
  await p.waitForFunction(()=>document.querySelector('#coachTitle').textContent.includes('Дни недели'));
- await shot('start');await p.tap('#coachFree');await p.tap('#coachBack');await board();
+ await shot('start');await p.keyboard.press('Escape');await p.tap('#coachBack');await board();
  let restored=false;
  const heard=[];
  async function play(size,faults=0,match=false,original,button='#coachGo'){

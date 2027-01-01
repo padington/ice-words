@@ -50,7 +50,7 @@ function fixture(t, engine) {
       fs.writeFileSync(path.join(dir, png), image);
       const frame = {state, png, boxes: {main: [0, 0, width, height]}, scrolled: [], errors: []};
       if (state === 'free') {
-        const labels = ['Атака', 'Буллит', 'Вратарь', 'Защита', 'Эпизоды', 'Товарищеский матч'];
+        const labels = ['Атака', 'Буллит', 'Вратарь', 'Защита', 'Эпизоды'];
         frame.labels = labels.filter(l => l !== 'Эпизоды');
         frame.drills = {labels, choices: 26, resumed: 'Буллит', boxes: {}};
         for (const target of [frame, frame.drills]) {
@@ -107,10 +107,10 @@ test('free play needs five child modes, six debug modes and a complete round tri
   for (const change of [
     frame => delete frame.drills, frame => frame.drills.labels.pop(),
     frame => frame.drills.labels[3] = 'Эпизоды', frame => frame.drills.labels[0] = 'Другое',
-    frame => frame.drills.labels.push('Седьмой'), frame => delete frame.drills.boxes['#modes button[5]'],
-    frame => frame.labels.push('Эпизоды'), frame => delete frame.boxes['#modes button[4]'],
+    frame => frame.drills.labels.push('Лишний'), frame => delete frame.drills.boxes['#modes button[4]'],
+    frame => frame.labels.push('Эпизоды'), frame => delete frame.boxes['#modes button[3]'],
     frame => frame.drills.boxes['#modes button[4]'][3] = 34,
-    frame => frame.boxes['#modes button[4]'][3] = 34,
+    frame => frame.boxes['#modes button[3]'][3] = 34,
     frame => frame.drills.choices--, frame => frame.drills.resumed = 'Атака'
   ]) {
     const copy = structuredClone(report);

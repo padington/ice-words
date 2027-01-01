@@ -81,7 +81,7 @@ async function check(browser,width,height){
   try{
     await p.goto(url);await p.tap('#plaza [data-id="0"]');await p.waitForSelector('#coach[open]');
     assert.equal(await p.locator('#coachSpeak,#freeSpeak,#saySheet').count(),0);
-    await p.tap('#coachTips');assert.match(await p.innerText('#coachWords'),/8 заданий/);await p.tap('#coachGuide .coach-return');
+    await p.tap('#coachPlan');assert.match(await p.innerText('#coachWords'),/8 заданий/);await p.tap('#coachSchedule .coach-return');
     await p.tap('#coachGo');await answer(0);await answer(1);await ready(2);
     assert.equal(await p.innerText('#action'),'Послушай и выбери ответ');
     assert.equal(await p.innerText('#feedback'),'');
@@ -114,7 +114,7 @@ async function check(browser,width,height){
     await play();await p.evaluate(()=>pending.onended());await play();await tap(key);await ready(3);
     await p.evaluate(()=>{pending.onerror();pending.onended()});
     assert.deepEqual(await p.evaluate(()=>[cancels,current,step,scoring.summary().answers,scoring.summary().hinted]),[1,3,3,3,1]);
-    await p.tap('#coachBack');await p.tap('#coachFree');
+    await p.tap('#coachBack');await p.keyboard.press('Escape');
     await p.getByRole('button',{name:'Вратарь',exact:true}).tap();await p.selectOption('#topic','6');
     await answer(0);await answer(1);await ready(2);
     assert.equal(await p.evaluate(()=>queue[2][3].taskId),'ear:free:6:0');

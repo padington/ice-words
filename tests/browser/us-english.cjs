@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('../../index.html')).href;
 // Resume all five picture prompts in the existing mixed-practice save format.
 async function mix(p,width,engine){
-  await p.tap('#coachBack');await p.tap('#coachFree');
+  await p.tap('#coachBack');await p.keyboard.press('Escape');
   await p.evaluate(()=>{
     const state=JSON.parse(localStorage.getItem(saveKey));
     state.mode=5;state.topic=topics.length-1;
@@ -91,12 +91,12 @@ async function check(browser,width,height){
   await type('o');await p.reload();await ready(0);assert.equal(await p.evaluate(()=>typed),'mo');
   await type('m');await ready(1);assert.deepEqual(await p.locator('#activities button').allTextContents(),['dad','mom','son']);
   assert.deepEqual((await club()).practicedWords,['mom','son']);assert.equal((await club()).wordReview,undefined);
-  await p.tap('#cupEnter');await ready(0);
+  await require('../helpers/friendly-entry.cjs')(p);await ready(0);
   assert.deepEqual(await p.evaluate(()=>[queue[0][1],typed,[...misses]]),['mom','m',[0]]);
   await type('om');await ready(1);await p.tap('#cupExit');
   await p.tap('#coachBack');await p.waitForSelector('#coach[open]');
-  await p.tap('#coachTips');assert.match(await p.innerText('#coachWords'),/mom — мама/);
-  await p.tap('#coachGuide .coach-return');
+  await p.tap('#coachPlan');assert.match(await p.innerText('#coachWords'),/mom — мама/);
+  await p.tap('#coachSchedule .coach-return');
   await p.tap('#coachGo');await ready(0);await type('mu');
   assert.equal(await p.evaluate(()=>typed),'m');assert.match(await p.innerText('#feedback'),/гласная o/);
   await type('om');await ready(1);await p.tap('#coachBack');
@@ -104,8 +104,8 @@ async function check(browser,width,height){
     const state=JSON.parse(localStorage.getItem(saveKey));state.junior={unit:9,step:4,program:'animals'};
     localStorage.setItem(saveKey,JSON.stringify(state));
   });
-  await p.reload();await p.waitForSelector('#coach[open]');await p.tap('#coachTips');assert.match(await p.innerText('#coachWords'),/Schedule — расписание/);
-  await p.tap('#coachGuide .coach-return');
+  await p.reload();await p.waitForSelector('#coach[open]');await p.tap('#coachPlan');assert.match(await p.innerText('#coachWords'),/Schedule — расписание/);
+  await p.tap('#coachSchedule .coach-return');
   await p.tap('#coachGo');await ready(0);await type('friday');await ready(1);await pick('шахматы');
   await ready(2);await pick('on');await ready(3);
   const line=await p.evaluate(()=>queue[current][3].spoken);

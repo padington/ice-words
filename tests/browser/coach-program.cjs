@@ -205,7 +205,7 @@ async function check(browser,width,height){
     assert.match(await p.innerText('#'+button),/Повторить задания кубка/);
     const repeat=await play({button,size:5});
     assert(final.junior.cupResult.hard.every(id=>repeat.some(c=>c.id===id)));
-    await click('coachFree');await click('coachBack');await board();
+    await p.keyboard.press('Escape');await click('coachBack');await board();
     assert(saved.junior.finished);assert.equal(saved.games,final.games);
     for(const key of ['unit','firstCup','cups','cupResult','scores'])assert.deepEqual(saved.junior[key],final.junior[key]);
     if(end<limit)await advance(end+1);

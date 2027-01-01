@@ -87,7 +87,7 @@ async function check(browser,width,height){
   };
   await page.evaluate(()=>start(0,false,true));
   await tap('#shop form button');await checkRail();
-  await tap('#cupEnter');await checkRail();
+  await require('../helpers/friendly-entry.cjs')(page);await checkRail();
   assert.deepEqual(errors,[]);console.log(browser.browserType().name(),width,'OK');await page.close();
 }
 (async()=>{for(const engine of [webkit,chromium]){

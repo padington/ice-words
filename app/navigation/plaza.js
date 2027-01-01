@@ -21,6 +21,12 @@ select{position:absolute;bottom:6px;left:6px;max-width:30%;padding:5px;border:1p
   :host([entering="0"]) .gateRight {transform:translateX(28px);transition:transform .36s ease-in-out}
   :host([entering]) :is(button,select) {opacity:0;transition:opacity .18s}
 }
+button.sport{width:19%;height:24%;transform:translate(-50%,-50%);flex-direction:column;align-items:center;justify-content:flex-end;top:66%;min-height:0}
+.sport svg{width:70%;height:75%;filter:drop-shadow(0 4px 3px #10244377)}
+.sport span{font-size:clamp(8px,1.72cqw,22px);padding:.32em .55em;font-weight:800;background:#0b405b}
+.sport[data-id="7"] span{color:#ffe399;background:#35233e;border-color:#ffce68}
+.sport:focus-visible span{color:#142d42;background:#fff3bf}
+:host(:not([arrival])) .sport{display:none}
 </style>
 <svg aria-hidden="true" pointer-events="none" viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%"><defs><linearGradient id="glazing" x2="0" y2="1"><stop stop-color="#3bd7fa"/><stop offset=".35" stop-color="#276fa4"/><stop offset=".66" stop-color="#193d6b"/><stop offset="1" stop-color="#ffb562"/></linearGradient>
 <radialGradient id="sunlight">
@@ -165,6 +171,17 @@ select{position:absolute;bottom:6px;left:6px;max-width:30%;padding:5px;border:1p
 <button class="place floor" style="left:14.5%;top:39.3421052631579%" data-id="2"><span>3 · Защита и визоры</span></button>
 <button class="place" style="left:86.16666666666667%;top:48.55263157894737%" data-id="4"><span>Фан-клуб</span></button>
 <button class="place" style="left:84.16666666666667%;top:84.86842105263159%" data-id="5"><span>Зал славы</span></button>
+<button class="place sport" data-id="6" style="left:39.5%"><svg viewBox="0 0 160 112" aria-hidden="true">
+<path fill="#184563" d="M3 72Q3 55 22 48L122 48Q157 50 157 72V89Q151 108 123 109H36Q5 107 3 90Z"/>
+<rect x="4" y="42" width="152" height="54" rx="30" fill="#96e7ff" stroke="#fff" stroke-width="6"/>
+<path d="M80 45v48M39 46v46m82 0V46" stroke="#3188bd" stroke-width="4"/><ellipse cx="80" cy="70" rx="17" ry="10" fill="none" stroke="#ef4052" stroke-width="4"/>
+<path d="M43 65V33Q43 22 54 22H105Q117 22 117 33V65Z" fill="#f9ffffbb" stroke="#193b5a" stroke-width="9"/><path d="M43 65V33Q43 22 54 22H105Q117 22 117 33V65" stroke="#ff4744" stroke-width="6" fill="none"/><path d="M56 27v35m12-35v35m12-35v35m12-35v35m12-35v35M48 38h64M48 50h64" stroke="white" stroke-width="3"/><ellipse cx="104" cy="79" rx="11" ry="6" fill="#0c2549"/>
+</svg><span>Тренировки</span></button>
+<button class="place sport" data-id="7" style="left:60.5%"><svg viewBox="0 0 160 112" aria-hidden="true">
+<path d="M22 47H138V106H22Z" fill="#163657" stroke="#071d37" stroke-width="5"/><path d="M10 49L32 23H128L150 49Z" fill="#9c2239" stroke="#fff" stroke-width="5"/>
+<path d="M31 58H129V99H31Z" fill="#ffcc74"/><path d="M44 55V104M116 55V104M80 55V104" stroke="#2f3d55" stroke-width="6"/>
+<g class="prize"><path d="M54 22H39Q40 46 64 47M106 22H121Q120 46 96 47M80 49V69M62 70H98" fill="none" stroke="#ffb72f" stroke-width="8"/><path d="M51 10H109Q107 58 80 58Q53 58 51 10Z" fill="#ffd761" stroke="#9e5118" stroke-width="3"/><path d="M60 17H97" stroke="#fff7cb" stroke-width="5"/></g>
+</svg><span>Матчи</span></button>
 <select aria-label="Время суток"><option value="auto">Авто · 60 с</option><option value="0">Утро</option><option value="1">День</option><option value="2">Вечер</option><option value="3">Ночь</option></select>`;
 root.querySelectorAll('button').forEach(button=>button.onclick=()=>enter(+button.dataset.id,button));
 const gate=root.querySelector('[data-id="0"]');

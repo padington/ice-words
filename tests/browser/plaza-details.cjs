@@ -30,8 +30,9 @@ async function check(browser,width,height){
       assert.equal(await plaza.evaluate(h=>h.hasAttribute('arrival')),!suffix);
       assert.ok(await plaza.evaluate(host=>{
         const root=host.shadowRoot,r=host.getBoundingClientRect();
-        return getComputedStyle(root.querySelector('svg')).pointerEvents==='none'&&
-          [...root.querySelectorAll('.place span')].every(el=>{
+        const signs=[...root.querySelectorAll('.place span')].filter(el=>el.getClientRects().length);
+        return signs.length===(host.hasAttribute('arrival')?8:6)&&getComputedStyle(root.querySelector('svg')).pointerEvents==='none'&&
+          signs.every(el=>{
             const b=el.getBoundingClientRect();
             return b.left>=r.left&&b.right<=r.right&&
               root.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('button')===el.parentNode;

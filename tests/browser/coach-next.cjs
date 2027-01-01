@@ -48,7 +48,7 @@ async function check(browser,width,height,legacy,rematch){
  assert.equal((await state()).unit,2);assert.match(await p.innerText('#coachGo'),/1 из 3/);
  assert.equal(await p.evaluate(()=>starBalance()),55);
  if(process.argv.includes('--shots'))await p.screenshot({path:`/tmp/coach-next-${width}.png`});
- await play(0,0);assert(restored);await p.tap('#coachFree');await p.tap('#coachBack');await board();
+ await play(0,0);assert(restored);await p.keyboard.press('Escape');await p.tap('#coachBack');await board();
  assert.match(await p.innerText('#coachGo'),/2 из 3/);
  await play(0,1);await play(0,2);assert.equal((await state()).step,3);
  assert.equal(heard.length,6);assert.equal(new Set(heard).size,6);

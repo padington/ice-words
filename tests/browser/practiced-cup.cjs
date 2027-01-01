@@ -27,14 +27,14 @@ async function check(browser,width,height){
   const club=()=>p.evaluate(()=>localStorage.getItem(saveKey));
   const before=await club();
   assert.deepEqual(JSON.parse(before).practicedWords,training.slice().reverse());
-  await p.tap('#cupEnter');const game=await words();
+  await require('../helpers/friendly-entry.cjs')(p);const game=await words();
   const fixture=await p.evaluate(()=>JSON.parse(localStorage.getItem('iceWords.cup.friendly.v1')));
   assert.deepEqual(fixture.themes,[6,6,6]);
   assert.deepEqual(game.slice(0,2),training.slice().reverse().slice(0,2));
   assert.ok(training.every(w=>fixture.plan.some(c=>c[1]===w)));
   await p.keyboard.type(game[0]);await p.waitForFunction(()=>current===1&&!busy);
   assert.equal(await club(),before);
-  await p.reload();await p.tap('#cupEnter');assert.deepEqual(await words(),game);
+  await p.reload();await require('../helpers/friendly-entry.cjs')(p);assert.deepEqual(await words(),game);
   assert.deepEqual(errors,[]);console.log(browser.browserType().name(),width,'5 practiced words, reload OK');await p.close();
 }
 (async()=>{for(const engine of [chromium,webkit]){

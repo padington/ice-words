@@ -54,7 +54,7 @@ async function check(browser,width,height){
   }
   await page.evaluate(()=>start(0,false,true));await tap('#shop form button');
   await shot('training');assert.equal(await current(),installed);
-  await tap('#cupEnter');assert.equal(await current(),installed);await shot('match');
+  await require('../helpers/friendly-entry.cjs')(page);assert.equal(await current(),installed);await shot('match');
   if(process.argv[2]){
     await page.evaluate(()=>{
       const terrace=[0,1,2,3,4,5];

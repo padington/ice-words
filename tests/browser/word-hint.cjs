@@ -13,7 +13,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('..
         window.clips=[];window.ended=0;
         const play=HTMLMediaElement.prototype.play;
         HTMLMediaElement.prototype.play=function(){
-          this.muted=true;clips.push(this.src);this.addEventListener('ended',()=>ended++);
+          window.hintAudio=this;this.muted=true;clips.push(this.src);this.addEventListener('ended',()=>ended++);
           return play.call(this);
         };
       });
@@ -29,7 +29,14 @@ const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('..
       const hinted=await snapshot();assert.ok(hinted.draft.hint);assert.equal(hinted.draft.typed,word[0]);
       await p.tap('#help');await p.waitForFunction(()=>ended===1);
       assert.deepEqual(await p.evaluate(()=>clips),[new URL(file,url).href]);
-      await p.tap('#cupExit');await p.tap('#hokGo');await ready();
+      // Interrupt a real replay before it can naturally end, even on a slow CI machine.
+      assert.deepEqual(await p.evaluate(()=>{
+        document.getElementById('help').click();
+        const playing=!hintAudio.paused;
+        document.getElementById('cupExit').click();
+        return [playing,hintAudio.paused,hintAudio.onended===null];
+      }),[true,true,true]);
+      await p.tap('#hokGo');await ready();
       await p.tap('#help');await p.waitForFunction(()=>ended===2);
       const after=await snapshot();assert.deepEqual(after.answers,[]);assert.equal(after.draft.wrong,0);
       assert.deepEqual(after.draft,hinted.draft);
@@ -37,7 +44,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(require.resolve('..
       assert.equal(await p.innerText('#feedback'),mask(word)+' · Нет звука. Повтори');
       await p.keyboard.type(word.slice(1));await p.waitForFunction(()=>!busy&&current===1);
       assert.deepEqual((await snapshot()).answers,[{wrong:0,hint:true}]);
-      await p.tap('#help');assert.equal(await p.evaluate(()=>clips.length),2);
+      await p.tap('#help');assert.equal(await p.evaluate(()=>clips.length),3);
       assert.deepEqual(errors,[]);console.log(engine.name(),'5×5 mask, MP3, resume, missing audio, next word OK');
     }finally{await browser.close()}
   }

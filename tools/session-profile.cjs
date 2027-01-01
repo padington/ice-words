@@ -172,7 +172,8 @@ async function exercise(page, cdp, run, cycles) {
     const [text, kind] = await page.evaluate(() => [queue[current][1], queue[current][3]?.kind || 0]);
     await page.waitForTimeout(150);
     if (!kind) await page.keyboard.type(text, {delay: settings.keyMs});
-    else if (kind === 1 || kind === 4) {
+    else if (kind === 1 || kind === 4 || kind === 2) {
+      if (kind === 2) await page.locator('#question .listen').click();
       for (const word of kind === 4 ? text.split(' ') : [text]) {
         const tile = page.locator('#activities').getByText(word, {exact: true});
         await tile.and(page.locator('button:enabled')).first().click();
@@ -234,7 +235,9 @@ async function exercise(page, cdp, run, cycles) {
     const block = {cycle: i+1};
     run.blocks.push(block);
     run.stage = 'enter';
-    await page.click('#coachFree');
+    // The old and current boards both resume free practice with Escape.
+    await page.keyboard.press('Escape');
+    await page.locator('#coach').waitFor({state:'hidden'});
     await select('Атака');
     await page.click('#restart'); // discard any resumed partial series, not the club
     block.attack = await series('attack', 0);

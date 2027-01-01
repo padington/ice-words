@@ -2,7 +2,7 @@
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
-const base=pathToFileURL(require.resolve('../../index.html')).href;
+const base=process.argv[2]||pathToFileURL(require.resolve('../../index.html')).href;
 async function check(browser,width,height,reducedMotion){
   const page=await browser.newPage({hasTouch:true,viewport:{width,height},reducedMotion});
   const errors=[];
@@ -25,8 +25,13 @@ async function check(browser,width,height,reducedMotion){
   if(reducedMotion==='reduce')await gate.press('Enter');else await gate.tap();
   await page.waitForSelector('#coach[open]');
   assert.equal(await saved(),null);
-  await page.tap('#coachFree');
+  assert.equal(await page.locator('#coachFree,#coachLeague,#leagueHint').count(),0);
+  await page.keyboard.press('Escape');
   await page.waitForFunction(()=>queue.length>0&&!$('profile').open);
+  assert.deepEqual(await page.locator('#modes button').allInnerTexts(),['Атака','Буллит','Вратарь','Защита']);
+  await page.tap('#coachBack');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#modes');
   const checkpoint=await saved();
   assert(checkpoint);
   await page.reload();
@@ -41,9 +46,31 @@ async function check(browser,width,height,reducedMotion){
   assert.match(await gate.innerText(),/Продолжить/);
   const previous=await saved();
   await gate.tap();
-  await page.tap('#coachFree');
+  await page.waitForSelector("#coach[open]");
+  await page.keyboard.press('Escape');
   await page.waitForFunction(()=>queue.length>0);
   assert.deepEqual(await page.evaluate(()=>queue),Object.values(JSON.parse(previous).matches)[0].queue);
+  // A direct URL must offer the same real square, not just the shop overlay.
+  await page.goto(base+'?play');
+  const exit=page.locator('#rinkSquare');
+  const square=page.locator('#plaza [data-id="6"]');
+  await page.selectOption('#topic','12');
+  await page.locator('#modes button').filter({hasText:'Вратарь'}).tap();
+  await page.waitForFunction(()=>!busy&&mode===5&&queue.length);
+  const read=()=>page.evaluate(()=>JSON.stringify([current,queue,typed,mode,topic]));
+  await page.keyboard.press(await page.evaluate(()=>queue[current][1][0].toLowerCase()));
+  assert.equal(await page.evaluate(()=>typed.length),1);
+  const before=await read();
+  for(const action of ['keyboard','touch']){
+    const box=await exit.boundingBox();
+    assert(box.x<40&&box.y<40&&box.width>=44&&box.height>=44,JSON.stringify(box));
+    if(action==='keyboard')await exit.press('Space');else await exit.tap();
+    await square.waitFor();
+    assert(await page.isVisible('#plaza [data-id="7"]'));
+    await square.tap();await page.waitForFunction(()=>!busy&&!$('profile').open&&mode===5);
+    assert.equal(await read(),before);
+  }
+  await exit.tap();await gate.tap();await page.tap('#coachSquare');await square.waitFor();
   assert.deepEqual(errors,[]);
   console.log(browser.browserType().name(),width,height,reducedMotion,'OK');
   await page.close();

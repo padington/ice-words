@@ -19,11 +19,16 @@ async function check(b,width,height){
   await shot('compact');
   const draft=await saved();
   assert.equal(await p.innerText('#coachTitle'),'Давай знакомиться!');
+  assert.equal(await p.innerText('#coachGo'),'Начать тренировку 1 из 4 →');
+  assert.equal((await p.textContent('#coachPlan')).trim(),'Учебная программа');
+  for(const button of await p.locator('#coachFront button:visible').all()){
+    assert(await button.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.offsetHeight>=44),await button.innerText());
+  }
   assert.equal(await p.locator('#coachTrack .next').innerText(),'1');
   assert.equal(await p.isVisible('#coachNote'),false);
   assert(await p.locator('#coach').evaluate(el=>el.scrollHeight<=el.clientHeight));
-  await p.tap('#coachTips');assert.match(await p.innerText('#coachWords'),/My name is/);
-  await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>document.activeElement.id),'coachTips');
+  await p.tap('#coachPlan');assert.match(await p.innerText('#coachWords'),/My name is/);
+  await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>document.activeElement.id),'coachPlan');
   await p.locator('#coachPlan').press('Enter');await p.tap('#coachSchedule .coach-return');
   assert.equal(await p.evaluate(()=>document.activeElement.id),'coachPlan');
   assert.equal(await saved(),draft);await board();
@@ -43,7 +48,12 @@ async function check(b,width,height){
   assert.equal(await p.locator('#coachList [data-unit="9"] button').count(),0);
   assert.equal(await saved(),before);
   await p.tap(active);await p.waitForFunction(()=>!busy&&current===0&&!$('coach').open);
-  await p.tap('#coachBack');await board();assert.match(await p.innerText(active),/Продолжить/);
+  await p.tap('#coachBack');
+  assert.equal(await p.innerText('#coachGo'),'Продолжить тренировку 1 из 4 →');
+  assert.match(await p.innerText('#coachNote'),/^Задание 1 из /);
+  await p.keyboard.press('Escape');await p.tap('#coachBack');
+  assert.equal(await p.innerText('#coachGo'),'Продолжить тренировку 1 из 4 →');
+  await board();assert.match(await p.innerText(active),/Продолжить/);
   await p.reload();await board();assert.match(await p.innerText(active),/Продолжить/);
   async function restore(junior){
     await p.evaluate(junior=>{

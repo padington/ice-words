@@ -14,11 +14,11 @@ async function check(engine){
     }));
     for(const suffix of ['','#shop']){
       await p.goto('about:blank');await p.goto(base+suffix);
-      await doors.first().waitFor();assert.equal(await doors.count(),6);
+      await doors.first().waitFor();assert.equal(await p.locator('#plaza .place:visible').count(),suffix?6:8);
       await p.mouse.move(1,1);
       await p.click('#plazaPause');
       const initial=await paint();
-      for(const door of await doors.all()){
+      for(const door of await p.locator('#plaza .place:visible').all()){
         await door.hover();
         assert(await door.evaluate(el=>el.matches(':hover')&&getComputedStyle(el).cursor==='pointer'));
         assert.deepEqual(await paint(),initial,'a sign or a floor lit up on hover');
@@ -27,7 +27,7 @@ async function check(engine){
       await p.keyboard.press('ArrowRight');await doors.nth(1).focus();
       assert(await doors.nth(1).evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle!=='none'));
     }
-    console.log(engine.name(),'six stable signs, shop and arrival, keyboard focus OK');
+    console.log(engine.name(),'stable signs, shop and arrival, keyboard focus OK');
   }finally{await b.close()}
 }
 (async()=>{for(const engine of [chromium,webkit])await check(engine)})();

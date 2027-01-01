@@ -10,7 +10,7 @@ async function check(browser,width,height){
   const absent=async()=>assert.equal(await p.locator('#drillEntry,#drillBoard,#hokTicket,#hokBoard,#debugTools,a[href^="season.html"],a[href*="#shop"]').count(),0);
   const child=async()=>{
     await absent();
-    assert.deepEqual(await p.locator('#modes button').allInnerTexts(),['Атака','Буллит','Вратарь','Защита','Товарищеский матч']);
+    assert.deepEqual(await p.locator('#modes button').allInnerTexts(),['Атака','Буллит','Вратарь','Защита']);
     assert(await p.evaluate(()=>mode<7&&!drill));
     assert.equal(await p.locator('#ice .iw-net').count(),2);
   };

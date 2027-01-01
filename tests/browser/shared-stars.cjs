@@ -52,7 +52,7 @@ const {pathToFileURL}=require('node:url');
   await mode(1);await check(both);
   await page.click('#restart');await check(both);
   await page.click('#preview');await check(both);await page.click('#preview');
-  await page.click('#cupEnter');assert.equal(await page.textContent('#cupStars'),`★ ${both}`);
+  await require('../helpers/friendly-entry.cjs')(page);assert.equal(await page.textContent('#cupStars'),`★ ${both}`);
   await page.click('#cupExit');await check(both);
   await page.selectOption('#topic','3');await check(both);
   await mode(2);

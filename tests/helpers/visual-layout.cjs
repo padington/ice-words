@@ -157,16 +157,13 @@ module.exports = function inspect({state, width, height, resumed = false}) {
     case 'plaza':
       frame('#profile[open]'); frame('#plaza');
       see('#shopTitle', '#shopStars', '#plazaPause[aria-pressed=true]', '#plaza >>> select');
-      check('#plaza >>> .place', {count: 6});
+      check('#plaza >>> .place', {count: 8});
       break;
     case 'coach':
       frame('#coach[open]');
-      see('#coachTitle', '#coachTrack', '#coachGo', '#coachFree', '#coachLeague', '#coachTips', '#coachPlan');
+      see('#coachTitle', '#coachTrack', '#coachGo', '#coachPlan');
       expect(!document.querySelector('#coachSchedule').getClientRects().length, 'calendar already open');
       expect(!document.querySelector('#coachWords').getClientRects().length, 'words already open');
-      break;
-    case 'coachGuide':
-      see('#coachWords', '#coachGuide .coach-return');
       break;
     case 'coachPlan':
       see('#coachSchedule .coach-return');
@@ -202,7 +199,7 @@ module.exports = function inspect({state, width, height, resumed = false}) {
       } else {
         if (state === 'free') {
           see('#topic', '#restart', '#preview');
-          check('#modes button', {count: resumed ? 6 : 5, minW: 44, minH: 44});
+          check('#modes button', {count: resumed ? 5 : 4, minW: 44, minH: 44});
         } else see('#feedback');
         frame('#answer');
         check('#answer .flap', {frame: true, count: 4});

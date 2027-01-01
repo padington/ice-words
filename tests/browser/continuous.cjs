@@ -56,7 +56,7 @@ async function play(engine,width,height){
     assert.equal(await p.innerText('#status'),'Спаси ворота');
     await answer(true);await p.reload();await ready(3);
     assert.equal(await p.innerText('#cupScore'),'2:1');
-    await p.tap('#cupExit');await p.tap('#coachFree');await p.waitForSelector('#modes');
+    await p.tap('#cupExit');await p.keyboard.press('Escape');await p.waitForSelector('#modes');
     assert.equal(await p.locator('.iw-net').count(),2);
     // A match begun before the rule change must not be rescored on reload.
     await p.evaluate(()=>{

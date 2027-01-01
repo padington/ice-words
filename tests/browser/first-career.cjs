@@ -119,7 +119,7 @@ async function check(browser,width,height,rematch){
       assert((await p.getAttribute('#coachTrack','aria-label')).includes(`${i+1}/4`));
       if(i===1){
         const stars=await p.evaluate(()=>starBalance());assert(stars>0);
-        await p.tap('#coachFree');await p.tap('#preview');await p.waitForSelector('#summary[open]');
+        await p.keyboard.press('Escape');await p.tap('#preview');await p.waitForSelector('#summary[open]');
         await p.tap('#summary form button');await p.tap('#coachBack');await board();
         await p.reload();await board();assert.equal(await p.evaluate(()=>starBalance()),stars);assert.deepEqual(await state(),s);
       }

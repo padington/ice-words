@@ -14,4 +14,4 @@
 .drillSheet small{color:#96fbe5;margin-left:auto}
 @media(prefers-reduced-motion:no-preference){#drillBoard[open] polyline{animation:drillLine .6s ease-out}@keyframes drillLine{from{stroke-dasharray:0 2500}to{stroke-dasharray:2500 2500}}}
 @media(max-width:900px){#drillEntry svg{width:21px}}
-@media(max-width:680px){.drillSheet{grid-template-columns:1fr}#modes #drillEntry{grid-column:span 2}#modes:has(#drillEntry) #cupEnter{grid-column:span 2}}
+@media(max-width:680px){.drillSheet{grid-template-columns:1fr}#modes #drillEntry{grid-column:1/-1}}

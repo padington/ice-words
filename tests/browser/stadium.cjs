@@ -45,7 +45,7 @@ async function check(browser,width,height){
     await tap('#roomSamples [data-model="3"]');await tap('#wear');assert.equal(await stage(),target);
     assert.equal(await page.evaluate(()=>starBalance()),650);
   }
-  await page.evaluate(()=>start(0,false,true));await tap('#shop form button');await tap('#cupEnter');
+  await page.evaluate(()=>start(0,false,true));await tap('#shop form button');await require('../helpers/friendly-entry.cjs')(page);
   assert.equal(await page.innerText('#cupScore'),'0:0');assert.equal(await page.getAttribute('#cupScore','aria-live'),'polite');
   for(let i=0;i<3;i++){
     await page.waitForFunction(i=>cup&&current===i&&!busy,i);

@@ -125,19 +125,54 @@ $('club').onclick=openClub;
 // Dialog close events run in a later task. Mount the coach before the
 // browser can paint an empty page between the square and the arena.
 function showArrival(){
-  try{history.replaceState({...history.state,onIce:true},'')}catch{}
+  const door=Number($('profile').dataset.destination||0);
+  delete $('profile').dataset.destination;
+  try{history.replaceState({...history.state,onIce:door!==7,squareDoor:door},'')}catch{}
+  bindSquareReturn(door);
   document.querySelector('main').hidden=false;
+  if(door===6)return career.free();
+  if(door===7)return showMatchHall();
   const board=$('coach');
   board.classList.add('fromPlaza');
   board.addEventListener('close',()=>board.classList.remove('fromPlaza'),{once:true});
   career.show();
+}
+function bindSquareReturn(door){
+  $('coachBack').hidden=door===6;
+  $('rinkSquare').hidden=false;
+  $('rinkSquare').onclick=()=>returnToSquare(career.training?0:6);
+  $('coachSquare').hidden=false;
+  $('coachSquare').onclick=()=>returnToSquare(0);
+}
+function showMatchHall(){
+  const hall=$('matchHall'),league=$('leagueEnter');
+  const locked=!window.LokoLeague?.unlocked()||!!storageProblem;
+  league.disabled=locked;
+  league.querySelector('span').textContent=storageProblem||(!window.LokoLeague?'Чемпионат недоступен':locked?'Заверши одну тренировку, чтобы открыть':'Три тура и финал за кубок');
+  league.onclick=()=>{
+    if(league.disabled)return;
+    hall.close();
+    window.LokoLeague.open(showMatchHall,true);
+  };
+  $('matchBack').onclick=()=>{hall.close();returnToSquare(7)};
+  hall.oncancel=e=>{e.preventDefault();$('matchBack').click()};
+  // Chromium can still target the entry button for the first keys after close.
+  hall.onkeydown=e=>{if(hall.open)e.stopPropagation()};
+  hall.showModal();
+  $('cupEnter').focus({preventScroll:true});
+}
+function returnToSquare(door){
+  $('coach').close();
+  resetArena(0,true);Activities.clear();
+  document.querySelector('main').classList.remove('junior');
+  document.dispatchEvent(new CustomEvent('ice:square',{detail:door}));
 }
 $('profile').addEventListener('close',()=>{
   if($('profile').open)return;
   const now=performance.now();
   if(arriving){
     arriving=false;
-    if(!$('coach').open)showArrival(); // Escape / native dialog dismissal
+    if(document.querySelector('main').hidden)showArrival(); // Escape / native dialog dismissal
     return;
   }
   scoring.excludeBreak(clubOpenedAt,now);
@@ -851,8 +886,9 @@ for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫',' ']){
 }
 document.addEventListener('keydown',e=>{
   if(lessonCatalog&&(!$('studyIndex').hidden||e.target.closest?.('#studyBar,#studyAnswer')))return;
-  if(watching||$('drillBoard')?.open||arriving||$('coach').open||course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
-  if(e.key===' '&&e.target===$('coachBack'))return;
+  // The rink can accept keys before the plaza dialog dispatches its queued close event.
+  if(watching||$('matchHall')?.open||$('drillBoard')?.open||(arriving&&document.querySelector('main').hidden)||$('coach').open||course?.intro.open||$('summary').open||$('profile').open||e.altKey||e.ctrlKey||e.metaKey||e.target===$('topic')||e.isComposing)return;
+  if(e.key===' '&&(e.target===$('coachBack')||e.target===$('rinkSquare')))return;
   if(Activities.interactive())return Activities.chooseByKey(e);
   const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(3):e.key.toUpperCase();if(c==='BACKSPACE'||/^[A-Z ]$/.test(c)){e.preventDefault();if(!e.repeat)type(c==='BACKSPACE'?'⌫':c)}});
 $('size').onclick=()=>{
@@ -898,6 +934,7 @@ let arriving=!course&&!location.hash&&!gameParams.has('play')&&!debugUI
   && !(performance.getEntriesByType('navigation')[0]?.type==='reload'&&history.state?.onIce);
 if(!course&&!lessonCatalog){
   career=firstCareer();$('coachBack').hidden=false;
+  if(!arriving&&!debugUI)bindSquareReturn(history.state?.onIce?history.state.squareDoor:0);
 }
 if(lessonCatalog){
   busy=true;

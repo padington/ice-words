@@ -25,10 +25,11 @@ async function check(browser,width,height,verdict,rounds){
   await page.goto(url);
   assert.equal(await match(),null);
   await page.tap('#plaza [data-id="0"]');
-  await page.tap('#coachFree');
+  await page.waitForSelector('#coach[open]');
+  await page.keyboard.press('Escape');
   await page.waitForFunction(()=>queue.length>0);
   const original=await club(),practice=await cards();
-  await page.tap('#cupEnter');
+  await require('../helpers/friendly-entry.cjs')(page);
   const {themes,plan}=await match();
   assert.equal(plan.length,15);
   assert.equal(new Set(themes).size,3);
@@ -147,7 +148,7 @@ async function check(browser,width,height,verdict,rounds){
     if(period===0)await next.press('Enter');
     else{
       await page.tap('#cupExit');assert.deepEqual(await cards(),practice);
-      await page.tap('#cupEnter');assert.deepEqual(await match(),saved);
+      await require('../helpers/friendly-entry.cjs')(page);assert.deepEqual(await match(),saved);
       await page.evaluate(()=>{const button=$('cupContinue');button.click();button.click()});
     }
     past.push(faults);
@@ -162,9 +163,12 @@ async function check(browser,width,height,verdict,rounds){
   // A 15-word save still resumes by index, including the partial word.
   const old={ids:Array.from({length:15},(_,i)=>i),past:[[3]],done:1,typed:'je',faults:[]};
   await page.evaluate(({key,old})=>localStorage.setItem(key,JSON.stringify(old)),{key,old});
-  await page.tap('#cupEnter');await ready(1);
+  await require('../helpers/friendly-entry.cjs')(page);await ready(1);
   assert.deepEqual(await page.evaluate(()=>[queue[current][1],typed]),['jersey','je']);
   assert.equal(await score(),'1:1');
+  // Chromium may deliver a physical key to the just-closed hall before focus settles.
+  await page.dispatchEvent('#cupEnter','keydown',{key:'r',code:'KeyR',bubbles:true});
+  assert.equal(await page.evaluate(()=>typed),'jer');
   await page.tap('#cupExit');
 
   // Old games have no past, rest, draft or ticket. Keep their five-card finish
@@ -172,7 +176,7 @@ async function check(browser,width,height,verdict,rounds){
   const [faults,expected]=rounds[0];
   const legacy={ids:[0,1,2,3,4],done:3,faults:faults.filter(i=>i<3)};
   await page.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});
-  await page.tap('#cupEnter');
+  await require('../helpers/friendly-entry.cjs')(page);
   for(const i of [3,4]){
     await ready(i);
     if(faults.includes(i)){await page.tap('#help');await page.tap('#help')}
@@ -180,7 +184,7 @@ async function check(browser,width,height,verdict,rounds){
   }
   await page.waitForSelector('#cupReplay:visible');
   assert.equal(await score(),expected);
-  await page.reload();await page.tap('#cupEnter');
+  await page.reload();await require('../helpers/friendly-entry.cjs')(page);
   assert.equal(await score(),expected);assert.deepEqual((await match()).faults,faults);
   await page.tap('#cupReplay');assert.equal((await match()).plan.length,15);
   await page.tap('#cupExit');

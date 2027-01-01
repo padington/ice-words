@@ -45,7 +45,7 @@ function firstCareer(){
   }
   const board=$('coach'),main=document.querySelector('main');
   let trainingKey='',runId;
-  function label(){
+  function label(action){
     const s=state();
     if(canContinue(s)){
       const next=themes[s.unit+1],n=themes[s.unit].section+1;
@@ -56,7 +56,7 @@ function firstCareer(){
     if(themes[s.unit].cup&&!s.step&&!s.retry&&!s.review)return 'Начать кубок';
     if(s.practice)return 'Повторение';
     if(s.review)return 'Разобрать 5 заданий';
-    if(s.step<series(s))return `Тренировка ${s.step+1} из ${series(s)}`;
+    if(s.step<series(s))return `${action?action+' тренировку':'Тренировка'} ${s.step+1} из ${series(s)}`;
     return s.step===series(s)?(s.retry?'Реванш':'Начать матч'):`Период ${s.step-series(s)+1} из 3`;
   }
   function locationMark(value){
@@ -119,7 +119,7 @@ function firstCareer(){
   }
   // A view of the coach cursor, not an independent calendar save. The match
   // can be over while the English review and the rematch are still ahead.
-  function schedule(s,resume){
+  function schedule(s,resume,words,details){
     const list=$('coachList');
     $('coachPlan').hidden=!!storageProblem;
     if(storageProblem)return;
@@ -186,6 +186,7 @@ function firstCareer(){
       row(playing&&(s.review||s.retry)?'Реванш':matchName,finished?record:current?(resume?'Продолжить →':'Играть →'):s.review&&here?'После разбора':n?'После подготовки':'Позже',current);
       if(here&&finished&&s.practice)row('Закрепление','Продолжить →',true);
       item.append(steps);
+      if(here)item.append(words,details);
       (archive?past:list).append(item);
       if(unit===focus)item.open=true;
     }
@@ -202,29 +203,21 @@ function firstCareer(){
       if(!s.review&&s.step<series(s)&&!club.matches[key()])return 'Не загрузились задания на слух';
     }
   }
-  // Only the next action is visible. The two paper sheets are read-only views
-  // of this board; turning a page must never restart a lesson or change a save.
-  const front=$('coachFront');
-  const tabs=[$('coachTips'),$('coachPlan')];
-  function turnPage(active){
-    front.hidden=!!active;
-    for(const tab of tabs){
-      const paper=$(tab.getAttribute('aria-controls'));
-      tab.setAttribute('aria-expanded',String(active===tab));
-      paper.hidden=active!==tab;
-      if(!paper.hidden){
-        $(tab.id+'Back').focus({preventScroll:true});
-        if(tab===$('coachPlan'))$('coachList').scrollTop=0;
-      }
+  // Material for the active topic lives with its programme, not on a second board.
+  const front=$('coachFront'),plan=$('coachPlan'),schedulePage=$('coachSchedule');
+  function turnPage(active=false){
+    front.hidden=active;
+    plan.setAttribute('aria-expanded',String(active));
+    schedulePage.hidden=!active;
+    if(active){
+      $('coachPlanBack').focus({preventScroll:true});
+      $('coachList').scrollTop=0;
     }
-    board.setAttribute('aria-labelledby',active?.id||'coachTitle');
+    board.setAttribute('aria-labelledby',active?'coachPlan':'coachTitle');
     board.scrollTop=0;
   }
-  for(const tab of tabs){
-    const back=$(tab.id+'Back');
-    tab.onclick=()=>turnPage(tab);
-    back.onclick=()=>{turnPage();tab.focus({preventScroll:true})};
-  }
+  plan.onclick=()=>turnPage(true);
+  $('coachPlanBack').onclick=()=>{turnPage();plan.focus({preventScroll:true})};
   function drawTrack(count,done){
     const track=$('coachTrack');
     track.replaceChildren();
@@ -272,8 +265,9 @@ function firstCareer(){
     const reward=s.note?.match(/\+\d+ ★/)?.[0];
     const score=s.note?.match(/Локомотив (\d+:\d+) Полярные волки/)?.[1];
     note.textContent=storageProblem||[score&&'Локо '+score+' Волки',reward].filter(Boolean).join(' · ');
-    $('coachDetails').textContent=storageProblem?'':s.note||'';
-    const words=$('coachWords');
+    const words=document.createElement('p'),details=document.createElement('p');
+    words.id='coachWords';details.id='coachDetails';
+    details.textContent=storageProblem?'':s.note||'';
     words.hidden=s.finished||(!s.review&&s.step>=series(s));
     if(!words.hidden&&usesPack(s)){
       const section=FirstTopic.sections[s.step];
@@ -290,19 +284,16 @@ function firstCareer(){
       words.hidden=false;
       words.textContent='Повторим: '+list.filter(c=>s.cupResult.hard.includes(c[3].taskId)).map(c=>c[1]).join(' · ');
     }
-    $('coachTips').hidden=!!storageProblem||(words.hidden&&!s.note);
-    $('coachTipsLabel').textContent=words.hidden?'Итоги':'Слова';
     if(resume&&!storageProblem){
       const n=(resume.done??resume.current)+1;
       note.textContent='Задание '+n+' из '+(s.period?periodSize(s):resume.queue.length);
     }
     note.hidden=!note.textContent;
     if(storageProblem&&s.finished)$('coachTitle').textContent='Не удалось сохранить результат';
-    $('coachGo').textContent=storageProblem?'Обновить страницу':(resume?'Продолжить · ':'')+label()+' →';
-    $('coachFree').hidden=false;
-    $('coachLeague').hidden=!window.LokoLeague||!!storageProblem||coachSandbox;
+    const stepLabel=trainingNow?label(resume?'Продолжить':'Начать'):(resume?'Продолжить · ':'')+label();
+    $('coachGo').textContent=storageProblem?'Обновить страницу':stepLabel+' →';
     if(!board.open)board.showModal();
-    schedule(s,resume);
+    schedule(s,resume,words,details);
     $('coachGo').focus({preventScroll:true});
     board.scrollTop=0;
   }
@@ -456,16 +447,11 @@ function firstCareer(){
       },onBreak:show});
   }
   $('coachGo').onclick=()=>storageProblem?location.reload():canContinue(state())?nextSection():play();
-  $('coachRepeat').onclick=play;$('coachFree').onclick=free;
-  $('coachLeague').onclick=()=>{
-    if(!window.LokoLeague||storageProblem||coachSandbox)return;
-    board.close();window.LokoLeague.open(show);
-  };
+  $('coachRepeat').onclick=play;
   $('coachBack').onclick=show;
   board.oncancel=e=>{
     e.preventDefault();
-    const active=tabs.find(tab=>tab.getAttribute('aria-expanded')==='true');
-    if(active){turnPage();active.focus()}else free();
+    if(!schedulePage.hidden)$('coachPlanBack').click();else free();
   };
-  return {show,play,completed,cards,catalogue,onSaved:()=>locationMark('board'),get training(){return trainingKey},get runId(){return runId}};
+  return {show,free,play,completed,cards,catalogue,onSaved:()=>locationMark('board'),get training(){return trainingKey},get runId(){return runId}};
 }
