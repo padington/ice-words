@@ -44,6 +44,21 @@ const LessonCards=(()=>{
       audio.play()?.catch(()=>finish(true));
     }catch{finish(true)}
   }
+  function hintWord(card,replay){
+    const text=WordHint.word(card);
+    if(!text)return false;
+    const feedback=$('feedback'),mask=WordHint.mask(card[1]);
+    const clue=document.createElement('span');
+    clue.className='wordHint';clue.lang='en-US';clue.textContent=mask;
+    const label=document.createTextNode(replay?' · ▶ Слушай':' · Ещё раз — звук');
+    feedback.replaceChildren(clue,label);
+    if(replay){
+      playTrack(text,failed=>{
+        label.data=failed?' · Нет звука. Повтори':' · Ещё раз — звук';
+      });
+    }
+    return true;
+  }
   function showSound(meta,allowReading,spoken=meta.spoken){
     const run=turn;
     const listen=document.createElement('button');listen.className='listen';listen.textContent='▶ Послушать';
@@ -109,5 +124,5 @@ const LessonCards=(()=>{
     delete $('challenge').dataset.course;
     $('challenge').classList.remove('withCue');
   }
-  return {prepare,present,showSound,silence,clear};
+  return {prepare,present,showSound,hintWord,silence,clear};
 })();

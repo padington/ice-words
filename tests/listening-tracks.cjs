@@ -34,10 +34,31 @@ test('coverage includes old hands, all 10 sections, free play, mix and pictures'
     assert.ok(id);
     counts[section]=(counts[section]||0)+1;
   }
-  assert.deepEqual(counts,{coach:252,legacy:6,free:91,pictures:5});
+  assert.deepEqual(counts,{coach:252,legacy:6,free:91,pictures:5,words:393});
   const html=read('index.html');
   assert.ok(html.indexOf('training/tracks.js?v=dev')>=0);
   assert.ok(html.indexOf('training/tracks.js')<html.indexOf('training/lesson.js'));
   assert.doesNotMatch(html,/course-tracks|course-audio/);
   assert.doesNotMatch(read('training/lesson.js')+read('training/game.js'),/speechSynthesis|SpeechSynthesisUtterance|LessonCards\.speak/);
+});
+
+test('word hints: never spell out the whole answer or read a fragment, command or listening solution',()=>{
+  const {word,mask}=require('../training/word-hint.js');
+  for(const [target,visible] of [['I','_'],['is','i_'],['cat','ca_'],['lion','li__'],['elephant','ele_____']]){
+    assert.equal(mask(target),visible);
+    assert.equal(word(['',target]),target.toLowerCase());
+    assert.ok(publicSet.has(word(['',target])));
+  }
+  for(const card of [['__asses','gl'],['d_g','o'],['','two','',{spoken:'Two cats.'}],['','Anna','',{kind:5}],['','we skate']]){
+    assert.equal(word(card),undefined);
+  }
+});
+
+test('golden rule: no browser speech synthesis in any game or local course script',()=>{
+  const files=new Set(['tools/course-runtime.js']);
+  for(const html of ['index.html','skating.html','season.html','animations.html','puck-lab.html','reset.html']){
+    files.add(html);
+    for(const [,file] of read(html).matchAll(/<script src="([^"?]+)/g))files.add(file);
+  }
+  for(const file of files)assert.doesNotMatch(read(file),/speechSynthesis|SpeechSynthesisUtterance/i,file);
 });

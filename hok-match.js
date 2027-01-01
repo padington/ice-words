@@ -256,7 +256,7 @@ function openHokPilot(){
     if(!game||failed||paused||dialog.open)return;
     if(!busy)saveMatch();
     if(failed)return;
-    paused=true;close();
+    paused=true;LessonCards.silence();close();
     if(game.state.done===20){report();return}
     const theme=game.theme?`Тема: ${game.theme}. `:'';
     panel(`Пауза · ${scoreText()}`,`${theme}Период ${game.state.period}. Завершено ${game.state.done} из 20. Ввод сохранён.`, 'Продолжить',resume);

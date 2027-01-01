@@ -31,7 +31,12 @@ def render(text):
         speed = .84 if part.endswith('!') else .81 if part.endswith('?') else .80
         # eSpeak's default for these homographs is the noun/adjective.
         # In these cues 'lives' is a present-tense verb and 'close' a command.
-        phones = engine.tokenizer.phonemize(part, 'en-us')
+        word = re.fullmatch(r"[a-z]+(?:'[a-z]+)?", part)
+        phones = engine.tokenizer.phonemize(part + '.' if word else part, 'en-us')
+        if part in ('live', 'lives'):
+            phones = phones.replace('lˈaɪv', 'lˈɪv')  # verbs: live in, lives in
+        if part in ('i', 'write', 'see', 'sun'):
+            speed = .78  # separate takes for homophones of eye, right, sea, son
         if re.search(r'\blives (near|at|by|in)\b', part):
             phones = phones.replace('lˈaɪvz', 'lˈɪvz')
         if part in ('Close your eyes.', 'Close the door.'):

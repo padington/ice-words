@@ -93,7 +93,11 @@ async function check(browser,width,height,verdict,rounds){
         assert.equal(await page.innerText('.gapContext'),cue);
         assert.equal(await page.innerText('.gapSentence'),line);
         assert.equal(await page.locator('#answer .flap').count(),word.length);
-        if(faults.includes(i))assert.equal(await page.innerText('#feedback'),'Набери: '+word);
+        if(faults.includes(i)){
+          assert.equal(await page.evaluate(()=>playedTracks.at(-1)),word.toLowerCase());
+          await page.evaluate(()=>pending.onended());
+          assert.equal(await page.innerText('#feedback'),require('../../training/word-hint.js').mask(word)+' · Ещё раз — звук');
+        }
         await page.keyboard.type(word[0]);
         const partial=await match();
         assert.equal(partial.done,i);assert.equal(partial.typed,word[0]);

@@ -50,8 +50,11 @@ async function check(browser,width,height){
   });
   await p.reload();await ready(3);await ask('слон',8);
   assert.deepEqual((await read()).matches['junior:1:1'],before);
-  await p.tap('#help');await p.tap('#help');
-  assert.match(await p.innerText('#feedback'),/ph/);
+  const played=await p.evaluate(()=>playedTracks.length);
+  await p.tap('#help');assert.match(await p.innerText('#feedback'),/^ele_____/);
+  assert.equal(await p.evaluate(()=>playedTracks.length),played);
+  await p.tap('#help');assert.match(await p.innerText('#feedback'),/^ele_____ · Нет звука/);
+  assert.deepEqual(await p.evaluate(n=>playedTracks.slice(n),played),['elephant']);
   await type('x');assert.doesNotMatch(await p.innerText('#feedback'),/elephant/i);
   await shot('hint');assert.deepEqual(await p.evaluate(()=>[typed,[...misses]]),['el',[3]]);
   await p.tap('#coachBack');await p.tap('#coachGo');await ready(3);await ask('слон',8);

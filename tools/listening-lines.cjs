@@ -1,6 +1,7 @@
 // Inventory public prompts from the same authored modules as the arena.
 // Never export the private course, source pages or its local build.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {word}=require('../training/word-hint.js');
 function inventory(root=path.resolve(__dirname,'..')){
   const sandbox=vm.createContext({});
   sandbox.window=sandbox;
@@ -8,13 +9,19 @@ function inventory(root=path.resolve(__dirname,'..')){
   for(const file of ['tasks','listening','free-listening','animals','week','first-topic'])run(file);
   const {IceLessons,FreeListening,Listening,FirstTopic,AnimalPlan,WeekPlan}=vm.runInContext(
     '({IceLessons,FreeListening,Listening,FirstTopic,AnimalPlan,WeekPlan})',sandbox);
-  const items=[];
+  run('../topics');
+  const items=[],words=new Set();
+  function hint(card){const text=word(card);if(text)words.add(text)}
   function add(section,id,text){
     if(typeof text!=='string'||!/[a-z]/i.test(text)||text!==text.trim())throw Error('Empty recording: '+id);
     items.push({section,id,text});
   }
   function cards(section,list){
-    for(const [,,,m] of list)if(m?.skill==='listen'||m?.spoken)add(section,m.taskId,m.spoken);
+    for(const card of list){
+      const m=card[3];
+      if(m?.skill==='listen'||m?.spoken)add(section,m.taskId,m.spoken);
+      else hint(card);
+    }
   }
   cards('coach',Object.values(FirstTopic.cards));
   for(const t of WeekPlan)for(const l of t.lessons)cards('coach',l.cards);
@@ -36,6 +43,17 @@ function inventory(root=path.resolve(__dirname,'..')){
     for(let n=3;n<=10;n++)run('units/u'+String(n).padStart(2,'0'));
     for(const themes of coach.sections.values())for(const t of themes)for(const l of t.lessons)cards('coach',l.cards);
   }
+  for(const [i,theme] of sandbox.topics.slice(0,-1).entries())for(const card of theme.items){
+    hint(card);
+    // Friendly fixtures can turn phrases into a one-word context gap.
+    if(card[1].includes(' ')){
+      const parts=card[1].split(' ');
+      hint(['',i===4?parts.find(w=>/^(am|is|are)$/i.test(w)):parts.at(-1)]);
+    }
+  }
+  for(const i of AnimalPlan.themes.keys())for(const card of AnimalPlan.deck(i))hint(card);
+  for(const round of IceLessons.rounds)for(const [kind,[prompt,,answer]] of round.entries())hint([prompt,answer,'',{kind}]);
+  for(const text of words)add('words','word:'+text,text);
   return items;
 }
 // These extra lines exist only in local builds, not in the public manifest.
@@ -43,7 +61,7 @@ function localLines(){
   const doc=require('../courses/academy-stars-2.json');
   const base=require('./course.cjs').compile(doc).sections.flatMap(s=>s.items);
   const season=Object.values(require('./season.cjs').build(doc).cards);
-  return [...new Set([...base,...season].map(c=>c[3]?.spoken).filter(Boolean))];
+  return [...new Set([...base,...season].map(c=>c[3]?.spoken||word(c)).filter(Boolean))];
 }
 module.exports={inventory,localLines};
 if(require.main===module){

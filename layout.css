@@ -27,6 +27,7 @@ main #challenge:not([hidden]) {display:grid;grid-template-columns:1fr min(42%,39
 #question {margin:6px 0;font-size:clamp(24px,3vw,36px)}
 #answer {font-size:clamp(20px,2.5vw,32px)}
 #help {min-height:36px;font-size:14px;padding:7px 12px}
+.wordHint {font-family:ui-monospace,monospace;letter-spacing:.13em;font-weight:700;color:#ffdf91}
 #feedback {margin:5px 0 0;font-size:14px;line-height:18px;min-height:36px}
 #guide {text-align:center}
 #guide:has(#keys[hidden]) {display:none}

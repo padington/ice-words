@@ -820,7 +820,10 @@ function type(c){
   if(!busy)saveMatch();
 }
 $('help').onclick=()=>{
+  if(busy||!exercise)return;
+  const replay=exercise.snapshot().hint;
   if(!exerciseInput('hint'))return;
+  if(LessonCards.hintWord(queue[current],replay))return;
   const [,answer,hint]=queue[current];
   $('feedback').textContent=hint||(course||Activities.interactive()?'Ответ: ':'Набери: ')+answer;
 };

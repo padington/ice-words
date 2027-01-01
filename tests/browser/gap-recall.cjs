@@ -109,7 +109,7 @@ async function apples(p,resize,shot){
   }
   await p.tap('#keyT');await checkT('Верно!',false,0);await shot('typed');
   await p.keyboard.press('z');await checkT(clue,false);await shot('error');
-  await p.tap('#help');await checkT(clue,true);await shot('hint');
+  await p.tap('#help');await checkT('th__ · Ещё раз — звук',true);await shot('hint');
   await p.reload();await resize();
   await checkT('Продолжаем с места остановки!',true);await shot('restore');
   await p.getByRole('button',{name:'⌫',exact:true}).tap();
@@ -195,7 +195,7 @@ async function run(browser,width,large,reduce){
     const books=await solve(p,'your',async()=>{for(const c of 'YOUR')await p.tap('#key'+c)});
     await prompt(p,'У Тома и Лизы есть собака.','У Тома и Лизы','This is ___ dog.',true);
     const buttons=await boxes(p,'#activities button');
-    await p.tap('#help');assert.equal(await p.textContent('#feedback'),'У собаки два хозяина: Том и Лиза.');
+    await p.tap('#help');assert.equal(await p.textContent('#feedback'),'th___ · Ещё раз — звук');
     assert.deepEqual(await boxes(p,'#activities button'),buttons);
     const dog=await solve(p,'their',()=>tapWord(p,'their'));
     const they=await apples(p,resize,shot);
