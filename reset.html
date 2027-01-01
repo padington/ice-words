@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Начать заново · Север</title>
+<style>
+body{margin:0;background:#092740;color:#effbff;font:18px/1.45 system-ui,sans-serif}
+main{max-width:28rem;margin:8vh auto;padding:1.4rem}small{color:#82e6ed;font-weight:700;letter-spacing:.12em}h1{font-size:1.7rem}
+button,a{display:block;padding:15px 12px;text-align:center;font:inherit;font-weight:700;color:#c6efff}button{border:0;border-radius:14px;background:#ffca63;color:#192e44;width:100%;cursor:pointer}button:disabled{opacity:.6}[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<small>СЕВЕР · ICE WORDS</small>
+<h1>Начать игру заново?</h1>
+<p id="notice" role="status">Откройте эту страницу в том же браузере, где ребёнок играет. Закройте остальные вкладки с игрой.</p>
+<section hidden>
+<p>В этом браузере удалятся уроки и результаты, матчи, звёзды, покупки и экипировка. Вернуть их не получится.</p>
+<button type="button">Сбросить прогресс</button>
+</section>
+<a href="./">Вернуться в игру</a>
+</main>
+<script>
+'use strict';
+const keys=['iceWords.club.v1','iceWords.cup.friendly.v1','iceWords.league.v1','iceWords.hok.pilot.v1',
+  'iceDecks1','iceSeason2','northSeason01','iceResume'];
+const marker='iceWords.reset.freshStart1';
+const section=document.querySelector('section'),button=document.querySelector('button');
+function message(title,text){
+  section.hidden=true;
+  document.querySelector('h1').textContent=title;
+  document.querySelector('#notice').textContent=text;
+}
+function used(){
+  if(localStorage.getItem(marker)===null)return false;
+  message('Ссылка уже использована','Повторного сброса не будет. Новая игра сохранена.');
+  return true;
+}
+function hasSave(){return keys.some(key=>localStorage.getItem(key)!==null)}
+if(window.self===window.top){
+  try{
+    if(!used()){
+      if(hasSave())section.hidden=false;
+      else message('Сохранение не найдено','Если ребёнок уже играл, откройте ссылку в том же браузере и профиле, где запускали игру.');
+    }
+  }catch{message('Нет доступа к сохранению','Проверьте настройки браузера. Сброс не выполнен.')}
+}
+button.onclick=()=>{
+  if(section.hidden||!window.confirm('Удалить весь прогресс «Севера» в этом браузере и начать с первого занятия?'))return;
+  try{
+    if(used())return;
+    // Reserve the link before deleting anything. Never clear the shared Pages origin.
+    localStorage.setItem(marker,'done');
+    for(const key of keys)localStorage.removeItem(key);
+    if(hasSave())throw Error('Incomplete reset');
+    location.replace('./');
+  }catch{message('Не удалось подтвердить сброс','Откройте игру и проверьте, сохранился ли прогресс.')}
+};
+</script>
+</body>
+</html>

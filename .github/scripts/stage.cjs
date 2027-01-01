@@ -4,7 +4,7 @@ const path=require('node:path');
 const {Script}=require('node:vm');
 const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'../..');
-const pages=['index.html','animations.html','skating.html','puck-lab.html','season.html'];
+const pages=['index.html','animations.html','skating.html','puck-lab.html','season.html','reset.html'];
 const files=`
   arena.css layout.css club/locker/locker.css club/shop/shop.css club/shop/shop-interiors.css
   views/coach.js club/shop/view.js club/locker/locker.js

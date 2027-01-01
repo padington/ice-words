@@ -4,7 +4,7 @@ const fs=require('node:fs'), path=require('node:path'), os=require('node:os');
 const root=path.join(__dirname,'..');
 const html=(dir,name)=>fs.readFileSync(path.join(dir,name),'utf8');
 const tags=text=>Array.from(text.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)=["']([^"']+)["'][^>]*>/gi),m=>m[1]);
-const pages=['index.html','animations.html','skating.html','puck-lab.html','season.html'];
+const pages=['index.html','animations.html','skating.html','puck-lab.html','season.html','reset.html'];
 
 test('source asset URLs are stable; one dependency per line',()=>{
   for(const name of pages){
