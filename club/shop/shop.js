@@ -21,7 +21,7 @@
   let recipient='1';
   let plaza,celebrate=false,entrance=null;
   function ensurePlaza(){
-    plaza??=createPlaza($('plaza'),enter,$('plazaPause'));
+    plaza??=createPlaza($('plaza'),visit,$('plazaPause'));
   }
   function victory(){
     if(panel.open&&!$('shop').hidden&&!$('plaza').hidden)plaza.salute();
@@ -76,28 +76,47 @@
       {clipPath:'circle(155% at '+x+'px 0)',filter:'brightness(1)'}],
       {id:'openShelf',duration:320,easing:'ease-out'});
   }
-  function finishEntrance(){
-    if(!arriving||!panel.open)return;
-    panel.close();
-    showArrival();
+  function clearEntrance(){
+    if(!entrance)return;
+    entrance.onfinish=null;
+    entrance.cancel();entrance=null;
+    $('shop').inert=false;
+    $('plaza').removeAttribute('entering');
+    $('plaza').style.removeProperty('transform-origin');
+  }
+  // Only travel from the square. Returning from a shelf or the locker
+  // goes straight to the selected department, without replaying the trip.
+  function visit(i,door){
+    const city=$('plaza');
+    if(entrance||city.hidden||!panel.open)return;
+    function arrive(){
+      clearEntrance();
+      if(!panel.open)return;
+      if(arriving&&i===0){panel.close();showArrival()}
+      else enter(i,door);
+    }
+    if(!city.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){arrive();return}
+    // Freeze the square before measuring the selected storefront. Keep the
+    // pivot inside the picture so panning never exposes a blank edge.
+    plaza.hide();
+    const scale=i===0?2:3.35;
+    if(i!==0){
+      const scene=city.getBoundingClientRect(),target=door.getBoundingClientRect();
+      const pivot=t=>100*Math.max(0,Math.min(1,(scale*t-.5)/(scale-1)))+'%';
+      const x=(target.left+target.width/2-scene.left)/scene.width;
+      const y=(target.top+target.height/2-scene.top)/scene.height;
+      city.style.transformOrigin=pivot(x)+' '+pivot(y);
+    }
+    $('shop').inert=true;
+    city.setAttribute('entering',i);
+    entrance=city.animate([
+      {transform:'scale(1)',opacity:1},
+      {transform:'scale('+(1+.82*(scale-1))+')',opacity:1,offset:.82},
+      {transform:'scale('+scale+')',opacity:.18}
+    ],{duration:960,easing:'cubic-bezier(.42,0,.46,1)',fill:'forwards'});
+    entrance.onfinish=arrive;
   }
   function enter(i,door,section,returnToRoom){
-    if(entrance)return;
-    if(arriving&&i===0){
-      const city=$('plaza');
-      if(!city.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){finishEntrance();return}
-      // Hold the current light, snow and crowd. Only the doors and camera move.
-      plaza.hide();
-      $('shop').inert=true;
-      city.setAttribute('entering','');
-      entrance=city.animate([
-        {transform:'scale(1)',opacity:1},
-        {transform:'scale(1.82)',opacity:1,offset:.82},
-        {transform:'scale(2)',opacity:.18}
-      ],{duration:960,easing:'cubic-bezier(.42,0,.46,1)',fill:'forwards'});
-      entrance.onfinish=finishEntrance;
-      return;
-    }
     plaza?.hide();
     $('shopCatalog').hidden=$('shopShelf').hidden=true;
     panel.scrollTop=0;
@@ -709,11 +728,7 @@
   panel.addEventListener('close',()=>{
     if(panel.open)return;
     plaza?.hide();
-    if(entrance){
-      entrance.onfinish=null;
-      entrance.cancel();entrance=null;
-      $('shop').inert=false;
-    }
+    clearEntrance();
     plaza?.arrival(false);
     room.hidden=true;
     preview=null;

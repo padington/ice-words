@@ -17,8 +17,8 @@ select{position:absolute;bottom:6px;left:6px;max-width:30%;padding:5px;border:1p
 }
 :host([arrival]) button[data-id="0"]:focus-visible span {background:#ffdf86;color:#142745}
 @media(prefers-reduced-motion:no-preference){
-  :host([entering]) .gateLeft {transform:translateX(-28px);transition:transform .36s ease-in-out}
-  :host([entering]) .gateRight {transform:translateX(28px);transition:transform .36s ease-in-out}
+  :host([entering="0"]) .gateLeft {transform:translateX(-28px);transition:transform .36s ease-in-out}
+  :host([entering="0"]) .gateRight {transform:translateX(28px);transition:transform .36s ease-in-out}
   :host([entering]) :is(button,select) {opacity:0;transition:opacity .18s}
 }
 </style>

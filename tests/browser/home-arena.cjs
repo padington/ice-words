@@ -10,6 +10,7 @@ async function visit(browser,width,height){
   const saved=()=>page.evaluate(()=>localStorage.getItem(saveKey));
   const state=await saved();
   await page.tap('[data-id="0"]');
+  await page.waitForSelector('#plaza',{state:'hidden'});
   const scene=page.locator('.arenaDrawing');
   const before=await scene.innerHTML();
   const live=()=>page.evaluate(()=>Array.from(document.querySelectorAll('#ice .iw-surface,#ice .iw-signals'),el=>el.outerHTML));
@@ -100,6 +101,7 @@ async function visit(browser,width,height){
   await page.tap('#homeReset');assert.equal(await scene.innerHTML(),before);
   await cards.first().tap();await cards.first().tap();assert.equal(await scene.innerHTML(),before);
   await cards.last().tap();await page.tap('#shopBack');await page.tap('[data-id="4"]');
+  await page.waitForSelector('#plaza',{state:'hidden'});
   assert.equal(await page.getAttribute('#collection','data-kind'),'fans');assert.equal(await scene.innerHTML(),before);
   await page.tap('#shopBack');assert.ok(await page.isVisible('#plaza'));
   assert.equal(await saved(),state);assert.deepEqual(errors,[]);

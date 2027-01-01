@@ -48,6 +48,7 @@ async function visit(browser,viewport,reducedMotion,entry,owned,scenario){
 async function otherFloor({page,tap,press,focused,room,shelf}){
   const door='.place[data-id="3"]';
   await tap(door);
+  await page.waitForSelector('#plaza',{state:'hidden'});
   const title=await page.innerText('#shopTitle');
   for(const kind of ['skates','gloves']){
     await tap(`#shopGrid [data-section=${kind}]`);

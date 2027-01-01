@@ -61,6 +61,7 @@ async function check(browser,width,height){
     await p.clock.runFor(16);
     near(await state(),first);
     await click('#plaza [data-id="1"]');
+    await p.waitForSelector('#plaza',{state:'hidden'});
     await p.clock.fastForward(90000);
     near(await state(),first);
     await click('#plazaBack');

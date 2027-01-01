@@ -55,6 +55,7 @@ async function check(browser,width,height){
   await page.goto(url+'#shop');
   for(const floor of [3,1,2,4,5,0]){
     await page.tap(`.place[data-id="${floor}"]`);
+    await page.waitForSelector('#plaza',{state:'hidden'});
     if(floor===0||floor===4){
       assert.equal(await page.locator('#homeView button').count(),5);
       await page.tap('#shopBack');assert.ok(await page.isVisible('#plaza'));continue;
