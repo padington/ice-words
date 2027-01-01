@@ -13,6 +13,7 @@ test('release checks the latest ready SHA against a moving base, without checkou
   };
   const mark=(action,sha)=>run(process.execPath,require.resolve('../tools/release-status.cjs'),action,sha);
   const call=(...args)=>JSON.parse(run(process.execPath,require.resolve('../tools/release-candidate.cjs'),...args));
+  const queue=()=>JSON.parse(run(process.execPath,require.resolve('../tools/release-queue.cjs'))).pending;
   const baseRef='refs/remotes/origin/main',name='task/test/first',next='task/test/next';
   git('init','-b','main');const base=commit('arena.js','original');git('update-ref',baseRef,base);
   git('switch','-c',name);const a=commit('arena.js','first');
@@ -23,7 +24,9 @@ test('release checks the latest ready SHA against a moving base, without checkou
   assert.ok(Date.parse(picked.firstAt)>=start&&Date.parse(picked.firstAt)<=Date.now());
   assert.equal(call('pick','10',name,a).firstAt,picked.firstAt);
   assert.equal(call('check','10',name,a).tree,git('rev-parse','HEAD^{tree}'));
+  assert.equal(queue()[0].state,'waiting');
   mark('hold',a);
+  assert.equal(queue()[0].state,'paused');
   const alias='task/test/alias';git('switch','-c',alias,a);mark('ready',a);
   for(const action of ['pick','check'])assert.throws(()=>call(action,'10',alias,a),/branch mismatch/);
   git('switch',name);mark('ready',a);
@@ -46,8 +49,13 @@ test('release checks the latest ready SHA against a moving base, without checkou
   assert.throws(()=>call('check','10',next,b),e=>{
     const report=JSON.parse(e.stdout);return report.conflicts.join()==='arena.js'&&report.tree===null;
   });
+  const [blocked]=queue();
+  assert.equal(blocked.state,'conflict');assert.deepEqual(blocked.files,['arena.js']);
+  assert.equal(blocked.firstAt,picked.firstAt);
   assert.equal(git('status','--porcelain'),'');assert.equal(git('rev-parse','HEAD'),conflict);
   git('switch','-c','task/test/draft',base);const draft=commit('draft','draft','fix(test): WIP');mark('ready',draft);
   assert.throws(()=>call('pick','11','task/test/draft',draft),/Draft/);
-  git('update-ref',baseRef,b);assert.throws(()=>call('check','10',next,b),/integrated/);
+  git('commit','--allow-empty','-m','test transfer','-m','(cherry picked from commit '+b+')');
+  git('update-ref',baseRef,git('rev-parse','HEAD'));assert.deepEqual(queue(),[]);
+  git('update-ref',baseRef,b);assert.deepEqual(queue(),[]);assert.throws(()=>call('check','10',next,b),/integrated/);
 });
