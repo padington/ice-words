@@ -20,7 +20,7 @@ test('free defence: pause at the decision and slow the breakout after recovery',
     play.approach(false,()=>prompts++);
     const start=time;
     tick(500);
-    assert.ok(time>start&&time-start<=.05001,'no jump after stalled paint');
+    assert.ok(time>start&&time-start<=.06501,'no jump after stalled paint');
     for(let i=0;frame&&i<300;i++)tick(20);
     assert.equal(prompts,1);assert.equal(time,cue);assert.ok(!frame);
     now+=10000;
@@ -28,9 +28,9 @@ test('free defence: pause at the decision and slow the breakout after recovery',
     for(let i=0;frame&&i<1000;i++){
       const before=time;
       tick(20);
-      assert.ok(time>before&&time-before<=.02001);
-      if(before<exits[seed])assert.ok(Math.abs(time-before-.02)<1e-8);
-      if(before>=exits[seed]+.5)assert.ok(Math.abs(time-Math.min(13,before+.012))<1e-8);
+      assert.ok(time>before&&time-before<=.02601);
+      if(before<exits[seed])assert.ok(Math.abs(time-before-.026)<1e-8);
+      if(before>=exits[seed]+.5)assert.ok(Math.abs(time-Math.min(13,before+.0156))<1e-8);
     }
     assert.equal(time,13);assert.equal(done,1);
     play.approach(true,()=>prompts++);

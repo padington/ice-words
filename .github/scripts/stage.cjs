@@ -11,6 +11,7 @@ const files=`
   hockey/engine/puck-engine.js graphics/lab/puck-lab.js graphics/rink/supporters.js graphics/rink/stadium-art.js championship/league/league.js championship/career/career.js hockey/motion/slap-shot.js hockey/motion/puck-moves.js
   graphics/lab/skating.js graphics/players/collection.js graphics/lab/asset-gallery.js graphics/lab/animations.js training/vocabulary/pictures.js training/vocabulary/topics.js hockey/modes/passes.js
   hockey/motion/defense-skating.js
+  hockey/motion/defense-shot.js
   hockey/motion/turn.js hockey/modes/attack.js hockey/modes/defense.js hockey/motion/solo-sampler.js hockey/modes/solo.js hockey/modes/goalie.js graphics/rink/visuals.js hockey/scoring/scoring.js
   training/exercises/practice-deck.js training/exercises/exercise.js club/core/club-store.js club/core/club.js app/session/play-sequence.js app/session/arena.js championship/cup/cup.js app/navigation/plaza.js
   club/core/catalogue.js club/core/wardrobe.js club/art/equipment-art.js graphics/players/equipment.js club/art/arena-art.js club/arena/home-arena.js club/shop/shop.js shared/ui/split-flap.js shared/ui/rewards.js

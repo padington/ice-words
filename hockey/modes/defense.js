@@ -464,13 +464,19 @@ window.showDefenseDemo=function(scene,live){
     badge.setAttribute('transform',`translate(640 ${64-12*pop}) scale(${.75+.25*pop})`);
     badge.setAttribute('opacity',pop*(1-ease(ramp(age,.8,1.05))));
   }
-  function render(t,goal=0){
-    const pos=skating?skating.positions(t):positions(t);
+  const counterShot=live?.shooting && DefenseShot.create(live.win.key,skating,end);
+  const awayGoal=$('awayGoal');
+  let releaseTip;
+  function layout(time){
+    const finale=counterShot&&time>end ? counterShot.frame(time) : null;
+    const t=Math.min(time,end);
+    const pos=finale?.pos??(skating?skating.positions(t):positions(t));
     for(const [part,base] of keeperBase)part.style.transform=base;
     actors.forEach(({g,parts},i)=>{
       const [x,y]=pos[i];
       visuals.place(g,x,y,scale);
       if(i>=4){
+        if(counterShot&&i===5){(finale??counterShot.frame(end)).keeper(parts);return}
         if(saves&&i===4){keeperPose(t,parts);skating?.keeper?.(t,parts);return}
         const saveTime=twoOnOne?5.9:block?3.25:cross?5.2:8.3;
         const saving=block||twoOnOne?outcome==='save':!(cross&&intercept);
@@ -501,6 +507,7 @@ window.showDefenseDemo=function(scene,live){
         pose.stick+=` translateY(${-14*drop}px) rotate(${-8*drop}deg)`;
       }
       skating?.pose(t,i,pose);
+      finale?.pose(i,pose);
       for(const name in pose)parts[name].style.transform=pose[name];
     });
     if(skating){iceSpray(t);celebrate(t,pos)}
@@ -514,9 +521,19 @@ window.showDefenseDemo=function(scene,live){
       const point=new DOMPoint(36,3).matrixTransform(m);
       return visuals.unproject(point.x,point.y);
     });
+    return {pos,tips,inverse};
+  }
+  function render(t,goal=0){
+    // Sample the actual dressed blade at release, even on a seek straight to goal.
+    if(counterShot&&t>counterShot.release&&!releaseTip)releaseTip=layout(counterShot.release).tips[0];
+    const {pos,tips,inverse}=layout(t);
     // Start and end a pass while both sticks have a stable facing.
     let disc,label;
-    if(saves){
+    if(counterShot&&t>end){
+      disc=counterShot.puck(t,t<=counterShot.release?tips[0]:releaseTip);
+      label=t>=counterShot.hit?'Гол!':t>=counterShot.release?'Бросок!':'Контратака';
+      if(t>=counterShot.hit)$('feedback').textContent='Гол в контратаке!';
+    }else if(saves){
       ({disc,label}=keeperPlay(t,tips,inverse));
     }else if(twoOnOne){
       ({disc,label}=rushPlay(t,tips));
@@ -538,6 +555,7 @@ window.showDefenseDemo=function(scene,live){
       if(outcome!=='block')label=t<2.5?'Бросок от синей':t<3.25?'Бросок прошёл':outcome==='goal'?'Гол соперника · 0:1':'Сейв!';
       visuals.signalAt(homeGoal,outcome==='goal'?(t-3.25)*1000:-1);
     }
+    if(counterShot)visuals.signalAt(awayGoal,(t-counterShot.hit)*1600);
     if(goal){
       const near=pos[4][1]<145;
       disc=sample([disc.x,disc.y],[goalX,near?171:109],goal,'shot');
@@ -551,8 +569,8 @@ window.showDefenseDemo=function(scene,live){
     timeline.value=t;
   }
   if(live)return {
-    render,end,tempo:skating?.tempo,players:actors.map(a=>a.g),
-    clear(){pulse?.remove();shavings.forEach(s=>s.group.remove())}
+    render,breakout:end,end:counterShot?.end??end,tempo:counterShot?()=>1:skating?.tempo,players:actors.map(a=>a.g),
+    clear(){if(counterShot)visuals.signalAt(awayGoal,-1);pulse?.remove();shavings.forEach(s=>s.group.remove())}
   };
   const controls=$('sceneControls');
   const pause=document.createElement('button'),timeline=document.createElement('input');
@@ -606,7 +624,7 @@ window.showDefenseDemo=function(scene,live){
   render(0);stop();if(!reduce.matches)play();
 };
 
-// One answer owns one episode. The seed belongs to the existing checkpoint;
+// Both free-play questions use the same episode index. The seed belongs to the existing checkpoint;
 // replaying a card never deals new English or advances the hockey schedule.
 window.Defense=(()=>{
   const plays=[
@@ -632,11 +650,11 @@ window.Defense=(()=>{
     block:[2.9,1,'Блок!',4.7],'defense-demo':[8.2,4,'Сейв!',9.5],
     'keeper-saves':[3.9,4,'Сейв!',5.1]
   };
-  function open(seed,index,dress,{free=false,order}={}){
+  function open(seed,index,dress,{free=false,order,shooting=false}={}){
     const [scene,title,limit,variant]=plays[(seed+index)%plays.length];
     const [contact,player,label,exit]=wins[scene==='keeper-saves'?scene:variant||scene];
     const win={key:variant||scene,contact,player,label,exit};
-    const view=window.showDefenseDemo('#'+scene,{variant,dress,order,win});
+    const view=window.showDefenseDemo('#'+scene,{variant,dress,order,win,shooting});
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const ice=document.getElementById('ice');
     visuals.signalAt(document.getElementById('homeGoal'),-1);
@@ -654,7 +672,7 @@ window.Defense=(()=>{
         // Exit routes cover much more ice per key than the approach. Slow
         // the entire unit (including the puck) over the first half second.
         const blend=Math.min(1,Math.max(0,(time-exit)/.5));
-        time=Math.min(target,time+dt*(1-.4*blend)*(view.tempo?.(time)??1));
+        time=Math.min(target,time+dt*(free?1.3:1)*(1-.4*blend)*(view.tempo?.(time)??1));
         view.render(time);
         if(time<target)raf=requestAnimationFrame(tick);
         else done();
@@ -666,9 +684,9 @@ window.Defense=(()=>{
     const cue=({'cross-pass':2.65,cut:3.55,slide:2.15,challenge:1.4,save:5.2})[variant||scene]??limit;
     function approach(resume,done){
       cancelAnimationFrame(raf);
-      time=resume||reduce.matches?cue:startTime;
+      time=shooting?view.breakout:resume||reduce.matches?cue:startTime;
       view.render(time);
-      if(time===cue)done();
+      if(shooting||time===cue)done();
       else playTo(cue,done);
     }
     function progress(fraction,instant=false){
@@ -701,7 +719,7 @@ window.Defense=(()=>{
     }
     function cancel(){cancelAnimationFrame(raf);view.clear?.();delete ice.dataset.defense}
     function result(conceded){view.render(conceded?limit:view.end,conceded?1:0)}
-    return {title,label,approach:free?approach:null,progress,finish,cancel,result,players:view.players};
+    return {title:shooting?'Брось по воротам':title,label:shooting?'Гол в контратаке!':label,approach:free?approach:null,progress,finish,cancel,result,players:view.players};
   }
   return {open};
 })();

@@ -454,31 +454,34 @@ function defenseProgress(instant=false){
   if(defense&&!defense.approach)defense.progress(typed.length/Math.max(1,queue[current][1].length),instant);
 }
 function freeDefense(){return mode===6&&!cup&&!course&&!career?.training}
+// Legacy five-card saves keep their original questions and scoring.
+function pairedDefense(){return freeDefense()&&queue.length===2*modes[6][3]}
+function shootingTurn(){return pairedDefense()&&current%2===1}
 function prepareDefense(finished=false){
   defense?.cancel();
   if(!defense){
     visuals.reset();Attack.rink();
   }
   $('figures').replaceChildren();$('layer').replaceChildren();
-  const index=cup?Math.min(current,4)-3:current;
+  const index=pairedDefense()?Math.floor(current/2):cup?Math.min(current,4)-3:current;
   defense=Defense.open(defenseSeed,index,(g,number,home,keeper)=>{
     if(home){
       g.classList.add('club-skater');g.dataset.player=keeper?'keeper':number;
       Equipment.dress(g,club.wallet,g.dataset.player,!cup);
     }else if(!keeper)visuals.fitUniform(g,rivalKit.field);
-  },freeDefense()?{free:true,order:orderSkaters}:undefined);
+  },freeDefense()?{free:true,order:orderSkaters,shooting:shootingTurn()}:undefined);
   actors=Object.fromEntries(defense.players.map((g,i)=>['player'+i,g]));
   if(finished){defense.result(misses.has(4));return}
   defenseProgress(true);
   $('status').textContent=defense.title;
   $('progress').innerHTML=queue.map((_,i)=>`<i class="${i<current?'hit':i===current?'current':''}"></i>`).join('');
   if(career?.training)$('explain').textContent='Останови соперника и начни контратаку. Время не ограничено.';
-  if(!cup)$('count').textContent=`Защита · ${current+1}/${queue.length}`;
+  if(!cup)$('count').textContent=(shootingTurn()?'Бросок':'Защита')+' · '+(index+1)+'/'+(pairedDefense()?queue.length/2:queue.length);
 }
 function finishDefense(conceded,done){
   const play=defense;
   const read=queue[current][3]?.kind===4||$('question').querySelector('.gapMark.solved');
-  $('feedback').textContent=conceded?'Соперник бросает!':'Защищаем ворота!';
+  $('feedback').textContent=conceded?'Соперник бросает!':shootingTurn()?'Бросок!':'Защищаем ворота!';
   if(play.approach)$('print').style.visibility='hidden';
   play.finish(conceded,()=>{
     if(play!==defense)return;
@@ -543,6 +546,8 @@ function start(m=mode,preview=false,fresh=false,toolsLanding=false){
   queue=training||saved?.queue||(course?course.deal(topics[topic],shuffle):Activities.dealSeries(size,attack,{
     list:club.wordReview,count:playedGames(),matches
   }));
+  // Two standard hands preserve the five-card mix and its listening schedule.
+  if(freeDefense()&&!saved)queue=queue.concat(Activities.dealSeries(size));
   if(saved){
     if(!career?.training&&!course&&topic===0)queue=queue.map(Activities.restorePronoun);
     current=saved.current;step=saved.step;misses=new Set(saved.misses);
@@ -564,13 +569,14 @@ function start(m=mode,preview=false,fresh=false,toolsLanding=false){
     step=current;
   }
   if(lessonCatalog)current=step=career.offset;
-  total=m===4?queue.length:size;
+  total=m===4||freeDefense()?queue.length:size;
   // An audio choice must not reveal its key through the keeper's aim.
   order=queue.map(([prompt,answer,,m],i)=>((m?.skill==='listen'?prompt:answer).length+i)%3);
   for(let i=1;i<order.length;i++)if(order[i]===order[i-1])order[i]=(order[i]+1)%3;
   $('title').textContent=attack?.title??title;
   $('explain').textContent=topic===0?'Прочитай обе части. Вставь одно английское слово вместо пропуска.':m===5?'Защити ворота от пяти бросков. Стрелка показывает, куда полетит шайба. Верный ответ — сейв.':m===4?'Одно задание — один шаг к воротам. Последний ответ — бросок!':'Верный ответ — пас или бросок. Если соперник отобрал шайбу, верни её правильной буквой.';
-  if(m===6)$('explain').textContent='Следи за атакой. Когда игра остановится, ответь, чтобы защитить ворота.';
+  if(pairedDefense())$('explain').textContent='Первый ответ — защити ворота. Второй — брось по воротам соперника!';
+  else if(m===6)$('explain').textContent='Следи за атакой. Когда игра остановится, ответь, чтобы защитить ворота.';
   else if(queue.some(t=>t[3]))$('explain').textContent='';
   if(course){
     $('title').textContent=topics[topic].name;

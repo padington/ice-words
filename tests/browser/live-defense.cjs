@@ -85,9 +85,15 @@ async function check(b,width,height){
   await p.waitForTimeout(2350);
   assert.deepEqual(await p.evaluate(()=>[mode,current,!!defense,document.querySelectorAll('.iw-net').length]),[5,0,false,2]);
   await select('Защита');assert.equal((await snapshot())[0],1);
-  await p.emulateMedia({reducedMotion:'reduce'});
-  for(let i=1;i<5;i++){
+  const shot=await snapshot();let episode=shot[2];
+  assert.equal(shot[2],initial[2]);
+  assert.equal(await p.evaluate(()=>queue.length),10);
+  await p.reload();assert.deepEqual(await snapshot(),shot);
+  for(let i=1;i<10;i++){
     await p.waitForFunction(i=>current===i&&!busy,i);
+    assert.equal(await p.evaluate(()=>defense.title==='Брось по воротам'),i%2===1);
+    if(i%2)assert.equal((await snapshot())[2],episode);
+    else episode=(await snapshot())[2];
     if(await p.locator('#question .listen:enabled').count())await p.locator('#question .listen:enabled').tap();
     if(i===1){await p.tap('#help');await p.tap('#help')}
     await p.evaluate(()=>{
@@ -96,6 +102,11 @@ async function check(b,width,height){
       const words=queue[current][3].kind===4?answer.split(' '):[answer];
       for(const word of words)[...$('activities').querySelectorAll('button:enabled')].find(b=>b.textContent.trim().toLowerCase()===word.toLowerCase()).click();
     });
+    if(i===1){
+      await p.waitForFunction(()=>$('status').textContent==='Гол!');
+      assert.notEqual((await snapshot())[3],shot[3]);
+      await p.emulateMedia({reducedMotion:'reduce'});
+    }
   }
   await p.waitForSelector('#summary[open]');
   const earned=await p.evaluate(()=>[starBalance(),playedGames()]);
