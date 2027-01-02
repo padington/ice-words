@@ -3,6 +3,55 @@ const {webkit,chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const url=process.argv[2]||pathToFileURL(require.resolve('../../index.html')).href+'?play';
+// Same routes, but coach input advances the approach and a conceded shot
+// must not display a success shield. Seek in both directions to catch residue.
+async function coachScenes(p){
+  const keys=await p.evaluate(()=>{
+    resetArena(6,false);
+    const show=window.showDefenseDemo,keys=[];
+    let view,contact;
+    window.showDefenseDemo=(s,l)=>{contact=l.win.contact;return view=show(s,l)};
+    try{
+      for(let seed=0;seed<13;seed++){
+        $('figures').replaceChildren();
+        const play=Defense.open(seed,0,()=>{});
+        keys.push($('ice').dataset.defense);
+        if(play.approach||!view.tempo||view.players.length!==6)throw Error('coach '+seed);
+        play.progress(.5,true);
+        const snapshot=()=>$('figures').innerHTML+$('disk').style.transform;
+        const partial=snapshot();
+        view.render(contact+.1);
+        if(!document.querySelector('.defense-win')||!document.querySelector('.defense-spray'))throw Error('hit '+seed);
+        play.progress(.5,true);
+        if(snapshot()!==partial)throw Error('seek '+seed);
+        play.result(true);
+        if(document.querySelector('.defense-win')||$('status').textContent!=='Гол соперника')throw Error('goal '+seed);
+        play.cancel();
+        if(document.querySelector('.defense-win,.defense-spray'))throw Error('cleanup '+seed);
+      }
+    }finally{window.showDefenseDemo=show}
+    return keys;
+  });
+  assert.equal(new Set(keys).size,13);
+}
+async function labs(browser){
+  await Promise.all(['save','fifth','skating'].map(async scene=>{
+    const p=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+    const errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    try{
+      if(scene==='skating'){
+        await p.goto(new URL('skating.html',url).href);
+        await p.waitForSelector('#new .actor .iw-core');
+      }else{
+        await p.goto(new URL(`animations.html?scene=${scene}&speed=1&tempo=max`,url).href);
+        await p.waitForFunction(label=>document.getElementById('banner').textContent===label,
+          scene==='save'?'СЕЙВ!':'5 ИЗ 5!',{timeout:8000});
+      }
+      assert.deepEqual(errors,[],`${scene}: ${errors.join('; ')}`);
+    }finally{await p.close()}
+  }));
+}
 async function check(b,width,height){
   const p=await b.newPage({viewport:{width,height},hasTouch:true});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(5500);
@@ -53,8 +102,9 @@ async function check(b,width,height){
   assert.ok(earned[0]>0);assert.equal(earned[1],1);
   await p.reload();assert.deepEqual(await p.evaluate(()=>[starBalance(),playedGames()]),earned);
   await select('Атака');assert.equal(await p.locator('.iw-net').count(),2);
+  if(width===1024){await p.emulateMedia({reducedMotion:'no-preference'});await coachScenes(p)}
   assert.deepEqual(errors,[]);console.log(b.browserType().name(),width,height,'defence OK');await p.close();
 }
 (async()=>{for(const engine of [webkit,chromium]){
-  const b=await engine.launch();try{await Promise.all([check(b,768,1024),check(b,1024,768)])}finally{await b.close()}
+  const b=await engine.launch();try{await labs(b);await Promise.all([check(b,768,1024),check(b,1024,768)])}finally{await b.close()}
 }})();

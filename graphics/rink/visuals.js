@@ -1197,7 +1197,7 @@
     const ratio=depth(140)/depth(contact(400,140,44,11,playerScale)[1]);
     track(id('dribble'),({give})=>({translate:give*ratio+'px'}));
   }
-  function action({mode,step,total,power=.5,actors,reception,slap=false,blocked=false,carryOnly=false,routed=false,flight=Math.round(460-240*power)}) {
+  function action({mode,step,total,order,power=.5,actors,reception,slap=false,blocked=false,carryOnly=false,routed=false,flight=Math.round(460-240*power)}) {
     stopReception();
     const shot=step===total,release=shot?155:95;
     const gripY=mode<4?settleCarry(carryOnly?0:release,routed):0;
@@ -1213,6 +1213,16 @@
       const distance = g => Math.abs(y(g)+4-y(id('disk')));
       swing(shooters.sort((a,b)=>distance(a)-distance(b))[0],95,power,true);
       turn(actors.keeper,'mitt',[0,-34,-18,0],flight+95);
+      // Three marked lanes, one clock. Keep the existing mitt and puck flight.
+      const key=['glove','butterfly','blocker'][order[(step-1)%order.length]];
+      const hit=flight+95,end=hit+210;
+      const keys=Array.from({length:13},(_,i)=>({
+        offset:(i<=8?hit*i/8:hit+210*(i-8)/4)/end,
+        pose:DefenseSkating.accent({key,hit:3.9},i<=8?.62*i/8:.62+.38*(i-8)/4,true)
+      }));
+      for(const part of ['core','left-pad','right-pad']){
+        animate(actors.keeper.querySelector('.iw-'+part),keys.map(k=>({offset:k.offset,transform:k.pose[part]})),end);
+      }
       return;
     }
     if (mode===4) {

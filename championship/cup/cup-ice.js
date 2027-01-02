@@ -434,6 +434,8 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
   function pose(from,to,t,progress,touch=null,contest=null,plan=null,track=null) {
     skaters.length = 0;
     soloGrip=null;
+    const defence=!reduced.matches&&from!==to&&!to.launch&&t>0&&t<1
+      ? DefenseSkating.contest(from,to,fullTeam) : null;
     const finish=fullTeam&&from.solo?.index===2&&(to.kind==='shot'||to.kind==='block')&&!to.launch;
     const segment=finish?from.solo:to.solo;
     // Open corner has exactly one of the two attacking forwards on the
@@ -484,6 +486,10 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
       const had = from.puck.owner === id, has = to.puck.owner === id;
       ring.setAttribute('opacity',had && has ? 1 : t === 1 && has ? 1 : 0);
       if (keeper) {
+        const detail=defence?.id===id?DefenseSkating.accent(defence,t,true):null;
+        if(!fullTeam){
+          for(const part of ['core','left-pad','right-pad'])joints[part].style.transform=detail?.[part]||'';
+        }
         if(soloParts&&id===(segment.direction>0?31:1)){
           joints.body.style.transform=soloParts.kbody;
           joints.foot.style.transform=soloParts.kfoot;
@@ -496,6 +502,14 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
         }
         if(fullTeam&&!reduced.matches&&!to.launch&&from!==to&&to.kind==='save'&&id===(to.direction>0?1:31)){
           HokSave.pose(joints,t,has?'catch':'pad');
+          if(detail){
+            joints.core.style.transform+=' '+detail.core;
+            // Catch: both pads are free. On a rebound the right pad is the
+            // actual contact, so leave its position and spread to HokSave.
+            if(has){
+              for(const k of ['left-pad','right-pad'])joints[k].style.transform+=' '+detail[k];
+            }
+          }
           continue;
         }
         if(had && fromMitt(from,to)){
@@ -623,6 +637,10 @@ function coachIce(initial,onArrival,{fullTeam=false,playback=null}={}) {
       if(had && (to.hand||from.hand)){
         const strength=to.hand?1:1-clock(t,0,HokPassMotion.release);
         if(strength)HokDribble.handlePose(parts,to.hand||from.hand,strength);
+      }
+      if(defence?.id===id){
+        const local=DefenseSkating.accent(defence,t);
+        for(const key in local)parts[key]+=local[key];
       }
       for (const key in parts) joints[key].style.transform = parts[key];
     }

@@ -316,6 +316,9 @@ window.showDefenseDemo=function(scene,live){
     return pos;
   }
   let end=track().at(-1)[0];
+  const skating=live?.win ? DefenseSkating.create(live.win,positions,end) : null;
+  // Additive joint poses must start from the rig, never the previous frame.
+  const keeperBase=skating?.keeper ? Object.values(actors[4].parts).filter(Boolean).map(p=>[p,p.style.transform]) : [];
   const passes=[[2.5,3,0,2],[5,6,2,3],[7.6,8.2,3,4],[8.55,9.5,4,1],[11,12,1,0]];
   const stealPasses=[[2.5,3.1,2,1],[5,6,1,0]];
   const shotPasses=[[2.5,3.7,2,3],[4.5,5.1,3,4]];
@@ -364,11 +367,11 @@ window.showDefenseDemo=function(scene,live){
     return d;
   }
   function skate(i,t,yaw,drop){
-    const keys=track(),d=distance(keys,i,t);
-    const phase=d/22+i*.5,step=Math.floor(phase),u=phase-step;
+    const keys=track(),stride=skating?.stride(i,t);
+    const phase=stride?.phase??(distance(keys,i,t)/22+i*.5),step=Math.floor(phase),u=stride?.u??(phase-step);
     const side=step%2?-1:1,edge=1-yaw*yaw;
-    const travel=distance(keys,i,t+.11)-distance(keys,i,t-.11);
-    const power=reduce.matches?0:ease(ramp(travel,1,11))*(1-drop)*(1-.65*edge);
+    const travel=stride?.travel??(distance(keys,i,t+.11)-distance(keys,i,t-.11));
+    const power=reduce.matches?0:ease(ramp(travel,1,11))*(1-drop)*(1-.65*edge)*(stride?.power??1);
     const pulse=(a,b,c,e)=>power*ease(ramp(u,a,b))*(1-ease(ramp(u,c,e)));
     const load=pulse(0,.18,.23,.48),push=pulse(.16,.44,.48,.76);
     const lift=pulse(.42,.57,.62,.82),weight=pulse(.08,.42,.63,.91);
@@ -397,6 +400,39 @@ window.showDefenseDemo=function(scene,live){
     pose.stick=`translate(${36*(yaw-plane)-hips+.8*yaw}px,${4*edge-dip}px) scaleX(${plane})`;
     return pose;
   }
+  // A low fan of ice at the loaded edge. The origin belongs to the instant
+  // the skate bit into the ice, not to the athlete's current position.
+  const shavings=[];
+  if(skating && !reduce.matches){
+    const {contact,exit,player}=live.win;
+    const plants=[[contact-.13,player,player===4?1:-1]];
+    if(exit-contact>.85)plants.push([exit-.22,1,1]);
+    for(const [at,index,sign] of plants){
+      const a=skating.positions(at)[index];
+      const [x,y]=visuals.project(a[0],a[1]);
+      const group=document.createElementNS('http://www.w3.org/2000/svg','g');
+      group.setAttribute('class','defense-spray');group.setAttribute('aria-hidden','true');group.style.pointerEvents='none';
+      group.setAttribute('transform',`translate(${x+sign*11} ${y+2}) scale(${sign} 1)`);
+      const chips=Array.from({length:14},(_,k)=>{
+        const p=document.createElementNS(group.namespaceURI,'path');
+        p.setAttribute('d',`M0 0l${1.4+k%3} -1`);p.setAttribute('stroke',k%3?'#fff':'#5eb1d5');
+        p.setAttribute('stroke-width',k%2?1.8:1.25);p.setAttribute('stroke-linecap','round');group.append(p);return p;
+      });
+      $('figures').before(group);shavings.push({at,group,chips});
+    }
+  }
+  function iceSpray(t){for(const {at,group,chips} of shavings){
+    const elapsed=t-at;
+    if(reduce.matches||elapsed<0||elapsed>.57){group.style.display='none';continue}
+    group.style.display='';
+    chips.forEach((p,k)=>{
+      const u=ramp(elapsed-.014*(k%6),0,.28+.06*(k%4));
+      p.setAttribute('opacity',Math.sin(Math.PI*u)*.95);
+      const x=(15+(k*13)%37)*u,y=5*Math.sin(k*2)*u-(16+(k*11)%36)*u*(1-u);
+      p.setAttribute('transform',`translate(${x} ${y}) rotate(${k*19+40*u})`);
+    });
+  }}
+
   // A ripple under the winning skates and a shield on the empty far wing.
   // Both follow the scene clock, never a timer that can outlive the play.
   let pulse;
@@ -429,17 +465,19 @@ window.showDefenseDemo=function(scene,live){
     badge.setAttribute('opacity',pop*(1-ease(ramp(age,.8,1.05))));
   }
   function render(t,goal=0){
-    const pos=positions(t);
+    const pos=skating?skating.positions(t):positions(t);
+    for(const [part,base] of keeperBase)part.style.transform=base;
     actors.forEach(({g,parts},i)=>{
       const [x,y]=pos[i];
       visuals.place(g,x,y,scale);
       if(i>=4){
-        if(saves&&i===4){keeperPose(t,parts);return}
+        if(saves&&i===4){keeperPose(t,parts);skating?.keeper?.(t,parts);return}
         const saveTime=twoOnOne?5.9:block?3.25:cross?5.2:8.3;
         const saving=block||twoOnOne?outcome==='save':!(cross&&intercept);
         const save=!duel&&i===4&&saving?Math.max(0,1-Math.abs(t-saveTime)/.58):0;
         parts.body.style.transform=`translateY(${save*6}px)`;
         parts.mitt.style.transform=`rotate(${-24*save}deg)`;
+        if(i===4)skating?.keeper?.(t,parts);
         return;
       }
       const drop=block&&i===1&&outcome==='block'?ramp(t,2,2.63)*(1-ramp(t,3.2,4)):0;
@@ -462,9 +500,10 @@ window.showDefenseDemo=function(scene,live){
         pose.core+=` rotate(${21*drop}deg)`;
         pose.stick+=` translateY(${-14*drop}px) rotate(${-8*drop}deg)`;
       }
+      skating?.pose(t,i,pose);
       for(const name in pose)parts[name].style.transform=pose[name];
     });
-    if(live?.win)celebrate(t,pos);
+    if(skating){iceSpray(t);celebrate(t,pos)}
     if(live?.order)live.order(new Map(actors.map(({g},i)=>[g,pos[i][1]])));
     // Batch transform reads after all joint updates. No layout reads between actors.
     const inverse=$('ice').getCTM().inverse();
@@ -511,7 +550,10 @@ window.showDefenseDemo=function(scene,live){
     if($('count').textContent!==counter)$('count').textContent=counter;
     timeline.value=t;
   }
-  if(live)return {render,end,clear:()=>pulse?.remove(),players:actors.map(a=>a.g)};
+  if(live)return {
+    render,end,tempo:skating?.tempo,players:actors.map(a=>a.g),
+    clear(){pulse?.remove();shavings.forEach(s=>s.group.remove())}
+  };
   const controls=$('sceneControls');
   const pause=document.createElement('button'),timeline=document.createElement('input');
   timeline.type='range';timeline.min=0;timeline.max=end;timeline.step=.01;
@@ -593,7 +635,7 @@ window.Defense=(()=>{
   function open(seed,index,dress,{free=false,order}={}){
     const [scene,title,limit,variant]=plays[(seed+index)%plays.length];
     const [contact,player,label,exit]=wins[scene==='keeper-saves'?scene:variant||scene];
-    const win=free?{contact,player,label}:null;
+    const win={key:variant||scene,contact,player,label,exit};
     const view=window.showDefenseDemo('#'+scene,{variant,dress,order,win});
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
     const ice=document.getElementById('ice');
@@ -612,7 +654,7 @@ window.Defense=(()=>{
         // Exit routes cover much more ice per key than the approach. Slow
         // the entire unit (including the puck) over the first half second.
         const blend=Math.min(1,Math.max(0,(time-exit)/.5));
-        time=Math.min(target,time+dt*(1-.4*blend));
+        time=Math.min(target,time+dt*(1-.4*blend)*(view.tempo?.(time)??1));
         view.render(time);
         if(time<target)raf=requestAnimationFrame(tick);
         else done();
@@ -643,9 +685,9 @@ window.Defense=(()=>{
     }
     function finish(conceded,done){
       cancelAnimationFrame(raf);
-      if(free&&!conceded&&!reduce.matches)return playTo(view.end,done);
+      if(!conceded&&!reduce.matches)return playTo(view.end,done);
       const from=time,start=performance.now();
-      const duration=reduce.matches?0:conceded?1050:1900;
+      const duration=reduce.matches?0:1050;
       function frame(now){
         const u=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
         if(conceded){
